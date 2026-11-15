@@ -37,6 +37,7 @@ pub mod providers;
 pub mod reports;
 pub mod risk_center;
 pub mod roles;
+pub mod screens;
 pub mod signal_tests;
 pub mod signals;
 pub mod strategies;

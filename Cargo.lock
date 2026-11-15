@@ -3170,6 +3170,7 @@ dependencies = [
 name = "spectra-research"
 version = "0.1.0"
 dependencies = [
+ "serde",
  "spectra-core",
  "spectra-data",
  "spectra-engine",

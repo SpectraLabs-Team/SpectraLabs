@@ -5,6 +5,8 @@
 //! Generates weighted rankings, cites version identifiers for repeatability,
 //! and exports sanitized CSV reports (M29).
 
+#[cfg(feature = "serde")]
+use serde::{Deserialize, Serialize};
 use spectra_core::Bar;
 use spectra_data::fundamentals::PointInTimeFundamentalsStore;
 use spectra_data::security::escape_csv_cell;
@@ -13,6 +15,7 @@ use crate::indicators::{rsi, sma};
 
 /// A named watchlist with annotated items.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct Watchlist {
     pub id: String,
     pub name: String,
@@ -21,6 +24,7 @@ pub struct Watchlist {
 
 /// An entry in a user's watchlist.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct WatchlistItem {
     pub symbol: String,
     pub notes: String,
@@ -29,6 +33,8 @@ pub struct WatchlistItem {
 
 /// Technical screen filter criteria.
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+#[cfg_attr(feature = "serde", serde(tag = "type", content = "value"))]
 pub enum TechnicalFilter {
     /// Last close >= min_price.
     MinPrice(f64),
@@ -42,10 +48,16 @@ pub enum TechnicalFilter {
     PriceAboveSma { period: usize },
     /// Price must be strictly below its SMA(period).
     PriceBelowSma { period: usize },
+    /// Price made a new high over `period` bars.
+    NewHigh { period: usize },
+    /// Price made a new low over `period` bars.
+    NewLow { period: usize },
 }
 
 /// Point-in-time fundamental filter criteria.
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+#[cfg_attr(feature = "serde", serde(tag = "type", content = "value"))]
 pub enum FundamentalFilter {
     /// Market Capitalization >= min_usd.
     MinMarketCap(f64),
@@ -59,23 +71,31 @@ pub enum FundamentalFilter {
 
 /// Ranking criterion for sorting candidates.
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct RankingWeight {
     pub name: String,
     pub weight: f64,
+    #[cfg_attr(feature = "serde", serde(default))]
     pub ascending: bool,
 }
 
 /// Complete screen definition. Immutable once saved.
 #[derive(Debug, Clone, PartialEq, Default)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct ScreenDefinition {
+    #[cfg_attr(feature = "serde", serde(default))]
     pub name: String,
+    #[cfg_attr(feature = "serde", serde(default))]
     pub technical_filters: Vec<TechnicalFilter>,
+    #[cfg_attr(feature = "serde", serde(default))]
     pub fundamental_filters: Vec<FundamentalFilter>,
+    #[cfg_attr(feature = "serde", serde(default))]
     pub rankings: Vec<RankingWeight>,
 }
 
 /// Candidate symbol match evaluated by the screener.
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct ScreenMatch {
     pub symbol: String,
     pub last_price: f64,
@@ -88,11 +108,14 @@ pub struct ScreenMatch {
 
 /// Full screener evaluation result with audit version citations.
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct ScreenResult {
     pub run_ts_ns: i64,
     pub dataset_version_id: String,
     pub fundamentals_version_id: String,
     pub matches: Vec<ScreenMatch>,
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub stale_warning: Option<String>,
 }
 
 impl ScreenResult {
@@ -215,6 +238,30 @@ pub fn run_screen(
                         break;
                     }
                 }
+                TechnicalFilter::NewHigh { period } => {
+                    if bars.len() < *period || *period <= 1 {
+                        pass_tech = false;
+                        break;
+                    }
+                    let lookback = &bars[(bars.len() - *period)..(bars.len() - 1)];
+                    let highest = lookback.iter().map(|b| b.high.to_f64()).fold(f64::NEG_INFINITY, f64::max);
+                    if last_price < highest {
+                        pass_tech = false;
+                        break;
+                    }
+                }
+                TechnicalFilter::NewLow { period } => {
+                    if bars.len() < *period || *period <= 1 {
+                        pass_tech = false;
+                        break;
+                    }
+                    let lookback = &bars[(bars.len() - *period)..(bars.len() - 1)];
+                    let lowest = lookback.iter().map(|b| b.low.to_f64()).fold(f64::INFINITY, f64::min);
+                    if last_price > lowest {
+                        pass_tech = false;
+                        break;
+                    }
+                }
             }
         }
 
@@ -318,11 +365,25 @@ pub fn run_screen(
         b.composite_rank_score.partial_cmp(&a.composite_rank_score).unwrap_or(std::cmp::Ordering::Equal)
     });
 
+    // Check for stale data: if the newest market data bar is more than 24 hours older than as_of_ts_ns
+    let max_bar_ts =
+        universe.iter().filter_map(|s| s.bars.last().map(|b| b.ts_ns)).max().unwrap_or(as_of_ts_ns);
+    const ONE_DAY_NS: i64 = 86_400 * 1_000_000_000;
+    let stale_warning = if as_of_ts_ns > max_bar_ts + ONE_DAY_NS {
+        Some(format!(
+            "Data is stale: latest market bar is {}ns, over 24h behind screen time {}ns",
+            max_bar_ts, as_of_ts_ns
+        ))
+    } else {
+        None
+    };
+
     ScreenResult {
         run_ts_ns: as_of_ts_ns,
         dataset_version_id: dataset_version.to_string(),
         fundamentals_version_id: fund_store.dataset_version_id(),
         matches: candidates,
+        stale_warning,
     }
 }
 
@@ -425,10 +486,65 @@ mod tests {
                 net_margin: Some(0.25),
                 composite_rank_score: 1.5,
             }],
+            stale_warning: None,
         };
 
         let csv = res.to_csv();
         // The cell starting with '=' must be escaped with single quote
         assert!(csv.contains("'=cmd|' /C calc'!A0"));
+    }
+
+    #[test]
+    fn test_m37_new_highs_lows_and_stale_warning() {
+        let fund_store = PointInTimeFundamentalsStore::new();
+
+        // Symbol 1: makes a new 20-bar high (last close = 150.0, earlier max high = 140.0)
+        let bars_high: Vec<Bar> = (1..=20)
+            .map(|i| {
+                let p = if i == 20 { 150.0 } else { 100.0 + (i as f64) * 2.0 };
+                make_bar(i * 1000, p, 1000.0)
+            })
+            .collect();
+
+        // Symbol 2: makes a new 20-bar low (last close = 50.0, earlier min low = 70.0)
+        let bars_low: Vec<Bar> = (1..=20)
+            .map(|i| {
+                let p = if i == 20 { 50.0 } else { 100.0 - (i as f64) * 1.0 };
+                make_bar(i * 1000, p, 1000.0)
+            })
+            .collect();
+
+        let universe = [
+            SymbolScreenData { symbol: "BREAKOUT", bars: &bars_high, shares_outstanding: None },
+            SymbolScreenData { symbol: "BREAKDOWN", bars: &bars_low, shares_outstanding: None },
+        ];
+
+        // Screen for New High
+        let def_high = ScreenDefinition {
+            name: "New Highs".into(),
+            technical_filters: vec![TechnicalFilter::NewHigh { period: 20 }],
+            fundamental_filters: vec![],
+            rankings: vec![],
+        };
+        let res_high = run_screen(&def_high, &universe, &fund_store, 20_000, "ds1");
+        assert_eq!(res_high.matches.len(), 1);
+        assert_eq!(res_high.matches[0].symbol, "BREAKOUT");
+        assert!(res_high.stale_warning.is_none());
+
+        // Screen for New Low
+        let def_low = ScreenDefinition {
+            name: "New Lows".into(),
+            technical_filters: vec![TechnicalFilter::NewLow { period: 20 }],
+            fundamental_filters: vec![],
+            rankings: vec![],
+        };
+        let res_low = run_screen(&def_low, &universe, &fund_store, 20_000, "ds1");
+        assert_eq!(res_low.matches.len(), 1);
+        assert_eq!(res_low.matches[0].symbol, "BREAKDOWN");
+
+        // Stale warning: if as_of_ts_ns is 2 days in the future relative to latest market data
+        const TWO_DAYS_NS: i64 = 2 * 86_400 * 1_000_000_000;
+        let res_stale = run_screen(&def_high, &universe, &fund_store, 20_000 + TWO_DAYS_NS, "ds1");
+        assert!(res_stale.stale_warning.is_some(), "Must warn when screen data is stale");
     }
 }

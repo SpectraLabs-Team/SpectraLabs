@@ -1443,12 +1443,13 @@ pub(crate) async fn derive_version(
         }
     }
 
-    let target_name = req
-        .target_dataset_name
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .unwrap_or(&v.dataset_name);
+    let target_name = match req.target_dataset_name.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        Some(name) => match check_dataset_name(name) {
+            Ok(_) => name,
+            Err(e) => return invalid_fields(&[("target_dataset_name".into(), e)]),
+        },
+        None => &v.dataset_name,
+    };
 
     let quality_json = serde_json::from_str(
         &spectra_data::quality_report_json(&adjusted, &spectra_data::CsvOptions::default()).dump(),

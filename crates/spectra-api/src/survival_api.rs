@@ -18,12 +18,14 @@ use crate::{
 };
 
 #[derive(Debug, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct StartSurvival {
     pub config: Option<Value>,
     pub preset_id: Option<Uuid>,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct SavePreset {
     pub name: String,
     pub config: Value,

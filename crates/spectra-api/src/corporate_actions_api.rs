@@ -189,6 +189,13 @@ pub(crate) async fn create_corporate_action_set(
         Ok(r) => r,
         Err(e) => return error_response(422, format!("Invalid corporate actions request: {e}")),
     };
+    if let Some(r) = crate::text_too_long(
+        "description",
+        req.description.as_deref().unwrap_or(""),
+        crate::text_limits::NOTE,
+    ) {
+        return r;
+    }
 
     let mut errors: Vec<(String, String)> = Vec::new();
     let name = req.name.trim();

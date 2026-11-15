@@ -236,6 +236,8 @@ pub(crate) async fn upsert_provider_config(
     let mut errors = Vec::new();
     if req.name.trim().is_empty() {
         errors.push(("name".into(), "name cannot be empty".into()));
+    } else if req.name.chars().count() > crate::text_limits::NAME {
+        errors.push(("name".into(), format!("at most {} characters", crate::text_limits::NAME)));
     }
     if req.provider != "fake" && req.provider != "alpaca" {
         errors.push(("provider".into(), "provider must be 'fake' or 'alpaca'".into()));

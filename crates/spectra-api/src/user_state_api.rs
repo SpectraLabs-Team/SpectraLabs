@@ -77,6 +77,7 @@ pub struct UserStateAllResponse {
 
 /// `PUT /api/v1/me/state/{key}` request body: `{"expected_version": n, "value": ...}`.
 #[derive(Debug, Clone, Deserialize, Serialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub struct PutState {
     pub expected_version: i32,
     #[schema(value_type = Object)]
@@ -127,6 +128,7 @@ pub struct ClearOrdersResponse {
 
 /// `POST /api/v1/me/sandbox/transact` body: one trade, applied atomically.
 #[derive(Debug, Clone, Deserialize, Serialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub struct TransactRequest {
     pub expected_version: i32,
     pub cash: f64,
@@ -149,6 +151,7 @@ pub struct TransactResponse {
 
 /// `POST /api/v1/me/state/import` body: `{"import_key": "...", "data": {"portfolio": ..., ...}}`.
 #[derive(Debug, Clone, Deserialize, Serialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub struct ImportRequest {
     pub import_key: String,
     #[schema(value_type = Object)]

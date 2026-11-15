@@ -104,7 +104,13 @@ export async function saveDrawing(
   const res = await fetch(`/api/v1/charts/${encodeURIComponent(chartId)}/drawings`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(drawing),
+    // Only the fields the API accepts: it refuses unknown ones (chart_id and the timestamps are its own).
+    body: JSON.stringify({
+      tool: drawing.tool,
+      points: drawing.points,
+      style: drawing.style,
+      dataset_version_id: drawing.dataset_version_id,
+    }),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));

@@ -834,3 +834,37 @@ async fn test_remaining_risk_alerts_monitoring_and_m27_dispatch() {
 
     fx.clean_up().await;
 }
+
+/// M29 API input validation: request bodies refuse fields they do not know,
+/// and free text is capped, each with a 422 that names the field.
+#[tokio::test]
+async fn request_bodies_refuse_unknown_fields_and_oversized_text() {
+    let Some(pool) = pool().await else { return };
+    let fx = Fixture::new(pool);
+    fx.seed_volatility(&["NVDA"]).await;
+    fx.seed_balance().await;
+
+    let typo = json!({ "strategy_id": null, "symbol": "AAPL", "qty": 1.0, "price": 10.0, "quantity": 5.0 });
+    let (code, res) = fx.call("PUT", "/api/v1/risk/positions", &typo).await;
+    assert_eq!(code, 422, "{res}");
+    assert!(res["message"].as_str().unwrap().contains("unknown field `quantity`"), "{res}");
+
+    let long_symbol = json!({ "strategy_id": null, "symbol": "A".repeat(33), "qty": 1.0, "price": 10.0 });
+    let (code, res) = fx.call("PUT", "/api/v1/risk/positions", &long_symbol).await;
+    assert_eq!(code, 422, "{res}");
+    assert_eq!(res["details"]["errors"][0]["field"], "symbol", "{res}");
+
+    let long_reason = json!({ "strategy_id": null, "active": true, "reason": "x".repeat(2_001) });
+    let (code, res) = fx.call("POST", "/api/v1/risk/kill-switch", &long_reason).await;
+    assert_eq!(code, 422, "{res}");
+    assert_eq!(res["details"]["errors"][0]["field"], "reason", "{res}");
+    let (_, switches) = fx.call("GET", "/api/v1/risk/kill-switch", &Value::Null).await;
+    assert!(switches.as_array().unwrap().is_empty(), "a refused request changes nothing: {switches}");
+
+    // At the cap is fine; multi-byte characters count once.
+    let at_cap = json!({ "strategy_id": null, "active": true, "reason": "é".repeat(2_000) });
+    let (code, res) = fx.call("POST", "/api/v1/risk/kill-switch", &at_cap).await;
+    assert_eq!(code, 200, "{res}");
+
+    fx.clean_up().await;
+}

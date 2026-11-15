@@ -90,6 +90,7 @@ pub(crate) struct PaperAttributionQuery {
 }
 
 #[derive(Debug, Clone, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct ResetPaperAccountRequest {
     pub strategy_id: Uuid,
     pub initial_cash: Option<f64>,
@@ -281,6 +282,7 @@ pub(crate) struct ListPaperOrdersQuery {
 }
 
 #[derive(Debug, Clone, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct CreatePaperOrderRequest {
     pub strategy_id: Uuid,
     pub symbol: String,
@@ -381,6 +383,7 @@ impl From<PaperFillRow> for PaperFillView {
 }
 
 #[derive(Debug, Clone, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct StepPaperRequest {
     pub strategy_id: Uuid,
     #[serde(default)]
@@ -849,6 +852,9 @@ pub(crate) async fn create_order(
         Ok(b) => b,
         Err(r) => return r,
     };
+    if let Some(r) = crate::text_too_long("symbol", &req.symbol, crate::text_limits::SYMBOL) {
+        return r;
+    }
 
     let symbol = req.symbol.trim().to_uppercase();
     if symbol.is_empty() {

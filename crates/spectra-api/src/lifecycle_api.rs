@@ -129,6 +129,11 @@ pub(crate) async fn create_symbol_change(
         Ok(r) => r,
         Err(e) => return error_response(422, format!("Invalid symbol change request: {e}")),
     };
+    if let Some(r) =
+        crate::text_too_long("notes", req.notes.as_deref().unwrap_or(""), crate::text_limits::NOTE)
+    {
+        return r;
+    }
 
     let mut errors: Vec<(String, String)> = Vec::new();
     let old_symbol = req.old_symbol.trim().to_ascii_uppercase();
@@ -306,6 +311,11 @@ pub(crate) async fn create_delisting(
         Ok(r) => r,
         Err(e) => return error_response(422, format!("Invalid delisting request: {e}")),
     };
+    if let Some(r) =
+        crate::text_too_long("reason", req.reason.as_deref().unwrap_or(""), crate::text_limits::NOTE)
+    {
+        return r;
+    }
 
     let mut errors: Vec<(String, String)> = Vec::new();
     let symbol = req.symbol.trim().to_ascii_uppercase();
@@ -550,6 +560,13 @@ pub(crate) async fn create_universe(
         Ok(r) => r,
         Err(e) => return error_response(422, format!("Invalid universe request: {e}")),
     };
+    if let Some(r) = crate::text_too_long(
+        "description",
+        req.description.as_deref().unwrap_or(""),
+        crate::text_limits::NOTE,
+    ) {
+        return r;
+    }
 
     let mut errors: Vec<(String, String)> = Vec::new();
     let name = req.name.trim();

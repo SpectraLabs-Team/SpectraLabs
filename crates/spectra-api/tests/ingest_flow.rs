@@ -57,12 +57,18 @@ impl Fixture {
     }
 
     fn with_limit(pool: PgPool, quota: i64, max_upload: u64) -> Self {
+        Self::configured(pool, |cfg| {
+            cfg.artifact_quota_bytes = quota;
+            cfg.max_upload_bytes = max_upload;
+        })
+    }
+
+    fn configured(pool: PgPool, set: impl FnOnce(&mut ApiConfig)) -> Self {
         let dir = std::env::temp_dir().join(format!("spectra-ingest-{}", spectra_db::new_id().simple()));
         let store = ArtifactBackend::Local(ArtifactStore::new(dir.join("artifacts")));
         let mut cfg = ApiConfig::new(Secret::new(SECRET));
         cfg.artifacts = Some(store.clone());
-        cfg.artifact_quota_bytes = quota;
-        cfg.max_upload_bytes = max_upload;
+        set(&mut cfg);
         let app = router(cfg, Some(pool.clone()));
         Self { app, pool, store, dir, user: spectra_db::new_id(), ws: spectra_db::new_id() }
     }
@@ -366,6 +372,47 @@ async fn uploads_count_against_the_storage_quota() {
     let (status, j) = f.call(f.upload_request(CSV.as_bytes(), &sha256_hex(CSV.as_bytes()), "big.csv")).await;
     assert_eq!(status, 413, "{}", j.dump());
     assert_eq!(j.at("code").unwrap().as_str().unwrap(), "quota_exceeded");
+    f.clean_up().await;
+}
+
+/// Fires `files` as simultaneous uploads (after one request that creates the
+/// workspace) and returns each response's status and error code.
+async fn upload_all_at_once(f: &Fixture, files: &[Vec<u8>]) -> Vec<(u16, String)> {
+    assert_eq!(f.call(f.json("GET", "/api/v1/datasets", "")).await.0, 200);
+    let mut set = tokio::task::JoinSet::new();
+    for (i, bytes) in files.iter().enumerate() {
+        let req = f.upload_request(bytes, &sha256_hex(bytes), &format!("f{i}.csv"));
+        let app = f.app.clone();
+        set.spawn(async move {
+            let resp = app.oneshot(req).await.unwrap();
+            let status = resp.status().as_u16();
+            let body = resp.into_body().collect().await.unwrap().to_bytes();
+            let j = Json::parse(std::str::from_utf8(&body).unwrap()).unwrap_or(Json::Null);
+            (status, j.at("code").and_then(Json::as_str).map(str::to_string).unwrap_or_default())
+        });
+    }
+    set.join_all().await
+}
+
+/// Ten distinct 100-byte files at once against room for three: exactly three
+/// get in, whatever order the database sees them in.
+#[tokio::test]
+async fn concurrent_uploads_cannot_overrun_the_storage_quota() {
+    let Some(pool) = pool().await else { return };
+    let f = Fixture::new(pool, 350);
+    let files: Vec<Vec<u8>> = (0..10).map(|i| format!("{i:0>100}").into_bytes()).collect();
+    let results = upload_all_at_once(&f, &files).await;
+    let created = results.iter().filter(|(s, _)| *s == 201).count();
+    assert_eq!(created, 3, "{results:?}");
+    assert!(results.iter().all(|(s, c)| *s == 201 || (*s == 413 && c == "quota_exceeded")), "{results:?}");
+    let used: i64 = sqlx::query_scalar(
+        "SELECT COALESCE(sum(size_bytes), 0)::bigint FROM workspace_storage WHERE workspace_id = $1",
+    )
+    .bind(f.ws)
+    .fetch_one(&f.pool)
+    .await
+    .unwrap();
+    assert_eq!(used, 300);
     f.clean_up().await;
 }
 

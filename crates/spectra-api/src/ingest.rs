@@ -174,16 +174,19 @@ pub async fn run_ingest(
                 return Err(("the stored upload does not match its SHA-256".to_string(), None));
             }
 
-            let total_rows = spectra_parquet::parquet_total_rows(&path).unwrap_or(0);
-            if total_rows > spectra_data::DEFAULT_MAX_ROWS as u64 {
-                return Err((
-                    format!(
-                        "row count {total_rows} exceeds maximum allowed limit of {}",
-                        spectra_data::DEFAULT_MAX_ROWS
-                    ),
-                    None,
-                ));
+            if let Some((rows, cols)) = spectra_parquet::parquet_dimensions(&path) {
+                if let Err(e) = crate::input_limits::validate_parquet_dimensions(
+                    rows,
+                    cols,
+                    &crate::input_limits::ParquetLimits {
+                        max_rows: spectra_data::DEFAULT_MAX_ROWS,
+                        max_columns: spectra_data::DEFAULT_MAX_COLUMNS,
+                    },
+                ) {
+                    return Err((format!("Parquet file rejected by input limits: {e}"), None));
+                }
             }
+            let total_rows = spectra_parquet::parquet_total_rows(&path).unwrap_or(0);
             let loaded = spectra_parquet::load_parquet_file(
                 &path,
                 &opt,

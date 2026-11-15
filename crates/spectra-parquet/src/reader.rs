@@ -328,6 +328,20 @@ pub fn parquet_total_rows<P: AsRef<std::path::Path>>(path: P) -> Option<u64> {
     .ok()
 }
 
+/// Returns the total data rows and column count in a Parquet file, if valid.
+#[must_use]
+pub fn parquet_dimensions<P: AsRef<std::path::Path>>(path: P) -> Option<(usize, usize)> {
+    let file = std::fs::File::open(path).ok()?;
+    guarded(|| {
+        let builder = ParquetRecordBatchReaderBuilder::try_new(file).map_err(|e| data_err(e.to_string()))?;
+        let meta = builder.metadata().file_metadata();
+        let rows = usize::try_from(meta.num_rows()).unwrap_or(usize::MAX);
+        let cols = meta.schema_descr().num_columns();
+        Ok((rows, cols))
+    })
+    .ok()
+}
+
 /// Lenient report reader that continues past rejected rows to count every problem.
 ///
 /// # Errors

@@ -538,6 +538,13 @@ pub(crate) async fn create_strategy(
     }
 
     let first = if let Some(code) = req.code.as_deref() {
+        if st.kill_switch.user_code_disabled() {
+            return error_with_code(
+                503,
+                "user_code_disabled",
+                "Custom strategy code creation is temporarily disabled by administrative kill switch.",
+            );
+        }
         match prepare_dsl_version(code, req.params.as_ref(), user_of(&id)) {
             Ok(v) => Some(v),
             Err(r) => return r,
@@ -659,6 +666,13 @@ pub(crate) async fn save_strategy_version(
     }
 
     let new = if let Some(code) = req.code.as_deref() {
+        if st.kill_switch.user_code_disabled() {
+            return error_with_code(
+                503,
+                "user_code_disabled",
+                "Custom strategy code creation is temporarily disabled by administrative kill switch.",
+            );
+        }
         match prepare_dsl_version(code, req.params.as_ref(), user_of(&id)) {
             Ok(v) => v,
             Err(r) => return r,

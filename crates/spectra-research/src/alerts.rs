@@ -60,11 +60,22 @@ pub struct AlertEvent {
 pub struct AlertManager {
     alerts: HashMap<String, AlertDefinition>,
     history: Vec<AlertEvent>,
+    kill_switch_active: bool,
 }
 
 impl AlertManager {
     pub fn new() -> Self {
-        Self { alerts: HashMap::new(), history: Vec::new() }
+        Self { alerts: HashMap::new(), history: Vec::new(), kill_switch_active: false }
+    }
+
+    /// Set administrative kill switch state to cut off untrusted formula alerts immediately.
+    pub fn set_kill_switch(&mut self, active: bool) {
+        self.kill_switch_active = active;
+    }
+
+    /// Check whether administrative kill switch is active.
+    pub fn is_kill_switch_active(&self) -> bool {
+        self.kill_switch_active
     }
 
     /// Register a new alert definition.
@@ -154,6 +165,9 @@ impl AlertManager {
                 }
                 AlertCondition::Formula { symbol, formula } => {
                     target_symbol = symbol.clone();
+                    if self.kill_switch_active {
+                        continue;
+                    }
                     if let Some(bars) = bar_map.get(symbol.as_str()) {
                         if let Ok(results) = evaluate_formula(formula, bars, 10_000) {
                             if let Some(Some(val)) = results.last() {

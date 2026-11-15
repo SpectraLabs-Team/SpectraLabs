@@ -9,6 +9,7 @@ pub mod reader;
 pub mod writer;
 
 pub use reader::{
-    load_parquet, load_parquet_file, parquet_total_rows, preview_parquet, report_parquet, report_parquet_file,
+    load_parquet, load_parquet_file, parquet_dimensions, parquet_total_rows, preview_parquet, report_parquet,
+    report_parquet_file,
 };
 pub use writer::export_parquet;

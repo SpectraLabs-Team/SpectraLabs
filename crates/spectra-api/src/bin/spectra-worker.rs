@@ -74,6 +74,8 @@ struct Ctx {
     backtest_max_instruments: usize,
     /// SEC EDGAR settings for fundamentals refreshes, or why they are missing.
     edgar: Result<spectra_api::fundamentals::EdgarConfig, String>,
+    /// Global admin kill switch (M32).
+    kill_switch: spectra_api::kill_switch::KillSwitch,
 }
 
 /// Deletes daily activity rows past the retention window and records the result: a log line,
@@ -267,6 +269,7 @@ async fn main() -> ExitCode {
         backtest_max_bars: cfg.backtest_max_bars,
         backtest_max_instruments: cfg.backtest_max_instruments,
         edgar,
+        kill_switch: spectra_api::kill_switch::KillSwitch::new(),
     });
     let slots = Arc::new(Semaphore::new(cfg.concurrency));
     let mut running = JoinSet::new();
@@ -1369,6 +1372,18 @@ async fn run_survival_job(ctx: Arc<Ctx>, job: Job, permit: tokio::sync::OwnedSem
         .map(ToOwned::to_owned);
 
     let (dsl_factory, is_dsl) = if strategy == "dsl" || dsl_code.is_some() {
+        if ctx.kill_switch.user_code_disabled() {
+            fail_job(
+                &ctx,
+                &job,
+                started,
+                "User code execution is disabled by administrative kill switch.",
+                false,
+            )
+            .await;
+            drop(permit);
+            return;
+        }
         if let Some(code) = dsl_code {
             match spectra_engine::dsl::parse_and_validate(&code) {
                 Ok(program) => {
@@ -1736,6 +1751,19 @@ async fn run_sweep_job(ctx: Arc<Ctx>, job: Job, permit: tokio::sync::OwnedSemaph
     } else {
         grid.all()
     };
+
+    if dsl_code.is_some() && ctx.kill_switch.user_code_disabled() {
+        fail_job(
+            &ctx,
+            &job,
+            started,
+            "User code execution is disabled by administrative kill switch.",
+            false,
+        )
+        .await;
+        drop(permit);
+        return;
+    }
 
     let cancel = Arc::new(AtomicBool::new(false));
     let progress = Arc::new(AtomicU32::new(0f32.to_bits()));
@@ -2293,6 +2321,19 @@ async fn run_walk_forward_job(ctx: Arc<Ctx>, job: Job, permit: tokio::sync::Owne
         embargo,
         mode: wf_mode,
     };
+
+    if dsl_code.is_some() && ctx.kill_switch.user_code_disabled() {
+        fail_job(
+            &ctx,
+            &job,
+            started,
+            "User code execution is disabled by administrative kill switch.",
+            false,
+        )
+        .await;
+        drop(permit);
+        return;
+    }
 
     let cancel = Arc::new(AtomicBool::new(false));
     let progress = Arc::new(AtomicU32::new(0f32.to_bits()));

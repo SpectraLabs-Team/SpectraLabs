@@ -338,4 +338,19 @@ impl WasmSandbox {
             }),
         }
     }
+
+    /// Evaluates a user formula with sandboxed step bounds and kill switch verification (M39).
+    pub fn evaluate_sandboxed_formula(
+        &self,
+        src: &str,
+        bars: &[spectra_core::Bar],
+        max_steps: usize,
+    ) -> Result<Vec<Option<f64>>, SandboxError> {
+        if self.kill_switch.user_code_disabled() {
+            return Err(SandboxError::KillSwitchActive);
+        }
+        let step_limit = max_steps.min(self.config.max_fuel as usize);
+        spectra_research::evaluate_formula(src, bars, step_limit)
+            .map_err(|e| SandboxError::CorruptBytecode(e.to_string()))
+    }
 }

@@ -144,6 +144,8 @@ pub struct ApiConfig {
     pub data_dir: Option<std::path::PathBuf>,
     /// Largest resumable upload (`SPECTRA_MAX_UPLOAD_BYTES`).
     pub max_upload_bytes: u64,
+    /// Uploads one workspace may make in 24 hours (`SPECTRA_UPLOADS_PER_DAY`).
+    pub uploads_per_day: i64,
 }
 
 impl ApiConfig {
@@ -156,6 +158,7 @@ impl ApiConfig {
             artifact_quota_bytes: config::DEFAULT_ARTIFACT_QUOTA_BYTES,
             data_dir: None,
             max_upload_bytes: sessions_api::DEFAULT_MAX_UPLOAD_BYTES,
+            uploads_per_day: config::DEFAULT_UPLOADS_PER_DAY,
         }
     }
 
@@ -174,6 +177,7 @@ impl From<&Config> for ApiConfig {
             artifact_quota_bytes: c.artifact_quota_bytes,
             data_dir: c.data_dir.clone(),
             max_upload_bytes: c.max_upload_bytes,
+            uploads_per_day: c.uploads_per_day,
         }
     }
 }

@@ -356,6 +356,7 @@ fn hash_file(path: &FsPath) -> std::io::Result<(String, u64)> {
         (status = 404, body = crate::openapi::ErrorDoc),
         (status = 409, description = "Not every byte has arrived (code `incomplete`, `details.received`)", body = crate::openapi::ErrorDoc),
         (status = 413, description = "Storage quota (code `quota_exceeded`)", body = crate::openapi::ErrorDoc),
+        (status = 429, description = "The workspace's uploads per 24 hours are used up (code `upload_limit`)", body = crate::openapi::ErrorDoc),
     ))]
 pub(crate) async fn complete(
     State(st): State<AppState>,

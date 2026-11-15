@@ -104,6 +104,8 @@ accounts created before the mirror existed, the first time they call the engine.
   Chunks are staged in `<ARTIFACT_DIR>/staging` (local) or the system temporary directory (S3) and
   the API removes sessions idle for 24 hours. With several API instances, share that directory.
   Ingest needs roughly 1.3× the file's size in memory on the worker (about 1.4 GB for 1 GiB).
+- Upload rate: `SPECTRA_UPLOADS_PER_DAY` on the API caps uploads per workspace in any 24 hours
+  (default 50); over it, uploads get 429 `upload_limit`.
 - Volumes created by an image older than M1 may have a root-owned `datasets` directory. If a
   worker logs a permission error there, run
   `docker compose run --rm -u root worker chown -R 10001 /var/lib/spectra/datasets`.

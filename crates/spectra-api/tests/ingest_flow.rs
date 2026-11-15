@@ -416,6 +416,25 @@ async fn concurrent_uploads_cannot_overrun_the_storage_quota() {
     f.clean_up().await;
 }
 
+/// Ten uploads at once against a limit of four a day: exactly four get in,
+/// the rest are told why.
+#[tokio::test]
+async fn concurrent_uploads_cannot_overrun_the_daily_limit() {
+    let Some(pool) = pool().await else { return };
+    let f = Fixture::configured(pool, |cfg| cfg.uploads_per_day = 4);
+    let files: Vec<Vec<u8>> = (0..10).map(|i| format!("file {i}").into_bytes()).collect();
+    let results = upload_all_at_once(&f, &files).await;
+    assert_eq!(results.iter().filter(|(s, _)| *s == 201).count(), 4, "{results:?}");
+    assert!(results.iter().all(|(s, c)| *s == 201 || (*s == 429 && c == "upload_limit")), "{results:?}");
+    let count: i64 = sqlx::query_scalar("SELECT count(*) FROM uploads WHERE workspace_id = $1")
+        .bind(f.ws)
+        .fetch_one(&f.pool)
+        .await
+        .unwrap();
+    assert_eq!(count, 4);
+    f.clean_up().await;
+}
+
 // ---------------------------------------------------------------------------
 // M1 task 6: browsing, charting, renaming and deleting datasets
 // ---------------------------------------------------------------------------

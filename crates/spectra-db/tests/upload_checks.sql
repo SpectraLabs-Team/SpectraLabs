@@ -11,6 +11,7 @@ BEGIN IF ok IS NOT TRUE THEN RAISE EXCEPTION 'upload check failed: %', what; END
 
 \set ws '00000000-0000-7000-8000-0000000000e1'
 \set other '00000000-0000-7000-8000-0000000000e2'
+\set daily '00000000-0000-7000-8000-0000000000e3'
 \set user '00000000-0000-7000-8000-0000000000e9'
 \set f1 '1111111111111111111111111111111111111111111111111111111111111111'
 \set f2 '2222222222222222222222222222222222222222222222222222222222222222'
@@ -21,19 +22,21 @@ BEGIN IF ok IS NOT TRUE THEN RAISE EXCEPTION 'upload check failed: %', what; END
 INSERT INTO users (id, email, password_hash) VALUES (:'user', 'up@example.com', '!');
 INSERT INTO workspaces (id, slug, name) VALUES
     (:'ws', 'upl', 'Uploads'),
-    (:'other', 'upl-other', 'Other');
+    (:'other', 'upl-other', 'Other'),
+    (:'daily', 'upl-daily', 'Daily');
 INSERT INTO workspace_quotas (workspace_id, artifact_quota_bytes) VALUES
     (:'ws', 1000);
 
 -- Uploads count against the quota; the same bytes again cost nothing.
-CREATE TEMP TABLE u1 AS EXECUTE upload_insert(:'ws', :'f1', 600, 'prices.csv', :'user', 5000, 86400);
-CREATE TEMP TABLE u2 AS EXECUTE upload_insert(:'ws', :'f2', 600, 'more.csv', :'user', 5000, 86400);
-CREATE TEMP TABLE u3 AS EXECUTE upload_insert(:'ws', :'f1', 600, 'prices again.csv', NULL, 5000, 86400);
+CREATE TEMP TABLE u1 AS EXECUTE upload_insert(:'ws', :'f1', 600, 'prices.csv', :'user', 5000, 86400, 50);
+CREATE TEMP TABLE u2 AS EXECUTE upload_insert(:'ws', :'f2', 600, 'more.csv', :'user', 5000, 86400, 50);
+CREATE TEMP TABLE u3 AS EXECUTE upload_insert(:'ws', :'f1', 600, 'prices again.csv', NULL, 5000, 86400, 50);
 SELECT id AS u1 FROM u1 \gset
 SELECT id AS u3 FROM u3 \gset
-SELECT pg_temp.check((SELECT count(*) FROM u1) = 1, 'first upload recorded');
-SELECT pg_temp.check((SELECT count(*) FROM u2) = 0, 'over the 1000-byte quota');
-SELECT pg_temp.check((SELECT count(*) FROM u3) = 1, 'same bytes again: no extra usage');
+SELECT pg_temp.check((SELECT id IS NOT NULL AND refused IS NULL FROM u1), 'first upload recorded');
+SELECT pg_temp.check((SELECT id IS NULL AND refused = 'storage_bytes' FROM u2), 'over the 1000-byte quota');
+SELECT pg_temp.check((SELECT count(*) FROM uploads WHERE sha256 = :'f2') = 0, 'refused upload not stored');
+SELECT pg_temp.check((SELECT id IS NOT NULL FROM u3), 'same bytes again: no extra usage');
 SELECT pg_temp.check((SELECT expires_at FROM u1) BETWEEN now() + interval '23 hours' AND now() + interval '25 hours',
                      'expires in 24 hours');
 CREATE TEMP TABLE qa AS EXECUTE artifact_quota(:'ws', :'f1', 5000);
@@ -41,8 +44,24 @@ SELECT pg_temp.check((SELECT used FROM qa) = 600 AND (SELECT present FROM qa), '
 CREATE TEMP TABLE qb AS EXECUTE artifact_quota(:'other', :'f1', 5000);
 SELECT pg_temp.check((SELECT used FROM qb) = 0 AND NOT (SELECT present FROM qb), 'per workspace');
 -- A long file name is cut, not refused.
-CREATE TEMP TABLE u4 AS EXECUTE upload_insert(:'other', :'f3', 10, repeat('x', 300), NULL, 5000, 86400);
+CREATE TEMP TABLE u4 AS EXECUTE upload_insert(:'other', :'f3', 10, repeat('x', 300), NULL, 5000, 86400, 50);
 SELECT pg_temp.check((SELECT length(filename) FROM uploads WHERE id = (SELECT id FROM u4)) = 255, 'name cut');
+
+-- At most $8 uploads per workspace in 24 hours, the same bytes again included; older ones don't count.
+CREATE TEMP TABLE d1 AS EXECUTE upload_insert(:'daily', :'f1', 1, 'a.csv', NULL, 5000, 86400, 2);
+CREATE TEMP TABLE d2 AS EXECUTE upload_insert(:'daily', :'f1', 1, 'b.csv', NULL, 5000, 86400, 2);
+CREATE TEMP TABLE d3 AS EXECUTE upload_insert(:'daily', :'f2', 1, 'c.csv', NULL, 5000, 86400, 2);
+SELECT pg_temp.check((SELECT id IS NOT NULL FROM d1) AND (SELECT id IS NOT NULL FROM d2), 'under the daily limit');
+SELECT pg_temp.check((SELECT id IS NULL AND refused = 'daily_uploads' FROM d3), 'third upload in a day refused');
+SELECT pg_temp.check((SELECT count(*) FROM uploads WHERE workspace_id = :'daily') = 2, 'refused upload not stored');
+UPDATE uploads SET created_at = now() - interval '25 hours' WHERE id = (SELECT id FROM d1);
+CREATE TEMP TABLE d4 AS EXECUTE upload_insert(:'daily', :'f2', 1, 'd.csv', NULL, 5000, 86400, 2);
+SELECT pg_temp.check((SELECT id IS NOT NULL FROM d4), 'uploads older than 24 hours do not count');
+-- The daily limit is checked first; a gone workspace gives no row.
+CREATE TEMP TABLE d5 AS EXECUTE upload_insert(:'daily', :'f3', 999999, 'e.csv', NULL, 5000, 86400, 2);
+SELECT pg_temp.check((SELECT refused FROM d5) = 'daily_uploads', 'daily limit reported first');
+CREATE TEMP TABLE d6 AS EXECUTE upload_insert('00000000-0000-7000-8000-0000000000ff', :'f3', 1, 'x', NULL, 5000, 86400, 2);
+SELECT pg_temp.check((SELECT count(*) FROM d6) = 0, 'no workspace: no row');
 
 -- Get: only the owning workspace, and not once expired.
 CREATE TEMP TABLE g1 AS EXECUTE upload_get(:'ws', :'u1');

@@ -13113,6 +13113,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorDoc"];
                 };
             };
+            /** @description The workspace's uploads per 24 hours are used up (code `upload_limit`) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDoc"];
+                };
+            };
         };
     };
     limits: {
@@ -13349,6 +13358,15 @@ export interface operations {
             };
             /** @description Storage quota (code `quota_exceeded`) */
             413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDoc"];
+                };
+            };
+            /** @description The workspace's uploads per 24 hours are used up (code `upload_limit`) */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -194,6 +194,66 @@ async fn backtest_runs_link_dataset_versions_and_artifacts() {
     }
 }
 
+/// Ten run artifacts stored at once against a 350-byte quota: exactly three
+/// 100-byte ones get in, however the writers interleave.
+#[tokio::test]
+async fn concurrent_artifacts_cannot_overrun_the_quota() {
+    use spectra_db::artifacts::{store_for_run, ArtifactBackend, ArtifactError, ArtifactStore, NewArtifact};
+
+    let Some(pool) = pool().await else { return };
+    let ws = spectra_db::new_id();
+    sqlx::query("INSERT INTO workspaces (id, slug, name) VALUES ($1, $2, 'artifact race')")
+        .bind(ws)
+        .bind(format!("artifact-race-{}", ws.simple()))
+        .execute(&pool)
+        .await
+        .unwrap();
+    let run_id: uuid::Uuid = sqlx::query_scalar("INSERT INTO runs (workspace_id) VALUES ($1) RETURNING id")
+        .bind(ws)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    let dir = std::env::temp_dir().join(format!("spectra-db-race-{}", ws.simple()));
+    let store = ArtifactBackend::Local(ArtifactStore::new(&dir));
+    // Unique to this run, so bytes another test stored cannot count as already held.
+    let files: Vec<Vec<u8>> = (0..10).map(|i| format!("{}{i:0>68}", ws.simple()).into_bytes()).collect();
+    assert!(files.iter().all(|f| f.len() == 100));
+
+    let mut writers = tokio::task::JoinSet::new();
+    for (i, bytes) in files.into_iter().enumerate() {
+        let (pool, store) = (pool.clone(), store.clone());
+        writers.spawn(async move {
+            let kind = format!("part_{i}");
+            let a = NewArtifact {
+                workspace_id: ws,
+                run_id,
+                kind: &kind,
+                content_type: "text/plain",
+                bytes: &bytes,
+            };
+            store_for_run(&pool, &store, a, 350).await
+        });
+    }
+    let results = writers.join_all().await;
+    let stored = results.iter().filter(|r| r.is_ok()).count();
+    assert_eq!(stored, 3, "{results:?}");
+    assert!(
+        results.iter().all(|r| r.is_ok() || matches!(r, Err(ArtifactError::QuotaExceeded { .. }))),
+        "{results:?}"
+    );
+    let used: i64 = sqlx::query_scalar(
+        "SELECT COALESCE(sum(size_bytes), 0)::bigint FROM workspace_storage WHERE workspace_id = $1",
+    )
+    .bind(ws)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(used, 300);
+
+    sqlx::query("DELETE FROM workspaces WHERE id = $1").bind(ws).execute(&pool).await.unwrap();
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 #[tokio::test]
 async fn signed_in_identities_are_mirrored_once() {
     use spectra_db::identity::ensure_identity;

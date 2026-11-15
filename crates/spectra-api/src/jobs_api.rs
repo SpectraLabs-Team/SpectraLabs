@@ -181,6 +181,17 @@ pub(crate) async fn submit(
     if kind == spectra_backtest::JOB_KIND {
         crate::strategies_api::apply_version(&pool, ws, &mut payload).await?;
     }
+
+    // Gate user code execution (M2 / M32)
+    let has_user_code =
+        payload.get("dsl_code").is_some() || payload.get("strategy").and_then(|s| s.as_str()) == Some("dsl");
+    if has_user_code && st.kill_switch.user_code_disabled() {
+        return Err(error_with_code(
+            503,
+            "user_code_disabled",
+            "Custom strategy execution is temporarily disabled by administrative kill switch.",
+        ));
+    }
     // Validate exactly as the synchronous route would, off the async threads
     // (parsing a large portfolio CSV is real work).
     let (k, payload_text) = (kind.clone(), payload.to_string());

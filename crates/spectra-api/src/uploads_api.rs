@@ -193,6 +193,29 @@ pub(crate) async fn store_and_record(
     length: u64,
     filename: &str,
 ) -> Result<UploadView, Response> {
+    // Security check (M32): Inspect archive files for zip-bomb attacks
+    let mut header_magic = [0u8; 4];
+    if let Ok(mut f) = tokio::fs::File::open(path).await {
+        use tokio::io::AsyncReadExt;
+        let _ = f.read_exact(&mut header_magic).await;
+    }
+    let is_zip = &header_magic == b"PK\x03\x04"
+        || std::path::Path::new(filename).extension().is_some_and(|ext| ext.eq_ignore_ascii_case("zip"));
+    if is_zip {
+        if let Ok(data) = tokio::fs::read(path).await {
+            if let Err(e) =
+                crate::input_limits::validate_zip_archive(&data, &crate::input_limits::ZipLimits::default())
+            {
+                let _ = tokio::fs::remove_file(path).await;
+                return Err(error_with_code(
+                    422,
+                    "input_limit_exceeded",
+                    format!("Upload rejected by security limits: {e}"),
+                ));
+            }
+        }
+    }
+
     let Some(store) = st.cfg.artifacts.clone() else {
         return Err(error_response(
             503,

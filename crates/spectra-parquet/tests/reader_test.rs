@@ -301,9 +301,22 @@ fn test_parquet_upload_limits() {
 /// reader must refuse it as a corrupt file instead.
 #[test]
 fn test_parquet_corrupt_footer_is_an_error_not_a_panic() {
-    let bytes = include_bytes!("fixtures/fuzz_negative_column_range.parquet");
+    assert_every_reader_refuses_as_corrupt(include_bytes!("fixtures/fuzz_negative_column_range.parquet"));
+}
+
+/// Also found by the fuzz target: a page the parquet crate cannot decode makes it assert ("Decoder
+/// for dict should have been set") mid-read, past any footer check. The readers contain the panic.
+#[test]
+fn test_parquet_undecodable_page_is_an_error_not_a_panic() {
+    assert_every_reader_refuses_as_corrupt(include_bytes!("fixtures/fuzz_dict_decoder_unset.parquet"));
+}
+
+fn assert_every_reader_refuses_as_corrupt(bytes: &'static [u8]) {
     let opt = CsvOptions::default();
-    let corrupt = |r: spectra_core::Result<()>| assert!(r.unwrap_err().to_string().contains("corrupt"));
+    let corrupt = |r: spectra_core::Result<()>| {
+        let e = r.unwrap_err().to_string();
+        assert!(e.contains("corrupt"), "{e}");
+    };
     corrupt(load_parquet(bytes::Bytes::from_static(bytes), &opt, None).map(|_| ()));
     corrupt(report_parquet(bytes::Bytes::from_static(bytes), &opt).map(|_| ()));
     corrupt(preview_parquet(bytes, &opt, 20).map(|_| ()));

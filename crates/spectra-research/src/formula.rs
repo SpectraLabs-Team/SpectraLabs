@@ -666,8 +666,9 @@ impl<'a> Evaluator<'a> {
                     return Err(FormulaError::LookaheadForbidden);
                 }
 
-                // offset_int <= 0 here; unsigned_abs cannot overflow on i64::MIN (a huge negative offset).
-                let lag = usize::try_from(offset_int.unsigned_abs()).unwrap_or(usize::MAX);
+                // offset_int <= 0 here; unsigned_abs cannot overflow on i64::MIN (a huge negative
+                // offset), and any lag of n or more gives no values, so cap it there.
+                let lag = offset_int.unsigned_abs().min(n as u64) as usize;
                 let mut out = vec![None; n];
                 if lag < n {
                     out[lag..n].copy_from_slice(&series[..(n - lag)]);

@@ -8,6 +8,7 @@ repository.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+serde = { workspace = true }
 spectra-core = { path = "../spectra-core" }
 spectra-data = { path = "../spectra-data" }
 spectra-engine = { path = "../spectra-engine" }

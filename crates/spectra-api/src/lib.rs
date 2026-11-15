@@ -78,6 +78,7 @@ pub mod registry_api;
 pub mod reports_api;
 pub mod risk_center_api;
 pub mod sandbox;
+pub mod screens_api;
 pub mod sessions_api;
 pub mod ssrf;
 pub mod strategies_api;
@@ -201,6 +202,8 @@ struct AppState {
     pub kill_switch: kill_switch::KillSwitch,
     #[allow(dead_code)]
     pub outbound: outbound::OutboundClient,
+    pub quotas: quotas::QuotaTracker,
+    pub screen_store: screens_api::ScreenStore,
 }
 
 /// A decoded dataset kept for charts, by its checksum.
@@ -1189,6 +1192,18 @@ async fn admin_post_kill_switch(
     json_response(200, status_json)
 }
 
+fn screens_routes() -> Router<AppState> {
+    Router::new()
+        .route("/api/v1/screens", only(get(screens_api::list_screens).post(screens_api::create_screen)))
+        .route("/api/v1/screens/{id}", only(get(screens_api::get_screen).post(screens_api::save_version)))
+        .route("/api/v1/screens/{id}/versions", only(get(screens_api::list_versions)))
+        .route("/api/v1/screens/{id}/versions/{version}", only(get(screens_api::get_version)))
+        .route("/api/v1/screens/{id}/run", only(post(screens_api::run_screen)))
+        .route("/api/v1/screens/{id}/runs", only(get(screens_api::list_runs)))
+        .route("/api/v1/screens/{id}/runs/{run_id}", only(get(screens_api::get_run)))
+        .route("/api/v1/screens/{id}/runs/{run_id}/csv", only(get(screens_api::export_run_csv)))
+}
+
 fn admin_routes() -> Router<AppState> {
     Router::new()
         .route("/api/v1/admin/kill-switch", only(get(admin_get_kill_switch).post(admin_post_kill_switch)))
@@ -1199,6 +1214,8 @@ fn admin_routes() -> Router<AppState> {
 pub fn router(cfg: ApiConfig, db: Option<PgPool>) -> Router {
     let kill_switch = kill_switch::KillSwitch::new();
     let outbound = outbound::OutboundClient::new(kill_switch.clone()).expect("outbound client build");
+    let quotas = quotas::QuotaTracker::new();
+    let screen_store = screens_api::ScreenStore::new();
     let st = AppState {
         cfg: Arc::new(cfg),
         compute: Arc::new(Semaphore::new(MAX_CONCURRENT_COMPUTE)),
@@ -1207,6 +1224,8 @@ pub fn router(cfg: ApiConfig, db: Option<PgPool>) -> Router {
         charted: Arc::new(Mutex::new(Vec::new())),
         kill_switch,
         outbound,
+        quotas,
+        screen_store,
     };
     let signed = engine_routes("/api/v1")
         .merge(engine_routes("/api"))
@@ -1225,6 +1244,7 @@ pub fn router(cfg: ApiConfig, db: Option<PgPool>) -> Router {
         .merge(indicator_routes())
         .merge(chart_routes())
         .merge(fundamentals_routes())
+        .merge(screens_routes())
         .merge(admin_routes())
         .route_layer(middleware::from_fn_with_state(st.clone(), require_signature));
     Router::new()

@@ -1,0 +1,65 @@
+name: fuzz
+
+# M29: cargo-fuzz targets for the parsers that take untrusted files or text (fuzz/README.md).
+# Every night for 5 minutes per target, on demand, and for 60 seconds per target on pull requests
+# that touch one of the parsers. A crash fails the job and uploads the input that caused it.
+on:
+  schedule:
+    - cron: '41 2 * * *' # daily 02:41 UTC
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: Seconds to fuzz each target
+        default: '300'
+  pull_request:
+    paths:
+      - 'fuzz/**'
+      - 'crates/spectra-core/src/json.rs'
+      - 'crates/spectra-data/src/**'
+      - 'crates/spectra-parquet/src/**'
+      - 'crates/spectra-research/src/formula.rs'
+      - '.github/workflows/fuzz.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # cargo-fuzz needs nightly for its sanitizer flags. Pinned so a nightly regression cannot fail
+  # the job by itself; bump deliberately. The stable toolchain (rust-toolchain.toml) is untouched.
+  NIGHTLY: nightly-2026-11-01
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [csv_load, csv_settings, csv_escape, parquet_load, formula]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.NIGHTLY }}
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-fuzz@0.13.2
+      - name: Fuzz ${{ matrix.target }}
+        working-directory: fuzz
+        env:
+          SECONDS_EACH: ${{ github.event_name == 'pull_request' && '60' || inputs.seconds || '300' }}
+        run: |
+          mkdir -p corpus/${{ matrix.target }}
+          cargo +$NIGHTLY fuzz run ${{ matrix.target }} corpus/${{ matrix.target }} seeds/${{ matrix.target }} -- \
+            -max_total_time="$SECONDS_EACH" -max_len=65536 -rss_limit_mb=2048 -timeout=10
+      - name: Upload the crashing input
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-${{ matrix.target }}-crash
+          path: fuzz/artifacts/${{ matrix.target }}
+          if-no-files-found: ignore

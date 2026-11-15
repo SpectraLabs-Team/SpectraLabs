@@ -1,0 +1,2 @@
+# Fuzz seeds are raw bytes: never normalise line endings.
+seeds/** -text

@@ -16,6 +16,10 @@ This document provides a comprehensive security inventory of all user-supplied i
 
 ---
 
+Parser testing for these inputs: a hand-picked malicious corpus (`crates/spectra-data/tests/m29_corpus_test.rs`), property tests on every `cargo test` (`crates/spectra-api/tests/m29_property_tests.rs`), and cargo-fuzz targets for CSV upload, settings + CSV, CSV export escaping, Parquet upload and the formula DSL (`fuzz/`, run nightly and on pull requests that touch a parser by `.github/workflows/fuzz.yml`).
+
+---
+
 ## 2. Exports & File Downloads
 
 | Export Endpoint | Output Format | Generation Function | Security & Formula Injection Protections |

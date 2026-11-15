@@ -1,0 +1,57 @@
+# cargo-fuzz targets for the parsers that take untrusted files or text (M29). Built with a nightly
+# toolchain by `cargo +nightly fuzz run <target>`; not part of the main workspace, so the stable
+# build, clippy and the standard-library-only check never see libfuzzer-sys. See fuzz/README.md.
+[package]
+name = "spectra-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4.13"
+bytes = "1"
+spectra-core = { path = "../crates/spectra-core" }
+spectra-data = { path = "../crates/spectra-data" }
+spectra-parquet = { path = "../crates/spectra-parquet" }
+spectra-research = { path = "../crates/spectra-research" }
+
+[workspace]
+members = ["."]
+
+[[bin]]
+name = "csv_load"
+path = "fuzz_targets/csv_load.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "csv_settings"
+path = "fuzz_targets/csv_settings.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "csv_escape"
+path = "fuzz_targets/csv_escape.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "parquet_load"
+path = "fuzz_targets/parquet_load.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "formula"
+path = "fuzz_targets/formula.rs"
+test = false
+doc = false
+bench = false

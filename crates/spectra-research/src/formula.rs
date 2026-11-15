@@ -8,6 +8,14 @@
 use crate::indicators::{ema, rsi, sma, wma};
 use spectra_core::Bar;
 
+/// Longest formula accepted, in characters.
+pub const MAX_FORMULA_LEN: usize = 2_048;
+/// Deepest nesting accepted, both while parsing (brackets, call arguments,
+/// `-` / `NOT` chains) and in the finished tree, which the evaluator walks
+/// recursively. Without it a user's formula could overflow the stack and
+/// abort the process.
+pub const MAX_FORMULA_DEPTH: usize = 32;
+
 /// Series price/volume fields available in formulas.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SeriesField {
@@ -63,6 +71,8 @@ pub enum FormulaError {
     InvalidArguments(String),
     ExecutionLimitExceeded,
     LookaheadForbidden,
+    TooLong { len: usize, max: usize },
+    TooDeep { max: usize },
 }
 
 impl std::fmt::Display for FormulaError {
@@ -83,6 +93,10 @@ impl std::fmt::Display for FormulaError {
                 f,
                 "future referencing (positive lag) is strictly forbidden to prevent look-ahead bias"
             ),
+            Self::TooLong { len, max } => {
+                write!(f, "formula is {} characters long; the limit is {}", len, max)
+            }
+            Self::TooDeep { max } => write!(f, "formula is nested more than {} levels deep", max),
         }
     }
 }
@@ -240,11 +254,26 @@ fn tokenize(src: &str) -> Result<Vec<Token>, FormulaError> {
 struct Parser {
     tokens: Vec<Token>,
     pos: usize,
+    depth: usize,
 }
 
 impl Parser {
     fn new(tokens: Vec<Token>) -> Self {
-        Self { tokens, pos: 0 }
+        Self { tokens, pos: 0, depth: 0 }
+    }
+
+    /// Runs `f` one nesting level deeper, refusing past [`MAX_FORMULA_DEPTH`].
+    fn nested(
+        &mut self,
+        f: impl FnOnce(&mut Self) -> Result<Expr, FormulaError>,
+    ) -> Result<Expr, FormulaError> {
+        if self.depth >= MAX_FORMULA_DEPTH {
+            return Err(FormulaError::TooDeep { max: MAX_FORMULA_DEPTH });
+        }
+        self.depth += 1;
+        let result = f(self);
+        self.depth -= 1;
+        result
     }
 
     fn peek(&self) -> Option<&Token> {
@@ -262,7 +291,7 @@ impl Parser {
     }
 
     fn parse_expression(&mut self) -> Result<Expr, FormulaError> {
-        self.parse_logical_or()
+        self.nested(Self::parse_logical_or)
     }
 
     fn parse_logical_or(&mut self) -> Result<Expr, FormulaError> {
@@ -352,12 +381,12 @@ impl Parser {
             match tok {
                 Token::Minus => {
                     self.next_token();
-                    let expr = self.parse_unary()?;
+                    let expr = self.nested(Self::parse_unary)?;
                     return Ok(Expr::Unary { op: UnaryOp::Neg, expr: Box::new(expr) });
                 }
                 Token::Not => {
                     self.next_token();
-                    let expr = self.parse_unary()?;
+                    let expr = self.nested(Self::parse_unary)?;
                     return Ok(Expr::Unary { op: UnaryOp::Not, expr: Box::new(expr) });
                 }
                 _ => {}
@@ -425,14 +454,45 @@ impl Parser {
 }
 
 /// Parses a formula expression into an AST.
+///
+/// Refuses formulas longer than [`MAX_FORMULA_LEN`] characters or nested
+/// deeper than [`MAX_FORMULA_DEPTH`] levels.
 pub fn parse_formula(src: &str) -> Result<Expr, FormulaError> {
+    let len = src.chars().count();
+    if len > MAX_FORMULA_LEN {
+        return Err(FormulaError::TooLong { len, max: MAX_FORMULA_LEN });
+    }
     let tokens = tokenize(src)?;
     let mut parser = Parser::new(tokens);
     let expr = parser.parse_expression()?;
     if parser.pos < parser.tokens.len() {
         return Err(FormulaError::InvalidSyntax("trailing tokens after expression".into()));
     }
+    // Operator chains (`1 + 1 + ...`) parse in a loop but still build a deep
+    // tree, so measure the tree too.
+    if expr_depth(&expr) > MAX_FORMULA_DEPTH {
+        return Err(FormulaError::TooDeep { max: MAX_FORMULA_DEPTH });
+    }
     Ok(expr)
+}
+
+/// Depth of `expr`, measured without recursion.
+fn expr_depth(expr: &Expr) -> usize {
+    let mut deepest = 0;
+    let mut stack = vec![(expr, 1)];
+    while let Some((e, d)) = stack.pop() {
+        deepest = deepest.max(d);
+        match e {
+            Expr::Binary { left, right, .. } => {
+                stack.push((left, d + 1));
+                stack.push((right, d + 1));
+            }
+            Expr::Unary { expr, .. } => stack.push((expr, d + 1)),
+            Expr::Call { args, .. } => stack.extend(args.iter().map(|a| (a, d + 1))),
+            Expr::Number(_) | Expr::Field(_) => {}
+        }
+    }
+    deepest
 }
 
 // --- EVALUATOR & SANDBOX ---
@@ -883,5 +943,30 @@ mod tests {
         assert_eq!(signals.len(), 1);
         assert_eq!(signals[0].symbol, "AAA");
         assert_eq!(signals[0].rule_name, "Breakout");
+    }
+
+    #[test]
+    fn test_nesting_and_length_limits() {
+        let nested = |d: usize| format!("{}Close{}", "(".repeat(d), ")".repeat(d));
+        let too_deep = Err(FormulaError::TooDeep { max: MAX_FORMULA_DEPTH });
+
+        // Used to overflow the stack and abort (213 levels in a debug build).
+        assert_eq!(parse_formula(&nested(213)), too_deep);
+        assert_eq!(parse_formula(&nested(1_000)), too_deep);
+        assert!(parse_formula(&nested(MAX_FORMULA_DEPTH - 1)).is_ok());
+        assert_eq!(parse_formula(&format!("{}Close", "-".repeat(500))), too_deep);
+        assert_eq!(parse_formula(&format!("{}Close", "NOT ".repeat(500))), too_deep);
+
+        // A flat chain parses in a loop but builds a tree the evaluator recurses on.
+        let chain = vec!["1"; 1_000].join("+");
+        assert_eq!(parse_formula(&chain), too_deep);
+        assert!(parse_formula(&vec!["1"; MAX_FORMULA_DEPTH].join("+")).is_ok());
+
+        let long = format!("Close{}", " ".repeat(MAX_FORMULA_LEN));
+        assert_eq!(
+            parse_formula(&long),
+            Err(FormulaError::TooLong { len: MAX_FORMULA_LEN + 5, max: MAX_FORMULA_LEN })
+        );
+        assert!(parse_formula(&format!("Close{}", " ".repeat(MAX_FORMULA_LEN - 5))).is_ok());
     }
 }

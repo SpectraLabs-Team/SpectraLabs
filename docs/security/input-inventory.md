@@ -12,7 +12,7 @@ This document provides a comprehensive security inventory of all user-supplied i
 | **Strategy Source Code** | DSL text / Python / Rust | `spectra_api::strategies_api::create_strategy`<br>`spectra_api::strategies_api::update_strategy` | Max text length: 256 KiB. UTF-8 check via `validate_text_upload`. Sandboxed execution boundary in engine runner. |
 | **Portfolio CSV Input** | CSV text | `spectra_api::jobs_api::create_job`<br>`spectra_api::engine::run_registry_backtest` | Text validation via `validate_text_upload`. Max payload: 5 MiB. Parsed row-by-row with strict column and finite float checks. |
 | **Formula & Alerts DSL** | Text expression | `spectra_research::formula::parse_formula` | Max formula length: 2,048 chars. AST recursion depth cap (max depth 32) to prevent stack overflow. |
-| **Lesson & Course Rich Text** | Markdown / TeX | `web/frontend/components/learn/RichText.tsx:RichText`<br>`web/frontend/components/learn/RichText.tsx:Formula` | Tokenizer restricts tags to bold, code, math (\( \)), and links. No raw HTML tags (`dangerouslySetInnerHTML` replaced with safe AST renderer). |
+| **Lesson & Course Rich Text** | Markdown / TeX | `web/frontend/components/learn/RichText.tsx:RichText`<br>`web/frontend/components/learn/RichText.tsx:Formula` | Tokenizer restricts markup to bold, code, math (\( \)) and links. KaTeX output is built as React elements from KaTeX's render tree (`lib/learn/richText.ts`: allowlisted MathML/SVG elements and attributes, no `on*`/`href`/`src`, unsafe style values dropped), never inserted with `dangerouslySetInnerHTML`. Links must be same-site paths, `#…`, `https:` or `mailto:` (`safeHref`); others render as text. Checked by `scripts/test-rich-text.mjs`. |
 
 ---
 

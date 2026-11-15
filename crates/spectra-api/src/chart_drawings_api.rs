@@ -75,6 +75,7 @@ pub struct DrawingView {
 
 /// Request payload to create a new drawing.
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub struct CreateDrawingPayload {
     pub tool: String,
     pub points: JsonValue,
@@ -85,6 +86,7 @@ pub struct CreateDrawingPayload {
 
 /// Request payload to update an existing drawing.
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub struct UpdateDrawingPayload {
     pub points: Option<JsonValue>,
     pub style: Option<JsonValue>,
@@ -108,6 +110,7 @@ pub struct TemplateView {
 
 /// Request payload to create a new template.
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub struct CreateTemplatePayload {
     pub name: String,
     #[serde(default = "default_version")]
@@ -662,6 +665,9 @@ pub(crate) async fn create_template(
         Ok(p) => p,
         Err(e) => return Err(error_response(422, format!("Invalid JSON payload: {e}"))),
     };
+    if let Some(r) = crate::text_too_long("name", &payload.name, 100) {
+        return Err(r);
+    }
 
     let new_tmpl = NewTemplate {
         name: payload.name,

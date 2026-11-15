@@ -658,6 +658,11 @@ pub(crate) async fn save_strategy_version(
         Ok(r) => r,
         Err(e) => return error_response(422, format!("Invalid version request: {e}")),
     };
+    if let Some(r) =
+        crate::text_too_long("notes", req.notes.as_deref().unwrap_or(""), crate::text_limits::NOTE)
+    {
+        return r;
+    }
     if req.builtin.is_none() && req.code.is_none() {
         return invalid_fields(&[("builtin".into(), "provide either builtin or code".into())]);
     }

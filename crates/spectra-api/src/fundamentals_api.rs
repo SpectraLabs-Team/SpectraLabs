@@ -33,6 +33,7 @@ const MAX_INTERVAL_HOURS: i32 = 720;
 
 /// Body of `POST /api/v1/fundamentals/refresh`.
 #[derive(Debug, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub struct RefreshRequest {
     /// Tickers to refresh (1 to 100); case and surrounding spaces are ignored.
     pub symbols: Vec<String>,
@@ -104,6 +105,7 @@ pub struct QuarantineList {
 
 /// Body of `PUT /api/v1/fundamentals/schedule`.
 #[derive(Debug, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub struct ScheduleRequest {
     /// Tickers to refresh (1 to 100).
     pub symbols: Vec<String>,

@@ -41,6 +41,7 @@ fn parse_body<T: serde::de::DeserializeOwned>(body: Result<Bytes, BytesRejection
 }
 
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct AlpacaOrderRequest {
     pub symbol: String,
     pub qty: Option<JsonValue>, // Can be numeric or string
@@ -276,6 +277,16 @@ async fn handle_create_order(
         Ok(b) => b,
         Err(r) => return r,
     };
+    if let Some(r) = crate::text_too_long("symbol", &order_req.symbol, crate::text_limits::SYMBOL) {
+        return r;
+    }
+    if let Some(r) = crate::text_too_long(
+        "client_order_id",
+        order_req.client_order_id.as_deref().unwrap_or(""),
+        crate::text_limits::CLIENT_ORDER_ID,
+    ) {
+        return r;
+    }
 
     if order_req.symbol.trim().is_empty() {
         return error_response(422, "Symbol is required.");
@@ -984,6 +995,7 @@ use crate::broker_adapters::{
 };
 
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct UnifiedVenueOrderPayload {
     pub venue: String,
     pub symbol: String,
@@ -1007,6 +1019,16 @@ pub(crate) async fn handle_venue_order(
         Ok(p) => p,
         Err(r) => return r,
     };
+    if let Some(r) = crate::text_too_long("symbol", &payload.symbol, crate::text_limits::SYMBOL) {
+        return r;
+    }
+    if let Some(r) = crate::text_too_long(
+        "client_order_id",
+        payload.client_order_id.as_deref().unwrap_or(""),
+        crate::text_limits::CLIENT_ORDER_ID,
+    ) {
+        return r;
+    }
 
     let Some(venue) = VenueId::parse(&payload.venue) else {
         return error_response(422, format!("Unknown venue: {}", payload.venue));
@@ -1192,6 +1214,7 @@ pub(crate) async fn handle_venue_options_support(
 }
 
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ReconcilePayload {
     pub local_positions: HashMap<String, f64>,
     pub venue_positions: Vec<VenuePosition>,
@@ -1266,6 +1289,7 @@ pub(crate) async fn handle_venue_reconcile(
 }
 
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct FundingPaymentPayload {
     pub symbol: String,
     pub qty: f64,
@@ -1293,6 +1317,7 @@ pub(crate) async fn handle_venue_funding_payment(body: Result<Bytes, BytesReject
 }
 
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct OptionsGreeksPayload {
     pub right: String,
     pub spot: f64,

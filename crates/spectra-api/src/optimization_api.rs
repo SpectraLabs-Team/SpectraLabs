@@ -1396,6 +1396,14 @@ pub(crate) async fn seal_holdout(
         Ok(r) => r,
         Err(e) => return error_response(422, format!("Invalid seal holdout request: {e}")),
     };
+    if let Some(r) = crate::text_too_long("name", &req.name, crate::text_limits::NAME) {
+        return r;
+    }
+    if let Some(r) =
+        crate::text_too_long("notes", req.notes.as_deref().unwrap_or(""), crate::text_limits::NOTE)
+    {
+        return r;
+    }
 
     if req.name.trim().is_empty() {
         return error_response(422, "Holdout name cannot be empty.");

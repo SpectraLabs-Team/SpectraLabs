@@ -31,6 +31,7 @@ fn parse_body<T: serde::de::DeserializeOwned>(body: Result<Bytes, BytesRejection
 
 /// Request payload to trigger gap analysis.
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub struct AnalyzeGapRequest {
     /// Strategy ID to analyze.
     pub strategy_id: Uuid,

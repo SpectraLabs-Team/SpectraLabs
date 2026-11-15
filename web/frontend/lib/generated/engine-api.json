@@ -8989,7 +8989,8 @@
             "format": "uuid",
             "description": "Strategy ID to analyze."
           }
-        }
+        },
+        "additionalProperties": false
       },
       "BacktestFillInput": {
         "type": "object",
@@ -10174,7 +10175,8 @@
           "tool": {
             "type": "string"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "CreateExperiment": {
         "type": "object",
@@ -10304,7 +10306,8 @@
               "null"
             ]
           }
-        }
+        },
+        "additionalProperties": false
       },
       "CreatePortfolioBody": {
         "type": "object",
@@ -10578,7 +10581,8 @@
             "type": "integer",
             "format": "int32"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "CreateUniverseRequest": {
         "type": "object",
@@ -12129,7 +12133,8 @@
           "import_key": {
             "type": "string"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "IndicatorSeriesView": {
         "type": "object",
@@ -14039,7 +14044,8 @@
           "symbol": {
             "type": "string"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "PreTradeResultView": {
         "type": "object",
@@ -14374,7 +14380,8 @@
           "value": {
             "type": "object"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "PutStateResponse": {
         "type": "object",
@@ -14760,7 +14767,8 @@
             },
             "description": "Tickers to refresh (1 to 100); case and surrounding spaces are ignored."
           }
-        }
+        },
+        "additionalProperties": false
       },
       "RefreshScheduleView": {
         "type": "object",
@@ -14971,7 +14979,8 @@
             "type": "string",
             "format": "uuid"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "ResolvedUniverseMemberView": {
         "type": "object",
@@ -15808,7 +15817,8 @@
               }
             ]
           }
-        }
+        },
+        "additionalProperties": false
       },
       "SandboxOrderView": {
         "type": "object",
@@ -15857,7 +15867,8 @@
           "name": {
             "type": "string"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "SaveVersion": {
         "type": "object",
@@ -15942,7 +15953,8 @@
             },
             "description": "Tickers to refresh (1 to 100)."
           }
-        }
+        },
+        "additionalProperties": false
       },
       "ScheduleView": {
         "type": "object",
@@ -16145,7 +16157,8 @@
             ],
             "format": "uuid"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "SignalInputRecord": {
         "type": "object",
@@ -16350,7 +16363,8 @@
             ],
             "format": "uuid"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "StateConflictResponse": {
         "type": "object",
@@ -16591,7 +16605,8 @@
             ],
             "format": "uuid"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "StepPaperResponse": {
         "type": "object",
@@ -17459,7 +17474,8 @@
               "type": "object"
             }
           }
-        }
+        },
+        "additionalProperties": false
       },
       "TransactResponse": {
         "type": "object",
@@ -17754,7 +17770,8 @@
               }
             ]
           }
-        }
+        },
+        "additionalProperties": false
       },
       "UploadLimits": {
         "type": "object",
@@ -17853,7 +17870,8 @@
             ],
             "format": "uuid"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "UpsertLimitsRequest": {
         "type": "object",
@@ -17911,7 +17929,8 @@
             ],
             "format": "uuid"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "UpsertPositionRequest": {
         "type": "object",
@@ -17939,7 +17958,8 @@
           "symbol": {
             "type": "string"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "UpsertProviderConfigRequest": {
         "type": "object",

@@ -58,6 +58,7 @@ async fn ensure_can_edit(pool: &spectra_db::PgPool, ws: Uuid, user_id: Option<Uu
 
 /// Request to run a signal test.
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub struct RunSignalTestRequest {
     /// Signal identifier or name (e.g. "momentum_5d", "mean_reversion_5d", "sentiment").
     pub signal_name: String,
@@ -85,6 +86,7 @@ pub struct RunSignalTestRequest {
 
 /// Request to save a signal to the workspace Signal Library.
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub struct SaveSignalRequest {
     pub name: String,
     pub description: Option<String>,
@@ -702,6 +704,16 @@ pub(crate) async fn handle_save_signal(
         Ok(r) => r,
         Err(e) => return e,
     };
+    if let Some(r) = crate::text_too_long("name", &req.name, crate::text_limits::NAME) {
+        return r;
+    }
+    if let Some(r) = crate::text_too_long(
+        "description",
+        req.description.as_deref().unwrap_or(""),
+        crate::text_limits::NOTE,
+    ) {
+        return r;
+    }
 
     if req.name.trim().is_empty() {
         return error_response(422, "Signal name cannot be empty");

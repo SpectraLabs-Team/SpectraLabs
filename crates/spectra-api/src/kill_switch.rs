@@ -32,6 +32,7 @@ pub struct KillSwitchMeta {
 
 /// Request payload to toggle the kill switch.
 #[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct SetKillSwitchRequest {
     /// When true, disables both user code execution and outbound webhooks immediately.
     pub active: bool,

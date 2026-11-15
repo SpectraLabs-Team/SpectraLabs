@@ -310,6 +310,25 @@ pub(crate) fn invalid_fields(errors: &[(String, String)]) -> Response {
     resp
 }
 
+/// Caps on free text in request bodies, in characters, so a field cannot carry
+/// megabytes into a table (the body limit alone allows 12 MiB).
+pub(crate) mod text_limits {
+    /// Names and titles.
+    pub const NAME: usize = 200;
+    /// Descriptions, notes and reasons.
+    pub const NOTE: usize = 2_000;
+    /// Ticker symbols.
+    pub const SYMBOL: usize = 32;
+    /// Broker client order ids (Alpaca allows 128).
+    pub const CLIENT_ORDER_ID: usize = 128;
+}
+
+/// The 422 for `value` when it is longer than `max` characters, naming `field`.
+pub(crate) fn text_too_long(field: &str, value: &str, max: usize) -> Option<Response> {
+    (value.chars().count() > max)
+        .then(|| invalid_fields(&[(field.to_string(), format!("at most {max} characters"))]))
+}
+
 fn render_error(resp: Response, err: ErrorBody, request_id: &str) -> Response {
     let (mut parts, _) = resp.into_parts();
     let body = Json::object()
@@ -1183,6 +1202,11 @@ async fn admin_post_kill_switch(
         Ok(r) => r,
         Err(e) => return error_response(422, format!("failed to parse payload: {e}")),
     };
+    if let Some(r) =
+        crate::text_too_long("reason", req.reason.as_deref().unwrap_or(""), crate::text_limits::NOTE)
+    {
+        return r;
+    }
     if let (Some(w), Some(u)) = (req.webhooks_disabled, req.user_code_disabled) {
         st.kill_switch.set_granular(w, u, req.reason, Some(identity.user_id));
     } else {

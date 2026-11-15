@@ -202,6 +202,7 @@ impl From<&RiskLimitsView> for RiskLimits {
 }
 
 #[derive(Debug, Clone, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub struct UpsertLimitsRequest {
     pub strategy_id: Option<Uuid>,
     pub max_gross_exposure: f64,
@@ -245,6 +246,7 @@ impl From<KillSwitchRow> for KillSwitchView {
 }
 
 #[derive(Debug, Clone, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub struct SetKillSwitchRequest {
     pub strategy_id: Option<Uuid>,
     pub active: bool,
@@ -402,6 +404,7 @@ pub struct PortfolioSnapshotDto {
 }
 
 #[derive(Debug, Clone, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub struct PreTradeCheckRequest {
     pub strategy_id: Option<Uuid>,
     pub symbol: String,
@@ -531,6 +534,7 @@ pub struct RiskAuditQuery {
 }
 
 #[derive(Debug, Clone, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub struct UpsertPositionRequest {
     pub strategy_id: Option<Uuid>,
     pub symbol: String,
@@ -553,6 +557,7 @@ impl From<PortfolioPositionRow> for PortfolioPositionView {
 }
 
 #[derive(Debug, Clone, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub struct UpsertBalanceRequest {
     pub strategy_id: Option<Uuid>,
     pub cash: f64,
@@ -846,6 +851,9 @@ pub(crate) async fn pre_trade_check(
         Ok(b) => b,
         Err(r) => return r,
     };
+    if let Some(r) = crate::text_too_long("symbol", &req.symbol, crate::text_limits::SYMBOL) {
+        return r;
+    }
 
     if req.symbol.trim().is_empty() {
         return error_response(422, "Symbol is required.");
@@ -1151,6 +1159,11 @@ pub(crate) async fn set_kill_switch(
         Ok(b) => b,
         Err(r) => return r,
     };
+    if let Some(r) =
+        crate::text_too_long("reason", req.reason.as_deref().unwrap_or(""), crate::text_limits::NOTE)
+    {
+        return r;
+    }
 
     let reason = req.reason.unwrap_or_else(|| {
         if req.active {
@@ -1234,6 +1247,9 @@ pub(crate) async fn put_position(
         Ok(b) => b,
         Err(r) => return r,
     };
+    if let Some(r) = crate::text_too_long("symbol", &req.symbol, crate::text_limits::SYMBOL) {
+        return r;
+    }
 
     match risk_center::upsert_position(&pool, ws, req.strategy_id, &req.symbol, req.qty, req.price).await {
         Ok(()) => {

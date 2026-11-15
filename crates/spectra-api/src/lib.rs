@@ -58,10 +58,12 @@ pub mod indicators_api;
 pub mod ingest;
 pub mod instruments_api;
 pub mod jobs_api;
+pub mod kill_switch;
 pub mod lifecycle_api;
 pub mod observability;
 pub mod openapi;
 pub mod optimization_api;
+pub mod outbound;
 pub mod paper_api;
 pub(crate) mod pdf;
 pub mod portfolio_report;
@@ -74,6 +76,7 @@ pub mod registry_api;
 pub mod reports_api;
 pub mod risk_center_api;
 pub mod sessions_api;
+pub mod ssrf;
 pub mod strategies_api;
 pub mod survival_api;
 pub(crate) mod tear_sheet;
@@ -81,6 +84,7 @@ pub(crate) mod tear_sheet_pdf;
 pub mod telemetry;
 pub mod uploads_api;
 pub mod user_state_api;
+pub mod webhook;
 pub mod worker;
 
 use std::collections::HashSet;
@@ -187,6 +191,9 @@ struct AppState {
     mirrored: Arc<Mutex<HashSet<MirrorKey>>>,
     /// The last few datasets charted, decoded; see [`datasets_api::bars`].
     charted: Arc<Mutex<Vec<ChartedDataset>>>,
+    pub kill_switch: kill_switch::KillSwitch,
+    #[allow(dead_code)]
+    pub outbound: outbound::OutboundClient,
 }
 
 /// A decoded dataset kept for charts, by its checksum.
@@ -1139,15 +1146,60 @@ fn chart_routes() -> Router<AppState> {
         )
 }
 
+async fn admin_get_kill_switch(
+    State(st): State<AppState>,
+    axum::extract::Extension(identity): axum::extract::Extension<identity::Identity>,
+) -> Response {
+    if !identity.platform_admin {
+        return error_with_code(403, "forbidden", "requires platform admin role");
+    }
+    let status_json = serde_json::to_string(&st.kill_switch.status()).unwrap_or_else(|_| "{}".to_string());
+    json_response(200, status_json)
+}
+
+async fn admin_post_kill_switch(
+    State(st): State<AppState>,
+    axum::extract::Extension(identity): axum::extract::Extension<identity::Identity>,
+    body: Result<Bytes, BytesRejection>,
+) -> Response {
+    if !identity.platform_admin {
+        return error_with_code(403, "forbidden", "requires platform admin role");
+    }
+    let bytes = match body {
+        Ok(b) => b,
+        Err(e) => return error_response(400, format!("invalid request body: {e}")),
+    };
+    let req: kill_switch::SetKillSwitchRequest = match serde_json::from_slice(&bytes) {
+        Ok(r) => r,
+        Err(e) => return error_response(422, format!("failed to parse payload: {e}")),
+    };
+    if let (Some(w), Some(u)) = (req.webhooks_disabled, req.user_code_disabled) {
+        st.kill_switch.set_granular(w, u, req.reason, Some(identity.user_id));
+    } else {
+        st.kill_switch.toggle_all(req.active, req.reason, Some(identity.user_id));
+    }
+    let status_json = serde_json::to_string(&st.kill_switch.status()).unwrap_or_else(|_| "{}".to_string());
+    json_response(200, status_json)
+}
+
+fn admin_routes() -> Router<AppState> {
+    Router::new()
+        .route("/api/v1/admin/kill-switch", only(get(admin_get_kill_switch).post(admin_post_kill_switch)))
+}
+
 /// The application. `db` is checked by `/ready`; pass `None` where there is
 /// no database (unit tests), and `/ready` reports 503.
 pub fn router(cfg: ApiConfig, db: Option<PgPool>) -> Router {
+    let kill_switch = kill_switch::KillSwitch::new();
+    let outbound = outbound::OutboundClient::new(kill_switch.clone()).expect("outbound client build");
     let st = AppState {
         cfg: Arc::new(cfg),
         compute: Arc::new(Semaphore::new(MAX_CONCURRENT_COMPUTE)),
         db,
         mirrored: Arc::new(Mutex::new(HashSet::new())),
         charted: Arc::new(Mutex::new(Vec::new())),
+        kill_switch,
+        outbound,
     };
     let signed = engine_routes("/api/v1")
         .merge(engine_routes("/api"))
@@ -1166,6 +1218,7 @@ pub fn router(cfg: ApiConfig, db: Option<PgPool>) -> Router {
         .merge(indicator_routes())
         .merge(chart_routes())
         .merge(fundamentals_routes())
+        .merge(admin_routes())
         .route_layer(middleware::from_fn_with_state(st.clone(), require_signature));
     Router::new()
         .merge(upload_routes())

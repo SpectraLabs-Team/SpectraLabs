@@ -154,6 +154,15 @@ export const MAIN_TOUR: TourStep[] = [
     side: 'right',
   },
   {
+    id: 'screener',
+    tab: 'screener',
+    requiresTab: 'screener',
+    title: 'Watchlists & Stock Screener',
+    body: 'Filter and rank assets by price, volume, RSI, SMA breakouts, market cap, P/E, and net margins. Save immutable screen versions, export formula-safe CSVs, and sync candidates to your watchlist.',
+    targets: ['nav-screener', 'studio-main'],
+    side: 'right',
+  },
+  {
     id: 'learn',
     title: 'The Learning Center',
     body: 'Lessons on trading concepts and how simulations work, plus the Metric library: every metric in the Studio, with its formula, example and limitations. Open it from here or from the Help menu, where you can also take this tour again.',

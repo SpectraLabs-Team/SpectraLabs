@@ -1,0 +1,976 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowDown,
+  ArrowUp,
+  Bookmark,
+  ChevronDown,
+  ChevronRight,
+  Compass,
+  Download,
+  Filter,
+  Layers,
+  Play,
+  Plus,
+  RefreshCw,
+  Save,
+  Search,
+  Sliders,
+  Star,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { useAuth } from '@/lib/auth';
+import { cn, formatCompact, formatCurrency } from '@/lib/utils';
+import { useToast } from '@/components/ui/StudioToast';
+import { GlassCard, Segmented } from '@/components/ui/primitives';
+import type { StudioTab } from './StudioShell';
+import {
+  buildScreenerCsv,
+  createScreen,
+  evaluateMockScreen,
+  fetchScreens,
+  formatMetric,
+  isFundamentalsStale,
+  runScreen,
+  saveScreenVersion,
+  type FundamentalFilter,
+  type RankingWeight,
+  type ScreenDefinition,
+  type ScreenMatch,
+  type ScreenResult,
+  type ScreenView,
+  type TechnicalFilter,
+} from '@/lib/screener';
+import {
+  CURATED_WATCHLIST_ITEMS,
+  WATCHLIST_CATEGORY_LABELS,
+  type CuratedAsset,
+} from '@/lib/marketStatus';
+import {
+  getUserState,
+  readCache,
+  StateSaver,
+  writeCache,
+  type StateEntry,
+} from '@/lib/userState';
+
+const DEFAULT_DEFINITION: ScreenDefinition = {
+  name: 'Default Momentum & Quality Screen',
+  technical_filters: [
+    { type: 'MinPrice', value: 10.0 },
+    { type: 'MinAvgVolume', min_vol: 500_000, period: 20 },
+    { type: 'RsiRange', min: 30, max: 70, period: 14 },
+  ],
+  fundamental_filters: [
+    { type: 'MinMarketCap', value: 1_000_000_000 },
+    { type: 'MaxPe', value: 35.0 },
+    { type: 'MinNetMargin', value: 0.1 },
+  ],
+  rankings: [
+    { name: 'pe_ratio', weight: 0.4, ascending: true },
+    { name: 'net_margin', weight: 0.4, ascending: false },
+    { name: 'rsi_14', weight: 0.2, ascending: false },
+  ],
+};
+
+const INITIAL_WATCHLIST = ['SOL/USD', 'AAPL', 'MSFT', 'NVDA', 'TSLA', 'SPY', 'AMZN', 'GOOGL', 'META'];
+
+interface ScreenerLabProps {
+  onNavigateTab?: (tab: StudioTab) => void;
+}
+
+export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
+  const { user } = useAuth();
+  const { success, error: toastError, info } = useToast();
+  const who = user?.email || 'guest';
+
+  // Active view: 'screener' or 'watchlist'
+  const [activeTab, setActiveTab] = useState<'screener' | 'watchlist'>('screener');
+
+  // Watchlist state (Task 8: fully synced with userState['watchlist'] and PaperLab)
+  const [watchlist, setWatchlist] = useState<string[]>(INITIAL_WATCHLIST);
+  const [watchlistCategory, setWatchlistCategory] = useState<'my' | 'crypto' | 'tech' | 'etfs' | 'volatility'>('my');
+  const [watchlistSearch, setWatchlistSearch] = useState('');
+  const watchlistSaver = useRef<StateSaver<string[]> | null>(null);
+  const syncedRef = useRef(false);
+
+  // Screens and versions (Task 1 & 2)
+  const [savedScreens, setSavedScreens] = useState<ScreenView[]>([]);
+  const [selectedScreenId, setSelectedScreenId] = useState<string>('custom');
+  const [definition, setDefinition] = useState<ScreenDefinition>(DEFAULT_DEFINITION);
+  const [universeScope, setUniverseScope] = useState<'all' | 'watchlist' | 'tech' | 'crypto' | 'etfs' | 'volatility'>('all');
+
+  // Filter editing state (Task 5)
+  const [minPrice, setMinPrice] = useState<string>('10');
+  const [maxPrice, setMaxPrice] = useState<string>('');
+  const [minAvgVol, setMinAvgVol] = useState<string>('500000');
+  const [rsiMin, setRsiMin] = useState<string>('30');
+  const [rsiMax, setRsiMax] = useState<string>('70');
+  const [smaFilter, setSmaFilter] = useState<'none' | 'above20' | 'above50' | 'below50'>('none');
+  const [highLowFilter, setHighLowFilter] = useState<'none' | 'newHigh' | 'newLow'>('none');
+
+  const [minMarketCapM, setMinMarketCapM] = useState<string>('1000');
+  const [minPe, setMinPe] = useState<string>('');
+  const [maxPe, setMaxPe] = useState<string>('35');
+  const [minMarginPct, setMinMarginPct] = useState<string>('10');
+
+  // Ranking weights (Task 5)
+  const [peWeight, setPeWeight] = useState<number>(0.4);
+  const [marginWeight, setMarginWeight] = useState<number>(0.4);
+  const [rsiWeight, setRsiWeight] = useState<number>(0.2);
+
+  // Execution state (Task 3, 4, 6)
+  const [isRunning, setIsRunning] = useState<boolean>(false);
+  const [screenResult, setScreenResult] = useState<ScreenResult | null>(null);
+  const [filterDrawerOpen, setFilterDrawerOpen] = useState<boolean>(true);
+  const [screenNameInput, setScreenNameInput] = useState<string>('');
+  const [isSavingModalOpen, setIsSavingModalOpen] = useState<boolean>(false);
+
+  // 1. Load userState['watchlist'] (Task 8 backwards compatibility)
+  useEffect(() => {
+    let alive = true;
+    const cachedWatch = readCache<string[]>(who, 'watchlist');
+    if (cachedWatch && cachedWatch.length > 0) {
+      setWatchlist(cachedWatch);
+    }
+
+    const watch = new StateSaver<string[]>('watchlist', (cur) => {
+      setWatchlist(cur.value);
+      writeCache(who, 'watchlist', cur.value);
+    });
+    watchlistSaver.current = watch;
+    syncedRef.current = false;
+
+    getUserState()
+      .then((st) => {
+        if (!alive) return;
+        syncedRef.current = true;
+        const wl = st.state.watchlist as StateEntry<unknown>;
+        if (wl && wl.version === 0) {
+          const list = cachedWatch && cachedWatch.length > 0 ? cachedWatch : INITIAL_WATCHLIST;
+          setWatchlist(list);
+          watch.baseline(0, null);
+          watch.schedule(list, 0);
+        } else if (wl && Array.isArray(wl.value)) {
+          setWatchlist(wl.value as string[]);
+          writeCache(who, 'watchlist', wl.value as string[]);
+          watch.baseline(wl.version, wl.value as string[]);
+        }
+      })
+      .catch(() => {
+        // Fall back to local cache if network/API is offline
+      });
+
+    return () => {
+      alive = false;
+      syncedRef.current = false;
+    };
+  }, [who]);
+
+  const updateWatchlist = (newList: string[]) => {
+    setWatchlist(newList);
+    writeCache(who, 'watchlist', newList);
+    if (syncedRef.current && watchlistSaver.current) {
+      watchlistSaver.current.schedule(newList, 1);
+    }
+  };
+
+  const toggleWatchlistSymbol = (symbol: string) => {
+    const s = symbol.toUpperCase().trim();
+    if (watchlist.includes(s)) {
+      updateWatchlist(watchlist.filter((x) => x !== s));
+      info('Removed from Watchlist', `${s} removed`);
+    } else {
+      updateWatchlist([...watchlist, s]);
+      success('Added to Watchlist', `${s} added to your watchlist`);
+    }
+  };
+
+  // 2. Load saved screens from API (Task 1 & 2)
+  const refreshScreens = useCallback(async () => {
+    try {
+      const screens = await fetchScreens();
+      setSavedScreens(screens);
+    } catch {
+      // Offline fallback
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshScreens();
+  }, [refreshScreens]);
+
+  // Sync inputs to active definition
+  const compileCurrentDefinition = (): ScreenDefinition => {
+    const technical_filters: TechnicalFilter[] = [];
+    if (minPrice && !Number.isNaN(parseFloat(minPrice))) {
+      technical_filters.push({ type: 'MinPrice', value: parseFloat(minPrice) });
+    }
+    if (maxPrice && !Number.isNaN(parseFloat(maxPrice))) {
+      technical_filters.push({ type: 'MaxPrice', value: parseFloat(maxPrice) });
+    }
+    if (minAvgVol && !Number.isNaN(parseFloat(minAvgVol))) {
+      technical_filters.push({
+        type: 'MinAvgVolume',
+        min_vol: parseFloat(minAvgVol),
+        period: 20,
+      });
+    }
+    if (rsiMin && rsiMax) {
+      technical_filters.push({
+        type: 'RsiRange',
+        min: parseFloat(rsiMin) || 0,
+        max: parseFloat(rsiMax) || 100,
+        period: 14,
+      });
+    }
+    if (smaFilter === 'above20') {
+      technical_filters.push({ type: 'PriceAboveSma', period: 20 });
+    } else if (smaFilter === 'above50') {
+      technical_filters.push({ type: 'PriceAboveSma', period: 50 });
+    } else if (smaFilter === 'below50') {
+      technical_filters.push({ type: 'PriceBelowSma', period: 50 });
+    }
+    if (highLowFilter === 'newHigh') {
+      technical_filters.push({ type: 'NewHigh', period: 20 });
+    } else if (highLowFilter === 'newLow') {
+      technical_filters.push({ type: 'NewLow', period: 20 });
+    }
+
+    const fundamental_filters: FundamentalFilter[] = [];
+    if (minMarketCapM && !Number.isNaN(parseFloat(minMarketCapM))) {
+      fundamental_filters.push({
+        type: 'MinMarketCap',
+        value: parseFloat(minMarketCapM) * 1_000_000,
+      });
+    }
+    if (minPe && !Number.isNaN(parseFloat(minPe))) {
+      fundamental_filters.push({ type: 'MinPe', value: parseFloat(minPe) });
+    }
+    if (maxPe && !Number.isNaN(parseFloat(maxPe))) {
+      fundamental_filters.push({ type: 'MaxPe', value: parseFloat(maxPe) });
+    }
+    if (minMarginPct && !Number.isNaN(parseFloat(minMarginPct))) {
+      fundamental_filters.push({
+        type: 'MinNetMargin',
+        value: parseFloat(minMarginPct) / 100,
+      });
+    }
+
+    const rankings: RankingWeight[] = [
+      { name: 'pe_ratio', weight: peWeight, ascending: true },
+      { name: 'net_margin', weight: marginWeight, ascending: false },
+      { name: 'rsi_14', weight: rsiWeight, ascending: false },
+    ];
+
+    return {
+      name: definition.name || 'Custom Screen',
+      technical_filters,
+      fundamental_filters,
+      rankings,
+    };
+  };
+
+  // 3. Execute Screen Run (Task 3 & 4)
+  const handleExecuteRun = async () => {
+    setIsRunning(true);
+    const def = compileCurrentDefinition();
+
+    // Determine target universe symbols
+    let targetSymbols: string[] | undefined = undefined;
+    if (universeScope === 'watchlist') {
+      targetSymbols = watchlist;
+    } else if (universeScope !== 'all') {
+      targetSymbols = CURATED_WATCHLIST_ITEMS.filter((i) => i.category === universeScope).map(
+        (i) => i.symbol
+      );
+    }
+
+    try {
+      if (selectedScreenId && selectedScreenId !== 'custom') {
+        const result = await runScreen(selectedScreenId, { universe: targetSymbols });
+        setScreenResult(result);
+        success('Screen Completed', `Found ${result.matches.length} matching candidates`);
+      } else {
+        // Fast client-side / mock run fallback
+        const candidateUniverse =
+          universeScope === 'watchlist'
+            ? CURATED_WATCHLIST_ITEMS.filter((i) => watchlist.includes(i.symbol))
+            : universeScope === 'all'
+            ? CURATED_WATCHLIST_ITEMS
+            : CURATED_WATCHLIST_ITEMS.filter((i) => i.category === universeScope);
+
+        const result = evaluateMockScreen(def, candidateUniverse);
+        setScreenResult(result);
+        success('Screen Completed', `Found ${result.matches.length} matching candidates`);
+      }
+    } catch (e: any) {
+      toastError('Screen Execution Failed', e?.message || 'Failed to run screen');
+    } finally {
+      setIsRunning(false);
+    }
+  };
+
+  // 4. Save Screen Definition (Task 1 & 2)
+  const handleSaveScreen = async () => {
+    const def = compileCurrentDefinition();
+    try {
+      if (selectedScreenId && selectedScreenId !== 'custom') {
+        const updated = await saveScreenVersion(selectedScreenId, def);
+        success(
+          'New Version Saved',
+          `Screen updated to immutable version ${updated.version || updated.latest_version}`
+        );
+        refreshScreens();
+      } else {
+        const name = screenNameInput.trim() || 'My Growth & Value Screen';
+        def.name = name;
+        const created = await createScreen(name, undefined, def);
+        setSelectedScreenId(created.id);
+        success('Screen Created', `Saved "${name}" as Version 1`);
+        refreshScreens();
+      }
+      setIsSavingModalOpen(false);
+    } catch (e: any) {
+      toastError('Save Failed', e?.message || 'Could not save screen');
+    }
+  };
+
+  // 5. CSV Export (Task 7)
+  const handleExportCsv = () => {
+    if (!screenResult || screenResult.matches.length === 0) {
+      toastError('No Data', 'Run a screen first to export candidate matches');
+      return;
+    }
+
+    const csvContent = buildScreenerCsv(screenResult.matches, {
+      screenName: definition.name,
+      screenVersion: screenResult.screen_version ?? 1,
+      datasetVersion: screenResult.dataset_version_id,
+      fundamentalsVersion: screenResult.fundamentals_version_id,
+    });
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute(
+      'download',
+      `screener_results_${new Date().toISOString().slice(0, 10)}.csv`
+    );
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    success('CSV Exported', 'Downloaded formula-sanitized CSV export');
+  };
+
+  // Curated items filtered by active category and search
+  const filteredCurated = CURATED_WATCHLIST_ITEMS.filter((item) => {
+    const matchCat = watchlistCategory === 'my' ? true : item.category === watchlistCategory;
+    const matchSearch =
+      !watchlistSearch ||
+      item.symbol.toLowerCase().includes(watchlistSearch.toLowerCase()) ||
+      item.name.toLowerCase().includes(watchlistSearch.toLowerCase());
+    return matchCat && matchSearch;
+  });
+
+  return (
+    <div className="flex flex-col gap-5 p-3 md:p-6 text-ink max-w-[1600px] mx-auto min-h-screen">
+      {/* Top Header & Navigation */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-ink/10 pb-4">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <Compass className="h-6 w-6 text-cyan-400" />
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Watchlists & Stock Screener</h1>
+            <span className="rounded-full bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 text-[11px] font-mono font-medium text-cyan-400">
+              M37
+            </span>
+          </div>
+          <p className="text-xs sm:text-sm text-ink/60 mt-1">
+            Filter, rank, and export candidate symbols across multi-factor technicals and point-in-time fundamentals.
+          </p>
+        </div>
+
+        {/* View Switcher Tabs */}
+        <div className="flex items-center gap-2">
+          <Segmented
+            label="View"
+            size="sm"
+            value={activeTab}
+            onChange={(v) => setActiveTab(v as 'screener' | 'watchlist')}
+            options={[
+              { value: 'screener', label: <span className="flex items-center gap-1.5"><Sliders className="h-3.5 w-3.5" /> Screener</span> },
+              { value: 'watchlist', label: <span className="flex items-center gap-1.5"><Star className="h-3.5 w-3.5" /> Watchlist ({watchlist.length})</span> },
+            ]}
+          />
+          {onNavigateTab && (
+            <button
+              type="button"
+              onClick={() => onNavigateTab('paper')}
+              title="Open Paper Trading"
+              className="hidden sm:flex items-center gap-1.5 rounded-lg border border-ink/10 px-2.5 py-1 text-xs font-medium text-ink/70 hover:text-ink hover:bg-ink/[0.04] transition"
+            >
+              Paper Lab →
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Staleness Warning Banner (Task 6) */}
+      {screenResult && isFundamentalsStale(screenResult.as_of_ts_ns, screenResult.stale_warning) && (
+        <div className="flex items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-200">
+          <AlertTriangle className="h-5 w-5 text-amber-400 shrink-0" />
+          <div className="flex-1">
+            <span className="font-semibold text-amber-300">Data Staleness Warning: </span>
+            {screenResult.stale_warning ||
+              'Market fundamentals data is older than 24 hours. Screen results may not reflect recent financial filings.'}
+            <div className="font-mono text-[11px] text-amber-300/70 mt-0.5">
+              Dataset: {screenResult.dataset_version_id} | Fundamentals: {screenResult.fundamentals_version_id}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 1: STOCK SCREENER */}
+      {activeTab === 'screener' && (
+        <div className="flex flex-col lg:grid lg:grid-cols-[340px_1fr] gap-5 items-start">
+          {/* LEFT COLUMN: FILTERS & RANKING SIDEBAR (Responsive drawer for mobile) */}
+          <div className="w-full space-y-4">
+            <GlassCard className="p-4 rounded-2xl border border-ink/10">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2">
+                  <Sliders className="h-4 w-4 text-cyan-400" />
+                  <span className="text-sm font-semibold">Screen Configuration</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setFilterDrawerOpen(!filterDrawerOpen)}
+                  className="lg:hidden p-1 text-ink/60 hover:text-ink"
+                >
+                  {filterDrawerOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                </button>
+              </div>
+
+              {/* Saved Screen Selector (Task 1 & 2) */}
+              <div className="mb-4 space-y-1.5">
+                <label className="text-[11px] font-mono uppercase tracking-wider text-ink/55">Saved Screen</label>
+                <div className="flex gap-2">
+                  <select
+                    value={selectedScreenId}
+                    onChange={(e) => {
+                      setSelectedScreenId(e.target.value);
+                      const s = savedScreens.find((sc) => sc.id === e.target.value);
+                      if (s) {
+                        setDefinition(s.definition);
+                      }
+                    }}
+                    className="flex-1 rounded-xl border border-ink/10 bg-canvas/70 px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                  >
+                    <option value="custom">Custom Filter Definition</option>
+                    {savedScreens.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name} (v{s.latest_version})
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setScreenNameInput(definition.name || 'Growth Screen');
+                      setIsSavingModalOpen(true);
+                    }}
+                    title="Save Screen Definition"
+                    className="flex items-center gap-1 rounded-xl bg-cyan-500/10 border border-cyan-500/20 px-2.5 py-1.5 text-xs font-semibold text-cyan-400 hover:bg-cyan-500/20 transition"
+                  >
+                    <Save className="h-3.5 w-3.5" />
+                    <span>Save</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Target Universe Scope */}
+              <div className="mb-4 space-y-1.5">
+                <label className="text-[11px] font-mono uppercase tracking-wider text-ink/55">Target Universe</label>
+                <select
+                  value={universeScope}
+                  onChange={(e) => setUniverseScope(e.target.value as any)}
+                  className="w-full rounded-xl border border-ink/10 bg-canvas/70 px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                >
+                  <option value="all">All Market Symbols ({CURATED_WATCHLIST_ITEMS.length})</option>
+                  <option value="watchlist">My Watchlist ({watchlist.length})</option>
+                  <option value="tech">Mega Tech</option>
+                  <option value="crypto">Crypto 24/7</option>
+                  <option value="etfs">Indices & ETFs</option>
+                  <option value="volatility">High Beta & Volatility</option>
+                </select>
+              </div>
+
+              {/* Collapsible Filters Container */}
+              <div className={cn('space-y-4', !filterDrawerOpen && 'hidden lg:block')}>
+                {/* 1. Technical Criteria */}
+                <div className="space-y-2.5 border-t border-ink/10 pt-3">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-ink/80 uppercase tracking-wider">
+                    <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" /> Technical Criteria
+                  </div>
+
+                  {/* Price Min / Max */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-[10px] text-ink/60">Min Price ($)</label>
+                      <input
+                        type="number"
+                        placeholder="10"
+                        value={minPrice}
+                        onChange={(e) => setMinPrice(e.target.value)}
+                        className="w-full rounded-lg border border-ink/10 bg-canvas/60 px-2.5 py-1 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] text-ink/60">Max Price ($)</label>
+                      <input
+                        type="number"
+                        placeholder="Any"
+                        value={maxPrice}
+                        onChange={(e) => setMaxPrice(e.target.value)}
+                        className="w-full rounded-lg border border-ink/10 bg-canvas/60 px-2.5 py-1 text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Min Average Volume */}
+                  <div>
+                    <label className="text-[10px] text-ink/60">Min 20d Avg Volume</label>
+                    <input
+                      type="number"
+                      placeholder="500000"
+                      value={minAvgVol}
+                      onChange={(e) => setMinAvgVol(e.target.value)}
+                      className="w-full rounded-lg border border-ink/10 bg-canvas/60 px-2.5 py-1 text-xs"
+                    />
+                  </div>
+
+                  {/* RSI Range */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-[10px] text-ink/60">RSI(14) Min</label>
+                      <input
+                        type="number"
+                        placeholder="30"
+                        value={rsiMin}
+                        onChange={(e) => setRsiMin(e.target.value)}
+                        className="w-full rounded-lg border border-ink/10 bg-canvas/60 px-2.5 py-1 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] text-ink/60">RSI(14) Max</label>
+                      <input
+                        type="number"
+                        placeholder="70"
+                        value={rsiMax}
+                        onChange={(e) => setRsiMax(e.target.value)}
+                        className="w-full rounded-lg border border-ink/10 bg-canvas/60 px-2.5 py-1 text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Moving Average */}
+                  <div>
+                    <label className="text-[10px] text-ink/60">Moving Average Condition</label>
+                    <select
+                      value={smaFilter}
+                      onChange={(e) => setSmaFilter(e.target.value as any)}
+                      className="w-full rounded-lg border border-ink/10 bg-canvas/60 px-2.5 py-1 text-xs"
+                    >
+                      <option value="none">No SMA Filter</option>
+                      <option value="above20">Price Above SMA(20)</option>
+                      <option value="above50">Price Above SMA(50)</option>
+                      <option value="below50">Price Below SMA(50)</option>
+                    </select>
+                  </div>
+
+                  {/* New Highs / Lows */}
+                  <div>
+                    <label className="text-[10px] text-ink/60">Breakout & Range</label>
+                    <select
+                      value={highLowFilter}
+                      onChange={(e) => setHighLowFilter(e.target.value as any)}
+                      className="w-full rounded-lg border border-ink/10 bg-canvas/60 px-2.5 py-1 text-xs"
+                    >
+                      <option value="none">Standard Range</option>
+                      <option value="newHigh">New 20-Day High (Breakout)</option>
+                      <option value="newLow">New 20-Day Low</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* 2. Fundamental Criteria */}
+                <div className="space-y-2.5 border-t border-ink/10 pt-3">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-ink/80 uppercase tracking-wider">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Fundamental Criteria
+                  </div>
+
+                  {/* Market Cap */}
+                  <div>
+                    <label className="text-[10px] text-ink/60">Min Market Cap ($ Millions)</label>
+                    <input
+                      type="number"
+                      placeholder="1000"
+                      value={minMarketCapM}
+                      onChange={(e) => setMinMarketCapM(e.target.value)}
+                      className="w-full rounded-lg border border-ink/10 bg-canvas/60 px-2.5 py-1 text-xs"
+                    />
+                  </div>
+
+                  {/* P/E Range */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-[10px] text-ink/60">Min P/E</label>
+                      <input
+                        type="number"
+                        placeholder="Any"
+                        value={minPe}
+                        onChange={(e) => setMinPe(e.target.value)}
+                        className="w-full rounded-lg border border-ink/10 bg-canvas/60 px-2.5 py-1 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] text-ink/60">Max P/E</label>
+                      <input
+                        type="number"
+                        placeholder="35"
+                        value={maxPe}
+                        onChange={(e) => setMaxPe(e.target.value)}
+                        className="w-full rounded-lg border border-ink/10 bg-canvas/60 px-2.5 py-1 text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Net Margin */}
+                  <div>
+                    <label className="text-[10px] text-ink/60">Min Net Profit Margin (%)</label>
+                    <input
+                      type="number"
+                      placeholder="10"
+                      value={minMarginPct}
+                      onChange={(e) => setMinMarginPct(e.target.value)}
+                      className="w-full rounded-lg border border-ink/10 bg-canvas/60 px-2.5 py-1 text-xs"
+                    />
+                  </div>
+                </div>
+
+                {/* 3. Ranking Weights */}
+                <div className="space-y-2 border-t border-ink/10 pt-3">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-ink/80 uppercase tracking-wider">
+                    <span className="h-1.5 w-1.5 rounded-full bg-indigo-400" /> Ranking Weights
+                  </div>
+                  <div className="space-y-1.5 text-xs">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span>P/E Value (Low P/E preferred)</span>
+                      <span className="font-mono text-cyan-400">{(peWeight * 100).toFixed(0)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.05"
+                      value={peWeight}
+                      onChange={(e) => setPeWeight(parseFloat(e.target.value))}
+                      className="w-full accent-cyan-400"
+                    />
+
+                    <div className="flex items-center justify-between text-[11px] pt-1">
+                      <span>Net Profit Margin</span>
+                      <span className="font-mono text-cyan-400">{(marginWeight * 100).toFixed(0)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.05"
+                      value={marginWeight}
+                      onChange={(e) => setMarginWeight(parseFloat(e.target.value))}
+                      className="w-full accent-cyan-400"
+                    />
+
+                    <div className="flex items-center justify-between text-[11px] pt-1">
+                      <span>RSI Momentum</span>
+                      <span className="font-mono text-cyan-400">{(rsiWeight * 100).toFixed(0)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.05"
+                      value={rsiWeight}
+                      onChange={(e) => setRsiWeight(parseFloat(e.target.value))}
+                      className="w-full accent-cyan-400"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Action Button */}
+              <div className="mt-4 pt-3 border-t border-ink/10">
+                <button
+                  type="button"
+                  onClick={handleExecuteRun}
+                  disabled={isRunning}
+                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-cyan-500 px-4 py-2 text-xs font-bold text-black hover:bg-cyan-400 transition shadow-sm disabled:opacity-50"
+                >
+                  {isRunning ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4 fill-current" />}
+                  <span>{isRunning ? 'Running Screener Job...' : 'Run Screener'}</span>
+                </button>
+              </div>
+            </GlassCard>
+          </div>
+
+          {/* RIGHT COLUMN: CANDIDATE RESULTS TABLE & ACTIONS (Task 5, 6, 7) */}
+          <div className="w-full space-y-4">
+            <GlassCard className="p-4 rounded-2xl border border-ink/10">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                <div>
+                  <h2 className="text-base font-bold flex items-center gap-2">
+                    Screen Matches
+                    {screenResult && (
+                      <span className="rounded-full bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 text-xs font-mono text-cyan-400">
+                        {screenResult.matches.length} matches
+                      </span>
+                    )}
+                  </h2>
+                  {screenResult && (
+                    <div className="text-[11px] font-mono text-ink/50 mt-0.5">
+                      As of: {new Date(screenResult.as_of_ts_ns / 1_000_000).toLocaleString()} | Citations: [
+                      {screenResult.dataset_version_id}, {screenResult.fundamentals_version_id}]
+                    </div>
+                  )}
+                </div>
+
+                {/* CSV Export Button (Task 7) */}
+                <button
+                  type="button"
+                  onClick={handleExportCsv}
+                  disabled={!screenResult || screenResult.matches.length === 0}
+                  className="flex items-center gap-1.5 rounded-xl border border-ink/10 bg-canvas/70 px-3 py-1.5 text-xs font-semibold text-ink/80 hover:text-ink hover:bg-ink/[0.05] transition disabled:opacity-40"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Export CSV</span>
+                </button>
+              </div>
+
+              {/* Candidates Table (Task 5, 6: missing values render '-') */}
+              {!screenResult ? (
+                <div className="p-8 text-center text-xs text-ink/40">
+                  <Compass className="mx-auto h-8 w-8 text-ink/20 mb-2" />
+                  No screen run executed yet. Configure your filters on the left and click &quot;Run Screener&quot;.
+                </div>
+              ) : screenResult.matches.length === 0 ? (
+                <div className="p-8 text-center text-xs text-ink/40">
+                  <Filter className="mx-auto h-8 w-8 text-ink/20 mb-2" />
+                  No candidates passed the screen criteria. Try loosening technical or fundamental thresholds.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-ink/10 text-[11px] font-mono text-ink/50 uppercase">
+                        <th className="py-2.5 px-3">Symbol</th>
+                        <th className="py-2.5 px-3">Price</th>
+                        <th className="py-2.5 px-3">Volume</th>
+                        <th className="py-2.5 px-3">RSI(14)</th>
+                        <th className="py-2.5 px-3">P/E Ratio</th>
+                        <th className="py-2.5 px-3">Net Margin</th>
+                        <th className="py-2.5 px-3">Rank Score</th>
+                        <th className="py-2.5 px-3 text-right">Watchlist</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-ink/[0.06]">
+                      {screenResult.matches.map((m) => {
+                        const isStarred = watchlist.includes(m.symbol);
+                        return (
+                          <tr key={m.symbol} className="hover:bg-ink/[0.02] transition">
+                            <td className="py-2.5 px-3 font-semibold font-mono text-cyan-400">
+                              {m.symbol}
+                            </td>
+                            <td className="py-2.5 px-3 font-mono">
+                              ${formatMetric(m.last_price, (v) => v.toFixed(2))}
+                            </td>
+                            <td className="py-2.5 px-3 font-mono text-ink/70">
+                              {formatMetric(m.last_volume, (v) => formatCompact(v))}
+                            </td>
+                            <td className="py-2.5 px-3 font-mono">
+                              {formatMetric(m.rsi_14, (v) => v.toFixed(1))}
+                            </td>
+                            {/* Missing fundamental data renders '-' (Task 6) */}
+                            <td className="py-2.5 px-3 font-mono">
+                              {formatMetric(m.pe_ratio, (v) => v.toFixed(2))}
+                            </td>
+                            <td className="py-2.5 px-3 font-mono">
+                              {formatMetric(m.net_margin, (v) => (v * 100).toFixed(1) + '%')}
+                            </td>
+                            <td className="py-2.5 px-3 font-mono font-bold text-accent">
+                              {m.composite_rank_score.toFixed(3)}
+                            </td>
+                            <td className="py-2.5 px-3 text-right">
+                              <button
+                                type="button"
+                                onClick={() => toggleWatchlistSymbol(m.symbol)}
+                                className={cn(
+                                  'p-1.5 rounded-lg transition',
+                                  isStarred ? 'text-amber-400 hover:text-amber-300' : 'text-ink/30 hover:text-ink'
+                                )}
+                                title={isStarred ? 'Remove from Watchlist' : 'Add to Watchlist'}
+                              >
+                                <Star className={cn('h-4 w-4', isStarred && 'fill-current')} />
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </GlassCard>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: WATCHLIST MANAGER (Task 8) */}
+      {activeTab === 'watchlist' && (
+        <div className="flex flex-col gap-4">
+          <GlassCard className="p-4 rounded-2xl border border-ink/10">
+            {/* Category Filter Pills & Search Toolbar */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+                {(['my', 'tech', 'crypto', 'etfs', 'volatility'] as const).map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setWatchlistCategory(cat)}
+                    className={cn(
+                      'rounded-xl px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition',
+                      watchlistCategory === cat
+                        ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
+                        : 'border border-ink/10 text-ink/60 hover:text-ink hover:bg-ink/[0.04]'
+                    )}
+                  >
+                    {cat === 'my' ? `My Watchlist (${watchlist.length})` : WATCHLIST_CATEGORY_LABELS[cat]}
+                  </button>
+                ))}
+              </div>
+
+              {/* Symbol Search */}
+              <div className="relative w-full sm:w-64">
+                <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-ink/40" />
+                <input
+                  type="text"
+                  placeholder="Search symbols or names..."
+                  value={watchlistSearch}
+                  onChange={(e) => setWatchlistSearch(e.target.value)}
+                  className="w-full rounded-xl border border-ink/10 bg-canvas/60 pl-8 pr-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                />
+              </div>
+            </div>
+
+            {/* Watchlist Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+              {filteredCurated.map((asset) => {
+                const isStarred = watchlist.includes(asset.symbol);
+                return (
+                  <div
+                    key={asset.symbol}
+                    className="flex items-center justify-between p-3 rounded-xl border border-ink/10 bg-canvas/40 hover:bg-ink/[0.03] transition"
+                  >
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono font-bold text-sm text-cyan-400">{asset.symbol}</span>
+                        <span
+                          className={cn(
+                            'text-[10px] font-mono font-semibold',
+                            asset.changePct >= 0 ? 'text-profit' : 'text-loss'
+                          )}
+                        >
+                          {asset.changePct >= 0 ? '+' : ''}
+                          {asset.changePct.toFixed(2)}%
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-ink/60 truncate max-w-[140px]">{asset.name}</div>
+                      <div className="text-xs font-mono mt-1">${asset.defaultPrice.toFixed(2)}</div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => toggleWatchlistSymbol(asset.symbol)}
+                        className={cn(
+                          'p-2 rounded-lg transition',
+                          isStarred ? 'text-amber-400 hover:text-amber-300' : 'text-ink/30 hover:text-ink'
+                        )}
+                        title={isStarred ? 'Starred in Watchlist' : 'Star to add to Watchlist'}
+                      >
+                        <Star className={cn('h-5 w-5', isStarred && 'fill-current')} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </GlassCard>
+        </div>
+      )}
+
+      {/* Save Screen Modal */}
+      {isSavingModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <GlassCard className="w-full max-w-md p-5 rounded-2xl border border-ink/15 shadow-2xl">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-bold">Save Screen Definition</h3>
+              <button
+                type="button"
+                onClick={() => setIsSavingModalOpen(false)}
+                className="p-1 text-ink/50 hover:text-ink"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-3">
+              <div>
+                <label className="text-xs text-ink/70">Screen Name</label>
+                <input
+                  type="text"
+                  value={screenNameInput}
+                  onChange={(e) => setScreenNameInput(e.target.value)}
+                  placeholder="e.g., High Margin Breakouts"
+                  className="w-full mt-1 rounded-xl border border-ink/10 bg-canvas/70 px-3 py-2 text-xs"
+                />
+              </div>
+              <p className="text-[11px] text-ink/50">
+                Screener definitions are versioned and immutable once saved. Any future adjustments create a new version without overwriting history.
+              </p>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsSavingModalOpen(false)}
+                  className="rounded-xl border border-ink/10 px-3 py-1.5 text-xs font-semibold text-ink/70 hover:text-ink"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveScreen}
+                  className="rounded-xl bg-cyan-500 px-4 py-1.5 text-xs font-bold text-black hover:bg-cyan-400"
+                >
+                  Save Version
+                </button>
+              </div>
+            </div>
+          </GlassCard>
+        </div>
+      )}
+    </div>
+  );
+}

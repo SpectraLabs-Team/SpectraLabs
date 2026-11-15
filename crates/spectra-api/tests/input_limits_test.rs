@@ -140,10 +140,28 @@ fn test_parquet_limits() {
 
 #[tokio::test]
 async fn test_regex_time_budget_stops_redos() {
-    // When an evaluation exceeds the timeout budget, SafeRegex must fail with RegexTimeout
-    let safe_re = SafeRegex::new(r".*a.*b.*c.*d.*e", Duration::from_micros(1)).expect("Valid regex syntax");
+    // When an evaluation exceeds the timeout budget, SafeRegex must fail with RegexTimeout.
+    // The regex crate is linear-time, so the input has to be genuinely slow rather than
+    // classically catastrophic: `a(?:a|b){20}` needs ~2^20 DFA states, which overflows the
+    // lazy DFA cache and falls back to the NFA (~200 ms per MB). That is far beyond any
+    // timer granularity (Windows ticks at up to ~16 ms), unlike a prefiltered scan for a
+    // literal that is absent, which finishes in microseconds.
+    let safe_re =
+        SafeRegex::new(r"(?:a|b)*a(?:a|b){20}c", Duration::from_millis(1)).expect("Valid regex syntax");
 
-    let large_input = "x".repeat(1_000_000);
+    let mut state = 0x9E37_79B9_7F4A_7C15_u64;
+    let large_input: String = (0..1_000_000)
+        .map(|_| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            if state & 1 == 0 {
+                'a'
+            } else {
+                'b'
+            }
+        })
+        .collect();
 
     let res = safe_re.is_match(&large_input).await;
     match res {

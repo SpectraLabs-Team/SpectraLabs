@@ -285,6 +285,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chart-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists saved chart templates for the workspace. */
+        get: operations["list_templates"];
+        put?: never;
+        /** Creates a new saved chart template. */
+        post: operations["create_template"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chart-templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieves a saved chart template by ID. */
+        get: operations["get_template"];
+        put?: never;
+        post?: never;
+        /** Deletes a saved chart template. */
+        delete: operations["delete_template"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/charts/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compares two symbols by overlaying a secondary symbol rebased to 100 on the first dataset bar. */
+        get: operations["compare_symbols"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/charts/{chart_id}/drawings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists active drawings for a chart. */
+        get: operations["list_drawings"];
+        put?: never;
+        /** Creates a new drawing on a chart. */
+        post: operations["create_drawing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/corporate-actions": {
         parameters: {
             query?: never;
@@ -581,6 +652,24 @@ export interface paths {
         post?: never;
         /** Delete a delisting record. */
         delete: operations["delete_delisting"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/drawings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Updates an existing drawing. */
+        put: operations["update_drawing"];
+        post?: never;
+        /** Soft deletes a drawing. */
+        delete: operations["delete_drawing"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2971,6 +3060,26 @@ export interface components {
             /** Format: int64 */
             cleared: number;
         };
+        /** @description Output response for symbol comparison. */
+        CompareResponse: {
+            base_symbol: string;
+            compare_symbols: string[];
+            count: number;
+            message?: string | null;
+            primary: components["schemas"]["CompareSymbolSeries"];
+            secondary: components["schemas"]["CompareSymbolSeries"];
+            series: {
+                [key: string]: (number | null)[];
+            };
+            timestamps: number[];
+        };
+        /** @description Rebased comparison series for one symbol. */
+        CompareSymbolSeries: {
+            /** Format: double */
+            base_price: number;
+            symbol: string;
+            values: (number | null)[];
+        };
         ComputeOverfittingRequest: {
             /** Format: double */
             benchmark_sharpe?: number | null;
@@ -3179,6 +3288,13 @@ export interface components {
             /** @description Instrument ticker symbol. */
             symbol: string;
         };
+        /** @description Request payload to create a new drawing. */
+        CreateDrawingPayload: {
+            dataset_version_id?: string | null;
+            points: components["schemas"]["Value"];
+            style?: components["schemas"]["Value"];
+            tool: string;
+        };
         CreateExperiment: {
             hypothesis?: string;
             name: string;
@@ -3312,6 +3428,16 @@ export interface components {
             notes?: string | null;
             /** @description Previous ticker symbol (e.g. "FB"). */
             old_symbol: string;
+        };
+        /** @description Request payload to create a new template. */
+        CreateTemplatePayload: {
+            comparisons?: components["schemas"]["Value"];
+            dataset_versions?: components["schemas"]["Value"];
+            drawings?: components["schemas"]["Value"];
+            indicators?: components["schemas"]["Value"];
+            name: string;
+            /** Format: int32 */
+            version?: number;
         };
         /** @description `POST /api/v1/universes` request body. */
         CreateUniverseRequest: {
@@ -3613,6 +3739,20 @@ export interface components {
             corporate_action_set_id: string;
             /** @description Target dataset name (defaults to source dataset name if omitted or null). */
             target_dataset_name?: string | null;
+        };
+        /** @description A stored drawing view returned to the client. */
+        DrawingView: {
+            chart_id: string;
+            /** Format: date-time */
+            created_at: string;
+            dataset_version_id?: string | null;
+            /** Format: uuid */
+            id: string;
+            points: components["schemas"]["Value"];
+            style: components["schemas"]["Value"];
+            tool: string;
+            /** Format: date-time */
+            updated_at: string;
         };
         /** @description Equity at one day's close. */
         EquityPointView: {
@@ -5929,6 +6069,24 @@ export interface components {
             rows: string[][];
             title: string;
         };
+        /** @description A stored template view returned to the client. */
+        TemplateView: {
+            comparisons: components["schemas"]["Value"];
+            /** Format: date-time */
+            created_at: string;
+            dataset_versions: components["schemas"]["Value"];
+            drawings: components["schemas"]["Value"];
+            /** Format: uuid */
+            id: string;
+            indicators: components["schemas"]["Value"];
+            name: string;
+            retired_dataset_versions: string[];
+            retired_versions: string[];
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: int32 */
+            version: number;
+        };
         /** @description One rebalance trade with its recorded cost. */
         TradeView: {
             /**
@@ -6091,6 +6249,11 @@ export interface components {
             /** @description New name (unique in the workspace). */
             name?: string | null;
         };
+        /** @description Request payload to update an existing drawing. */
+        UpdateDrawingPayload: {
+            points?: null | components["schemas"]["Value"];
+            style?: null | components["schemas"]["Value"];
+        };
         /** @description Upload limits, for the Studio. */
         UploadLimits: {
             /**
@@ -6231,6 +6394,7 @@ export interface components {
              */
             version: number;
         };
+        Value: unknown;
         /** @description A dataset version in full. */
         VersionDetailView: {
             /**
@@ -7159,6 +7323,292 @@ export interface operations {
             };
         };
     };
+    list_templates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List of saved chart templates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        comparisons: components["schemas"]["Value"];
+                        /** Format: date-time */
+                        created_at: string;
+                        dataset_versions: components["schemas"]["Value"];
+                        drawings: components["schemas"]["Value"];
+                        /** Format: uuid */
+                        id: string;
+                        indicators: components["schemas"]["Value"];
+                        name: string;
+                        retired_dataset_versions: string[];
+                        retired_versions: string[];
+                        /** Format: date-time */
+                        updated_at: string;
+                        /** Format: int32 */
+                        version: number;
+                    }[];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_template: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTemplatePayload"];
+            };
+        };
+        responses: {
+            /** @description Template created successfully */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateView"];
+                };
+            };
+            /** @description Viewer cannot create templates */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Workspace limit of 50 templates reached or invalid name */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_template: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Template ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Template details */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateView"];
+                };
+            };
+            /** @description Template not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_template: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Template ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Template deleted successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Viewer cannot delete templates */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Template not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    compare_symbols: {
+        parameters: {
+            query: {
+                /** @description Primary ticker symbol, e.g. 'AAPL' */
+                primary: string;
+                /** @description Secondary ticker symbol to compare, e.g. 'MSFT' */
+                secondary: string;
+                /** @description Native bar timeframe, e.g. '1d' */
+                timeframe: string;
+                /** @description Dataset version ID containing the symbols */
+                dataset_version_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rebased comparison series with gap alignment */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompareResponse"];
+                };
+            };
+            /** @description Symbol or dataset version not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Timeframe mismatch or invalid parameter */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_drawings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifier of the chart, e.g. 'AAPL:1d' */
+                chart_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List of active chart drawings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        chart_id: string;
+                        /** Format: date-time */
+                        created_at: string;
+                        dataset_version_id?: string | null;
+                        /** Format: uuid */
+                        id: string;
+                        points: components["schemas"]["Value"];
+                        style: components["schemas"]["Value"];
+                        tool: string;
+                        /** Format: date-time */
+                        updated_at: string;
+                    }[];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a workspace member */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_drawing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifier of the chart, e.g. 'AAPL:1d' */
+                chart_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDrawingPayload"];
+            };
+        };
+        responses: {
+            /** @description Drawing created successfully */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DrawingView"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Viewer cannot create drawings */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error or limit exceeded */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_corporate_action_sets: {
         parameters: {
             query?: never;
@@ -8033,6 +8483,82 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorDoc"];
                 };
+            };
+        };
+    };
+    update_drawing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Drawing ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDrawingPayload"];
+            };
+        };
+        responses: {
+            /** @description Drawing updated successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DrawingView"];
+                };
+            };
+            /** @description Viewer cannot update drawings */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Drawing not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_drawing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Drawing ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Drawing soft-deleted successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Viewer cannot delete drawings */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Drawing not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

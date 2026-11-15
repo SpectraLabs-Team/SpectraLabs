@@ -907,6 +907,391 @@
         }
       }
     },
+    "/api/v1/chart-templates": {
+      "get": {
+        "tags": [
+          "charts"
+        ],
+        "summary": "Lists saved chart templates for the workspace.",
+        "operationId": "list_templates",
+        "responses": {
+          "200": {
+            "description": "List of saved chart templates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "A stored template view returned to the client.",
+                    "required": [
+                      "id",
+                      "name",
+                      "version",
+                      "indicators",
+                      "drawings",
+                      "comparisons",
+                      "dataset_versions",
+                      "retired_versions",
+                      "retired_dataset_versions",
+                      "created_at",
+                      "updated_at"
+                    ],
+                    "properties": {
+                      "comparisons": {
+                        "$ref": "#/components/schemas/Value"
+                      },
+                      "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "dataset_versions": {
+                        "$ref": "#/components/schemas/Value"
+                      },
+                      "drawings": {
+                        "$ref": "#/components/schemas/Value"
+                      },
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "indicators": {
+                        "$ref": "#/components/schemas/Value"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "retired_dataset_versions": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "retired_versions": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "version": {
+                        "type": "integer",
+                        "format": "int32"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "charts"
+        ],
+        "summary": "Creates a new saved chart template.",
+        "operationId": "create_template",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTemplatePayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Template created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Viewer cannot create templates"
+          },
+          "422": {
+            "description": "Workspace limit of 50 templates reached or invalid name"
+          }
+        }
+      }
+    },
+    "/api/v1/chart-templates/{id}": {
+      "get": {
+        "tags": [
+          "charts"
+        ],
+        "summary": "Retrieves a saved chart template by ID.",
+        "operationId": "get_template",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Template ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Template details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Template not found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "charts"
+        ],
+        "summary": "Deletes a saved chart template.",
+        "operationId": "delete_template",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Template ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Template deleted successfully"
+          },
+          "403": {
+            "description": "Viewer cannot delete templates"
+          },
+          "404": {
+            "description": "Template not found"
+          }
+        }
+      }
+    },
+    "/api/v1/charts/compare": {
+      "get": {
+        "tags": [
+          "charts"
+        ],
+        "summary": "Compares two symbols by overlaying a secondary symbol rebased to 100 on the first dataset bar.",
+        "operationId": "compare_symbols",
+        "parameters": [
+          {
+            "name": "primary",
+            "in": "query",
+            "description": "Primary ticker symbol, e.g. 'AAPL'",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "secondary",
+            "in": "query",
+            "description": "Secondary ticker symbol to compare, e.g. 'MSFT'",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "timeframe",
+            "in": "query",
+            "description": "Native bar timeframe, e.g. '1d'",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dataset_version_id",
+            "in": "query",
+            "description": "Dataset version ID containing the symbols",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rebased comparison series with gap alignment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompareResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Symbol or dataset version not found"
+          },
+          "422": {
+            "description": "Timeframe mismatch or invalid parameter"
+          }
+        }
+      }
+    },
+    "/api/v1/charts/{chart_id}/drawings": {
+      "get": {
+        "tags": [
+          "charts"
+        ],
+        "summary": "Lists active drawings for a chart.",
+        "operationId": "list_drawings",
+        "parameters": [
+          {
+            "name": "chart_id",
+            "in": "path",
+            "description": "Identifier of the chart, e.g. 'AAPL:1d'",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of active chart drawings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "A stored drawing view returned to the client.",
+                    "required": [
+                      "id",
+                      "chart_id",
+                      "tool",
+                      "points",
+                      "style",
+                      "created_at",
+                      "updated_at"
+                    ],
+                    "properties": {
+                      "chart_id": {
+                        "type": "string"
+                      },
+                      "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "dataset_version_id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "points": {
+                        "$ref": "#/components/schemas/Value"
+                      },
+                      "style": {
+                        "$ref": "#/components/schemas/Value"
+                      },
+                      "tool": {
+                        "type": "string"
+                      },
+                      "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "Not a workspace member"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "charts"
+        ],
+        "summary": "Creates a new drawing on a chart.",
+        "operationId": "create_drawing",
+        "parameters": [
+          {
+            "name": "chart_id",
+            "in": "path",
+            "description": "Identifier of the chart, e.g. 'AAPL:1d'",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDrawingPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Drawing created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrawingView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "Viewer cannot create drawings"
+          },
+          "422": {
+            "description": "Validation error or limit exceeded"
+          }
+        }
+      }
+    },
     "/api/v1/corporate-actions": {
       "get": {
         "tags": [
@@ -2067,6 +2452,85 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/drawings/{id}": {
+      "put": {
+        "tags": [
+          "charts"
+        ],
+        "summary": "Updates an existing drawing.",
+        "operationId": "update_drawing",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Drawing ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDrawingPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Drawing updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrawingView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Viewer cannot update drawings"
+          },
+          "404": {
+            "description": "Drawing not found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "charts"
+        ],
+        "summary": "Soft deletes a drawing.",
+        "operationId": "delete_drawing",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Drawing ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Drawing soft-deleted successfully"
+          },
+          "403": {
+            "description": "Viewer cannot delete drawings"
+          },
+          "404": {
+            "description": "Drawing not found"
           }
         }
       }
@@ -9123,6 +9587,97 @@
           }
         }
       },
+      "CompareResponse": {
+        "type": "object",
+        "description": "Output response for symbol comparison.",
+        "required": [
+          "primary",
+          "secondary",
+          "base_symbol",
+          "compare_symbols",
+          "series",
+          "timestamps",
+          "count"
+        ],
+        "properties": {
+          "base_symbol": {
+            "type": "string"
+          },
+          "compare_symbols": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "primary": {
+            "$ref": "#/components/schemas/CompareSymbolSeries"
+          },
+          "secondary": {
+            "$ref": "#/components/schemas/CompareSymbolSeries"
+          },
+          "series": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "format": "double"
+              }
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "timestamps": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        }
+      },
+      "CompareSymbolSeries": {
+        "type": "object",
+        "description": "Rebased comparison series for one symbol.",
+        "required": [
+          "symbol",
+          "base_price",
+          "values"
+        ],
+        "properties": {
+          "base_price": {
+            "type": "number",
+            "format": "double"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "format": "double"
+            }
+          }
+        }
+      },
       "ComputeOverfittingRequest": {
         "type": "object",
         "required": [
@@ -9576,6 +10131,31 @@
         },
         "additionalProperties": false
       },
+      "CreateDrawingPayload": {
+        "type": "object",
+        "description": "Request payload to create a new drawing.",
+        "required": [
+          "tool",
+          "points"
+        ],
+        "properties": {
+          "dataset_version_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "points": {
+            "$ref": "#/components/schemas/Value"
+          },
+          "style": {
+            "$ref": "#/components/schemas/Value"
+          },
+          "tool": {
+            "type": "string"
+          }
+        }
+      },
       "CreateExperiment": {
         "type": "object",
         "required": [
@@ -9951,6 +10531,34 @@
           }
         },
         "additionalProperties": false
+      },
+      "CreateTemplatePayload": {
+        "type": "object",
+        "description": "Request payload to create a new template.",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "comparisons": {
+            "$ref": "#/components/schemas/Value"
+          },
+          "dataset_versions": {
+            "$ref": "#/components/schemas/Value"
+          },
+          "drawings": {
+            "$ref": "#/components/schemas/Value"
+          },
+          "indicators": {
+            "$ref": "#/components/schemas/Value"
+          },
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
       },
       "CreateUniverseRequest": {
         "type": "object",
@@ -10627,6 +11235,51 @@
           }
         },
         "additionalProperties": false
+      },
+      "DrawingView": {
+        "type": "object",
+        "description": "A stored drawing view returned to the client.",
+        "required": [
+          "id",
+          "chart_id",
+          "tool",
+          "points",
+          "style",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "chart_id": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dataset_version_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "points": {
+            "$ref": "#/components/schemas/Value"
+          },
+          "style": {
+            "$ref": "#/components/schemas/Value"
+          },
+          "tool": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       },
       "EquityPointView": {
         "type": "object",
@@ -16657,6 +17310,68 @@
           }
         }
       },
+      "TemplateView": {
+        "type": "object",
+        "description": "A stored template view returned to the client.",
+        "required": [
+          "id",
+          "name",
+          "version",
+          "indicators",
+          "drawings",
+          "comparisons",
+          "dataset_versions",
+          "retired_versions",
+          "retired_dataset_versions",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "comparisons": {
+            "$ref": "#/components/schemas/Value"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dataset_versions": {
+            "$ref": "#/components/schemas/Value"
+          },
+          "drawings": {
+            "$ref": "#/components/schemas/Value"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "indicators": {
+            "$ref": "#/components/schemas/Value"
+          },
+          "name": {
+            "type": "string"
+          },
+          "retired_dataset_versions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "retired_versions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "TradeView": {
         "type": "object",
         "description": "One rebalance trade with its recorded cost.",
@@ -16995,6 +17710,32 @@
         },
         "additionalProperties": false
       },
+      "UpdateDrawingPayload": {
+        "type": "object",
+        "description": "Request payload to update an existing drawing.",
+        "properties": {
+          "points": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Value"
+              }
+            ]
+          },
+          "style": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Value"
+              }
+            ]
+          }
+        }
+      },
       "UploadLimits": {
         "type": "object",
         "description": "Upload limits, for the Studio.",
@@ -17292,6 +18033,7 @@
           }
         }
       },
+      "Value": {},
       "VersionDetailView": {
         "type": "object",
         "description": "A dataset version in full.",
@@ -17820,6 +18562,10 @@
     {
       "name": "fundamentals",
       "description": "Point-in-time company fundamentals from SEC EDGAR (M34)"
+    },
+    {
+      "name": "charts",
+      "description": "Chart drawings, symbol comparison, and saved layout templates (M36)"
     }
   ]
 }

@@ -521,6 +521,15 @@ pub async fn store_for_run(
 
     let stored = store.put(a.bytes.to_vec()).await.map_err(ArtifactError::Io)?;
 
+    // Lock the workspace row in its own statement first: the insert's snapshot
+    // is then taken after any writer that held the lock committed, so
+    // concurrent writers see each other's bytes (one statement would read a
+    // snapshot from before it waited, as uploads::record explains).
+    let mut tx = pool.begin().await?;
+    sqlx::query("SELECT 1 FROM workspaces WHERE id = $1 FOR NO KEY UPDATE")
+        .bind(a.workspace_id)
+        .execute(&mut *tx)
+        .await?;
     let (inserted, present, quota, used): (i64, bool, Option<i64>, Option<i64>) =
         sqlx::query_as(include_str!("../queries/artifact_record.sql"))
             .bind(a.workspace_id)
@@ -531,8 +540,9 @@ pub async fn store_for_run(
             .bind(needed)
             .bind(a.content_type)
             .bind(default_quota)
-            .fetch_one(pool)
+            .fetch_one(&mut *tx)
             .await?;
+    tx.commit().await?;
     if inserted == 0 && !present {
         // Lost a race for the last of the quota. The bytes stay (another
         // workspace may share them); nothing references them here.

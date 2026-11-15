@@ -1,6 +1,9 @@
 -- params: uuid, uuid, text, text, text, bigint, text, bigint
 -- Record a stored artifact against a run, re-checking the quota under a lock on the workspace row
--- so two writers cannot both squeeze under it. inserted = 0 with present = false means the quota
+-- so two writers cannot both squeeze under it. The caller takes that lock in an earlier statement
+-- of the same transaction (artifacts::store_for_run): under READ COMMITTED this statement's
+-- snapshot predates any wait inside it, so locking here alone would miss a writer that committed
+-- while this one waited. inserted = 0 with present = false means the quota
 -- would be exceeded (usage counts every hash in workspace_storage once). $1 workspace, $2 run, $3 kind, $4 sha256, $5 path, $6 size, $7 content type,
 -- $8 default quota.
 WITH ws AS (

@@ -186,6 +186,10 @@ jobs:
         # Also part of npm test; run on its own so a broken lesson link, missing metric lesson or
         # search regression is named in the log instead of hiding inside the full suite.
         run: npm run test:learn
+      - name: M30 account and access tests
+        # Admin MFA, CAPTCHA, recovery audit and the M30 gap checks (email DNS doc, login and
+        # reset enumeration, hashed recovery codes). Not part of npm test, so run them here.
+        run: npm run test:m30
       - name: Tests
         run: npm test
       - name: Production build

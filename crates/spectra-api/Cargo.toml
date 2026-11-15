@@ -34,6 +34,8 @@ metrics-exporter-prometheus.workspace = true
 sentry.workspace = true
 reqwest.workspace = true
 ring.workspace = true
+regex = "1"
+tempfile = "3"
 
 [features]
 # S3-compatible artifact storage for spectra-worker (ARTIFACT_STORAGE=s3).

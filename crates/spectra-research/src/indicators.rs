@@ -50,10 +50,10 @@ pub fn ema(values: &[f64], period: usize) -> Vec<Option<f64>> {
 
 /// Weighted moving average (WMA) with linear weights `1, 2, ..., period`.
 pub fn wma(values: &[f64], period: usize) -> Vec<Option<f64>> {
-    if period == 0 {
+    if period == 0 || period > values.len() {
         return vec![None; values.len()];
     }
-    let weight_sum = (period * (period + 1)) as f64 / 2.0;
+    let weight_sum = period as f64 * (period as f64 + 1.0) / 2.0;
     let mut out = Vec::with_capacity(values.len());
 
     for i in 0..values.len() {

@@ -77,6 +77,7 @@ pub mod quotas;
 pub mod registry_api;
 pub mod reports_api;
 pub mod risk_center_api;
+pub mod sandbox;
 pub mod sessions_api;
 pub mod ssrf;
 pub mod strategies_api;

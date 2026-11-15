@@ -5,6 +5,7 @@
 //! Generates weighted rankings, cites version identifiers for repeatability,
 //! and exports sanitized CSV reports (M29).
 
+#[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
 use spectra_core::Bar;
 use spectra_data::fundamentals::PointInTimeFundamentalsStore;
@@ -13,7 +14,8 @@ use spectra_data::security::escape_csv_cell;
 use crate::indicators::{rsi, sma};
 
 /// A named watchlist with annotated items.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct Watchlist {
     pub id: String,
     pub name: String,
@@ -21,7 +23,8 @@ pub struct Watchlist {
 }
 
 /// An entry in a user's watchlist.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct WatchlistItem {
     pub symbol: String,
     pub notes: String,
@@ -29,8 +32,9 @@ pub struct WatchlistItem {
 }
 
 /// Technical screen filter criteria.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", content = "value")]
+#[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+#[cfg_attr(feature = "serde", serde(tag = "type", content = "value"))]
 pub enum TechnicalFilter {
     /// Last close >= min_price.
     MinPrice(f64),
@@ -51,8 +55,9 @@ pub enum TechnicalFilter {
 }
 
 /// Point-in-time fundamental filter criteria.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", content = "value")]
+#[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+#[cfg_attr(feature = "serde", serde(tag = "type", content = "value"))]
 pub enum FundamentalFilter {
     /// Market Capitalization >= min_usd.
     MinMarketCap(f64),
@@ -65,29 +70,32 @@ pub enum FundamentalFilter {
 }
 
 /// Ranking criterion for sorting candidates.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct RankingWeight {
     pub name: String,
     pub weight: f64,
-    #[serde(default)]
+    #[cfg_attr(feature = "serde", serde(default))]
     pub ascending: bool,
 }
 
 /// Complete screen definition. Immutable once saved.
-#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Default)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct ScreenDefinition {
-    #[serde(default)]
+    #[cfg_attr(feature = "serde", serde(default))]
     pub name: String,
-    #[serde(default)]
+    #[cfg_attr(feature = "serde", serde(default))]
     pub technical_filters: Vec<TechnicalFilter>,
-    #[serde(default)]
+    #[cfg_attr(feature = "serde", serde(default))]
     pub fundamental_filters: Vec<FundamentalFilter>,
-    #[serde(default)]
+    #[cfg_attr(feature = "serde", serde(default))]
     pub rankings: Vec<RankingWeight>,
 }
 
 /// Candidate symbol match evaluated by the screener.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct ScreenMatch {
     pub symbol: String,
     pub last_price: f64,
@@ -99,13 +107,14 @@ pub struct ScreenMatch {
 }
 
 /// Full screener evaluation result with audit version citations.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct ScreenResult {
     pub run_ts_ns: i64,
     pub dataset_version_id: String,
     pub fundamentals_version_id: String,
     pub matches: Vec<ScreenMatch>,
-    #[serde(default)]
+    #[cfg_attr(feature = "serde", serde(default))]
     pub stale_warning: Option<String>,
 }
 

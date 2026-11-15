@@ -16,7 +16,7 @@ spectra-risk = { path = "../spectra-risk" }
 spectra-parquet = { path = "../spectra-parquet" }
 spectra-db = { path = "../spectra-db" }
 spectra-registry = { path = "../spectra-registry", features = ["postgres"] }
-spectra-research = { path = "../spectra-research" }
+spectra-research = { path = "../spectra-research", features = ["serde"] }
 sqlx.workspace = true
 axum.workspace = true
 http-body-util.workspace = true

@@ -18,7 +18,7 @@ import { usePortfolio } from './PortfolioContext';
 import { WorkspaceSwitcher } from './WorkspaceSwitcher';
 import { WorkspaceGuide } from './WorkspaceGuide';
 
-export type StudioTab = 'overview' | 'alpha' | 'risk' | 'risk-center' | 'paper' | 'portfolio' | 'data' | 'strategies' | 'backtests' | 'optimization' | 'benchmark' | 'registry' | 'settings';
+export type StudioTab = 'overview' | 'alpha' | 'risk' | 'risk-center' | 'paper' | 'screener' | 'portfolio' | 'data' | 'strategies' | 'backtests' | 'optimization' | 'benchmark' | 'registry' | 'settings';
 
 export const TABS: { id: StudioTab; label: string; short: string; icon: typeof Cpu }[] = [
   { id: 'overview', label: 'Workspace Overview', short: 'Overview', icon: LayoutDashboard },
@@ -26,6 +26,7 @@ export const TABS: { id: StudioTab; label: string; short: string; icon: typeof C
   { id: 'risk', label: 'Risk & Stress Lab', short: 'Risk', icon: ShieldAlert },
   { id: 'risk-center', label: 'Risk Center & Controls', short: 'Risk Center', icon: ShieldCheck },
   { id: 'paper', label: 'Paper Trading & Execution', short: 'Paper Trading', icon: TrendingUp },
+  { id: 'screener', label: 'Watchlists & Screener', short: 'Screener', icon: Compass },
   { id: 'portfolio', label: 'Portfolio Studio', short: 'Portfolio', icon: Briefcase },
   { id: 'data', label: 'Data', short: 'Data', icon: Database },
   { id: 'strategies', label: 'Strategy Studio', short: 'Strategies', icon: FileCode2 },

@@ -14,6 +14,7 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
+  Compass,
   DollarSign,
   ExternalLink,
   Eye,
@@ -1520,10 +1521,19 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
         ) : (
         <div data-tour="paper-search" className="flex flex-col lg:w-[240px] rounded-2xl border border-ink/10 bg-panel p-3 text-ink">
           <div className="mb-2 flex items-center justify-between font-mono text-[11px] uppercase tracking-wider text-ink/55">
-            Symbol Search
-            <button type="button" onClick={toggleWatchlist} title="Hide watchlist" className="rounded p-1 text-ink/50 hover:bg-ink/[0.06] hover:text-ink">
-              <PanelLeftClose className="h-3.5 w-3.5" />
-            </button>
+            <span>Symbol Search</span>
+            <div className="flex items-center gap-1">
+              <a
+                href="?tab=screener"
+                title="Open Watchlists & Stock Screener"
+                className="rounded p-1 text-ink/50 hover:bg-ink/[0.06] hover:text-cyan-400 transition"
+              >
+                <Compass className="h-3.5 w-3.5" />
+              </a>
+              <button type="button" onClick={toggleWatchlist} title="Hide watchlist" className="rounded p-1 text-ink/50 hover:bg-ink/[0.06] hover:text-ink">
+                <PanelLeftClose className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
           <div className="relative mb-3">
             <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-ink/55" />

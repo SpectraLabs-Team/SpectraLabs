@@ -228,6 +228,23 @@ export const WORKSPACES: Record<StudioTab, WorkspaceGuide> = {
     pitfalls: ['A record cannot be edited after it is written. Create a new run to change an experiment.'],
     lessons: [{ title: 'Simulation assumptions', href: '/learn/simulations/simulation-assumptions' }],
   },
+  screener: {
+    purpose: 'Filter stocks and watchlists by technical indicators, fundamentals, and customizable ranking factors.',
+    steps: [
+      'Define technical filters such as price bounds, average volume, SMA position, and RSI levels.',
+      'Configure fundamental criteria including minimum market cap, P/E ratio, and net profit margins.',
+      'Set composite ranking weights to sort candidates by your preferred balance of factors.',
+      'Run the screen against historical data and export formula-safe CSV results or add candidates to your watchlist.',
+    ],
+    inputs: ['Technical thresholds, fundamental filter ranges, ranking factor weights, and market universe selection.'],
+    controls: ['Run Screen: evaluates active filters against universe.', 'Save Version: stores an immutable screen definition.', 'Export CSV: downloads formula-safe results.', 'Toggle Watchlist: saves tickers directly into your shared watchlist.'],
+    outputs: ['Ranked candidate table with price, volume, RSI, P/E, net margin, composite score, and dataset citations.'],
+    pitfalls: ['Missing fundamental data (e.g. for crypto assets or unfiled periods) renders as a dash (-) and is excluded from fundamental criteria.', 'Stale fundamental data older than 24 hours displays a warning banner.'],
+    lessons: [
+      { title: 'Technical Indicators: SMA', href: '/learn/indicators/sma' },
+      { title: 'Trading Fundamentals: Liquidity', href: '/learn/fundamentals/liquidity' },
+    ],
+  },
   settings: {
     purpose: 'Connect market data sources and your Alpaca paper account, and set the defaults used across the workspace.',
     steps: ['Choose the market data source.', 'Add or replace your Alpaca paper keys.', 'Check the connection status before you trade.'],

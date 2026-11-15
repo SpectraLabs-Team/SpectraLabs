@@ -253,3 +253,45 @@ fn test_parquet_export_roundtrip() {
     }
     assert_eq!(csv_ds.symbols.symbols, pq_ds.symbols.symbols);
 }
+
+#[test]
+fn test_parquet_upload_limits() {
+    // More columns than an upload may have: refused from the footer.
+    let fields: Vec<Field> = (0..=spectra_data::DEFAULT_MAX_COLUMNS)
+        .map(|i| Field::new(format!("c{i}"), DataType::Int64, false))
+        .collect();
+    let columns: Vec<Arc<dyn arrow_array::Array>> =
+        fields.iter().map(|_| Arc::new(Int64Array::from(vec![1])) as Arc<dyn arrow_array::Array>).collect();
+    let wide = RecordBatch::try_new(Arc::new(Schema::new(fields)), columns).unwrap();
+    let err = load_parquet(bytes::Bytes::from(make_parquet_bytes(&wide)), &CsvOptions::default(), None)
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("column count 257 exceeds"), "{err}");
+
+    // A symbol longer than a field may be: the row is rejected, not loaded.
+    let schema = Arc::new(Schema::new(vec![
+        Field::new("timestamp", DataType::Utf8, false),
+        Field::new("open", DataType::Utf8, false),
+        Field::new("high", DataType::Utf8, false),
+        Field::new("low", DataType::Utf8, false),
+        Field::new("close", DataType::Utf8, false),
+        Field::new("symbol", DataType::Utf8, false),
+    ]));
+    let long = "S".repeat(spectra_data::DEFAULT_MAX_FIELD_LENGTH + 1);
+    let price = || Arc::new(StringArray::from(vec!["1.00", "1.00"]));
+    let batch = RecordBatch::try_new(
+        schema,
+        vec![
+            Arc::new(StringArray::from(vec!["2024-01-02 09:30:00Z", "2024-01-02 09:31:00Z"])),
+            price(),
+            price(),
+            price(),
+            price(),
+            Arc::new(StringArray::from(vec![long.as_str(), "AAPL"])),
+        ],
+    )
+    .unwrap();
+    let ds = report_parquet(bytes::Bytes::from(make_parquet_bytes(&batch)), &CsvOptions::default()).unwrap();
+    assert_eq!(ds.bars.len(), 1);
+    assert_eq!(ds.quality.rejected_by_category.get("field_length"), Some(&1));
+}

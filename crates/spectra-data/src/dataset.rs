@@ -24,6 +24,7 @@ use spectra_core::{
 };
 
 use crate::records::{parse_records, Record, RecordReader};
+use crate::security::{SecurityError, DEFAULT_MAX_ROWS};
 use crate::time::{format_timestamp, parse_fixed, parse_timestamp, trim, TimeOptions};
 
 fn data_err(msg: impl Into<String>) -> Error {
@@ -771,6 +772,10 @@ fn load_rows(
                 }
             }
             i += 1;
+            if i > DEFAULT_MAX_ROWS {
+                let e = SecurityError::RowCountExceeded { actual: i, max: DEFAULT_MAX_ROWS };
+                return Err(Stop::File(data_err(e.to_string())));
+            }
             rj.rep.rows_total += 1;
             let reject = |rj: &mut Rejections<'_>, category: &str, msg: String| {
                 rj.reject(rec.line, category, msg).map_err(Stop::Row)

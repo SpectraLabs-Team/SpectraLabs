@@ -666,7 +666,8 @@ impl<'a> Evaluator<'a> {
                     return Err(FormulaError::LookaheadForbidden);
                 }
 
-                let lag = (-offset_int) as usize;
+                // offset_int <= 0 here; unsigned_abs cannot overflow on i64::MIN (a huge negative offset).
+                let lag = usize::try_from(offset_int.unsigned_abs()).unwrap_or(usize::MAX);
                 let mut out = vec![None; n];
                 if lag < n {
                     out[lag..n].copy_from_slice(&series[..(n - lag)]);
@@ -687,7 +688,7 @@ impl<'a> Evaluator<'a> {
                     Some(v) => v,
                     None => 20.0,
                 };
-                let period = period_val.max(1.0) as usize;
+                let period = window(period_val, n);
 
                 let mode = if args.len() == 3 {
                     let m_series = self.eval(&args[2])?;
@@ -730,7 +731,7 @@ impl<'a> Evaluator<'a> {
                     Some(v) => v,
                     None => 14.0,
                 };
-                let period = period_val.max(1.0) as usize;
+                let period = window(period_val, n);
 
                 let values: Vec<f64> = series
                     .iter()
@@ -778,7 +779,7 @@ impl<'a> Evaluator<'a> {
                     Some(v) => v,
                     None => 20.0,
                 };
-                let period = period_val.max(1.0) as usize;
+                let period = window(period_val, n);
                 let mut out = vec![None; n];
 
                 for i in 0..n {
@@ -806,7 +807,7 @@ impl<'a> Evaluator<'a> {
                     Some(v) => v,
                     None => 20.0,
                 };
-                let period = period_val.max(1.0) as usize;
+                let period = window(period_val, n);
                 let mut out = vec![None; n];
 
                 for i in 0..n {
@@ -823,6 +824,13 @@ impl<'a> Evaluator<'a> {
             _ => Err(FormulaError::UnknownFunction(name.to_string())),
         }
     }
+}
+
+/// A window argument as a number of bars: at least 1, and at most one more than the `n` bars
+/// there are. Every window longer than the data gives no values, so capping changes no result; it
+/// keeps a user's `Mov(Close, 1e300)` from saturating to `usize::MAX` and overflowing downstream.
+fn window(value: f64, n: usize) -> usize {
+    value.max(1.0).min(n as f64 + 1.0) as usize
 }
 
 /// Evaluates a formula expression string against bar data with sandbox step guard.
@@ -943,6 +951,31 @@ mod tests {
         assert_eq!(signals.len(), 1);
         assert_eq!(signals[0].symbol, "AAA");
         assert_eq!(signals[0].rule_name, "Breakout");
+    }
+
+    #[test]
+    fn test_huge_windows_and_lags_give_no_values() {
+        let bars: Vec<Bar> = (0..30).map(|i| make_test_bar(i * 60, 100.0 + i as f64)).collect();
+        let none = vec![None; bars.len()];
+        // Found by the formula fuzz target: this overflowed `period * (period + 1)` in wma.
+        let big = "9".repeat(60);
+        for src in [
+            "Mov(Close, 10, 0) - Mov(Close, 777777777777777777777777777777777777777777777777777777702, 2)"
+                .to_string(),
+            format!("Mov(Close, {big}, 0)"),
+            format!("Mov(Close, {big}, 1)"),
+            format!("Mov(Close, {big}, 2)"),
+            format!("Rsi(Close, {big})"),
+            format!("Hhv(Close, {big})"),
+            format!("Llv(Close, {big})"),
+            format!("Ref(Close, -{big})"),
+            "Mov(Close, 31, 2)".to_string(),
+        ] {
+            assert_eq!(evaluate_formula(&src, &bars, 10_000).unwrap(), none, "{src}");
+        }
+        // Windows that fit still work.
+        assert!(evaluate_formula("Mov(Close, 30, 2)", &bars, 10_000).unwrap()[29].is_some());
+        assert!(evaluate_formula("Ref(Close, -29)", &bars, 10_000).unwrap()[29].is_some());
     }
 
     #[test]

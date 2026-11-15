@@ -112,3 +112,14 @@ fn test_m29_corpus_sanitize_filename() {
     assert_eq!(sanitize_filename("special!@#$%^&*().csv"), "special__________.csv");
     assert_eq!(sanitize_filename(""), "download");
 }
+
+#[test]
+fn test_m29_csv_row_cap() {
+    // One more row than an upload may have; every row is bad, so under "skip bad rows" only the
+    // cap stops the read.
+    let mut csv = b"timestamp,open,high,low,close\n".to_vec();
+    csv.extend(std::iter::repeat_n(*b"x\n", DEFAULT_MAX_ROWS + 1).flatten());
+    let opts = CsvOptions { on_invalid: spectra_data::InvalidRowPolicy::Skip, ..CsvOptions::default() };
+    let err = load_csv(&csv, &opts).unwrap_err().to_string();
+    assert!(err.contains("row count 5000001 exceeds maximum allowed limit of 5000000"), "{err}");
+}

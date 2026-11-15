@@ -15,11 +15,13 @@ use arrow_array::Array;
 use arrow_schema::{DataType, TimeUnit};
 use bytes::Bytes;
 use parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder;
+use parquet::file::metadata::ParquetMetaData;
 use parquet::file::reader::ChunkReader;
 use spectra_core::{bars_sha256, Bar, Error, InstrumentId, Price, Qty, Result};
 use spectra_data::{
     assess_quality, compute_dataset_id, format_timestamp, parse_fixed, parse_timestamp, CsvOptions,
-    CsvPreview, DataQualityReport, Dataset, InvalidRowPolicy, RowIssue, TimeFormat,
+    CsvPreview, DataQualityReport, Dataset, InvalidRowPolicy, RowIssue, SecurityError, TimeFormat,
+    DEFAULT_MAX_COLUMNS, DEFAULT_MAX_DECOMPRESSED_SIZE, DEFAULT_MAX_FIELD_LENGTH, DEFAULT_MAX_ROWS,
 };
 
 fn data_err(msg: impl Into<String>) -> Error {
@@ -352,6 +354,39 @@ pub fn preview_parquet(content: &[u8], opt: &CsvOptions, max_rows: usize) -> Res
     Ok(CsvPreview { header, dataset: ds, rows_not_read, would_abort })
 }
 
+/// Refuses a file whose footer declares more columns, rows or uncompressed
+/// bytes than an upload may have (M29), before any page is decompressed.
+fn check_limits(meta: &ParquetMetaData) -> Result<()> {
+    check_limits_with(meta, DEFAULT_MAX_COLUMNS, DEFAULT_MAX_ROWS, DEFAULT_MAX_DECOMPRESSED_SIZE)
+}
+
+fn check_limits_with(
+    meta: &ParquetMetaData,
+    max_columns: usize,
+    max_rows: usize,
+    max_bytes: usize,
+) -> Result<()> {
+    let refuse = |e: SecurityError| Err(data_err(e.to_string()));
+    let file = meta.file_metadata();
+    let columns = file.schema_descr().num_columns();
+    if columns > max_columns {
+        return refuse(SecurityError::ColumnLimitExceeded { actual: columns, max: max_columns });
+    }
+    let rows = usize::try_from(file.num_rows()).unwrap_or(usize::MAX);
+    if rows > max_rows {
+        return refuse(SecurityError::RowCountExceeded { actual: rows, max: max_rows });
+    }
+    let bytes = meta
+        .row_groups()
+        .iter()
+        .map(|g| usize::try_from(g.total_byte_size()).unwrap_or(usize::MAX))
+        .fold(0usize, usize::saturating_add);
+    if bytes > max_bytes {
+        return refuse(SecurityError::DecompressedSizeExceeded { actual: bytes, max: max_bytes });
+    }
+    Ok(())
+}
+
 fn load_parquet_internal<R: ChunkReader + 'static>(
     reader: R,
     opt: &CsvOptions,
@@ -370,6 +405,7 @@ fn load_parquet_internal_batch<R: ChunkReader + 'static>(
     max_rows: Option<usize>,
     mut progress: Option<&mut dyn FnMut(u64) -> bool>,
 ) -> Result<Dataset> {
+    check_limits(builder.metadata())?;
     let file_meta = builder.metadata().file_metadata();
     let total_file_rows = file_meta.num_rows();
     let schema = Arc::clone(builder.schema());
@@ -449,6 +485,12 @@ fn load_parquet_internal_batch<R: ChunkReader + 'static>(
                 }
 
                 current_row_index += 1;
+                // The footer's row count is checked up front; this holds whatever it said.
+                if current_row_index > DEFAULT_MAX_ROWS {
+                    let e =
+                        SecurityError::RowCountExceeded { actual: current_row_index, max: DEFAULT_MAX_ROWS };
+                    return Err(data_err(e.to_string()));
+                }
                 // Line numbering: header is line 1, first data row is line 2
                 let line_num = current_row_index + 1;
                 rj.rep.rows_total += 1;
@@ -465,6 +507,14 @@ fn load_parquet_internal_batch<R: ChunkReader + 'static>(
                 // 1. Symbol
                 let sym_str = if let Some(arr) = sym_arr {
                     match get_string_value(arr, r) {
+                        Some(s) if s.len() > DEFAULT_MAX_FIELD_LENGTH => {
+                            let e = SecurityError::FieldLengthExceeded {
+                                length: s.len(),
+                                max: DEFAULT_MAX_FIELD_LENGTH,
+                            };
+                            rj.reject(line_num, "field_length", &e.to_string())?;
+                            continue;
+                        }
                         Some(s) if !s.trim().is_empty() => s,
                         _ => {
                             rj.reject(line_num, "empty_symbol", "symbol is empty")?;
@@ -699,4 +749,31 @@ fn load_parquet_internal_batch<R: ChunkReader + 'static>(
     }
 
     Ok(ds)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use arrow_array::{RecordBatch, StringArray};
+    use arrow_schema::{Field, Schema};
+    use parquet::arrow::ArrowWriter;
+
+    #[test]
+    fn footer_limits_refuse_before_decoding() {
+        let schema = Arc::new(Schema::new(vec![Field::new("a", DataType::Utf8, false)]));
+        let batch =
+            RecordBatch::try_new(schema.clone(), vec![Arc::new(StringArray::from(vec!["x"; 100]))]).unwrap();
+        let mut buf = Vec::new();
+        let mut w = ArrowWriter::try_new(&mut buf, schema, None).unwrap();
+        w.write(&batch).unwrap();
+        w.close().unwrap();
+        let builder = ParquetRecordBatchReaderBuilder::try_new(Bytes::from(buf)).unwrap();
+        let meta = builder.metadata();
+
+        assert!(check_limits_with(meta, 1, 100, usize::MAX).is_ok());
+        let err = |r: Result<()>| r.unwrap_err().to_string();
+        assert!(err(check_limits_with(meta, 0, 100, usize::MAX)).contains("column count 1"));
+        assert!(err(check_limits_with(meta, 1, 99, usize::MAX)).contains("row count 100"));
+        assert!(err(check_limits_with(meta, 1, 100, 1)).contains("decompressed size"));
+    }
 }

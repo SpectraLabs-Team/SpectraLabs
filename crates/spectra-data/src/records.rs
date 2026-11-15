@@ -12,11 +12,18 @@
 //! spaces and line breaks; unquoted fields are trimmed and `\r` is dropped
 //! outside quotes; a line holding one empty field is skipped; a quote left
 //! open at the end of the file is an error.
+//!
+//! Untrusted-input limits (M29), all file-level errors: a NUL byte, a field
+//! that is not valid UTF-8, a field longer than [`DEFAULT_MAX_FIELD_LENGTH`]
+//! bytes, or a record with more than [`DEFAULT_MAX_COLUMNS`] fields. The
+//! delimiter, quote and line breaks are ASCII, so checking each field's text
+//! checks the whole file's.
 
 use std::io::Read;
 
 use spectra_core::{Error, Result, Sha256};
 
+use crate::security::{SecurityError, DEFAULT_MAX_COLUMNS, DEFAULT_MAX_FIELD_LENGTH};
 use crate::time::trim;
 
 fn data_err(msg: impl Into<String>) -> Error {
@@ -150,10 +157,21 @@ impl<R: Read> RecordReader<R> {
             let mut in_quotes = false;
             let mut quoted = false;
             let end_field = |fields: &mut Vec<String>, field: &mut Vec<u8>, quoted: &mut bool| {
-                let text = if *quoted { to_string_lossy(field) } else { to_string_lossy(trim(field)) };
-                fields.push(text);
+                let raw = if *quoted { field.as_slice() } else { trim(field) };
+                let text = std::str::from_utf8(raw).map_err(|_| {
+                    data_err(format!("record on line {start_line}: {}", SecurityError::InvalidUtf8))
+                })?;
+                if fields.len() >= DEFAULT_MAX_COLUMNS {
+                    let e = SecurityError::ColumnLimitExceeded {
+                        actual: fields.len() + 1,
+                        max: DEFAULT_MAX_COLUMNS,
+                    };
+                    return Err(data_err(format!("record on line {start_line}: {e}")));
+                }
+                fields.push(text.to_string());
                 field.clear();
                 *quoted = false;
+                Ok(())
             };
             let mut at_eof = false;
             loop {
@@ -161,6 +179,13 @@ impl<R: Read> RecordReader<R> {
                     at_eof = true;
                     break;
                 };
+                if c == 0 {
+                    return Err(data_err(format!(
+                        "line {}: {}",
+                        self.line,
+                        SecurityError::IllegalControlCharacters
+                    )));
+                }
                 if in_quotes {
                     if c == b'"' {
                         if self.peek()? == Some(b'"') {
@@ -180,20 +205,27 @@ impl<R: Read> RecordReader<R> {
                     in_quotes = true;
                     quoted = true;
                 } else if c == self.delim {
-                    end_field(&mut fields, &mut field, &mut quoted);
+                    end_field(&mut fields, &mut field, &mut quoted)?;
                 } else if c == b'\n' {
-                    end_field(&mut fields, &mut field, &mut quoted);
+                    end_field(&mut fields, &mut field, &mut quoted)?;
                     self.line += 1;
                     break;
                 } else if c != b'\r' {
                     field.push(c);
+                }
+                if field.len() > DEFAULT_MAX_FIELD_LENGTH {
+                    let e = SecurityError::FieldLengthExceeded {
+                        length: field.len(),
+                        max: DEFAULT_MAX_FIELD_LENGTH,
+                    };
+                    return Err(data_err(format!("record on line {start_line}: {e}")));
                 }
             }
             if at_eof {
                 if in_quotes {
                     return Err(data_err(format!("unterminated quoted field starting on line {start_line}")));
                 }
-                end_field(&mut fields, &mut field, &mut quoted);
+                end_field(&mut fields, &mut field, &mut quoted)?;
             }
             let blank = fields.len() == 1 && fields[0].is_empty();
             if !blank {
@@ -224,10 +256,6 @@ impl<R: Read> RecordReader<R> {
     }
 }
 
-fn to_string_lossy(b: &[u8]) -> String {
-    String::from_utf8_lossy(b).into_owned()
-}
-
 /// Every record of `s`.
 ///
 /// # Errors
@@ -246,6 +274,10 @@ pub(crate) fn parse_records(s: &[u8], delim: u8) -> Result<Vec<Record>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn to_string_lossy(b: &[u8]) -> String {
+        String::from_utf8_lossy(b).into_owned()
+    }
 
     /// The tokenizer as it was before streaming, kept verbatim to prove the
     /// streaming one gives the same records.
@@ -369,6 +401,14 @@ mod tests {
             // Callers of the old parser stripped a byte-order mark first.
             let stripped = case.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(case);
             let delim = if case.contains(&b';') { b';' } else { b',' };
+            // The old tokenizer replaced invalid UTF-8; the streaming one refuses it (M29).
+            if std::str::from_utf8(stripped).is_err() {
+                for n in [1, 2, 3, 7, 64, 1 << 20] {
+                    let err = streamed(case, delim, n).expect_err("invalid UTF-8 is refused");
+                    assert!(err.to_string().contains("UTF-8"), "{err}");
+                }
+                continue;
+            }
             let want = reference(stripped, delim);
             for n in [1, 2, 3, 7, 64, 1 << 20] {
                 let got = streamed(case, delim, n);
@@ -390,6 +430,28 @@ mod tests {
         while r.next_record().unwrap().is_some() {}
         assert_eq!(r.bytes_read(), data.len() as u64);
         assert_eq!(r.source_sha256(), spectra_core::sha256_hex(data));
+    }
+
+    #[test]
+    fn untrusted_input_limits() {
+        let err = |s: &[u8]| parse_records(s, b',').expect_err("refused").to_string();
+        assert!(err(b"a,b\n1,\0\n").contains("null bytes"));
+        assert!(err(b"a,b\n\"x\0\",2\n").contains("null bytes"));
+        assert!(err(b"a,b\n\xC0\xAF,2\n").contains("UTF-8"));
+        assert!(err(b"a,b\n\"\xFF\",2\n").contains("UTF-8"));
+
+        let long = |n: usize| [b"a,b\n".as_slice(), &vec![b'x'; n], b",2\n"].concat();
+        assert!(parse_records(&long(DEFAULT_MAX_FIELD_LENGTH), b',').is_ok());
+        let e = err(&long(DEFAULT_MAX_FIELD_LENGTH + 1));
+        assert!(e.contains("field length") && e.contains("line 2"), "{e}");
+
+        let wide = |n: usize| format!("{}\n", vec!["c"; n].join(",")).into_bytes();
+        assert!(parse_records(&wide(DEFAULT_MAX_COLUMNS), b',').is_ok());
+        assert!(err(&wide(DEFAULT_MAX_COLUMNS + 1)).contains("column count"));
+
+        // Multi-byte text is fine.
+        let ok = parse_records("sym,close\nÄPFEL,1\n日本,2\n".as_bytes(), b',').unwrap();
+        assert_eq!(ok[2].fields[0], "日本");
     }
 
     #[test]

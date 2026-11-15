@@ -271,6 +271,14 @@ fn parse_arrow_number(
     }
 }
 
+/// Runs `f`, turning a panic in the parquet crate into a data error. Some corrupt footers (a
+/// column chunk with a negative start or length, found by the `parquet_load` fuzz target) make it
+/// assert instead of returning an error; an upload must never take a request or job down that way.
+fn guarded<T>(f: impl FnOnce() -> Result<T>) -> Result<T> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(f))
+        .unwrap_or_else(|_| Err(data_err("the Parquet file is corrupt: its metadata is inconsistent")))
+}
+
 /// Loads a Parquet dataset from any reader implementing [`ChunkReader`].
 ///
 /// Reads in row-groups / record batches to stream large files without loading the
@@ -284,7 +292,7 @@ pub fn load_parquet<R: ChunkReader + 'static>(
     opt: &CsvOptions,
     progress: Option<&mut dyn FnMut(u64) -> bool>,
 ) -> Result<Dataset> {
-    load_parquet_internal(reader, opt, false, progress)
+    guarded(|| load_parquet_internal(reader, opt, false, progress))
 }
 
 /// Loads a Parquet dataset from a file on disk.
@@ -313,8 +321,11 @@ pub fn report_parquet_file<P: AsRef<std::path::Path>>(path: P, opt: &CsvOptions)
 #[must_use]
 pub fn parquet_total_rows<P: AsRef<std::path::Path>>(path: P) -> Option<u64> {
     let file = std::fs::File::open(path).ok()?;
-    let builder = ParquetRecordBatchReaderBuilder::try_new(file).ok()?;
-    Some(builder.metadata().file_metadata().num_rows() as u64)
+    guarded(|| {
+        let builder = ParquetRecordBatchReaderBuilder::try_new(file).map_err(|e| data_err(e.to_string()))?;
+        Ok(builder.metadata().file_metadata().num_rows() as u64)
+    })
+    .ok()
 }
 
 /// Lenient report reader that continues past rejected rows to count every problem.
@@ -323,7 +334,7 @@ pub fn parquet_total_rows<P: AsRef<std::path::Path>>(path: P) -> Option<u64> {
 /// Returns an error if the Parquet file cannot be opened or the schema is unparseable.
 pub fn report_parquet<R: ChunkReader + 'static>(reader: R, opt: &CsvOptions) -> Result<Dataset> {
     let lenient = CsvOptions { on_invalid: InvalidRowPolicy::Skip, ..opt.clone() };
-    load_parquet_internal(reader, &lenient, true, None)
+    guarded(|| load_parquet_internal(reader, &lenient, true, None))
 }
 
 /// Preview the first `max_rows` data rows of a Parquet file.
@@ -331,6 +342,10 @@ pub fn report_parquet<R: ChunkReader + 'static>(reader: R, opt: &CsvOptions) -> 
 /// # Errors
 /// Returns an error if the Parquet file cannot be read or metadata is corrupted.
 pub fn preview_parquet(content: &[u8], opt: &CsvOptions, max_rows: usize) -> Result<CsvPreview> {
+    guarded(|| preview_parquet_unguarded(content, opt, max_rows))
+}
+
+fn preview_parquet_unguarded(content: &[u8], opt: &CsvOptions, max_rows: usize) -> Result<CsvPreview> {
     let bytes = Bytes::copy_from_slice(content);
     let lenient = CsvOptions { on_invalid: InvalidRowPolicy::Skip, ..opt.clone() };
     let builder = ParquetRecordBatchReaderBuilder::try_new(bytes)
@@ -383,6 +398,13 @@ fn check_limits_with(
         .fold(0usize, usize::saturating_add);
     if bytes > max_bytes {
         return refuse(SecurityError::DecompressedSizeExceeded { actual: bytes, max: max_bytes });
+    }
+    // ColumnChunkMetaData::byte_range panics on a negative start or length; refuse those here.
+    let negative = meta.row_groups().iter().flat_map(|g| g.columns()).any(|c| {
+        c.dictionary_page_offset().unwrap_or_else(|| c.data_page_offset()) < 0 || c.compressed_size() < 0
+    });
+    if negative {
+        return Err(data_err("the Parquet file is corrupt: a column chunk has a negative offset or size"));
     }
     Ok(())
 }

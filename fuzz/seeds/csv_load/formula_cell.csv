@@ -1,0 +1,2 @@
+timestamp,symbol,close
+2024-01-01,=cmd|' /C calc'!A0,-Infinity

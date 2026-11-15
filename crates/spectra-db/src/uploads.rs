@@ -31,6 +31,17 @@ pub struct NewUpload<'a> {
     pub created_by: Option<Uuid>,
     /// Quota for workspaces without their own.
     pub default_quota: i64,
+    /// Uploads one workspace may make in 24 hours.
+    pub max_per_day: i64,
+}
+
+/// What [`record`] did.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Recorded {
+    /// The new upload's id and expiry.
+    Created(Uuid, DateTime<Utc>),
+    /// Refused: `"daily_uploads"` or `"storage_bytes"`.
+    Refused(&'static str),
 }
 
 /// A recorded upload.
@@ -54,14 +65,26 @@ pub struct Upload {
     pub ingested_at: Option<DateTime<Utc>>,
 }
 
-/// Records an upload whose bytes are in the artifact store. `Ok(None)` when
-/// the workspace's quota would be exceeded (checked under a lock on the
-/// workspace, as for run artifacts).
+/// Records an upload whose bytes are in the artifact store, unless the
+/// workspace's storage quota or daily upload limit would be exceeded.
+///
+/// The workspace row is locked first, in its own statement: the insert's
+/// snapshot is then taken after any upload that held the lock committed, so
+/// concurrent uploads see each other's bytes and count (one statement would
+/// read a snapshot from before it waited).
 ///
 /// # Errors
-/// Any database error.
-pub async fn record(pool: &PgPool, u: &NewUpload<'_>) -> Result<Option<(Uuid, DateTime<Utc>)>, Error> {
-    sqlx::query_as(include_str!("../queries/upload_insert.sql"))
+/// Any database error. A workspace that no longer exists is refused as
+/// `"storage_bytes"`, as before.
+pub async fn record(pool: &PgPool, u: &NewUpload<'_>) -> Result<Recorded, Error> {
+    let mut tx = pool.begin().await?;
+    sqlx::query("SELECT 1 FROM workspaces WHERE id = $1 FOR NO KEY UPDATE")
+        .bind(u.workspace_id)
+        .execute(&mut *tx)
+        .await?;
+    // The new upload's id and expiry, or the limit that refused it.
+    type Row = (Option<Uuid>, Option<DateTime<Utc>>, Option<String>);
+    let row: Option<Row> = sqlx::query_as(include_str!("../queries/upload_insert.sql"))
         .bind(u.workspace_id)
         .bind(u.sha256)
         .bind(u.size_bytes)
@@ -69,8 +92,15 @@ pub async fn record(pool: &PgPool, u: &NewUpload<'_>) -> Result<Option<(Uuid, Da
         .bind(u.created_by)
         .bind(u.default_quota)
         .bind(UPLOAD_TTL_SECS)
-        .fetch_optional(pool)
-        .await
+        .bind(u.max_per_day)
+        .fetch_optional(&mut *tx)
+        .await?;
+    tx.commit().await?;
+    Ok(match row {
+        Some((Some(id), Some(expires_at), _)) => Recorded::Created(id, expires_at),
+        Some((_, _, Some(r))) if r == "daily_uploads" => Recorded::Refused("daily_uploads"),
+        _ => Recorded::Refused("storage_bytes"),
+    })
 }
 
 /// The upload `id` of `workspace_id`, unless it has expired.

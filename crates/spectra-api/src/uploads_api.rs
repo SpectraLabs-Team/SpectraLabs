@@ -71,6 +71,7 @@ pub(crate) fn clean_filename(name: &str) -> String {
         (status = 401, description = "Bad signature", body = crate::openapi::ErrorDoc),
         (status = 411, description = "No Content-Length", body = crate::openapi::ErrorDoc),
         (status = 413, description = "Over 100 MiB, or the workspace's storage quota (code `quota_exceeded`)", body = crate::openapi::ErrorDoc),
+        (status = 429, description = "The workspace's uploads per 24 hours are used up (code `upload_limit`)", body = crate::openapi::ErrorDoc),
     ))]
 #[allow(clippy::too_many_lines)] // one linear flow: check, stream, store, record
 pub(crate) async fn upload(State(st): State<AppState>, req: Request) -> Response {
@@ -213,12 +214,23 @@ pub(crate) async fn store_and_record(
             filename,
             created_by: user,
             default_quota: st.cfg.artifact_quota_bytes,
+            max_per_day: st.cfg.uploads_per_day,
         },
     )
     .await;
     let (upload_id, expires_at) = match recorded {
-        Ok(Some(r)) => r,
-        Ok(None) => {
+        Ok(spectra_db::uploads::Recorded::Created(id, expires_at)) => (id, expires_at),
+        Ok(spectra_db::uploads::Recorded::Refused("daily_uploads")) => {
+            return Err(error_with_code(
+                429,
+                "upload_limit",
+                format!(
+                    "This workspace has made {} uploads in the last 24 hours; try again later.",
+                    st.cfg.uploads_per_day
+                ),
+            ))
+        }
+        Ok(spectra_db::uploads::Recorded::Refused(_)) => {
             return Err(error_with_code(413, "quota_exceeded", "This workspace's storage quota is full."))
         }
         Err(e) => return Err(crate::jobs_api::db_error(&e)),

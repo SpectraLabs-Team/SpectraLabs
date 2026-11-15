@@ -47,6 +47,9 @@ impl fmt::Debug for Secret {
 /// Storage per workspace when it has no quota of its own (1 GiB).
 pub const DEFAULT_ARTIFACT_QUOTA_BYTES: i64 = 1 << 30;
 
+/// Uploads per workspace per 24 hours unless `SPECTRA_UPLOADS_PER_DAY` says otherwise.
+pub const DEFAULT_UPLOADS_PER_DAY: i64 = spectra_data::DEFAULT_MAX_UPLOADS_PER_DAY as i64;
+
 /// Everything `spectra-api` reads from the environment.
 #[derive(Debug, Clone)]
 pub struct Config {
@@ -75,6 +78,8 @@ pub struct Config {
     pub data_dir: Option<std::path::PathBuf>,
     /// Largest resumable upload in bytes (`SPECTRA_MAX_UPLOAD_BYTES`, default 1 GiB).
     pub max_upload_bytes: u64,
+    /// Uploads one workspace may make in 24 hours (`SPECTRA_UPLOADS_PER_DAY`, default 50).
+    pub uploads_per_day: i64,
 }
 
 /// Everything wrong with the environment, one line per problem.
@@ -195,6 +200,14 @@ impl Config {
                 crate::sessions_api::DEFAULT_MAX_UPLOAD_BYTES
             }
         };
+        let uploads_per_day = match val("SPECTRA_UPLOADS_PER_DAY").map(|v| v.parse::<i64>()) {
+            None => DEFAULT_UPLOADS_PER_DAY,
+            Some(Ok(n)) if n >= 1 => n,
+            Some(_) => {
+                problems.push("SPECTRA_UPLOADS_PER_DAY must be a whole number, at least 1".into());
+                DEFAULT_UPLOADS_PER_DAY
+            }
+        };
         if problems.is_empty() {
             Ok(Self {
                 addr,
@@ -207,6 +220,7 @@ impl Config {
                 artifact_quota_bytes,
                 data_dir: val("SPECTRA_DATA_DIR").map(Into::into),
                 max_upload_bytes,
+                uploads_per_day,
             })
         } else {
             Err(ConfigError(problems))

@@ -295,3 +295,16 @@ fn test_parquet_upload_limits() {
     assert_eq!(ds.bars.len(), 1);
     assert_eq!(ds.quality.rejected_by_category.get("field_length"), Some(&1));
 }
+
+/// Found by the `parquet_load` fuzz target: a footer whose column chunk has a negative start or
+/// length makes the parquet crate panic ("column start and length should not be negative"). Every
+/// reader must refuse it as a corrupt file instead.
+#[test]
+fn test_parquet_corrupt_footer_is_an_error_not_a_panic() {
+    let bytes = include_bytes!("fixtures/fuzz_negative_column_range.parquet");
+    let opt = CsvOptions::default();
+    let corrupt = |r: spectra_core::Result<()>| assert!(r.unwrap_err().to_string().contains("corrupt"));
+    corrupt(load_parquet(bytes::Bytes::from_static(bytes), &opt, None).map(|_| ()));
+    corrupt(report_parquet(bytes::Bytes::from_static(bytes), &opt).map(|_| ()));
+    corrupt(preview_parquet(bytes, &opt, 20).map(|_| ()));
+}

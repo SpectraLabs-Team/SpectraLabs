@@ -54,7 +54,10 @@ jobs:
           SECONDS_EACH: ${{ github.event_name == 'pull_request' && '60' || inputs.seconds || '300' }}
         run: |
           mkdir -p corpus/${{ matrix.target }}
-          cargo +$NIGHTLY fuzz run ${{ matrix.target }} corpus/${{ matrix.target }} seeds/${{ matrix.target }} -- \
+          # The prebuilt cargo-fuzz is a musl binary and defaults to building for musl, which has no
+          # sanitizer support; build for the runner's own target.
+          cargo +$NIGHTLY fuzz run --target x86_64-unknown-linux-gnu ${{ matrix.target }} \
+            corpus/${{ matrix.target }} seeds/${{ matrix.target }} -- \
             -max_total_time="$SECONDS_EACH" -max_len=65536 -rss_limit_mb=2048 -timeout=10
       - name: Upload the crashing input
         if: failure()

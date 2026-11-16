@@ -344,3 +344,112 @@ async fn test_paper_trading_events_create_alerts() {
     assert!(fill_item.title.contains("NVDA"));
     assert!(fill_item.body.contains("140.50"));
 }
+
+#[tokio::test]
+async fn test_quiet_hours_at_3am_ist_holds_non_urgent_and_sends_risk_breach() {
+    let Some(pool) = pool().await else { return };
+    let _turn = QUEUE.lock().await;
+    let (user_id, _ws) = user(&pool).await;
+
+    // Enable email and configure quiet hours 22:00 to 08:00 in IST (Task 11)
+    alerts::update_preferences(
+        &pool,
+        user_id,
+        Some(true),
+        Some(false),
+        Some(true),
+        Some(true),
+        Some("22:00"),
+        Some("08:00"),
+        Some("IST"),
+    )
+    .await
+    .unwrap();
+
+    let prefs = alerts::get_preferences(&pool, user_id).await.unwrap();
+    assert!(prefs.quiet_hours_enabled);
+    assert_eq!(prefs.timezone, "IST");
+
+    // 3:00 am IST corresponds to 21:30 UTC previous day
+    use chrono::TimeZone;
+    let at_3am_ist = chrono::Utc.with_ymd_and_hms(2026, 11, 16, 21, 30, 0).unwrap();
+
+    // Risk breach at 3 am IST is urgent: next_attempt_at must be immediate
+    let next_rb = alerts::compute_next_attempt_at(AlertKind::RiskBreach, &prefs, at_3am_ist);
+    assert_eq!(next_rb, at_3am_ist, "Risk breach sent at once");
+
+    // Backtest finished at 3 am IST is non-urgent: next_attempt_at must be held until 8:00 am IST
+    let next_bt = alerts::compute_next_attempt_at(AlertKind::BacktestFinished, &prefs, at_3am_ist);
+    let expected_8am_ist = chrono::Utc.with_ymd_and_hms(2026, 11, 17, 2, 30, 0).unwrap();
+    assert_eq!(next_bt, expected_8am_ist, "Non-urgent held until quiet hours end");
+}
+
+#[tokio::test]
+async fn test_workspace_spend_cap_and_alert() {
+    let Some(pool) = pool().await else { return };
+    let _turn = QUEUE.lock().await;
+    let (user_id, ws) = user(&pool).await;
+
+    alerts::set_channel_enabled(&pool, user_id, Channel::Email, true).await.unwrap();
+
+    // Set spend cap to 10 cents ($0.10)
+    alerts::set_workspace_spend_cap(&pool, ws, 10).await.unwrap();
+    assert!(!alerts::is_workspace_spend_cap_exceeded(&pool, ws).await.unwrap());
+
+    // Record spend of 10 cents
+    let (current, cap, exceeded) = alerts::record_workspace_spend(&pool, ws, 10).await.unwrap();
+    assert_eq!(current, 10);
+    assert_eq!(cap, 10);
+    assert!(exceeded, "Spend cap exceeded");
+    assert!(alerts::is_workspace_spend_cap_exceeded(&pool, ws).await.unwrap());
+
+    // Raise spend cap alert
+    notify::spend_cap_reached(&pool, user_id, ws, current, cap).await;
+
+    // Delivery queued for spend cap alert
+    let deliveries = claim_for_user(&pool, Channel::Email, "w_spend", user_id).await;
+    assert!(!deliveries.is_empty(), "Spend cap alert enqueued");
+}
+
+#[tokio::test]
+async fn test_admin_failed_deliveries_lists_reasons() {
+    let Some(pool) = pool().await else { return };
+    let _turn = QUEUE.lock().await;
+    let (user_id, ws) = user(&pool).await;
+
+    alerts::set_channel_enabled(&pool, user_id, Channel::Email, true).await.unwrap();
+
+    // Enqueue an alert and fail it permanently
+    let event_id = alerts::enqueue(
+        &pool,
+        &alerts::NewAlert {
+            user_id,
+            workspace_id: Some(ws),
+            kind: AlertKind::RiskBreach,
+            title: "Pre-trade risk failed".to_string(),
+            body: "Order rejected by risk engine".to_string(),
+            payload: json!({}),
+            dedupe_key: format!("test_fail:{}", spectra_db::new_id()),
+        },
+        &[Channel::Email],
+    )
+    .await
+    .unwrap()
+    .unwrap();
+
+    let deliveries = alerts::claim(&pool, Channel::Email, "w_fail", 10).await.unwrap();
+    let d = deliveries.iter().find(|x| x.event_id == event_id).unwrap();
+
+    // Mark permanently failed with reason
+    alerts::finish_at(&pool, d.id, "w_fail", Some("550 5.1.1 [address] user unknown"), chrono::Utc::now(), 1)
+        .await
+        .unwrap();
+
+    // Query failed deliveries for admin console (Task 13)
+    let (failed, total) = alerts::get_failed_deliveries(&pool, 10, 0).await.unwrap();
+    assert!(total >= 1);
+    let my_failed = failed.iter().find(|f| f.id == d.id).expect("Failed delivery in admin query");
+    assert_eq!(my_failed.status, "failed");
+    assert_eq!(my_failed.last_error.as_deref(), Some("550 5.1.1 [address] user unknown"));
+    assert_eq!(my_failed.kind, "risk_breach");
+}

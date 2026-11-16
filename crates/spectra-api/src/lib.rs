@@ -1271,6 +1271,7 @@ fn screens_routes() -> Router<AppState> {
 fn admin_routes() -> Router<AppState> {
     Router::new()
         .route("/api/v1/admin/kill-switch", only(get(admin_get_kill_switch).post(admin_post_kill_switch)))
+        .route("/api/v1/admin/alerts/failed", only(get(alerts_api::get_admin_failed_deliveries)))
 }
 
 /// The application. `db` is checked by `/ready`; pass `None` where there is

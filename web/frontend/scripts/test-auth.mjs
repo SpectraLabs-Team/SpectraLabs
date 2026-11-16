@@ -2177,6 +2177,7 @@ test('onboarding: the API validates its input and only ever touches the caller',
 const ROUTE_RULES = {
   'admin/access-review GET': 'admin',
   'admin/access-review POST': 'admin',
+  'admin/alerts/failed GET': 'admin',
   'admin/audit GET': 'admin',
   'admin/audit/verify GET': 'admin',
   'admin/analytics GET': 'admin',

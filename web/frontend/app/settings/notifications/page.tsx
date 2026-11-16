@@ -18,6 +18,11 @@ function NotificationsContent() {
 
   const [emailEnabled, setEmailEnabled] = useState(false);
   const [webhookEnabled, setWebhookEnabled] = useState(false);
+  const [digestEnabled, setDigestEnabled] = useState(true);
+  const [quietHoursEnabled, setQuietHoursEnabled] = useState(false);
+  const [quietHoursStart, setQuietHoursStart] = useState('22:00');
+  const [quietHoursEnd, setQuietHoursEnd] = useState('08:00');
+  const [timezone, setTimezone] = useState('UTC');
   const [saving, setSaving] = useState(false);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
 
@@ -43,6 +48,11 @@ function NotificationsContent() {
             const data = await res.json();
             setEmailEnabled(Boolean(data.email_enabled));
             setWebhookEnabled(Boolean(data.webhook_enabled));
+            setDigestEnabled(data.digest_enabled !== undefined ? Boolean(data.digest_enabled) : true);
+            setQuietHoursEnabled(Boolean(data.quiet_hours_enabled));
+            if (data.quiet_hours_start) setQuietHoursStart(data.quiet_hours_start);
+            if (data.quiet_hours_end) setQuietHoursEnd(data.quiet_hours_end);
+            if (data.timezone) setTimezone(data.timezone);
           }
         } catch {
           // Unauthenticated or offline
@@ -65,6 +75,11 @@ function NotificationsContent() {
         body: JSON.stringify({
           email_enabled: emailEnabled,
           webhook_enabled: webhookEnabled,
+          digest_enabled: digestEnabled,
+          quiet_hours_enabled: quietHoursEnabled,
+          quiet_hours_start: quietHoursStart,
+          quiet_hours_end: quietHoursEnd,
+          timezone,
         }),
       });
       if (res.ok) {
@@ -181,6 +196,72 @@ function NotificationsContent() {
                   onChange={(e) => setWebhookEnabled(e.target.checked)}
                   className="h-5 w-5 rounded border-white/20 bg-white/5 text-[#00F2FE] focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
                 />
+              </div>
+
+              <div className="flex items-start justify-between gap-4 p-4 rounded-xl bg-white/[0.02] border border-white/5">
+                <div>
+                  <div className="font-medium text-white text-sm">Hourly Digest (Decision 4)</div>
+                  <div className="text-xs text-[#94A3B8] mt-0.5">
+                    Batch finished backtest and paper trading events into an hourly digest email to prevent floods. Risk breaches always deliver at once.
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={digestEnabled}
+                  onChange={(e) => setDigestEnabled(e.target.checked)}
+                  className="h-5 w-5 rounded border-white/20 bg-white/5 text-[#00F2FE] focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
+                />
+              </div>
+
+              <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5 space-y-3">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <div className="font-medium text-white text-sm">Quiet Hours (Decision 7)</div>
+                    <div className="text-xs text-[#94A3B8] mt-0.5">
+                      Hold non-urgent emails during your night hours in your local time zone. Risk breaches are never delayed.
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={quietHoursEnabled}
+                    onChange={(e) => setQuietHoursEnabled(e.target.checked)}
+                    className="h-5 w-5 rounded border-white/20 bg-white/5 text-[#00F2FE] focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
+                  />
+                </div>
+                {quietHoursEnabled && (
+                  <div className="grid grid-cols-3 gap-3 pt-2 border-t border-white/5">
+                    <div>
+                      <label className="text-[11px] text-[#64748B] block mb-1">Start (HH:MM)</label>
+                      <input
+                        type="text"
+                        value={quietHoursStart}
+                        onChange={(e) => setQuietHoursStart(e.target.value)}
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs font-mono text-white focus:outline-none focus:border-[#00F2FE]"
+                        placeholder="22:00"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-[#64748B] block mb-1">End (HH:MM)</label>
+                      <input
+                        type="text"
+                        value={quietHoursEnd}
+                        onChange={(e) => setQuietHoursEnd(e.target.value)}
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs font-mono text-white focus:outline-none focus:border-[#00F2FE]"
+                        placeholder="08:00"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-[#64748B] block mb-1">Timezone</label>
+                      <input
+                        type="text"
+                        value={timezone}
+                        onChange={(e) => setTimezone(e.target.value)}
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs font-mono text-white focus:outline-none focus:border-[#00F2FE]"
+                        placeholder="IST, UTC, EST"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="pt-2 flex items-center justify-end">

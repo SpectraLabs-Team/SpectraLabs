@@ -21,7 +21,7 @@ const transporter = isEmailConfigured()
     })
   : null;
 
-async function deliverMail(opts: { from?: string; to: string; subject: string; text: string; html: string }) {
+export async function deliverMail(opts: { from?: string; to: string; subject: string; text: string; html: string }) {
   if (!transporter) {
     if (process.env.NODE_ENV === 'production') {
       throw new Error('FATAL: GMAIL_USER and GMAIL_APP_PASSWORD environment variables are required in production.');

@@ -164,6 +164,43 @@ describe('M37 Screener Client & Format Utilities', () => {
         }
       }
     });
+
+    it('evaluates moving-average position filter (PriceAboveSma and PriceBelowSma)', () => {
+      const defAbove = {
+        name: 'Above SMA',
+        technical_filters: [{ type: 'PriceAboveSma', period: 50 }],
+        fundamental_filters: [],
+        rankings: [],
+      };
+      const resultAbove = evaluateMockScreen(defAbove);
+      assert.ok(resultAbove.matches.length > 0, 'Matches assets above SMA');
+
+      const defBelow = {
+        name: 'Below SMA',
+        technical_filters: [{ type: 'PriceBelowSma', period: 50 }],
+        fundamental_filters: [],
+        rankings: [],
+      };
+      const resultBelow = evaluateMockScreen(defBelow);
+      assert.ok(resultBelow.matches.length > 0, 'Matches assets below SMA');
+    });
+  });
+
+  describe('M29 Formula Injection Escape Helper Integration', () => {
+    it('frontend screener uses M29 escapeText helper from csvExport', () => {
+      const screenerLibPath = path.join(root, 'lib', 'screener.ts');
+      const content = fs.readFileSync(screenerLibPath, 'utf8');
+      assert.ok(content.includes("import { escapeText } from './csvExport'"), 'Must import escapeText from csvExport');
+      assert.ok(content.includes('escapeText(m.symbol)'), 'Must escape symbol cells with escapeText');
+    });
+
+    it('backend screener uses M29 escape_csv_cell helper from spectra_data::security', () => {
+      const backendScreenerPath = path.resolve(root, '..', '..', 'crates', 'spectra-research', 'src', 'screener.rs');
+      assert.ok(fs.existsSync(backendScreenerPath), 'screener.rs must exist');
+      const content = fs.readFileSync(backendScreenerPath, 'utf8');
+      assert.ok(content.includes('use spectra_data::security::escape_csv_cell;'), 'Must import escape_csv_cell from spectra_data::security');
+      assert.ok(content.includes('escape_csv_cell(&m.symbol)'), 'Must escape symbol cells with escape_csv_cell');
+    });
   });
 
   describe('UI Component Integration Checks', () => {

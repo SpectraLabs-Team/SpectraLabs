@@ -236,7 +236,14 @@ export function evaluateMockScreen(
     const price = asset.defaultPrice;
     let pass = true;
 
-    // Technical filters
+    // Synthetic metrics for curated assets
+    const isTech = asset.category === 'tech';
+    const pe = isTech ? 28.5 + (price % 15) : asset.category === 'crypto' ? null : 18.2;
+    const margin = isTech ? 0.22 + (price % 5) / 100 : asset.category === 'crypto' ? null : 0.12;
+    const rsi = 45 + (price % 30);
+    const volume = 2_500_000 + (price * 10_000);
+
+    // Technical filters (including moving-average position filters)
     for (const tf of definition.technical_filters) {
       if (tf.type === 'MinPrice' && price < tf.value) {
         pass = false;
@@ -246,16 +253,31 @@ export function evaluateMockScreen(
         pass = false;
         break;
       }
+      if (tf.type === 'MinAvgVolume' && volume < tf.min_vol) {
+        pass = false;
+        break;
+      }
+      if (tf.type === 'RsiRange' && (rsi < tf.min || rsi > tf.max)) {
+        pass = false;
+        break;
+      }
+      if (tf.type === 'PriceAboveSma') {
+        const mockSma = price * 0.95;
+        if (price <= mockSma) {
+          pass = false;
+          break;
+        }
+      }
+      if (tf.type === 'PriceBelowSma') {
+        const mockSma = price * 1.05;
+        if (price >= mockSma) {
+          pass = false;
+          break;
+        }
+      }
     }
 
     if (!pass) continue;
-
-    // Synthetic metrics for curated assets
-    const isTech = asset.category === 'tech';
-    const pe = isTech ? 28.5 + (price % 15) : asset.category === 'crypto' ? null : 18.2;
-    const margin = isTech ? 0.22 + (price % 5) / 100 : asset.category === 'crypto' ? null : 0.12;
-    const rsi = 45 + (price % 30);
-    const volume = 2_500_000 + (price * 10_000);
 
     // Fundamental filters
     for (const ff of definition.fundamental_filters) {

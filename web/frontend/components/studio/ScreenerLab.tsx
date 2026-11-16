@@ -109,7 +109,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
   const [minAvgVol, setMinAvgVol] = useState<string>('500000');
   const [rsiMin, setRsiMin] = useState<string>('30');
   const [rsiMax, setRsiMax] = useState<string>('70');
-  const [smaFilter, setSmaFilter] = useState<'none' | 'above20' | 'above50' | 'below50'>('none');
+  const [smaFilter, setSmaFilter] = useState<'none' | 'above20' | 'below20' | 'above50' | 'below50' | 'above200' | 'below200'>('none');
   const [highLowFilter, setHighLowFilter] = useState<'none' | 'newHigh' | 'newLow'>('none');
 
   const [minMarketCapM, setMinMarketCapM] = useState<string>('1000');
@@ -229,10 +229,16 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
     }
     if (smaFilter === 'above20') {
       technical_filters.push({ type: 'PriceAboveSma', period: 20 });
+    } else if (smaFilter === 'below20') {
+      technical_filters.push({ type: 'PriceBelowSma', period: 20 });
     } else if (smaFilter === 'above50') {
       technical_filters.push({ type: 'PriceAboveSma', period: 50 });
     } else if (smaFilter === 'below50') {
       technical_filters.push({ type: 'PriceBelowSma', period: 50 });
+    } else if (smaFilter === 'above200') {
+      technical_filters.push({ type: 'PriceAboveSma', period: 200 });
+    } else if (smaFilter === 'below200') {
+      technical_filters.push({ type: 'PriceBelowSma', period: 200 });
     }
     if (highLowFilter === 'newHigh') {
       technical_filters.push({ type: 'NewHigh', period: 20 });
@@ -587,8 +593,11 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                     >
                       <option value="none">No SMA Filter</option>
                       <option value="above20">Price Above SMA(20)</option>
+                      <option value="below20">Price Below SMA(20)</option>
                       <option value="above50">Price Above SMA(50)</option>
                       <option value="below50">Price Below SMA(50)</option>
+                      <option value="above200">Price Above SMA(200)</option>
+                      <option value="below200">Price Below SMA(200)</option>
                     </select>
                   </div>
 

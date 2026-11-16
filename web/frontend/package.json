@@ -61,7 +61,7 @@
     "framer-motion": "^14.8.0",
     "katex": "0.19.1",
     "lucide-react": "^1.65.0",
-    "next": "16.4.3",
+    "next": "16.4.5",
     "nodemailer": "^10.3.1",
     "pg": "^8.13.1",
     "qrcode": "^1.5.4",

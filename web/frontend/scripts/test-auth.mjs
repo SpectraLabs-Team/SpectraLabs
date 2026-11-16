@@ -2241,6 +2241,8 @@ const ROUTE_RULES = {
   'workspaces/[id]/tokens/[tokenId] DELETE': 'viewer@url', // your own; owners any (apiTokens.revokeToken)
   'workspaces/[id]/layout GET': 'viewer@url',
   'workspaces/[id]/layout PUT': 'editor@url',
+  'v1/alerts/unsubscribe GET': 'public',
+  'v1/alerts/unsubscribe POST': 'public',
 };
 // Workspace routes that change something yet only need viewer: switching your own active
 // workspace, and leaving one. Everything else that changes workspace data needs editor or more.

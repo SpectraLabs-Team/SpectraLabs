@@ -1,11 +1,17 @@
 import { NextResponse } from 'next/server';
 import { unsubscribeByToken } from '@/lib/server/alerts/preferences';
 import type { Channel } from '@/lib/server/alerts/delivery';
+import { hit, clientIp } from '@/lib/server/rateLimit';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 export async function GET(req: Request) {
+  const limit = await hit(`alerts-unsubscribe:${clientIp(req)}`, 60, 15 * 60_000);
+  if (!limit.ok) {
+    return NextResponse.json({ error: 'rate_limited', message: 'Too many requests' }, { status: 429 });
+  }
+
   const { searchParams } = new URL(req.url);
   const token = searchParams.get('token');
   const channel = (searchParams.get('channel') === 'webhook' ? 'webhook' : 'email') as Channel;
@@ -28,6 +34,11 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  const limit = await hit(`alerts-unsubscribe:${clientIp(req)}`, 60, 15 * 60_000);
+  if (!limit.ok) {
+    return NextResponse.json({ error: 'rate_limited', message: 'Too many requests' }, { status: 429 });
+  }
+
   let body: { token?: string; channel?: string } = {};
   try {
     body = await req.json();

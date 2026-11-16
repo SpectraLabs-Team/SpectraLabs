@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS user_alert_preferences (
     user_id           uuid        PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
     email_enabled     boolean     NOT NULL DEFAULT false,
     webhook_enabled   boolean     NOT NULL DEFAULT false,
-    unsubscribe_token text        NOT NULL UNIQUE DEFAULT encode(gen_random_bytes(24), 'hex'),
+    unsubscribe_token text        NOT NULL UNIQUE DEFAULT replace(gen_random_uuid()::text, '-', ''),
     updated_at        timestamptz NOT NULL DEFAULT now()
 );
 

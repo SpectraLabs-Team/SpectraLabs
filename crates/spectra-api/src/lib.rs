@@ -1042,10 +1042,15 @@ fn risk_center_routes() -> Router<AppState> {
 }
 
 fn alerts_protected_routes() -> Router<AppState> {
-    Router::new().route(
-        "/api/v1/alerts/preferences",
-        only(get(alerts_api::get_preferences).put(alerts_api::update_preferences)),
-    )
+    Router::new()
+        .route(
+            "/api/v1/alerts/preferences",
+            only(get(alerts_api::get_preferences).put(alerts_api::update_preferences)),
+        )
+        .route(
+            "/api/v1/me/alerts/preferences",
+            only(get(alerts_api::get_preferences).put(alerts_api::update_preferences)),
+        )
 }
 
 fn alerts_public_routes() -> Router<AppState> {

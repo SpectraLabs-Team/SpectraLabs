@@ -69,7 +69,8 @@ export function signEngineIdentity(id: EngineIdentity, now = Date.now()): string
 
 /** Reference verifier (what the engine does). Used by the tests; handy for a Node-side engine stub. */
 export function verifyEngineIdentity(header: string, expect: { method: string; path: string }, secret: string, now = Date.now()): Record<string, unknown> | null {
-  const [payload, sig] = header.split('.');
+  const stripped = header.startsWith('v1:') ? header.slice(3) : header;
+  const [payload, sig] = stripped.split('.');
   if (!payload || !sig) return null;
   const want = crypto.createHmac('sha256', secret).update(payload).digest();
   const got = Buffer.from(sig, 'base64url');

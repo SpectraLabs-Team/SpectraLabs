@@ -41,6 +41,7 @@ export const AUDIT_ACTIONS = [
   'admin.user.ips_revealed',
   'admin.directory.viewed',
   'admin.analytics.viewed',
+  'admin.access_review',
   // Workspaces and membership
   'workspace.created',
   'workspace.renamed',

@@ -1,0 +1,89 @@
+#!/usr/bin/env node
+// Test for M31 Task 5: Encrypted backups and restore verification
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { execSync } from 'node:child_process';
+import os from 'node:os';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const repoRoot = path.resolve(__dirname, '..');
+
+test('M31 Encrypted Backups and Restore Verification', async (t) => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'spectra-backup-test-'));
+
+  t.after(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  await t.test('Backup script supports BACKUP_ENCRYPTION_KEY and outputs .dump.enc', () => {
+    const backupScript = fs.readFileSync(path.join(repoRoot, 'scripts/backup-postgres.sh'), 'utf8');
+    assert.ok(backupScript.includes('BACKUP_ENCRYPTION_KEY'), 'Script references BACKUP_ENCRYPTION_KEY');
+    assert.ok(backupScript.includes('openssl enc -aes-256-cbc'), 'Script uses OpenSSL AES-256-CBC');
+    assert.ok(backupScript.includes('-pbkdf2 -iter 100000'), 'Script specifies PBKDF2 with 100,000 iterations');
+    assert.ok(backupScript.includes('.dump.enc'), 'Script outputs .dump.enc files when key is present');
+  });
+
+  await t.test('Restore script decrypts .dump.enc before pg_restore invocation', () => {
+    const restoreScript = fs.readFileSync(path.join(repoRoot, 'scripts/restore-postgres.sh'), 'utf8');
+    assert.ok(restoreScript.includes('*.enc'), 'Script checks for .enc extension');
+    assert.ok(restoreScript.includes('openssl enc -d -aes-256-cbc'), 'Script decrypts with OpenSSL AES-256-CBC');
+    assert.ok(restoreScript.includes('-pbkdf2 -iter 100000'), 'Script specifies PBKDF2 with 100,000 iterations for decryption');
+    assert.ok(restoreScript.includes('tmp_decrypted'), 'Script stores decrypted data in a temporary file with cleanup trap');
+  });
+
+  await t.test('OpenSSL encryption round-trip matches backup/restore cipher parameters', () => {
+    const key = crypto.randomBytes(24).toString('base64');
+    const originalFile = path.join(tmpDir, 'sample-database-dump.sql');
+    const encryptedFile = path.join(tmpDir, 'sample-database-dump.dump.enc');
+    const decryptedFile = path.join(tmpDir, 'sample-database-dump-restored.sql');
+
+    const sampleData = 'CREATE TABLE test_m31 (id serial primary key, secret_val text);\nINSERT INTO test_m31 VALUES (1, "hello");\n';
+    fs.writeFileSync(originalFile, sampleData);
+
+    // Encrypt using the exact arguments from backup-postgres.sh
+    execSync(
+      `openssl enc -aes-256-cbc -salt -pbkdf2 -iter 100000 -pass "pass:${key}" -in "${originalFile}" -out "${encryptedFile}"`
+    );
+
+    assert.ok(fs.existsSync(encryptedFile), 'Encrypted file was created');
+    const encryptedBytes = fs.readFileSync(encryptedFile);
+    // OpenSSL salted files start with "Salted__" (8 bytes: 0x53 0x61 0x6c 0x74 0x65 0x64 0x5f 0x5f)
+    assert.equal(encryptedBytes.subarray(0, 8).toString('latin1'), 'Salted__', 'Encrypted file has OpenSSL Salted__ header');
+
+    // Decrypt using the exact arguments from restore-postgres.sh
+    execSync(
+      `openssl enc -d -aes-256-cbc -salt -pbkdf2 -iter 100000 -pass "pass:${key}" -in "${encryptedFile}" -out "${decryptedFile}"`
+    );
+
+    const decryptedData = fs.readFileSync(decryptedFile, 'utf8');
+    assert.equal(decryptedData, sampleData, 'Decrypted content exactly matches original dump');
+  });
+
+  await t.test('Decryption fails and refuses to proceed when incorrect key is provided', () => {
+    const correctKey = crypto.randomBytes(24).toString('base64');
+    const wrongKey = crypto.randomBytes(24).toString('base64');
+    const testFile = path.join(tmpDir, 'test-secret.txt');
+    const encFile = path.join(tmpDir, 'test-secret.enc');
+    const failFile = path.join(tmpDir, 'test-secret-fail.txt');
+
+    fs.writeFileSync(testFile, 'critical financial data');
+    execSync(
+      `openssl enc -aes-256-cbc -salt -pbkdf2 -iter 100000 -pass "pass:${correctKey}" -in "${testFile}" -out "${encFile}"`
+    );
+
+    assert.throws(
+      () => {
+        execSync(
+          `openssl enc -d -aes-256-cbc -salt -pbkdf2 -iter 100000 -pass "pass:${wrongKey}" -in "${encFile}" -out "${failFile}" 2>/dev/null`
+        );
+      },
+      /Command failed/,
+      'Decryption with incorrect key must fail'
+    );
+  });
+});

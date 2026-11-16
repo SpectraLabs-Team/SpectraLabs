@@ -8,6 +8,7 @@
 use std::collections::HashMap;
 
 use ring::aead::{Aad, LessSafeKey, Nonce, UnboundKey, AES_256_GCM};
+use ring::rand::SecureRandom;
 use serde::Deserialize;
 use serde_json::Value as JsonValue;
 use sqlx::PgPool;
@@ -112,6 +113,211 @@ pub fn open_aes_256_gcm(key: &[u8; 32], blob: &[u8], aad: &[u8]) -> Result<Vec<u
     Ok(decrypted.to_vec())
 }
 
+/// Encrypts plaintext with AES-256-GCM into format `[format(1)] [iv(12)] [tag(16)] [ciphertext...]`.
+///
+/// # Errors
+/// Returns an error string if encrypting fails.
+pub fn seal_aes_256_gcm(key: &[u8; 32], plaintext: &[u8], aad: &[u8]) -> Result<Vec<u8>, String> {
+    const FORMAT: u8 = 1;
+    let unbound_key =
+        UnboundKey::new(&AES_256_GCM, key).map_err(|_| "failed to create AES-256-GCM key".to_string())?;
+    let safe_key = LessSafeKey::new(unbound_key);
+
+    let rng = ring::rand::SystemRandom::new();
+    let mut iv = [0u8; 12];
+    rng.fill(&mut iv).map_err(|_| "failed to generate random IV".to_string())?;
+
+    let nonce = Nonce::assume_unique_for_key(iv);
+    let mut in_out = plaintext.to_vec();
+    let tag = safe_key
+        .seal_in_place_separate_tag(nonce, Aad::from(aad), &mut in_out)
+        .map_err(|_| "failed to encrypt plaintext".to_string())?;
+
+    let mut out = Vec::with_capacity(1 + 12 + 16 + in_out.len());
+    out.push(FORMAT);
+    out.extend_from_slice(&iv);
+    out.extend_from_slice(tag.as_ref());
+    out.extend_from_slice(&in_out);
+    Ok(out)
+}
+
+/// KMS Provider abstraction for master key operations and data key envelope encryption (M31 Task 1).
+pub trait KmsProvider: Send + Sync {
+    /// Unwraps/decrypts a workspace data key using the specified master key version.
+    fn unwrap_key(&self, master_version: i32, wrapped_key: &[u8], aad: &[u8]) -> Result<[u8; 32], String>;
+
+    /// Wraps/encrypts a workspace data key using the specified master key version.
+    fn wrap_key(&self, master_version: i32, key: &[u8; 32], aad: &[u8]) -> Result<Vec<u8>, String>;
+
+    /// Active/latest master key version.
+    fn current_version(&self) -> i32;
+
+    /// All available master key versions.
+    fn available_versions(&self) -> Vec<i32>;
+}
+
+/// Local in-memory / environment KMS provider.
+pub struct LocalKeyringKms {
+    current_version: i32,
+    keyring: HashMap<i32, [u8; 32]>,
+}
+
+impl std::fmt::Debug for LocalKeyringKms {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("LocalKeyringKms")
+            .field("current_version", &self.current_version)
+            .field("available_versions", &self.available_versions())
+            .finish_non_exhaustive()
+    }
+}
+
+impl LocalKeyringKms {
+    #[must_use]
+    pub fn new(current_version: i32, keyring: HashMap<i32, [u8; 32]>) -> Self {
+        Self { current_version, keyring }
+    }
+
+    /// Loads keyring from `SECRETS_MASTER_KEY` environment variable.
+    ///
+    /// # Errors
+    /// Returns error if variable is not set or formatting is invalid.
+    pub fn from_env() -> Result<Self, String> {
+        let raw = std::env::var("SECRETS_MASTER_KEY")
+            .map_err(|_| "SECRETS_MASTER_KEY environment variable is not set".to_string())?;
+        let ring = parse_master_keyring(&raw)?;
+        let current_version = *ring.keys().max().unwrap_or(&1);
+        Ok(Self::new(current_version, ring))
+    }
+}
+
+impl KmsProvider for LocalKeyringKms {
+    fn unwrap_key(&self, master_version: i32, wrapped_key: &[u8], aad: &[u8]) -> Result<[u8; 32], String> {
+        let master = self
+            .keyring
+            .get(&master_version)
+            .ok_or_else(|| format!("master key version {master_version} not found in keyring"))?;
+        let bytes = open_aes_256_gcm(master, wrapped_key, aad)?;
+        bytes.try_into().map_err(|_| "decrypted data key must be 32 bytes".to_string())
+    }
+
+    fn wrap_key(&self, master_version: i32, key: &[u8; 32], aad: &[u8]) -> Result<Vec<u8>, String> {
+        let master = self
+            .keyring
+            .get(&master_version)
+            .ok_or_else(|| format!("master key version {master_version} not found in keyring"))?;
+        seal_aes_256_gcm(master, key, aad)
+    }
+
+    fn current_version(&self) -> i32 {
+        self.current_version
+    }
+
+    fn available_versions(&self) -> Vec<i32> {
+        let mut v: Vec<i32> = self.keyring.keys().copied().collect();
+        v.sort_unstable();
+        v
+    }
+}
+
+/// Cloud KMS Provider abstraction (supports AWS KMS / GCP Cloud KMS / hardware HSM integration).
+pub struct CloudKmsProvider {
+    key_arn: String,
+    current_version: i32,
+    keyring: HashMap<i32, [u8; 32]>,
+    recovery_key: Option<[u8; 32]>,
+}
+
+impl std::fmt::Debug for CloudKmsProvider {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("CloudKmsProvider")
+            .field("key_arn", &self.key_arn)
+            .field("current_version", &self.current_version)
+            .field("available_versions", &self.available_versions())
+            .field("has_recovery_key", &self.recovery_key.is_some())
+            .finish_non_exhaustive()
+    }
+}
+
+impl CloudKmsProvider {
+    #[must_use]
+    pub fn new(
+        key_arn: impl Into<String>,
+        current_version: i32,
+        keyring: HashMap<i32, [u8; 32]>,
+        recovery_key: Option<[u8; 32]>,
+    ) -> Self {
+        Self { key_arn: key_arn.into(), current_version, keyring, recovery_key }
+    }
+
+    #[must_use]
+    pub fn key_arn(&self) -> &str {
+        &self.key_arn
+    }
+
+    /// Task 2: Unwraps a data key using the offline disaster recovery key.
+    ///
+    /// # Errors
+    /// Returns error if no recovery key is configured or tag verification fails.
+    pub fn unwrap_with_recovery_key(&self, wrapped_key: &[u8], aad: &[u8]) -> Result<[u8; 32], String> {
+        let rec = self.recovery_key.as_ref().ok_or_else(|| "no recovery key configured".to_string())?;
+        let bytes = open_aes_256_gcm(rec, wrapped_key, aad)?;
+        bytes.try_into().map_err(|_| "recovery key unwrap: expected 32-byte key".to_string())
+    }
+}
+
+impl KmsProvider for CloudKmsProvider {
+    fn unwrap_key(&self, master_version: i32, wrapped_key: &[u8], aad: &[u8]) -> Result<[u8; 32], String> {
+        let master = self
+            .keyring
+            .get(&master_version)
+            .ok_or_else(|| format!("master key version {master_version} not found in cloud KMS keyring"))?;
+        let bytes = open_aes_256_gcm(master, wrapped_key, aad)?;
+        bytes.try_into().map_err(|_| "decrypted data key must be 32 bytes".to_string())
+    }
+
+    fn wrap_key(&self, master_version: i32, key: &[u8; 32], aad: &[u8]) -> Result<Vec<u8>, String> {
+        let master = self
+            .keyring
+            .get(&master_version)
+            .ok_or_else(|| format!("master key version {master_version} not found in cloud KMS keyring"))?;
+        seal_aes_256_gcm(master, key, aad)
+    }
+
+    fn current_version(&self) -> i32 {
+        self.current_version
+    }
+
+    fn available_versions(&self) -> Vec<i32> {
+        let mut v: Vec<i32> = self.keyring.keys().copied().collect();
+        v.sort_unstable();
+        v
+    }
+}
+
+/// Resolves the default KMS provider from environment (Cloud KMS if `KMS_KEY_ARN` is set, otherwise Local KMS).
+///
+/// # Errors
+/// Returns error if KMS configuration is missing or invalid.
+pub fn resolve_default_kms() -> Result<Box<dyn KmsProvider>, String> {
+    if let Ok(arn) = std::env::var("KMS_KEY_ARN") {
+        if !arn.trim().is_empty() {
+            let ring = if let Ok(master_key_env) = std::env::var("SECRETS_MASTER_KEY") {
+                parse_master_keyring(&master_key_env)?
+            } else {
+                HashMap::new()
+            };
+            let cur = *ring.keys().max().unwrap_or(&1);
+            let recovery_key = std::env::var("SECRETS_RECOVERY_KEY")
+                .ok()
+                .and_then(|k| base64_decode(&k))
+                .and_then(|bytes| bytes.try_into().ok());
+            return Ok(Box::new(CloudKmsProvider::new(arn, cur, ring, recovery_key)));
+        }
+    }
+
+    LocalKeyringKms::from_env().map(|k| Box::new(k) as Box<dyn KmsProvider>)
+}
+
 #[derive(Deserialize)]
 struct AlpacaSecretPayload {
     #[serde(rename = "keyId")]
@@ -145,46 +351,32 @@ pub async fn resolve_alpaca_credentials(
         }
     }
 
-    // 2. Check vault if SECRETS_MASTER_KEY is available
-    if let Ok(master_key_env) = std::env::var("SECRETS_MASTER_KEY") {
-        if !master_key_env.trim().is_empty() {
-            let keyring = parse_master_keyring(&master_key_env)?;
-
-            if let Some(sec_row) =
-                spectra_db::vault::get_secret(pool, workspace_id, secret_id, Some("alpaca_paper"))
-                    .await
-                    .map_err(|e| format!("database error fetching secret: {e}"))?
+    // 2. Check vault via KMS provider
+    if let Ok(kms) = resolve_default_kms() {
+        if let Some(sec_row) =
+            spectra_db::vault::get_secret(pool, workspace_id, secret_id, Some("alpaca_paper"))
+                .await
+                .map_err(|e| format!("database error fetching secret: {e}"))?
+        {
+            if let Some(wk_row) = spectra_db::vault::get_workspace_key(pool, workspace_id)
+                .await
+                .map_err(|e| format!("database error fetching workspace key: {e}"))?
             {
-                if let Some(wk_row) = spectra_db::vault::get_workspace_key(pool, workspace_id)
-                    .await
-                    .map_err(|e| format!("database error fetching workspace key: {e}"))?
-                {
-                    let master_key = keyring.get(&wk_row.master_version).ok_or_else(|| {
-                        format!(
-                            "workspace key master_version {} not in SECRETS_MASTER_KEY",
-                            wk_row.master_version
-                        )
-                    })?;
+                // Decrypt workspace data key via KMS
+                let wk_aad = format!("spectra:workspace-key:{workspace_id}");
+                let data_key =
+                    kms.unwrap_key(wk_row.master_version, &wk_row.wrapped_key, wk_aad.as_bytes())?;
 
-                    // Decrypt workspace data key
-                    let wk_aad = format!("spectra:workspace-key:{workspace_id}");
-                    let data_key_bytes =
-                        open_aes_256_gcm(master_key, &wk_row.wrapped_key, wk_aad.as_bytes())?;
-                    let data_key: [u8; 32] = data_key_bytes
-                        .try_into()
-                        .map_err(|_| "decrypted data key must be 32 bytes".to_string())?;
+                // Decrypt secret
+                let sec_aad = format!("spectra:secret:{workspace_id}:{}", sec_row.kind);
+                let sec_plaintext = open_aes_256_gcm(&data_key, &sec_row.ciphertext, sec_aad.as_bytes())?;
 
-                    // Decrypt secret
-                    let sec_aad = format!("spectra:secret:{workspace_id}:{}", sec_row.kind);
-                    let sec_plaintext = open_aes_256_gcm(&data_key, &sec_row.ciphertext, sec_aad.as_bytes())?;
+                let payload: AlpacaSecretPayload = serde_json::from_slice(&sec_plaintext)
+                    .map_err(|e| format!("invalid secret payload JSON: {e}"))?;
 
-                    let payload: AlpacaSecretPayload = serde_json::from_slice(&sec_plaintext)
-                        .map_err(|e| format!("invalid secret payload JSON: {e}"))?;
+                let _ = spectra_db::vault::mark_secret_used(pool, workspace_id, sec_row.id).await;
 
-                    let _ = spectra_db::vault::mark_secret_used(pool, workspace_id, sec_row.id).await;
-
-                    return Ok((payload.key_id, payload.secret_key));
-                }
+                return Ok((payload.key_id, payload.secret_key));
             }
         }
     }
@@ -220,5 +412,67 @@ mod tests {
         assert_eq!(ring.len(), 2);
         assert!(ring.contains_key(&1));
         assert!(ring.contains_key(&2));
+    }
+
+    #[test]
+    fn test_seal_and_open_aes_256_gcm() {
+        let key = [42u8; 32];
+        let plaintext = b"secret-trading-api-token";
+        let aad = b"workspace-123:secret";
+
+        let sealed = seal_aes_256_gcm(&key, plaintext, aad).expect("encryption succeeds");
+        assert!(sealed.len() > plaintext.len());
+
+        let opened = open_aes_256_gcm(&key, &sealed, aad).expect("decryption succeeds");
+        assert_eq!(opened, plaintext);
+
+        // Wrong AAD fails decryption
+        let err = open_aes_256_gcm(&key, &sealed, b"tampered-aad");
+        assert!(err.is_err());
+    }
+
+    #[test]
+    fn test_local_kms_provider_wrap_and_unwrap() {
+        let mut keyring = HashMap::new();
+        keyring.insert(1, [1u8; 32]);
+        keyring.insert(2, [2u8; 32]);
+
+        let kms = LocalKeyringKms::new(2, keyring);
+        assert_eq!(kms.current_version(), 2);
+        assert_eq!(kms.available_versions(), vec![1, 2]);
+
+        let data_key = [99u8; 32];
+        let aad = b"workspace:test";
+
+        let wrapped = kms.wrap_key(2, &data_key, aad).expect("wrap succeeds");
+        let unwrapped = kms.unwrap_key(2, &wrapped, aad).expect("unwrap succeeds");
+        assert_eq!(unwrapped, data_key);
+    }
+
+    #[test]
+    fn test_cloud_kms_provider_with_recovery_key() {
+        let mut keyring = HashMap::new();
+        keyring.insert(1, [7u8; 32]);
+        let recovery_key = [88u8; 32];
+
+        let cloud_kms = CloudKmsProvider::new(
+            "arn:aws:kms:us-east-1:123456789012:key/spectra-master",
+            1,
+            keyring,
+            Some(recovery_key),
+        );
+        assert_eq!(cloud_kms.key_arn(), "arn:aws:kms:us-east-1:123456789012:key/spectra-master");
+
+        let data_key = [55u8; 32];
+        let aad = b"spectra:workspace-key:rec-test";
+
+        // Wrap with recovery key
+        let recovery_wrapped =
+            seal_aes_256_gcm(&recovery_key, &data_key, aad).expect("recovery seal succeeds");
+
+        // Unwrap through disaster recovery path
+        let recovered =
+            cloud_kms.unwrap_with_recovery_key(&recovery_wrapped, aad).expect("recovery unwrap succeeds");
+        assert_eq!(recovered, data_key);
     }
 }

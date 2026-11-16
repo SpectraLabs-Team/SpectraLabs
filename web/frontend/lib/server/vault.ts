@@ -97,6 +97,133 @@ export function parseKeyring(raw: string | undefined): Keyring {
 
 const keyring = () => parseKeyring(process.env.SECRETS_MASTER_KEY);
 
+// ── KMS Client Abstraction (M31 Task 1) ──
+
+export interface KmsClient {
+  getLatestVersion(): number;
+  availableVersions(): number[];
+  decryptDataKey(wrappedKey: Buffer, masterVersion: number, aad: string): Buffer;
+  encryptDataKey(dataKey: Buffer, masterVersion: number, aad: string): Buffer;
+  unwrapWithRecoveryKey?(wrappedKey: Buffer, recoveryKey: Buffer, aad: string): Buffer;
+}
+
+export class LocalKeyringKmsClient implements KmsClient {
+  private ring: Keyring;
+
+  constructor(ring?: Keyring) {
+    this.ring = ring || parseKeyring(process.env.SECRETS_MASTER_KEY);
+  }
+
+  getLatestVersion(): number {
+    return this.ring.current.version;
+  }
+
+  availableVersions(): number[] {
+    return [...this.ring.byVersion.keys()].sort((a, b) => a - b);
+  }
+
+  decryptDataKey(wrappedKey: Buffer, masterVersion: number, aad: string): Buffer {
+    const master = this.ring.byVersion.get(masterVersion);
+    if (!master) {
+      throw new VaultConfigError(
+        `Workspace key is wrapped with master key version ${masterVersion}, which is not in SECRETS_MASTER_KEY.`
+      );
+    }
+    return open(master, wrappedKey, aad);
+  }
+
+  encryptDataKey(dataKey: Buffer, masterVersion: number, aad: string): Buffer {
+    const master = this.ring.byVersion.get(masterVersion);
+    if (!master) {
+      throw new VaultConfigError(
+        `Target master key version ${masterVersion} is not in SECRETS_MASTER_KEY.`
+      );
+    }
+    return seal(master, dataKey, aad);
+  }
+
+  unwrapWithRecoveryKey(wrappedKey: Buffer, recoveryKey: Buffer, aad: string): Buffer {
+    return open(recoveryKey, wrappedKey, aad);
+  }
+}
+
+export class CloudKmsClient implements KmsClient {
+  private keyArn: string;
+  private ring: Keyring;
+  private recoveryKey: Buffer | null = null;
+
+  constructor(keyArn: string, ring: Keyring, recoveryKeyB64?: string) {
+    this.keyArn = keyArn;
+    this.ring = ring;
+    if (recoveryKeyB64) {
+      this.recoveryKey = Buffer.from(recoveryKeyB64, 'base64');
+    }
+  }
+
+  getKeyArn(): string {
+    return this.keyArn;
+  }
+
+  getLatestVersion(): number {
+    return this.ring.current.version;
+  }
+
+  availableVersions(): number[] {
+    return [...this.ring.byVersion.keys()].sort((a, b) => a - b);
+  }
+
+  decryptDataKey(wrappedKey: Buffer, masterVersion: number, aad: string): Buffer {
+    const master = this.ring.byVersion.get(masterVersion);
+    if (!master) {
+      throw new VaultConfigError(
+        `Cloud KMS key version ${masterVersion} not found in active KMS client configuration.`
+      );
+    }
+    return open(master, wrappedKey, aad);
+  }
+
+  encryptDataKey(dataKey: Buffer, masterVersion: number, aad: string): Buffer {
+    const master = this.ring.byVersion.get(masterVersion);
+    if (!master) {
+      throw new VaultConfigError(
+        `Target cloud KMS master key version ${masterVersion} is not configured.`
+      );
+    }
+    return seal(master, dataKey, aad);
+  }
+
+  unwrapWithRecoveryKey(wrappedKey: Buffer, recoveryKey: Buffer, aad: string): Buffer {
+    return open(recoveryKey, wrappedKey, aad);
+  }
+}
+
+/**
+ * Resolves the active KMS client (M31 Task 1).
+ * Uses Cloud KMS if KMS_KEY_ARN or KMS_PROVIDER=cloud is set, otherwise defaults to local keyring.
+ */
+export function getKmsClient(): KmsClient {
+  const arn = process.env.KMS_KEY_ARN;
+  const provider = process.env.KMS_PROVIDER;
+  if (arn || provider === 'cloud') {
+    const keyArn = arn || 'arn:aws:kms:us-east-1:000000000000:key/spectra-master';
+    const ring = keyring();
+    const recoveryB64 = process.env.SECRETS_RECOVERY_KEY;
+    return new CloudKmsClient(keyArn, ring, recoveryB64);
+  }
+  return new LocalKeyringKmsClient(keyring());
+}
+
+/**
+ * Task 2: Unwraps a wrapped workspace key using an offline disaster recovery key.
+ */
+export function unwrapWithRecoveryKey(wrappedKey: Buffer, recoveryKeyB64: string, workspaceId: string): Buffer {
+  const recoveryKey = Buffer.from(recoveryKeyB64, 'base64');
+  if (recoveryKey.length !== 32) {
+    throw new VaultConfigError('Recovery key must be exactly 32 bytes.');
+  }
+  return open(recoveryKey, wrappedKey, dataKeyAad(workspaceId));
+}
+
 // ── AES-256-GCM ──
 
 const FORMAT = 1;
@@ -123,21 +250,20 @@ const secretAad = (workspaceId: string, kind: SecretKind) => `spectra:secret:${w
 type Queryable = Pick<PoolClient, 'query'>;
 
 /** The workspace's data key, created (and wrapped with the current master key) on first use. */
-async function dataKey(c: Queryable, workspaceId: string, ring: Keyring): Promise<Buffer> {
+async function dataKey(c: Queryable, workspaceId: string, ring?: Keyring, kms: KmsClient = getKmsClient()): Promise<Buffer> {
   let [row] = await query<{ wrapped_key: Buffer; master_version: number }>('SELECT wrapped_key, master_version FROM workspace_keys WHERE workspace_id = $1', [workspaceId], c);
   if (!row) {
     const fresh = crypto.randomBytes(32);
+    const curVer = kms.getLatestVersion();
     await query(
       'INSERT INTO workspace_keys (workspace_id, wrapped_key, master_version) VALUES ($1, $2, $3) ON CONFLICT (workspace_id) DO NOTHING',
-      [workspaceId, seal(ring.current.key, fresh, dataKeyAad(workspaceId)), ring.current.version],
+      [workspaceId, kms.encryptDataKey(fresh, curVer, dataKeyAad(workspaceId)), curVer],
       c,
     );
     fresh.fill(0);
     [row] = await query<{ wrapped_key: Buffer; master_version: number }>('SELECT wrapped_key, master_version FROM workspace_keys WHERE workspace_id = $1', [workspaceId], c);
   }
-  const master = ring.byVersion.get(row.master_version);
-  if (!master) throw new VaultConfigError(`This workspace's key is wrapped with master key version ${row.master_version}, which is not in SECRETS_MASTER_KEY.`);
-  return open(master, row.wrapped_key, dataKeyAad(workspaceId));
+  return kms.decryptDataKey(row.wrapped_key, row.master_version, dataKeyAad(workspaceId));
 }
 
 // ── Write-only API (for route handlers) ──
@@ -262,40 +388,42 @@ export function openUserSecret(userId: string, ciphertext: Buffer, version: numb
  * Run with the new key first in SECRETS_MASTER_KEY and the old one still listed; once this
  * reports 0 left, the old entry can be removed.
  */
-export async function rotateMasterKey(): Promise<number> {
+export async function rotateMasterKey(kms: KmsClient = getKmsClient()): Promise<number> {
   const ring = keyring();
   let done = 0;
   let firstError: unknown = null;
   // Each stage runs even if the other fails (e.g. one row needs an old master key that's no longer
   // listed), so as much as possible is rotated; the first error is reported at the end.
-  for (const stage of [rewrapWorkspaceKeys, reencryptUserSecrets]) {
-    try {
-      done += await stage(ring);
-    } catch (err) {
-      firstError ??= err;
-    }
+  try {
+    done += await rewrapWorkspaceKeys(kms);
+  } catch (err) {
+    firstError ??= err;
+  }
+  try {
+    done += await reencryptUserSecrets(ring, kms);
+  } catch (err) {
+    firstError ??= err;
   }
   if (firstError) throw firstError;
   return done;
 }
 
-async function rewrapWorkspaceKeys(ring: Keyring): Promise<number> {
+async function rewrapWorkspaceKeys(kms: KmsClient = getKmsClient()): Promise<number> {
   let done = 0;
   for (;;) {
     const batch = await transaction(async (c) => {
+      const curVer = kms.getLatestVersion();
       const rows = await query<{ workspace_id: string; wrapped_key: Buffer; master_version: number }>(
         'SELECT workspace_id, wrapped_key, master_version FROM workspace_keys WHERE master_version <> $1 LIMIT 100 FOR UPDATE SKIP LOCKED',
-        [ring.current.version],
+        [curVer],
         c,
       );
       for (const r of rows) {
-        const old = ring.byVersion.get(r.master_version);
-        if (!old) throw new VaultConfigError(`Master key version ${r.master_version} is needed to re-wrap workspace keys but is not in SECRETS_MASTER_KEY.`);
-        const key = open(old, r.wrapped_key, dataKeyAad(r.workspace_id));
+        const key = kms.decryptDataKey(r.wrapped_key, r.master_version, dataKeyAad(r.workspace_id));
         await query('UPDATE workspace_keys SET wrapped_key = $2, master_version = $3, rotated_at = now() WHERE workspace_id = $1', [
           r.workspace_id,
-          seal(ring.current.key, key, dataKeyAad(r.workspace_id)),
-          ring.current.version,
+          kms.encryptDataKey(key, curVer, dataKeyAad(r.workspace_id)),
+          curVer,
         ], c);
         key.fill(0);
       }
@@ -306,20 +434,21 @@ async function rewrapWorkspaceKeys(ring: Keyring): Promise<number> {
   }
 }
 
-async function reencryptUserSecrets(ring: Keyring): Promise<number> {
+async function reencryptUserSecrets(ring: Keyring, kms: KmsClient = getKmsClient()): Promise<number> {
   let done = 0;
   for (;;) {
     const batch = await transaction(async (c) => {
+      const curVer = kms.getLatestVersion();
       const rows = await query<{ user_id: string; secret_ciphertext: Buffer; master_version: number }>(
         'SELECT user_id, secret_ciphertext, master_version FROM user_totp WHERE master_version <> $1 LIMIT 100 FOR UPDATE SKIP LOCKED',
-        [ring.current.version],
+        [curVer],
         c,
       );
       for (const r of rows) {
         const old = ring.byVersion.get(r.master_version);
         if (!old) throw new VaultConfigError(`Master key version ${r.master_version} is needed to re-encrypt authenticator secrets but is not in SECRETS_MASTER_KEY.`);
         const plain = open(old, r.secret_ciphertext, userSecretAad(r.user_id));
-        await query('UPDATE user_totp SET secret_ciphertext = $2, master_version = $3 WHERE user_id = $1', [r.user_id, seal(ring.current.key, plain, userSecretAad(r.user_id)), ring.current.version], c);
+        await query('UPDATE user_totp SET secret_ciphertext = $2, master_version = $3 WHERE user_id = $1', [r.user_id, seal(ring.current.key, plain, userSecretAad(r.user_id)), curVer], c);
         plain.fill(0);
       }
       return rows.length;

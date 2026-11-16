@@ -125,6 +125,8 @@ jobs:
           RESTORE_DATABASE_URL=postgresql://spectra:spectra@localhost:5432/spectra_restore \
             scripts/restore-postgres.sh "$(ls "$RUNNER_TEMP"/backups/spectra-*.dump | tail -1)"
           scripts/anchor-registry-hash.sh "$RUNNER_TEMP/anchors"
+      - name: Backup encryption and restore tests
+        run: node scripts/test-backup-restore.mjs
       - name: Generated API types are current
         run: |
           scripts/generate-typescript-client.sh

@@ -50,6 +50,8 @@ SpectraLabs employs defense-in-depth encryption at three distinct architectural 
 
 ## 3. Layer 2: Artifacts and Analytical Datasets
 
+**Decision (17 Nov 2026): rely on disk and cloud encryption.** Artifacts and datasets get no application-level encryption layer. Production must use an encrypted EBS volume (or dm-crypt/LUKS) for `/var/lib/spectra/artifacts` and `/var/lib/spectra/datasets`, and SSE-KMS for the S3 bucket. The dataset files (`bars.qfb`) are plain memory-mapped binary, so they depend on the host disk encryption above.
+
 Run artifacts (backtest metrics, trade logs, strategy parquet caches, tearsheets) are stored under `ARTIFACT_STORAGE`:
 - **Local Storage (`ARTIFACT_STORAGE=local`)**:
   - Resides on dedicated mount `/var/lib/spectra/artifacts` backed by an encrypted EBS block device or dm-crypt/LUKS volume.

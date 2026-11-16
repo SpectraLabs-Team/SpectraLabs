@@ -54,6 +54,9 @@ async fn test_risk_breach_enqueues_email_delivery() {
     let _turn = QUEUE.lock().await;
     let (user_id, ws) = user(&pool).await;
 
+    // Opt-in to email alerts (M27 decision 3)
+    alerts::set_channel_enabled(&pool, user_id, Channel::Email, true).await.unwrap();
+
     let decision_id = spectra_db::new_id();
     let reasons = vec![
         "Gross exposure 150.0% exceeds maximum allowed 100.0%".to_string(),
@@ -90,6 +93,9 @@ async fn test_backtest_finished_enqueues_email_delivery() {
     let _turn = QUEUE.lock().await;
     let (user_id, ws) = user(&pool).await;
 
+    // Opt-in to email alerts (M27 decision 3)
+    alerts::set_channel_enabled(&pool, user_id, Channel::Email, true).await.unwrap();
+
     let job_id = spectra_db::new_id();
     let run_id = spectra_db::new_id();
     let summary = json!({
@@ -125,6 +131,9 @@ async fn test_risk_breach_deduplication() {
     let _turn = QUEUE.lock().await;
     let (user_id, ws) = user(&pool).await;
 
+    // Opt-in to email alerts (M27 decision 3)
+    alerts::set_channel_enabled(&pool, user_id, Channel::Email, true).await.unwrap();
+
     let decision_id = spectra_db::new_id();
     let reasons = vec!["Daily loss exceeded".to_string()];
 
@@ -136,4 +145,78 @@ async fn test_risk_breach_deduplication() {
 
     // Deduplication should ensure only one delivery was enqueued
     assert_eq!(user_deliveries.len(), 1, "Only 1 delivery must be queued for duplicate event");
+}
+
+#[tokio::test]
+async fn test_alerts_off_by_default_until_opt_in() {
+    let Some(pool) = pool().await else { return };
+    let _turn = QUEUE.lock().await;
+    let (user_id, ws) = user(&pool).await;
+
+    let decision_id_1 = spectra_db::new_id();
+    let reasons = vec!["Max drawdown exceeded".to_string()];
+
+    // User is NOT opted in: notification should NOT create any delivery
+    notify::risk_breach(&pool, user_id, ws, Some(decision_id_1), "MSFT", "buy", "rejected", &reasons).await;
+    let deliveries = claim_for_user(&pool, Channel::Email, "test-worker-opt", user_id).await;
+    assert_eq!(deliveries.len(), 0, "No delivery enqueued when user has not opted in");
+
+    // User opts in
+    alerts::set_channel_enabled(&pool, user_id, Channel::Email, true).await.unwrap();
+
+    let decision_id_2 = spectra_db::new_id();
+    notify::risk_breach(&pool, user_id, ws, Some(decision_id_2), "MSFT", "buy", "rejected", &reasons).await;
+    let deliveries_after = claim_for_user(&pool, Channel::Email, "test-worker-opt", user_id).await;
+    assert_eq!(deliveries_after.len(), 1, "Delivery enqueued once user opts in");
+}
+
+#[tokio::test]
+async fn test_unsubscribe_token_turns_channel_off_and_purges_queued() {
+    let Some(pool) = pool().await else { return };
+    let _turn = QUEUE.lock().await;
+    let (user_id, ws) = user(&pool).await;
+
+    // Opt-in and verify token
+    let prefs = alerts::set_channel_enabled(&pool, user_id, Channel::Email, true).await.unwrap();
+    assert!(prefs.email_enabled);
+    assert!(!prefs.unsubscribe_token.is_empty());
+
+    // Enqueue an alert
+    let decision_id = spectra_db::new_id();
+    notify::risk_breach(&pool, user_id, ws, Some(decision_id), "NVDA", "buy", "rejected", &[]).await;
+
+    // Confirm queued delivery was created
+    let queued = sqlx::query_scalar::<_, i64>(
+        "SELECT COUNT(*) FROM alert_deliveries WHERE user_id = $1 AND channel = 'email' AND status = 'queued'",
+    )
+    .bind(user_id)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(queued, 1);
+
+    // Unsubscribe via token
+    let unsubscribed_user =
+        alerts::unsubscribe_by_token(&pool, &prefs.unsubscribe_token, Channel::Email).await.unwrap();
+    assert_eq!(unsubscribed_user, Some(user_id));
+
+    // Confirm channel is disabled
+    let updated_prefs = alerts::get_preferences(&pool, user_id).await.unwrap();
+    assert!(!updated_prefs.email_enabled);
+
+    // Confirm pending queued deliveries are purged
+    let queued_after = sqlx::query_scalar::<_, i64>(
+        "SELECT COUNT(*) FROM alert_deliveries WHERE user_id = $1 AND channel = 'email' AND status = 'queued'",
+    )
+    .bind(user_id)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(queued_after, 0, "Queued deliveries purged upon unsubscribe");
+
+    // Confirm subsequent notifications produce no deliveries
+    let decision_id_2 = spectra_db::new_id();
+    notify::risk_breach(&pool, user_id, ws, Some(decision_id_2), "NVDA", "buy", "rejected", &[]).await;
+    let deliveries = claim_for_user(&pool, Channel::Email, "test-worker-unsub", user_id).await;
+    assert_eq!(deliveries.len(), 0, "No further email sent after unsubscribe");
 }

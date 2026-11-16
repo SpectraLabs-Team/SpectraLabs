@@ -202,6 +202,143 @@ pub async fn deliveries_of(pool: &PgPool, event_id: Uuid) -> Result<Vec<Delivery
     .await
 }
 
+/// User alert channel preferences (M27 decision 3).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, FromRow)]
+pub struct AlertPreferences {
+    pub user_id: Uuid,
+    pub email_enabled: bool,
+    pub webhook_enabled: bool,
+    pub unsubscribe_token: String,
+    pub updated_at: DateTime<Utc>,
+}
+
+/// Gets or initializes a user's alert preferences. Alerts are off by default (decision 3).
+pub async fn get_preferences(pool: &PgPool, user_id: Uuid) -> Result<AlertPreferences, Error> {
+    let row = sqlx::query_as(
+        "INSERT INTO user_alert_preferences (user_id) \
+         VALUES ($1) \
+         ON CONFLICT (user_id) DO UPDATE SET updated_at = user_alert_preferences.updated_at \
+         RETURNING user_id, email_enabled, webhook_enabled, unsubscribe_token, updated_at",
+    )
+    .bind(user_id)
+    .fetch_one(pool)
+    .await?;
+    Ok(row)
+}
+
+/// Sets whether a channel is enabled for a user. Disabling a channel purges queued deliveries for it.
+pub async fn set_channel_enabled(
+    pool: &PgPool,
+    user_id: Uuid,
+    channel: Channel,
+    enabled: bool,
+) -> Result<AlertPreferences, Error> {
+    let mut tx = pool.begin().await?;
+    let row: AlertPreferences = match channel {
+        Channel::Email => {
+            sqlx::query_as(
+                "INSERT INTO user_alert_preferences (user_id, email_enabled) \
+                 VALUES ($1, $2) \
+                 ON CONFLICT (user_id) DO UPDATE SET email_enabled = $2, updated_at = now() \
+                 RETURNING user_id, email_enabled, webhook_enabled, unsubscribe_token, updated_at",
+            )
+            .bind(user_id)
+            .bind(enabled)
+            .fetch_one(&mut *tx)
+            .await?
+        }
+        Channel::Webhook => {
+            sqlx::query_as(
+                "INSERT INTO user_alert_preferences (user_id, webhook_enabled) \
+                 VALUES ($1, $2) \
+                 ON CONFLICT (user_id) DO UPDATE SET webhook_enabled = $2, updated_at = now() \
+                 RETURNING user_id, email_enabled, webhook_enabled, unsubscribe_token, updated_at",
+            )
+            .bind(user_id)
+            .bind(enabled)
+            .fetch_one(&mut *tx)
+            .await?
+        }
+    };
+
+    if !enabled {
+        sqlx::query("DELETE FROM alert_deliveries WHERE user_id = $1 AND channel = $2 AND status = 'queued'")
+            .bind(user_id)
+            .bind(channel.as_str())
+            .execute(&mut *tx)
+            .await?;
+    }
+
+    tx.commit().await?;
+    Ok(row)
+}
+
+/// Returns the channels the user has explicitly enabled. Empty if the user has not opted in.
+pub async fn enabled_channels(pool: &PgPool, user_id: Uuid) -> Result<Vec<Channel>, Error> {
+    let row: Option<(bool, bool)> = sqlx::query_as(
+        "SELECT email_enabled, webhook_enabled FROM user_alert_preferences WHERE user_id = $1",
+    )
+    .bind(user_id)
+    .fetch_optional(pool)
+    .await?;
+
+    let mut channels = Vec::new();
+    if let Some((email, webhook)) = row {
+        if email {
+            channels.push(Channel::Email);
+        }
+        if webhook {
+            channels.push(Channel::Webhook);
+        }
+    }
+    Ok(channels)
+}
+
+/// Unsubscribes a user from a channel using their unique token (e.g. from an email link).
+/// Purges any unsent queued deliveries for that user on that channel.
+pub async fn unsubscribe_by_token(
+    pool: &PgPool,
+    token: &str,
+    channel: Channel,
+) -> Result<Option<Uuid>, Error> {
+    let mut tx = pool.begin().await?;
+    let user_id: Option<Uuid> = match channel {
+        Channel::Email => {
+            sqlx::query_scalar(
+                "UPDATE user_alert_preferences \
+                 SET email_enabled = false, updated_at = now() \
+                 WHERE unsubscribe_token = $1 \
+                 RETURNING user_id",
+            )
+            .bind(token)
+            .fetch_optional(&mut *tx)
+            .await?
+        }
+        Channel::Webhook => {
+            sqlx::query_scalar(
+                "UPDATE user_alert_preferences \
+                 SET webhook_enabled = false, updated_at = now() \
+                 WHERE unsubscribe_token = $1 \
+                 RETURNING user_id",
+            )
+            .bind(token)
+            .fetch_optional(&mut *tx)
+            .await?
+        }
+    };
+
+    if let Some(uid) = user_id {
+        sqlx::query("DELETE FROM alert_deliveries WHERE user_id = $1 AND channel = $2 AND status = 'queued'")
+            .bind(uid)
+            .bind(channel.as_str())
+            .execute(&mut *tx)
+            .await?;
+    }
+
+    tx.commit().await?;
+    Ok(user_id)
+}
+
 #[cfg(test)]
 mod tests {
     use super::clip;

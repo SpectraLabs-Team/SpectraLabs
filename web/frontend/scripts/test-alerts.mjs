@@ -5,11 +5,12 @@ import { describe, it, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { transpileForTest } from './transpile-for-test.mjs';
 
-const t = transpileForTest('alerts', { dirs: ['lib/server/alerts'], files: ['lib/server/email.ts'] });
+const t = transpileForTest('alerts', { dirs: ['lib/server/alerts'], files: ['lib/server/email.ts', 'lib/server/db.ts'] });
 after(t.cleanup);
 
 const delivery = t.load('lib/server/alerts/delivery.js');
 const emailAlerts = t.load('lib/server/alerts/email.js');
+const prefs = t.load('lib/server/alerts/preferences.js');
 
 const alert = (id, extra = {}) => ({
   id,
@@ -115,5 +116,84 @@ describe('formatAlertEmail', () => {
     assert.ok(formatted.html.includes('Backtest Finished'));
     assert.ok(formatted.html.includes('&lt;strategy_A &amp; B&gt;'));
     assert.ok(!formatted.html.includes('<strategy_A & B>'));
+  });
+
+  it('formats email with personalized token in unsubscribe link when present', () => {
+    const formatted = emailAlerts.formatAlertEmail(alert('bt-token', {
+      kind: 'backtest_finished',
+      title: 'Backtest finished',
+      body: 'Results ready',
+      unsubscribe_token: 'tok-abc-123',
+    }));
+    assert.ok(formatted.text.includes('/settings/notifications?token=tok-abc-123&unsubscribe=1'));
+    assert.ok(formatted.html.includes('token=tok-abc-123'));
+  });
+});
+
+describe('alert preferences', () => {
+  it('loads preferences and defaults to off', async () => {
+    const q = async (text, params) => {
+      assert.ok(text.includes('user_alert_preferences'));
+      assert.equal(params[0], 'u1');
+      return [{
+        user_id: 'u1',
+        email_enabled: false,
+        webhook_enabled: false,
+        unsubscribe_token: 'tok-123',
+        updated_at: new Date(),
+      }];
+    };
+    const res = await prefs.getPreferences(q, 'u1');
+    assert.equal(res.email_enabled, false);
+    assert.equal(res.webhook_enabled, false);
+    assert.equal(res.unsubscribe_token, 'tok-123');
+  });
+
+  it('updates opt-in channel preference and deletes queued alerts on opt-out', async () => {
+    const executed = [];
+    const q = async (text, params) => {
+      executed.push({ text, params });
+      if (text.includes('INSERT INTO user_alert_preferences')) {
+        return [{
+          user_id: params[0],
+          email_enabled: params[1],
+          webhook_enabled: false,
+          unsubscribe_token: 'tok-123',
+          updated_at: new Date(),
+        }];
+      }
+      return [];
+    };
+    // Opt-in
+    const enabled = await prefs.setChannelEnabled(q, 'u1', 'email', true);
+    assert.equal(enabled.email_enabled, true);
+    assert.equal(executed.length, 1);
+
+    // Opt-out
+    const disabled = await prefs.setChannelEnabled(q, 'u1', 'email', false);
+    assert.equal(disabled.email_enabled, false);
+    assert.equal(executed.length, 3);
+    assert.ok(executed[2].text.includes('DELETE FROM alert_deliveries'));
+  });
+
+  it('unsubscribes by token and cancels queued deliveries', async () => {
+    const executed = [];
+    const q = async (text, params) => {
+      executed.push({ text, params });
+      if (text.includes('UPDATE user_alert_preferences')) {
+        if (params[0] === 'valid-token') {
+          return [{ user_id: 'u1' }];
+        }
+        return [];
+      }
+      return [];
+    };
+    const bad = await prefs.unsubscribeByToken(q, 'bad-token', 'email');
+    assert.equal(bad.ok, false);
+
+    const good = await prefs.unsubscribeByToken(q, 'valid-token', 'email');
+    assert.equal(good.ok, true);
+    assert.equal(good.userId, 'u1');
+    assert.ok(executed[executed.length - 1].text.includes('DELETE FROM alert_deliveries'));
   });
 });

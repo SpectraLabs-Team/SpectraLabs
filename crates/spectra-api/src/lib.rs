@@ -91,6 +91,7 @@ pub mod telemetry;
 pub mod uploads_api;
 pub mod user_state_api;
 pub mod webhook;
+pub mod webhook_api;
 pub mod worker;
 
 use std::collections::HashSet;
@@ -1053,6 +1054,13 @@ fn alerts_protected_routes() -> Router<AppState> {
         )
         .route("/api/v1/alerts/history", only(get(alerts_api::get_history)))
         .route("/api/v1/me/alerts/history", only(get(alerts_api::get_history)))
+        .route(
+            "/api/v1/alerts/webhooks",
+            only(get(webhook_api::list_webhooks).post(webhook_api::create_webhook)),
+        )
+        .route("/api/v1/alerts/webhooks/{id}", only(delete(webhook_api::delete_webhook)))
+        .route("/api/v1/alerts/webhooks/{id}/rotate", only(post(webhook_api::rotate_webhook_secret)))
+        .route("/api/v1/alerts/webhooks/{id}/test", only(post(webhook_api::test_webhook_delivery)))
 }
 
 fn alerts_public_routes() -> Router<AppState> {

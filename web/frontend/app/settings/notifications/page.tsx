@@ -5,13 +5,22 @@ import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { AlertHistory } from '@/components/alerts/AlertHistory';
 
+interface WebhookItem {
+  id: string;
+  url: string;
+  description: string;
+  masked_secret: string;
+  enabled: boolean;
+  created_at: string;
+}
+
 function NotificationsContent() {
   const searchParams = useSearchParams();
   const token = searchParams.get('token');
   const unsubscribeParam = searchParams.get('unsubscribe');
-  const initialTab = searchParams.get('tab') === 'history' ? 'history' : 'preferences';
+  const initialTab = searchParams.get('tab') === 'history' ? 'history' : searchParams.get('tab') === 'webhooks' ? 'webhooks' : 'preferences';
 
-  const [activeTab, setActiveTab] = useState<'preferences' | 'history'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'preferences' | 'webhooks' | 'history'>(initialTab);
   const [loading, setLoading] = useState(true);
   const [unsubscribed, setUnsubscribed] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -25,6 +34,29 @@ function NotificationsContent() {
   const [timezone, setTimezone] = useState('UTC');
   const [saving, setSaving] = useState(false);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
+
+  // Webhooks state
+  const [webhooks, setWebhooks] = useState<WebhookItem[]>([]);
+  const [newUrl, setNewUrl] = useState('');
+  const [newDesc, setNewDesc] = useState('');
+  const [addingWebhook, setAddingWebhook] = useState(false);
+  const [webhookMessage, setWebhookMessage] = useState<string | null>(null);
+  const [webhookError, setWebhookError] = useState<string | null>(null);
+  const [newlyCreatedSecret, setNewlyCreatedSecret] = useState<string | null>(null);
+  const [testingId, setTestingId] = useState<string | null>(null);
+  const [testResults, setTestResults] = useState<Record<string, { ok: boolean; message: string }>>({});
+
+  async function loadWebhooks() {
+    try {
+      const res = await fetch('/api/engine/api/v1/alerts/webhooks');
+      if (res.ok) {
+        const data = await res.json();
+        setWebhooks(data.webhooks || []);
+      }
+    } catch {
+      // Offline or unauthenticated
+    }
+  }
 
   useEffect(() => {
     async function init() {
@@ -57,19 +89,21 @@ function NotificationsContent() {
         } catch {
           // Unauthenticated or offline
         }
+        await loadWebhooks();
       }
       setLoading(false);
     }
     init();
   }, [token, unsubscribeParam]);
 
-  const handleSave = async (e: React.FormEvent) => {
+  const handleSavePreferences = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
-    setError(null);
     setSavedMessage(null);
+    setError(null);
+
     try {
-      const res = await fetch('/api/engine/api/v1/me/alerts/preferences', {
+      const res = await fetch('/api/engine/api/v1/alerts/preferences', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -79,41 +113,125 @@ function NotificationsContent() {
           quiet_hours_enabled: quietHoursEnabled,
           quiet_hours_start: quietHoursStart,
           quiet_hours_end: quietHoursEnd,
-          timezone,
+          timezone: timezone.trim() || 'UTC',
         }),
       });
+
       if (res.ok) {
-        setSavedMessage('Preferences saved successfully.');
-        setUnsubscribed(false);
+        setSavedMessage('Notification preferences updated successfully.');
       } else {
-        setError('Failed to save preferences. Sign in to update your notification settings.');
+        setError('Failed to save preferences.');
       }
     } catch {
-      setError('An unexpected error occurred while saving.');
+      setError('An error occurred while saving.');
     } finally {
       setSaving(false);
     }
   };
 
+  const handleCreateWebhook = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newUrl.startsWith('https://')) {
+      setWebhookError('Webhook URL must use HTTPS.');
+      return;
+    }
+    setAddingWebhook(true);
+    setWebhookError(null);
+    setWebhookMessage(null);
+
+    try {
+      const res = await fetch('/api/engine/api/v1/alerts/webhooks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: newUrl.trim(), description: newDesc.trim() }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setNewUrl('');
+        setNewDesc('');
+        setNewlyCreatedSecret(data.webhook.signing_secret);
+        setWebhookMessage('Webhook endpoint registered successfully.');
+        await loadWebhooks();
+      } else {
+        setWebhookError(data.error || 'Failed to register webhook.');
+      }
+    } catch {
+      setWebhookError('Failed to communicate with engine.');
+    } finally {
+      setAddingWebhook(false);
+    }
+  };
+
+  const handleDeleteWebhook = async (id: string) => {
+    if (!confirm('Are you sure you want to delete this webhook destination?')) return;
+    try {
+      const res = await fetch(`/api/engine/api/v1/alerts/webhooks/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        setWebhooks((prev) => prev.filter((w) => w.id !== id));
+      }
+    } catch {
+      // continue
+    }
+  };
+
+  const handleRotateSecret = async (id: string) => {
+    if (!confirm('Rotate signing secret? Payloads signed with the previous secret will no longer verify.')) return;
+    try {
+      const res = await fetch(`/api/engine/api/v1/alerts/webhooks/${id}/rotate`, { method: 'POST' });
+      const data = await res.json();
+      if (res.ok) {
+        setNewlyCreatedSecret(data.new_signing_secret);
+        setWebhookMessage(`Secret rotated for endpoint. Copy the new secret below.`);
+        await loadWebhooks();
+      } else {
+        setWebhookError(data.error || 'Failed to rotate secret.');
+      }
+    } catch {
+      setWebhookError('Failed to rotate secret.');
+    }
+  };
+
+  const handleTestWebhook = async (id: string) => {
+    setTestingId(id);
+    setTestResults((prev) => ({ ...prev, [id]: { ok: false, message: 'Sending test ping...' } }));
+    try {
+      const res = await fetch(`/api/engine/api/v1/alerts/webhooks/${id}/test`, { method: 'POST' });
+      const data = await res.json();
+      if (res.ok) {
+        setTestResults((prev) => ({
+          ...prev,
+          [id]: { ok: true, message: `Delivered (HTTP ${data.status_code}, ${data.duration_ms}ms)` },
+        }));
+      } else {
+        setTestResults((prev) => ({
+          ...prev,
+          [id]: { ok: false, message: `Failed: ${data.error || 'Connection error'}` },
+        }));
+      }
+    } catch (e: unknown) {
+      setTestResults((prev) => ({
+        ...prev,
+        [id]: { ok: false, message: `Test failed: ${e instanceof Error ? e.message : 'Unknown'}` },
+      }));
+    } finally {
+      setTestingId(null);
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-[#040711] text-[#F1F5F9] px-4 py-12 flex justify-center items-start">
-      <div
-        className={`w-full ${
-          activeTab === 'history' ? 'max-w-2xl' : 'max-w-lg'
-        } bg-[#0B0F19] border border-white/10 rounded-2xl p-8 shadow-2xl transition-all`}
-      >
-        <div className="mb-6 pb-4 border-b border-white/5">
-          <div className="flex items-center justify-between">
-            <span className="font-mono text-xs font-semibold tracking-wider text-[#00F2FE] uppercase">
-              Spectra Labs · Notification Settings
-            </span>
+    <div className="min-h-screen bg-[#040711] text-white p-6 md:p-12">
+      <div className="max-w-3xl mx-auto">
+        <div className="mb-6">
+          <div className="flex items-center gap-2">
+            <span className="text-xs uppercase tracking-wider text-[#00F2FE] font-mono">Settings</span>
+            <span className="text-xs text-[#64748B]">/</span>
             <Link href="/studio" className="text-xs text-[#94A3B8] hover:text-white underline">
               Back to Studio
             </Link>
           </div>
           <h1 className="text-2xl font-bold mt-2 text-white">Alerts & Notifications</h1>
           <p className="text-sm text-[#94A3B8] mt-1">
-            Manage your delivery preferences and view the audit log of all triggered alerts.
+            Manage your delivery preferences, configure webhooks, and inspect delivery outcomes.
           </p>
 
           <div className="flex items-center gap-2 mt-5">
@@ -130,6 +248,17 @@ function NotificationsContent() {
             </button>
             <button
               type="button"
+              onClick={() => setActiveTab('webhooks')}
+              className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                activeTab === 'webhooks'
+                  ? 'bg-white/10 text-white border border-white/15'
+                  : 'text-[#94A3B8] hover:text-white'
+              }`}
+            >
+              Webhooks ({webhooks.length})
+            </button>
+            <button
+              type="button"
               onClick={() => setActiveTab('history')}
               className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                 activeTab === 'history'
@@ -142,37 +271,179 @@ function NotificationsContent() {
           </div>
         </div>
 
-        {activeTab === 'history' ? (
+        {unsubscribed && (
+          <div className="mb-6 p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-sm">
+            You have been unsubscribed from email alerts. You will not receive further notifications unless you opt back in below.
+          </div>
+        )}
+
+        {error && (
+          <div className="mb-6 p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-sm">
+            {error}
+          </div>
+        )}
+
+        {savedMessage && (
+          <div className="mb-6 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-sm">
+            {savedMessage}
+          </div>
+        )}
+
+        {loading ? (
+          <div className="p-8 text-center text-[#94A3B8] text-sm">Loading notification settings...</div>
+        ) : activeTab === 'history' ? (
           <AlertHistory />
-        ) : loading ? (
-          <div className="py-8 text-center text-sm text-[#64748B]">Loading preferences...</div>
+        ) : activeTab === 'webhooks' ? (
+          <div className="space-y-6">
+            {webhookMessage && (
+              <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs">
+                {webhookMessage}
+              </div>
+            )}
+            {webhookError && (
+              <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs">
+                {webhookError}
+              </div>
+            )}
+            {newlyCreatedSecret && (
+              <div className="p-4 rounded-xl bg-[#00F2FE]/10 border border-[#00F2FE]/30 space-y-2">
+                <div className="text-xs font-semibold text-[#00F2FE]">New Webhook Signing Secret:</div>
+                <div className="flex items-center gap-2">
+                  <code className="text-xs font-mono bg-black/60 px-3 py-1.5 rounded-lg border border-white/10 text-white select-all break-all">
+                    {newlyCreatedSecret}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(newlyCreatedSecret);
+                      alert('Secret copied to clipboard.');
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-white/10 text-xs font-medium hover:bg-white/20 transition-all text-white shrink-0"
+                  >
+                    Copy
+                  </button>
+                </div>
+                <div className="text-[11px] text-[#94A3B8]">
+                  Save this secret now. It is used to verify the <code className="text-white">X-Spectra-Signature</code> header on incoming payloads.
+                </div>
+              </div>
+            )}
+
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 space-y-4">
+              <h2 className="text-base font-semibold text-white">Add Webhook Endpoint</h2>
+              <p className="text-xs text-[#94A3B8]">
+                Endpoints receive signed POST payloads for risk breaches, backtest completions, and paper fills. All requests route through the M32 SSRF guard (HTTPS required; private and internal IPs are refused).
+              </p>
+              <form onSubmit={handleCreateWebhook} className="space-y-3">
+                <div>
+                  <label className="text-[11px] text-[#64748B] block mb-1">Destination URL (HTTPS only)</label>
+                  <input
+                    type="url"
+                    required
+                    value={newUrl}
+                    onChange={(e) => setNewUrl(e.target.value)}
+                    placeholder="https://api.example.com/webhooks/spectra"
+                    className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-xs font-mono text-white focus:outline-none focus:border-[#00F2FE]"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] text-[#64748B] block mb-1">Description (Optional)</label>
+                  <input
+                    type="text"
+                    value={newDesc}
+                    onChange={(e) => setNewDesc(e.target.value)}
+                    placeholder="Production alert handler, Slack integration, etc."
+                    className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-xs text-white focus:outline-none focus:border-[#00F2FE]"
+                  />
+                </div>
+                <div className="flex justify-end pt-1">
+                  <button
+                    type="submit"
+                    disabled={addingWebhook}
+                    className="px-4 py-2 rounded-xl bg-[#00F2FE] text-[#040711] font-semibold text-xs hover:brightness-110 disabled:opacity-50 transition-all"
+                  >
+                    {addingWebhook ? 'Validating...' : 'Add Webhook'}
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 space-y-4">
+              <h2 className="text-base font-semibold text-white">Configured Endpoints</h2>
+              {webhooks.length === 0 ? (
+                <div className="text-xs text-[#64748B] py-4 text-center">No webhook endpoints configured yet.</div>
+              ) : (
+                <div className="space-y-3">
+                  {webhooks.map((wh) => (
+                    <div
+                      key={wh.id}
+                      className="p-4 rounded-xl bg-white/[0.02] border border-white/5 space-y-3"
+                    >
+                      <div className="flex items-start justify-between gap-4">
+                        <div>
+                          <div className="font-mono text-xs text-white break-all">{wh.url}</div>
+                          {wh.description && (
+                            <div className="text-xs text-[#94A3B8] mt-0.5">{wh.description}</div>
+                          )}
+                          <div className="text-[11px] font-mono text-[#64748B] mt-1">
+                            Signing Secret: <span className="text-[#94A3B8]">{wh.masked_secret}</span>
+                          </div>
+                        </div>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 uppercase font-mono">
+                          Active
+                        </span>
+                      </div>
+
+                      {testResults[wh.id] && (
+                        <div
+                          className={`text-xs px-3 py-1.5 rounded-lg border font-mono ${
+                            testResults[wh.id].ok
+                              ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
+                              : 'bg-rose-500/10 border-rose-500/20 text-rose-300'
+                          }`}
+                        >
+                          {testResults[wh.id].message}
+                        </div>
+                      )}
+
+                      <div className="flex items-center gap-2 pt-2 border-t border-white/5 justify-end">
+                        <button
+                          type="button"
+                          disabled={testingId === wh.id}
+                          onClick={() => handleTestWebhook(wh.id)}
+                          className="px-3 py-1 rounded-lg bg-white/5 text-xs text-[#00F2FE] border border-[#00F2FE]/20 hover:bg-[#00F2FE]/10 transition-all disabled:opacity-50"
+                        >
+                          {testingId === wh.id ? 'Testing...' : 'Test Delivery'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRotateSecret(wh.id)}
+                          className="px-3 py-1 rounded-lg bg-white/5 text-xs text-amber-400 border border-amber-500/20 hover:bg-amber-500/10 transition-all"
+                        >
+                          Rotate Secret
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteWebhook(wh.id)}
+                          className="px-3 py-1 rounded-lg bg-white/5 text-xs text-rose-400 border border-rose-500/20 hover:bg-rose-500/10 transition-all"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
         ) : (
-          <div>
-            {unsubscribed && (
-              <div className="mb-6 p-4 rounded-xl bg-rose-950/30 border border-rose-500/30 text-sm text-rose-200">
-                <div className="font-semibold text-rose-400 mb-1">Unsubscribed successfully</div>
-                You have been unsubscribed from email alerts. You will not receive any further alert emails.
-              </div>
-            )}
-
-            {savedMessage && (
-              <div className="mb-6 p-4 rounded-xl bg-emerald-950/30 border border-emerald-500/30 text-sm text-emerald-200">
-                {savedMessage}
-              </div>
-            )}
-
-            {error && (
-              <div className="mb-6 p-4 rounded-xl bg-amber-950/30 border border-amber-500/30 text-sm text-amber-200">
-                {error}
-              </div>
-            )}
-
-            <form onSubmit={handleSave} className="space-y-6">
+          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+            <form onSubmit={handleSavePreferences} className="space-y-6">
               <div className="flex items-start justify-between gap-4 p-4 rounded-xl bg-white/[0.02] border border-white/5">
                 <div>
-                  <div className="font-medium text-white text-sm">Email Alerts</div>
+                  <div className="font-medium text-white text-sm">Email Channel</div>
                   <div className="text-xs text-[#94A3B8] mt-0.5">
-                    Receive immediate emails for risk breaches and notifications for finished backtests. Off by default.
+                    Receive alert notifications at your verified account email address. Every alert includes a one-click unsubscribe link.
                   </div>
                 </div>
                 <input
@@ -185,9 +456,9 @@ function NotificationsContent() {
 
               <div className="flex items-start justify-between gap-4 p-4 rounded-xl bg-white/[0.02] border border-white/5">
                 <div>
-                  <div className="font-medium text-white text-sm">Webhook Alerts</div>
+                  <div className="font-medium text-white text-sm">Webhook Channel</div>
                   <div className="text-xs text-[#94A3B8] mt-0.5">
-                    Deliver signed HTTPS webhook payloads to your configured endpoints (Phase M27b).
+                    Deliver alerts to your configured webhook endpoints with signed HMAC-SHA256 headers through the SSRF guard.
                   </div>
                 </div>
                 <input

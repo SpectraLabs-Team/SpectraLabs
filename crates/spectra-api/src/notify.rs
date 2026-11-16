@@ -197,3 +197,40 @@ pub async fn paper_rejection(
     )
     .await;
 }
+
+/// A paper trading run or strategy step finished (M27 task 9).
+pub async fn paper_run_finished(
+    pool: &PgPool,
+    user_id: Uuid,
+    workspace_id: Uuid,
+    strategy_id: Uuid,
+    strategy_name: &str,
+    orders_count: usize,
+    fills_count: usize,
+    final_equity: f64,
+) {
+    let title = format!("Paper run completed: {strategy_name}");
+    let body = format!(
+        "Paper strategy run for {strategy_name} completed.\nOrders: {orders_count}, Fills: {fills_count}, Equity: ${final_equity:.2}"
+    );
+    let key = spectra_db::new_id();
+    raise(
+        pool,
+        NewAlert {
+            user_id,
+            workspace_id: Some(workspace_id),
+            kind: AlertKind::PaperRunFinished,
+            title,
+            body,
+            payload: json!({
+                "strategy_id": strategy_id,
+                "strategy_name": strategy_name,
+                "orders_count": orders_count,
+                "fills_count": fills_count,
+                "final_equity": final_equity,
+            }),
+            dedupe_key: format!("paper:run:{key}"),
+        },
+    )
+    .await;
+}

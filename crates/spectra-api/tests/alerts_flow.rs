@@ -303,3 +303,44 @@ async fn test_alert_history_lists_events_and_shows_failed_reason() {
     assert_eq!(del.attempts, 1);
     assert_eq!(del.last_error.as_deref(), Some("550 5.1.1 Recipient unknown"));
 }
+
+#[tokio::test]
+async fn test_paper_trading_events_create_alerts() {
+    let Some(pool) = pool().await else { return };
+    let _turn = QUEUE.lock().await;
+    let (user_id, ws) = user(&pool).await;
+
+    // User opts into email alerts
+    alerts::set_channel_enabled(&pool, user_id, Channel::Email, true).await.unwrap();
+
+    // 1. Paper order fill
+    let order_id = spectra_db::new_id();
+    notify::paper_fill(&pool, user_id, ws, order_id, "NVDA", "buy", 50.0, 140.50).await;
+
+    // 2. Paper order rejection
+    let rej_order_id = spectra_db::new_id();
+    notify::paper_rejection(&pool, user_id, ws, Some(rej_order_id), "SPY", "sell", "Insufficient margin")
+        .await;
+
+    // 3. Paper run finished
+    let strat_id = spectra_db::new_id();
+    notify::paper_run_finished(&pool, user_id, ws, strat_id, "Momentum Alpha", 5, 4, 105_420.50).await;
+
+    // Claim deliveries and verify each event was recorded as an alert
+    let deliveries = claim_for_user(&pool, Channel::Email, "w_paper", user_id).await;
+    assert_eq!(deliveries.len(), 3, "Three paper events enqueued alerts");
+
+    // Check alert history contains all three kinds
+    let (history, total) = alerts::get_history(&pool, user_id, 10, 0).await.unwrap();
+    assert_eq!(total, 3);
+    assert_eq!(history.len(), 3);
+
+    let kinds: Vec<&str> = history.iter().map(|h| h.kind.as_str()).collect();
+    assert!(kinds.contains(&"paper_fill"), "contains paper_fill");
+    assert!(kinds.contains(&"paper_rejection"), "contains paper_rejection");
+    assert!(kinds.contains(&"paper_run_finished"), "contains paper_run_finished");
+
+    let fill_item = history.iter().find(|h| h.kind == "paper_fill").unwrap();
+    assert!(fill_item.title.contains("NVDA"));
+    assert!(fill_item.body.contains("140.50"));
+}

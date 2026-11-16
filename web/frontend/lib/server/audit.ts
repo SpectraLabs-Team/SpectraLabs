@@ -31,6 +31,7 @@ export const AUDIT_ACTIONS = [
   'auth.recovery_codes.regenerated',
   'auth.recovery_code.used',
   'auth.reauth',
+  'account.exported',
   'account.deleted',
   // Platform admin
   'admin.role.granted',

@@ -2188,6 +2188,7 @@ const ROUTE_RULES = {
   'auth/2fa GET': 'user',
   'auth/2fa POST': 'user',
   'auth/account GET': 'user',
+  'auth/account/export GET': 'user',
   'auth/account PATCH': 'user',
   'auth/account DELETE': 'user',
   'auth/forgot POST': 'public',

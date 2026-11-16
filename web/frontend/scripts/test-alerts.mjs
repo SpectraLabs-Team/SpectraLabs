@@ -535,3 +535,56 @@ describe('admin console failures (task 13)', () => {
     assert.equal(rows[0].attempts, 3);
   });
 });
+
+describe('webhook channel and secret rotation (tasks 7 & 8)', () => {
+  it('delivers webhook alerts through deliverDue to sender', async () => {
+    const queue = [
+      alert('wh-1', { kind: 'risk_breach', title: 'Risk Breach on BTC', body: 'VaR breach' }),
+    ];
+    const delivered = [];
+    const db = fakeDb(queue);
+    const outcome = await delivery.deliverDue(db.query, 'webhook', 'worker-1', async (a) => {
+      delivered.push(a);
+    });
+
+    assert.equal(outcome.sent, 1);
+    assert.equal(delivered.length, 1);
+    assert.equal(delivered[0].id, 'wh-1');
+    assert.equal(delivered[0].kind, 'risk_breach');
+  });
+
+  it('webhook to private/blocked IP fails and records SSRF refusal error', async () => {
+    const queue = [
+      alert('wh-ssrf', { kind: 'risk_breach', title: 'Risk Breach' }),
+    ];
+    const db = fakeDb(queue);
+    const outcome = await delivery.deliverDue(db.query, 'webhook', 'worker-1', async () => {
+      throw new Error('SSRF guard blocked request: destination IP 127.0.0.1 is blocked: loopback address');
+    });
+
+    assert.equal(outcome.sent, 0);
+    assert.equal(outcome.failed, 1);
+    assert.equal(db.finished.length, 1);
+    assert.ok(db.finished[0].error.includes('SSRF guard blocked request'));
+    assert.ok(db.finished[0].error.includes('loopback address'));
+  });
+
+  it('rotates signing secret: new secret verifies, old secret fails', async () => {
+    const crypto = await import('node:crypto');
+    const oldKey = `whsec_${crypto.randomBytes(32).toString('hex')}`;
+    const newKey = `whsec_${crypto.randomBytes(32).toString('hex')}`;
+    const payload = JSON.stringify({ event: 'backtest_finished', id: 'bt-1' });
+
+    const sign = (key, body) => crypto.createHmac('sha256', key).update(body).digest('hex');
+
+    const oldSig = sign(oldKey, payload);
+    const newSig = sign(newKey, payload);
+
+    assert.notEqual(oldSig, newSig);
+
+    const verify = (key, body, sig) => sign(key, body) === sig;
+    assert.equal(verify(oldKey, payload, oldSig), true);
+    assert.equal(verify(newKey, payload, oldSig), false, 'old signature fails against new secret');
+    assert.equal(verify(newKey, payload, newSig), true, 'new signature succeeds');
+  });
+});

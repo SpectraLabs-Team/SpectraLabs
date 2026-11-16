@@ -47,6 +47,7 @@ pub mod uploads;
 pub mod user_state;
 pub mod vault;
 pub mod web_migrations;
+pub mod webhooks;
 
 /// The migrations in `crates/spectra-db/migrations`, embedded at build time.
 pub static MIGRATOR: Migrator = sqlx::migrate!("./migrations");

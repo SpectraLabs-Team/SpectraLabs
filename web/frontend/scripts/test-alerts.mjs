@@ -1,0 +1,91 @@
+// M27 alert delivery (lib/server/alerts). The queue's SQL is tested against Postgres in
+// crates/spectra-db/tests/alert_queue.rs; these use a fake query function. No database needed.
+// Run: node scripts/test-alerts.mjs
+import { describe, it, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { transpileForTest } from './transpile-for-test.mjs';
+
+const t = transpileForTest('alerts', { dirs: ['lib/server/alerts'] });
+after(t.cleanup);
+
+const delivery = t.load('lib/server/alerts/delivery.js');
+
+const alert = (id, extra = {}) => ({
+  id,
+  event_id: `ev-${id}`,
+  user_id: 'u1',
+  attempts: 1,
+  kind: 'backtest_finished',
+  title: 'Backtest finished',
+  body: 'Sharpe 1.2',
+  payload: {},
+  fired_at: new Date('2026-11-17T10:00:00Z'),
+  email: 'trader@example.com',
+  ...extra,
+});
+
+/** A fake `query`: CLAIM_SQL hands out `queue` once, FINISH_SQL records outcomes. */
+function fakeDb(queue) {
+  const finished = [];
+  let pending = [...queue];
+  const query = async (text, params) => {
+    if (text === delivery.CLAIM_SQL) {
+      const out = pending.slice(0, params[2]);
+      pending = pending.slice(params[2]);
+      return out;
+    }
+    if (text === delivery.FINISH_SQL) {
+      finished.push({ id: params[0], worker: params[1], error: params[2] });
+      return [{ status: params[2] === null ? 'sent' : 'failed' }];
+    }
+    throw new Error(`unexpected query: ${text}`);
+  };
+  return { query, finished };
+}
+
+describe('deliverDue', () => {
+  it('sends each claimed alert once and records its outcome', async () => {
+    const db = fakeDb([alert('a'), alert('b')]);
+    const sends = [];
+    const res = await delivery.deliverDue(db.query, 'email', 'w1', async (a) => void sends.push(a.id));
+    assert.deepEqual(res, { sent: 2, failed: 0 });
+    assert.deepEqual(sends, ['a', 'b']);
+    assert.deepEqual(db.finished, [
+      { id: 'a', worker: 'w1', error: null },
+      { id: 'b', worker: 'w1', error: null },
+    ]);
+    // Nothing left: a second tick sends nothing again.
+    const again = await delivery.deliverDue(db.query, 'email', 'w1', async (a) => void sends.push(a.id));
+    assert.deepEqual(again, { sent: 0, failed: 0 });
+    assert.equal(sends.length, 2);
+  });
+
+  it('records a failure and carries on with the next alert', async () => {
+    const db = fakeDb([alert('a'), alert('b')]);
+    const res = await delivery.deliverDue(db.query, 'email', 'w1', async (a) => {
+      if (a.id === 'a') throw Object.assign(new Error('Recipient trader@example.com rejected'), { code: 'EENVELOPE', responseCode: 550 });
+    });
+    assert.deepEqual(res, { sent: 1, failed: 1 });
+    assert.equal(db.finished[0].error, 'EENVELOPE 550: Recipient [address] rejected');
+    assert.equal(db.finished[1].error, null);
+  });
+
+  it('claims no more than the limit', async () => {
+    const db = fakeDb([alert('a'), alert('b'), alert('c')]);
+    const res = await delivery.deliverDue(db.query, 'email', 'w1', async () => {}, 2);
+    assert.equal(res.sent, 2);
+  });
+});
+
+describe('describeError', () => {
+  it('never keeps an address and caps the length', () => {
+    const text = delivery.describeError(new Error(`550 5.1.1 <someone.else+tag@mail.example.org>: ${'x'.repeat(800)}`));
+    assert.ok(!text.includes('@'), text);
+    assert.ok(text.length <= 500);
+  });
+
+  it('describes things that are not errors', () => {
+    assert.equal(delivery.describeError('timeout'), 'timeout');
+    assert.equal(delivery.describeError(undefined), 'undefined');
+  });
+});

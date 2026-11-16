@@ -77,6 +77,35 @@ describe('deliverDue', () => {
     const res = await delivery.deliverDue(db.query, 'email', 'w1', async () => {}, 2);
     assert.equal(res.sent, 2);
   });
+
+  it('logs retry warning for transient failure and error on max attempts failure', async () => {
+    const logs = [];
+    const origWarn = console.warn;
+    const origError = console.error;
+    console.warn = (...args) => logs.push({ level: 'warn', msg: args.join(' ') });
+    console.error = (...args) => logs.push({ level: 'error', msg: args.join(' ') });
+    try {
+      const db = {
+        query: async (text, params) => {
+          if (text === delivery.CLAIM_SQL) return [alert('retry-1', { attempts: 1 }), alert('retry-3', { attempts: 3 })];
+          if (text === delivery.FINISH_SQL) {
+            const isMax = params[0] === 'retry-3';
+            return [{ status: isMax ? 'failed' : 'queued' }];
+          }
+          return [];
+        },
+      };
+      const res = await delivery.deliverDue(db.query, 'email', 'w1', async () => {
+        throw new Error('Connection refused');
+      });
+      assert.equal(res.failed, 2);
+      assert.ok(logs.some((l) => l.level === 'warn' && l.msg.includes('attempt 1 failed (will retry)')));
+      assert.ok(logs.some((l) => l.level === 'error' && l.msg.includes('permanently failed after attempt 3')));
+    } finally {
+      console.warn = origWarn;
+      console.error = origError;
+    }
+  });
 });
 
 describe('describeError', () => {

@@ -78,11 +78,16 @@ export async function deliverDue(
     } catch (err) {
       error = describeError(err);
     }
-    await query(FINISH_SQL, [alert.id, worker, error]);
+    const rows = await query<{ status: string }>(FINISH_SQL, [alert.id, worker, error]);
+    const status = rows[0]?.status;
     if (error === null) sent++;
     else {
       failed++;
-      console.warn(`[alerts] ${channel} delivery ${alert.id} attempt ${alert.attempts} failed: ${error}`);
+      if (status === 'failed') {
+        console.error(`[alerts] ${channel} delivery ${alert.id} permanently failed after attempt ${alert.attempts}: ${error}`);
+      } else {
+        console.warn(`[alerts] ${channel} delivery ${alert.id} attempt ${alert.attempts} failed (will retry): ${error}`);
+      }
     }
   }
   return { sent, failed };

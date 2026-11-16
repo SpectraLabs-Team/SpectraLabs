@@ -118,11 +118,11 @@ async fn test_backtest_finished_enqueues_email_delivery() {
     assert!(event.body.contains("Total return: 28.50%"));
     assert!(event.body.contains("Max drawdown: -12.40%"));
 
-    // Finish delivery with error
+    // Finish delivery with error (attempt 1 requeues with backoff)
     let status = alerts::finish(&pool, my_delivery.id, "test-worker-bt", Some("SMTP 550 user not found"))
         .await
         .unwrap();
-    assert_eq!(status.as_deref(), Some("failed"));
+    assert_eq!(status.as_deref(), Some("queued"), "first failure requeues with backoff");
 }
 
 #[tokio::test]

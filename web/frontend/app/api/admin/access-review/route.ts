@@ -15,7 +15,7 @@ interface AdminUserRow {
 }
 
 interface LastReviewRow {
-  created_at: Date;
+  occurred_at: Date;
   details: {
     operator?: string;
     quarter?: string;
@@ -43,10 +43,10 @@ export async function GET() {
   );
 
   const [lastReview] = await query<LastReviewRow>(
-    `SELECT created_at, details
+    `SELECT occurred_at, details
      FROM audit_events
      WHERE action = 'admin.access_review'
-     ORDER BY created_at DESC
+     ORDER BY occurred_at DESC
      LIMIT 1`
   );
 
@@ -59,7 +59,7 @@ export async function GET() {
       admins,
       lastReview: lastReview
         ? {
-            reviewedAt: lastReview.created_at,
+            reviewedAt: lastReview.occurred_at,
             details: lastReview.details,
           }
         : null,

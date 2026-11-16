@@ -61,6 +61,7 @@ pub mod instruments_api;
 pub mod jobs_api;
 pub mod kill_switch;
 pub mod lifecycle_api;
+pub mod notify;
 pub mod observability;
 pub mod openapi;
 pub mod optimization_api;

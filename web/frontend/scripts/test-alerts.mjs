@@ -5,10 +5,11 @@ import { describe, it, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { transpileForTest } from './transpile-for-test.mjs';
 
-const t = transpileForTest('alerts', { dirs: ['lib/server/alerts'] });
+const t = transpileForTest('alerts', { dirs: ['lib/server/alerts'], files: ['lib/server/email.ts'] });
 after(t.cleanup);
 
 const delivery = t.load('lib/server/alerts/delivery.js');
+const emailAlerts = t.load('lib/server/alerts/email.js');
 
 const alert = (id, extra = {}) => ({
   id,
@@ -87,5 +88,32 @@ describe('describeError', () => {
   it('describes things that are not errors', () => {
     assert.equal(delivery.describeError('timeout'), 'timeout');
     assert.equal(delivery.describeError(undefined), 'undefined');
+  });
+});
+
+describe('formatAlertEmail', () => {
+  it('formats risk breach email with alert badge and unsubscribe link', () => {
+    const formatted = emailAlerts.formatAlertEmail(alert('breach-1', {
+      kind: 'risk_breach',
+      title: 'Risk limit breached: max drawdown > 5%',
+      body: 'Strategy alpha_1 exceeded max drawdown threshold with 6.2%.',
+    }));
+    assert.equal(formatted.subject, '[Spectra Labs Alert] Risk limit breached: max drawdown > 5%');
+    assert.ok(formatted.html.includes('Risk Breach'));
+    assert.ok(formatted.html.includes('#F43F5E'));
+    assert.ok(formatted.text.includes('/settings/notifications?unsubscribe=1'));
+    assert.ok(formatted.html.includes('/settings/notifications?unsubscribe=1'));
+  });
+
+  it('formats backtest finished email and escapes html characters', () => {
+    const formatted = emailAlerts.formatAlertEmail(alert('bt-1', {
+      kind: 'backtest_finished',
+      title: 'Backtest <strategy_A & B> finished',
+      body: 'Sharpe ratio: 2.1 > 1.5',
+    }));
+    assert.equal(formatted.subject, '[Spectra Labs Alert] Backtest <strategy_A & B> finished');
+    assert.ok(formatted.html.includes('Backtest Finished'));
+    assert.ok(formatted.html.includes('&lt;strategy_A &amp; B&gt;'));
+    assert.ok(!formatted.html.includes('<strategy_A & B>'));
   });
 });

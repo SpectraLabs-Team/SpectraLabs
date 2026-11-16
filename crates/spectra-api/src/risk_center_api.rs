@@ -674,6 +674,16 @@ pub(crate) async fn fail_closed_response(
     .ok()
     .map(|r| r.id);
 
+    if let Some(uid) = user_id {
+        let pool_c = pool.clone();
+        let sym = symbol.to_string();
+        let reasons_c = reasons.clone();
+        tokio::spawn(async move {
+            crate::notify::risk_breach(&pool_c, uid, ws, decision_id, &sym, side_str, "rejected", &reasons_c)
+                .await;
+        });
+    }
+
     json_response(
         200,
         json!(PreTradeResultView {
@@ -1074,6 +1084,23 @@ pub(crate) async fn pre_trade_check(
         Ok(d) => Some(d.id),
         Err(_) => None,
     };
+
+    if (verdict_str == "rejected" || verdict_str == "reduced") && user_id.is_some() {
+        if let Some(uid) = user_id {
+            let pool_c = pool.clone();
+            let sym = req.symbol.clone();
+            let side_s = match side {
+                OrderSide::Buy => "buy",
+                OrderSide::Sell => "sell",
+            };
+            let reasons_c = reasons.clone();
+            let v_str = verdict_str.to_string();
+            tokio::spawn(async move {
+                crate::notify::risk_breach(&pool_c, uid, ws, decision_id, &sym, side_s, &v_str, &reasons_c)
+                    .await;
+            });
+        }
+    }
 
     let response_view = PreTradeResultView {
         verdict: verdict_str.into(),

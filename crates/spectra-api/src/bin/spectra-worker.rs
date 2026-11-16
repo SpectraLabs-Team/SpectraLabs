@@ -632,6 +632,22 @@ async fn finish(ctx: &Ctx, job: &Job, report: &Json) -> Result<(), spectra_db::E
     });
     if jobs::complete(&ctx.pool, job.id, &ctx.worker_id, &result).await?.is_none() {
         warn!(job_id = %job.id, "job finished, but another worker had taken it over");
+    } else if let Some(created_by) = job.created_by {
+        let strategy = payload
+            .at("strategy")
+            .ok()
+            .and_then(|j| j.as_str().ok().map(|s| s.to_string()))
+            .unwrap_or_else(|| "strategy".to_string());
+        spectra_api::notify::backtest_finished(
+            &ctx.pool,
+            created_by,
+            job.workspace_id,
+            job.id,
+            run_id,
+            &strategy,
+            &report_value,
+        )
+        .await;
     }
     Ok(())
 }
@@ -884,6 +900,17 @@ async fn finish_registry_backtest(
     });
     if jobs::complete(&ctx.pool, job.id, &ctx.worker_id, &result).await?.is_none() {
         warn!(job_id = %job.id, "registry backtest finished, but another worker had taken it over");
+    } else if let Some(created_by) = job.created_by {
+        spectra_api::notify::backtest_finished(
+            &ctx.pool,
+            created_by,
+            job.workspace_id,
+            job.id,
+            run_id,
+            &input.strategy,
+            &report_value,
+        )
+        .await;
     }
     Ok(())
 }

@@ -1097,7 +1097,7 @@ pub(crate) async fn create_order(
         "risk_limits": crate::risk_center_api::risk_limits_json(&limits),
     });
 
-    if let Err(e) = spectra_db::risk_center::record_decision(
+    let decision = match spectra_db::risk_center::record_decision(
         &pool,
         ws,
         Some(strat_id),
@@ -1114,8 +1114,9 @@ pub(crate) async fn create_order(
     )
     .await
     {
-        return crate::risk_center_api::decision_not_recorded(&e);
-    }
+        Ok(d) => d,
+        Err(e) => return crate::risk_center_api::decision_not_recorded(&e),
+    };
 
     // If rejected, store rejected order with reason (Task 3: "Done when a rejected order is stored with its reason")
     if pre_trade.verdict == PreTradeVerdict::Rejected {
@@ -1144,6 +1145,27 @@ pub(crate) async fn create_order(
             Ok(o) => o,
             Err(e) => return db_error(&e),
         };
+
+        if let Some(uid) = user_id {
+            let pool_c = pool.clone();
+            let sym = symbol.clone();
+            let side_s = side_str.clone();
+            let reasons = vec![reason.clone()];
+            let decision_id = decision.id;
+            tokio::spawn(async move {
+                crate::notify::risk_breach(
+                    &pool_c,
+                    uid,
+                    ws,
+                    Some(decision_id),
+                    &sym,
+                    &side_s,
+                    "rejected",
+                    &reasons,
+                )
+                .await;
+            });
+        }
 
         return json_response(422, json!(PaperOrderView::from(order)).to_string());
     }
@@ -1301,6 +1323,16 @@ pub(crate) async fn create_order(
         Ok(Some(o)) => o,
         _ => order,
     };
+
+    if let Some(uid) = user_id {
+        let pool_c = pool.clone();
+        let sym = symbol.clone();
+        let side_s = side_str.clone();
+        let order_id = updated_order.id;
+        tokio::spawn(async move {
+            crate::notify::paper_fill(&pool_c, uid, ws, order_id, &sym, &side_s, fill_qty, fill_price).await;
+        });
+    }
 
     let mut view = PaperOrderView::from(updated_order);
     view.fills = Some(vec![PaperFillView::from(fill_row)]);

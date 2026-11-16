@@ -39,6 +39,7 @@
 //!
 //! Configuration is read once at startup: see [`config`].
 
+pub mod alerts_api;
 pub mod alpha_api;
 pub mod auth;
 pub mod backtests_api;
@@ -1040,6 +1041,20 @@ fn risk_center_routes() -> Router<AppState> {
         .route("/api/v1/risk/replay/{decision_id}", only(post(risk_center_api::replay_decision)))
 }
 
+fn alerts_protected_routes() -> Router<AppState> {
+    Router::new().route(
+        "/api/v1/alerts/preferences",
+        only(get(alerts_api::get_preferences).put(alerts_api::update_preferences)),
+    )
+}
+
+fn alerts_public_routes() -> Router<AppState> {
+    Router::new().route(
+        "/api/v1/alerts/unsubscribe",
+        only(get(alerts_api::unsubscribe_get).post(alerts_api::unsubscribe_post)),
+    )
+}
+
 /// Module 9: Paper Trading.
 fn user_state_routes() -> Router<AppState> {
     Router::new()
@@ -1291,9 +1306,11 @@ pub fn router(cfg: ApiConfig, db: Option<PgPool>) -> Router {
         .merge(fundamentals_routes())
         .merge(screens_routes())
         .merge(admin_routes())
+        .merge(alerts_protected_routes())
         .route_layer(middleware::from_fn_with_state(st.clone(), require_signature));
     Router::new()
         .merge(upload_routes())
+        .merge(alerts_public_routes())
         .route("/", only(get(root)))
         .route("/health", only(get(health)))
         .route("/ready", only(get(ready)))

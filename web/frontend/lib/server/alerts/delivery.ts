@@ -24,16 +24,18 @@ export interface ClaimedAlert {
   payload: Record<string, unknown>;
   fired_at: Date;
   email: string;
+  unsubscribe_token?: string | null;
 }
 
 /** Sends one alert; throws when it could not be sent. */
 export type Sender = (alert: ClaimedAlert) => Promise<void>;
 
 export const CLAIM_SQL = `
-  SELECT d.id, d.event_id, d.user_id, d.attempts, e.kind, e.title, e.body, e.payload, e.created_at AS fired_at, u.email
+  SELECT d.id, d.event_id, d.user_id, d.attempts, e.kind, e.title, e.body, e.payload, e.created_at AS fired_at, u.email, p.unsubscribe_token
     FROM alert_delivery_claim($1, $2, $3) d
     JOIN alert_events e ON e.id = d.event_id
     JOIN users u ON u.id = d.user_id
+    LEFT JOIN user_alert_preferences p ON p.user_id = d.user_id
    ORDER BY d.next_attempt_at, d.id`;
 
 export const FINISH_SQL = 'SELECT alert_delivery_finish($1, $2, $3) AS status';

@@ -209,6 +209,8 @@ export const ENGINE_ROUTES: Record<string, EngineRoute> = {
   'api/v1/me/sandbox/transact': { method: 'POST', minRole: 'viewer', timeoutMs: 15_000 },
   'api/v1/me/runs': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
   'api/v1/me/runs/{id}/hide': { method: 'POST', minRole: 'viewer', timeoutMs: 15_000 },
+  'api/v1/alerts/preferences': { method: ['GET', 'PUT'], minRole: 'viewer', timeoutMs: 15_000 },
+  'api/v1/alerts/unsubscribe': { method: ['GET', 'POST'], public: true, minRole: 'viewer', timeoutMs: 15_000 },
 };
 
 export const ENGINE_UPLOAD_ROUTE = { path: 'api/v1/uploads', minRole: 'editor' as WorkspaceRole, timeoutMs: 300_000 };

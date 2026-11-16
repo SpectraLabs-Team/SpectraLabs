@@ -3,17 +3,25 @@
 //! that raised the alert: a database error is logged and the alert is dropped.
 
 use serde_json::{json, Value};
-use spectra_db::alerts::{self, AlertKind, Channel, NewAlert};
+use spectra_db::alerts::{self, AlertKind, NewAlert};
 use spectra_db::PgPool;
 use tracing::warn;
 use uuid::Uuid;
 
-/// Channels an alert is queued on by default.
-const CHANNELS: &[Channel] = &[Channel::Email];
-
 async fn raise(pool: &PgPool, alert: NewAlert) {
     let kind = alert.kind.as_str();
-    if let Err(e) = alerts::enqueue(pool, &alert, CHANNELS).await {
+    // Alerts are off by default until the user opts in to a channel (M27 decision 3).
+    let channels = match alerts::enabled_channels(pool, alert.user_id).await {
+        Ok(c) => c,
+        Err(e) => {
+            warn!(kind, user_id = %alert.user_id, "failed to check alert preferences: {e}");
+            return;
+        }
+    };
+    if channels.is_empty() {
+        return;
+    }
+    if let Err(e) = alerts::enqueue(pool, &alert, &channels).await {
         warn!(kind, user_id = %alert.user_id, "alert not queued: {e}");
     }
 }

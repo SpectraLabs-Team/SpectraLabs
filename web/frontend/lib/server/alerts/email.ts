@@ -27,7 +27,10 @@ export function formatAlertEmail(alert: ClaimedAlert): {
         : 'Paper Alert';
   const subject = `[Spectra Labs Alert] ${alert.title}`;
   const baseUrl = process.env.NEXTAUTH_URL || 'https://spectralabs.io';
-  const unsubscribeUrl = `${baseUrl}/settings/notifications?unsubscribe=1`;
+  const token = alert.unsubscribe_token;
+  const unsubscribeUrl = token
+    ? `${baseUrl}/settings/notifications?token=${encodeURIComponent(token)}&unsubscribe=1`
+    : `${baseUrl}/settings/notifications?unsubscribe=1`;
 
   const text = `${alert.title}\n\n${alert.body}\n\nFired at: ${alert.fired_at.toISOString()}\n\n---\nTo manage your alert preferences or unsubscribe: ${unsubscribeUrl}`;
 

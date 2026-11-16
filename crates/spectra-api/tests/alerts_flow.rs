@@ -251,3 +251,55 @@ async fn test_suppressed_email_skips_notification_queue() {
     // Clean up suppression
     alerts::unsuppress_email(&pool, &email).await.unwrap();
 }
+
+#[tokio::test]
+async fn test_alert_history_lists_events_and_shows_failed_reason() {
+    let Some(pool) = pool().await else { return };
+    let _turn = QUEUE.lock().await;
+    let (user_id, ws) = user(&pool).await;
+
+    // User opts into email alerts
+    alerts::set_channel_enabled(&pool, user_id, Channel::Email, true).await.unwrap();
+
+    // Fire risk breach alert
+    let decision_id = spectra_db::new_id();
+    notify::risk_breach(
+        &pool,
+        user_id,
+        ws,
+        Some(decision_id),
+        "TSLA",
+        "sell",
+        "rejected",
+        &["Daily loss exceeded".to_string()],
+    )
+    .await;
+
+    // Claim and mark failed with specific reason (M27 Task 6)
+    let claimed = claim_for_user(&pool, Channel::Email, "w_hist", user_id).await;
+    assert_eq!(claimed.len(), 1);
+    alerts::finish_at(
+        &pool,
+        claimed[0].id,
+        "w_hist",
+        Some("550 5.1.1 Recipient unknown"),
+        chrono::Utc::now(),
+        1,
+    )
+    .await
+    .unwrap();
+
+    // Query history via database helper
+    let (history, total) = alerts::get_history(&pool, user_id, 10, 0).await.unwrap();
+    assert_eq!(total, 1);
+    assert_eq!(history.len(), 1);
+    assert_eq!(history[0].kind, "risk_breach");
+    assert!(history[0].title.contains("TSLA"));
+    assert_eq!(history[0].deliveries.len(), 1);
+
+    let del = &history[0].deliveries[0];
+    assert_eq!(del.channel, "email");
+    assert_eq!(del.status, "failed");
+    assert_eq!(del.attempts, 1);
+    assert_eq!(del.last_error.as_deref(), Some("550 5.1.1 Recipient unknown"));
+}

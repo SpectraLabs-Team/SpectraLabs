@@ -24,6 +24,12 @@ pub struct UpdatePreferencesRequest {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+pub struct HistoryQuery {
+    pub limit: Option<i64>,
+    pub offset: Option<i64>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
 pub struct UnsubscribeQuery {
     pub token: String,
     pub channel: Option<String>,
@@ -110,6 +116,36 @@ pub(crate) async fn update_preferences(
             "webhook_enabled": prefs.webhook_enabled,
             "unsubscribe_token": prefs.unsubscribe_token,
             "updated_at": prefs.updated_at,
+        }),
+    )
+}
+
+/// GET /api/v1/alerts/history or /api/v1/me/alerts/history (M27 task 6)
+pub(crate) async fn get_history(
+    State(st): State<AppState>,
+    Extension(id): Extension<Identity>,
+    Query(q): Query<HistoryQuery>,
+) -> Response {
+    let (pool, _) = match context(&st, &id) {
+        Ok(c) => c,
+        Err(r) => return r,
+    };
+    let Ok(user_id) = Uuid::parse_str(&id.user) else {
+        return error_response(401, "Sign in to view alert history.");
+    };
+    let limit = q.limit.unwrap_or(50);
+    let offset = q.offset.unwrap_or(0);
+    let (items, total) = match alerts::get_history(&pool, user_id, limit, offset).await {
+        Ok(h) => h,
+        Err(e) => return error_response(500, format!("Failed to load alert history: {e}")),
+    };
+    to_json(
+        200,
+        &json!({
+            "events": items,
+            "total": total,
+            "limit": limit.clamp(1, 100),
+            "offset": offset.max(0),
         }),
     )
 }

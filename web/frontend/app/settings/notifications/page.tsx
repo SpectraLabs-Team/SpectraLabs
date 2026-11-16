@@ -3,12 +3,15 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { AlertHistory } from '@/components/alerts/AlertHistory';
 
 function NotificationsContent() {
   const searchParams = useSearchParams();
   const token = searchParams.get('token');
   const unsubscribeParam = searchParams.get('unsubscribe');
+  const initialTab = searchParams.get('tab') === 'history' ? 'history' : 'preferences';
 
+  const [activeTab, setActiveTab] = useState<'preferences' | 'history'>(initialTab);
   const [loading, setLoading] = useState(true);
   const [unsubscribed, setUnsubscribed] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +38,7 @@ function NotificationsContent() {
         }
       } else {
         try {
-          const res = await fetch('/api/engine/api/v1/alerts/preferences');
+          const res = await fetch('/api/engine/api/v1/me/alerts/preferences');
           if (res.ok) {
             const data = await res.json();
             setEmailEnabled(Boolean(data.email_enabled));
@@ -56,7 +59,7 @@ function NotificationsContent() {
     setError(null);
     setSavedMessage(null);
     try {
-      const res = await fetch('/api/engine/api/v1/alerts/preferences', {
+      const res = await fetch('/api/engine/api/v1/me/alerts/preferences', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -78,19 +81,55 @@ function NotificationsContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#040711] text-[#F1F5F9] px-4 py-12 flex justify-center items-center">
-      <div className="w-full max-w-lg bg-[#0B0F19] border border-white/10 rounded-2xl p-8 shadow-2xl">
+    <div className="min-h-screen bg-[#040711] text-[#F1F5F9] px-4 py-12 flex justify-center items-start">
+      <div
+        className={`w-full ${
+          activeTab === 'history' ? 'max-w-2xl' : 'max-w-lg'
+        } bg-[#0B0F19] border border-white/10 rounded-2xl p-8 shadow-2xl transition-all`}
+      >
         <div className="mb-6 pb-4 border-b border-white/5">
-          <span className="font-mono text-xs font-semibold tracking-wider text-[#00F2FE] uppercase">
-            Spectra Labs · Notification Settings
-          </span>
-          <h1 className="text-2xl font-bold mt-2 text-white">Alert Preferences</h1>
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-xs font-semibold tracking-wider text-[#00F2FE] uppercase">
+              Spectra Labs · Notification Settings
+            </span>
+            <Link href="/studio" className="text-xs text-[#94A3B8] hover:text-white underline">
+              Back to Studio
+            </Link>
+          </div>
+          <h1 className="text-2xl font-bold mt-2 text-white">Alerts & Notifications</h1>
           <p className="text-sm text-[#94A3B8] mt-1">
-            Manage how you receive alerts for risk breaches, completed backtests, and trading events.
+            Manage your delivery preferences and view the audit log of all triggered alerts.
           </p>
+
+          <div className="flex items-center gap-2 mt-5">
+            <button
+              type="button"
+              onClick={() => setActiveTab('preferences')}
+              className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                activeTab === 'preferences'
+                  ? 'bg-white/10 text-white border border-white/15'
+                  : 'text-[#94A3B8] hover:text-white'
+              }`}
+            >
+              Preferences
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('history')}
+              className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                activeTab === 'history'
+                  ? 'bg-white/10 text-white border border-white/15'
+                  : 'text-[#94A3B8] hover:text-white'
+              }`}
+            >
+              Alert History
+            </button>
+          </div>
         </div>
 
-        {loading ? (
+        {activeTab === 'history' ? (
+          <AlertHistory />
+        ) : loading ? (
           <div className="py-8 text-center text-sm text-[#64748B]">Loading preferences...</div>
         ) : (
           <div>
@@ -144,10 +183,7 @@ function NotificationsContent() {
                 />
               </div>
 
-              <div className="pt-2 flex items-center justify-between">
-                <Link href="/studio" className="text-xs text-[#94A3B8] hover:text-white underline">
-                  Back to Studio
-                </Link>
+              <div className="pt-2 flex items-center justify-end">
                 <button
                   type="submit"
                   disabled={saving}

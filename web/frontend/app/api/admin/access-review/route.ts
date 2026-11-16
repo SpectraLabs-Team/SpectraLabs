@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { query } from '@/lib/server/db';
 import { record as audit, requestMeta } from '@/lib/server/audit';
-import { requireAdmin } from '@/lib/server/requireUser';
+import { requireAdmin, requireRecentAuth } from '@/lib/server/requireUser';
 
 export const dynamic = 'force-dynamic';
 
@@ -74,6 +74,9 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const { auth, res } = await requireAdmin();
   if (res) return res;
+
+  const stepUp = requireRecentAuth(auth.session);
+  if (stepUp) return stepUp;
 
   const body = await req.json().catch(() => ({}));
   const notes = typeof body.notes === 'string' ? body.notes.slice(0, 500) : '';

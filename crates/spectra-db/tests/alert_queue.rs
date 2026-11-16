@@ -95,10 +95,73 @@ async fn a_failed_send_records_why() {
     let claimed = claim_for(&pool, Channel::Email, "w", event).await;
     let long = "x".repeat(900);
     let status = alerts::finish(&pool, claimed[0].id, "w", Some(&long)).await.unwrap();
-    assert!(status.is_some());
+    assert_eq!(status.as_deref(), Some("queued"));
     let row = &alerts::deliveries_of(&pool, event).await.unwrap()[0];
     assert_eq!(row.sent_at, None);
     assert_eq!(row.last_error.as_deref().map(str::len), Some(500), "error text is capped");
+}
+
+#[tokio::test]
+async fn failed_attempts_retry_with_backoff_and_stop_after_three_attempts() {
+    let Some(pool) = pool().await else { return };
+    let _turn = QUEUE.lock().await;
+    let (user, ws) = user(&pool).await;
+    let key = spectra_db::new_id().to_string();
+    let event = alerts::enqueue(&pool, &alert(user, ws, &key), &[Channel::Email]).await.unwrap().unwrap();
+
+    // Attempt 1
+    let c1 = claim_for(&pool, Channel::Email, "w1", event).await;
+    assert_eq!(c1.len(), 1);
+    assert_eq!(c1[0].attempts, 1);
+    let s1 = alerts::finish(&pool, c1[0].id, "w1", Some("smtp timeout")).await.unwrap();
+    assert_eq!(s1.as_deref(), Some("queued"), "requeued for retry");
+
+    let row1 = &alerts::deliveries_of(&pool, event).await.unwrap()[0];
+    assert_eq!(row1.status, "queued");
+    assert_eq!(row1.attempts, 1);
+    assert_eq!(row1.last_error.as_deref(), Some("smtp timeout"));
+    assert!(row1.next_attempt_at > row1.created_at, "backoff delay scheduled");
+
+    // Fast-forward backoff delay so it becomes due for attempt 2
+    sqlx::query("UPDATE alert_deliveries SET next_attempt_at = now() - interval '1 second' WHERE id = $1")
+        .bind(c1[0].id)
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    // Attempt 2
+    let c2 = claim_for(&pool, Channel::Email, "w2", event).await;
+    assert_eq!(c2.len(), 1);
+    assert_eq!(c2[0].attempts, 2);
+    let s2 = alerts::finish(&pool, c2[0].id, "w2", Some("smtp connect error")).await.unwrap();
+    assert_eq!(s2.as_deref(), Some("queued"), "requeued for attempt 3");
+
+    // Fast-forward backoff delay so it becomes due for attempt 3
+    sqlx::query("UPDATE alert_deliveries SET next_attempt_at = now() - interval '1 second' WHERE id = $1")
+        .bind(c1[0].id)
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    // Attempt 3 (final attempt)
+    let c3 = claim_for(&pool, Channel::Email, "w3", event).await;
+    assert_eq!(c3.len(), 1);
+    assert_eq!(c3[0].attempts, 3);
+    let s3 = alerts::finish(&pool, c3[0].id, "w3", Some("550 mailbox unavailable")).await.unwrap();
+    assert_eq!(s3.as_deref(), Some("failed"), "marked failed on 3rd attempt");
+
+    let row3 = &alerts::deliveries_of(&pool, event).await.unwrap()[0];
+    assert_eq!(row3.status, "failed");
+    assert_eq!(row3.attempts, 3);
+    assert_eq!(row3.last_error.as_deref(), Some("550 mailbox unavailable"));
+
+    // Stopped: never claimed again even if backoff passes
+    sqlx::query("UPDATE alert_deliveries SET next_attempt_at = now() - interval '1 second' WHERE id = $1")
+        .bind(c1[0].id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert!(claim_for(&pool, Channel::Email, "w4", event).await.is_empty(), "failed alerts stop retrying");
 }
 
 #[tokio::test]

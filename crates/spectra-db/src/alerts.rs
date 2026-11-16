@@ -165,8 +165,12 @@ pub async fn claim(
         .await
 }
 
+/// Maximum delivery attempts before marking permanently failed (M27 decision 6).
+pub const MAX_ATTEMPTS: i32 = 3;
+
 /// Records how a claimed delivery went (`error` `None`: sent). Returns its new status, or `None`
-/// when `worker` no longer holds the claim and nothing was changed.
+/// when `worker` no longer holds the claim and nothing was changed. When failed and `attempts < 3`,
+/// it is requeued with backoff; on the 3rd failed attempt it is marked `failed` permanently.
 pub async fn finish(
     pool: &PgPool,
     id: Uuid,
@@ -177,6 +181,25 @@ pub async fn finish(
         .bind(id)
         .bind(worker)
         .bind(error)
+        .fetch_one(pool)
+        .await
+}
+
+/// Variant of [`finish`] allowing custom `now` and `max_attempts` (useful in tests).
+pub async fn finish_at(
+    pool: &PgPool,
+    id: Uuid,
+    worker: &str,
+    error: Option<&str>,
+    now: DateTime<Utc>,
+    max_attempts: i32,
+) -> Result<Option<String>, Error> {
+    sqlx::query_scalar("SELECT alert_delivery_finish($1, $2, $3, $4, $5)")
+        .bind(id)
+        .bind(worker)
+        .bind(error)
+        .bind(now)
+        .bind(max_attempts)
         .fetch_one(pool)
         .await
 }

@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use spectra_core::{Bar, InstrumentId, Price, Qty, Result, Side};
+use spectra_core::{Bar, Error, InstrumentId, Price, Qty, Result, Side};
 
 use super::ast::*;
 use crate::backtest::{Context, OrderId, Strategy};
@@ -166,11 +166,23 @@ impl Val {
     }
 }
 
+/// Fuel a strategy earns per bar (and once for `on_start`): the work its script may do,
+/// on average, for each bar. Every statement and expression costs 1, and a builtin that walks
+/// price history costs the bars it walks (`sma` and `rsi` their period, `ema` the whole history).
+/// Unspent fuel carries over, so a script whose cost grows with the history (`ema` is linear in
+/// it) still runs over about two million bars, while one that does thousands of such calls per
+/// bar halts within a few thousand bars instead of running for hours. Counting is deterministic:
+/// the same script and data always halt at the same bar, and never change a result that fits.
+pub const DEFAULT_DSL_FUEL_PER_BAR: u64 = 1_000_000;
+
 /// An interpreted strategy executing AST nodes safely and deterministically.
 #[derive(Debug)]
 pub struct DslStrategy {
     program: Program,
     params: HashMap<String, Val>,
+    fuel_per_bar: u64,
+    fuel: u64,
+    halted: bool,
 }
 
 impl DslStrategy {
@@ -194,22 +206,46 @@ impl DslStrategy {
             params.insert(p.name.clone(), typed_val);
         }
 
-        Self { program, params }
+        Self { program, params, fuel_per_bar: DEFAULT_DSL_FUEL_PER_BAR, fuel: 0, halted: false }
+    }
+
+    /// Uses `fuel_per_bar` instead of [`DEFAULT_DSL_FUEL_PER_BAR`].
+    pub fn with_fuel_per_bar(mut self, fuel_per_bar: u64) -> Self {
+        self.fuel_per_bar = fuel_per_bar;
+        self
+    }
+
+    /// Runs `block` with this bar's fuel added. When the fuel runs out the script stops where it
+    /// is, the backtest is failed with an `Error::Strategy` saying so, and no more bars are run.
+    fn run(&mut self, ctx: &mut Context<'_>, instrument: InstrumentId, bar: Option<&Bar>, on_start: bool) {
+        if self.halted {
+            return;
+        }
+        self.fuel = self.fuel.saturating_add(self.fuel_per_bar);
+        let block = if on_start { self.program.on_start.as_ref() } else { Some(&self.program.on_bar) };
+        let Some(block) = block else { return };
+        let mut env = ExecEnv::new(&self.params, ctx, instrument, bar, self.fuel);
+        let _ = env.exec_block(block);
+        let (fuel, out_of_fuel) = (env.fuel, env.out_of_fuel);
+        self.fuel = fuel;
+        if out_of_fuel {
+            self.halted = true;
+            ctx.fail(Error::Strategy(format!(
+                "strategy script exceeded its compute budget ({} steps per bar on average)",
+                self.fuel_per_bar
+            )));
+        }
     }
 }
 
 impl Strategy for DslStrategy {
     fn on_start(&mut self, ctx: &mut Context<'_>) {
-        if let Some(on_start) = &self.program.on_start {
-            let mut env = ExecEnv::new(&self.params, ctx, 1, None);
-            let _ = env.exec_block(on_start);
-        }
+        self.run(ctx, 1, None, true);
     }
 
     fn on_bar(&mut self, ctx: &mut Context<'_>, bars: &[Bar]) {
         for b in bars {
-            let mut env = ExecEnv::new(&self.params, ctx, b.instrument, Some(b));
-            let _ = env.exec_block(&self.program.on_bar);
+            self.run(ctx, b.instrument, Some(b), false);
         }
     }
 }
@@ -221,6 +257,8 @@ struct ExecEnv<'a, 'c> {
     current_bar: Option<&'a Bar>,
     locals: Vec<HashMap<String, Val>>,
     returned: bool,
+    fuel: u64,
+    out_of_fuel: bool,
 }
 
 impl<'a, 'c> ExecEnv<'a, 'c> {
@@ -229,8 +267,29 @@ impl<'a, 'c> ExecEnv<'a, 'c> {
         ctx: &'a mut Context<'c>,
         instrument: InstrumentId,
         current_bar: Option<&'a Bar>,
+        fuel: u64,
     ) -> Self {
-        Self { params, ctx, instrument, current_bar, locals: vec![HashMap::new()], returned: false }
+        Self {
+            params,
+            ctx,
+            instrument,
+            current_bar,
+            locals: vec![HashMap::new()],
+            returned: false,
+            fuel,
+            out_of_fuel: false,
+        }
+    }
+
+    /// Spends `steps` of fuel, or stops the script (an `Err` every caller propagates).
+    fn charge(&mut self, steps: u64) -> Result<()> {
+        if self.fuel < steps {
+            self.fuel = 0;
+            self.out_of_fuel = true;
+            return Err(Error::Strategy("out of fuel".into()));
+        }
+        self.fuel -= steps;
+        Ok(())
     }
 
     fn enter_scope(&mut self) {
@@ -334,6 +393,7 @@ impl<'a, 'c> ExecEnv<'a, 'c> {
     }
 
     fn exec_stmt(&mut self, stmt: &Stmt) -> Result<()> {
+        self.charge(1)?;
         match stmt {
             Stmt::Let { name, init, .. } => {
                 let val = self.eval_expr(init)?;
@@ -365,6 +425,7 @@ impl<'a, 'c> ExecEnv<'a, 'c> {
     }
 
     fn eval_expr(&mut self, expr: &Expr) -> Result<Val> {
+        self.charge(1)?;
         match expr {
             Expr::Literal(lit, _) => Ok(match lit {
                 LiteralValue::Int(i) => Val::Int(*i),
@@ -491,6 +552,8 @@ impl<'a, 'c> ExecEnv<'a, 'c> {
                 let period_val =
                     if args.len() == 1 { self.eval_expr(&args[0])? } else { self.eval_expr(&args[1])? };
                 let period = period_val.to_f64().max(1.0).round() as usize;
+                let walked = period.min(self.ctx.history(self.instrument).len());
+                self.charge(walked as u64)?;
                 let h = self.ctx.history(self.instrument);
                 if h.len() < period {
                     return Ok(Val::PriceRaw(0));
@@ -506,6 +569,8 @@ impl<'a, 'c> ExecEnv<'a, 'c> {
                 let period_val =
                     if args.len() == 1 { self.eval_expr(&args[0])? } else { self.eval_expr(&args[1])? };
                 let period = period_val.to_f64().max(1.0);
+                let walked = self.ctx.history(self.instrument).len();
+                self.charge(walked as u64)?;
                 let h = self.ctx.history(self.instrument);
                 if h.is_empty() {
                     return Ok(Val::PriceRaw(0));
@@ -521,6 +586,8 @@ impl<'a, 'c> ExecEnv<'a, 'c> {
                 let period_val =
                     if args.len() == 1 { self.eval_expr(&args[0])? } else { self.eval_expr(&args[1])? };
                 let period = period_val.to_f64().max(1.0).round() as usize;
+                let walked = period.min(self.ctx.history(self.instrument).len());
+                self.charge(walked as u64)?;
                 let h = self.ctx.history(self.instrument);
                 if h.len() <= period {
                     return Ok(Val::Float(50.0));

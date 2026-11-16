@@ -1177,9 +1177,11 @@ fn chart_routes() -> Router<AppState> {
 
 async fn admin_get_kill_switch(
     State(st): State<AppState>,
-    axum::extract::Extension(identity): axum::extract::Extension<identity::Identity>,
+    identity: Option<axum::extract::Extension<identity::Identity>>,
 ) -> Response {
-    if !identity.platform_admin {
+    // Only a verified platform identity (`identity::Identity`, from the proxy's signed
+    // X-Spectra-Identity) may use these; without one the answer is 403, never a 500.
+    if !identity.is_some_and(|i| i.platform_admin) {
         return error_with_code(403, "forbidden", "requires platform admin role");
     }
     let status_json = serde_json::to_string(&st.kill_switch.status()).unwrap_or_else(|_| "{}".to_string());
@@ -1188,12 +1190,12 @@ async fn admin_get_kill_switch(
 
 async fn admin_post_kill_switch(
     State(st): State<AppState>,
-    axum::extract::Extension(identity): axum::extract::Extension<identity::Identity>,
+    identity: Option<axum::extract::Extension<identity::Identity>>,
     body: Result<Bytes, BytesRejection>,
 ) -> Response {
-    if !identity.platform_admin {
+    let Some(axum::extract::Extension(identity)) = identity.filter(|i| i.platform_admin) else {
         return error_with_code(403, "forbidden", "requires platform admin role");
-    }
+    };
     let bytes = match body {
         Ok(b) => b,
         Err(e) => return error_response(400, format!("invalid request body: {e}")),
@@ -1207,11 +1209,26 @@ async fn admin_post_kill_switch(
     {
         return r;
     }
-    if let (Some(w), Some(u)) = (req.webhooks_disabled, req.user_code_disabled) {
-        st.kill_switch.set_granular(w, u, req.reason, Some(identity.user_id));
-    } else {
-        st.kill_switch.toggle_all(req.active, req.reason, Some(identity.user_id));
+    let (webhooks, user_code) = match (req.webhooks_disabled, req.user_code_disabled) {
+        (Some(w), Some(u)) => (w, u),
+        _ => (req.active, req.active),
+    };
+    // Stored first, so every API instance and worker picks it up (kill_switch::SYNC_INTERVAL);
+    // this instance applies it at once.
+    if let Some(pool) = &st.db {
+        let row = spectra_db::kill_switch::KillSwitchRow {
+            webhooks_disabled: webhooks,
+            user_code_disabled: user_code,
+            reason: req.reason.clone(),
+            updated_by: Some(identity.user_id.clone()),
+            updated_at: None,
+        };
+        if let Err(e) = spectra_db::kill_switch::set(pool, &row).await {
+            tracing::error!(error = %e, "kill switch: could not store the new state");
+            return error_response(503, "The kill switch could not be stored; nothing was changed.");
+        }
     }
+    st.kill_switch.set_granular(webhooks, user_code, req.reason, Some(identity.user_id));
     let status_json = serde_json::to_string(&st.kill_switch.status()).unwrap_or_else(|_| "{}".to_string());
     json_response(200, status_json)
 }
@@ -1237,6 +1254,9 @@ fn admin_routes() -> Router<AppState> {
 /// no database (unit tests), and `/ready` reports 503.
 pub fn router(cfg: ApiConfig, db: Option<PgPool>) -> Router {
     let kill_switch = kill_switch::KillSwitch::new();
+    if let (Some(pool), Ok(_)) = (&db, tokio::runtime::Handle::try_current()) {
+        kill_switch.keep_in_sync(pool.clone(), kill_switch::SYNC_INTERVAL);
+    }
     let outbound = outbound::OutboundClient::new(kill_switch.clone()).expect("outbound client build");
     let quotas = quotas::QuotaTracker::new();
     let screen_store = screens_api::ScreenStore::new();

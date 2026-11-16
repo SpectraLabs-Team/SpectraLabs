@@ -1442,6 +1442,13 @@ pub(crate) async fn step_strategy(
     // 6. Instantiate strategy and execute synchronously (kept in isolated scope to preserve Send)
     let backtest_res = {
         let mut strategy: Box<dyn Strategy> = if version.builtin == "dsl" {
+            if st.kill_switch.user_code_disabled() {
+                return crate::error_with_code(
+                    503,
+                    "user_code_disabled",
+                    "User code execution is temporarily disabled by administrative kill switch.",
+                );
+            }
             let Some(ref code) = version.code else {
                 return error_response(422, "DSL strategy version is missing source code.");
             };

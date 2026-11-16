@@ -271,6 +271,11 @@ async fn main() -> ExitCode {
         edgar,
         kill_switch: spectra_api::kill_switch::KillSwitch::new(),
     });
+    // The kill switch admins toggle through the API: read before the first job, then kept in sync.
+    if let Err(e) = ctx.kill_switch.refresh(&pool).await {
+        tracing::warn!(error = %e, "kill switch: could not read the shared state at start");
+    }
+    ctx.kill_switch.keep_in_sync(pool.clone(), spectra_api::kill_switch::SYNC_INTERVAL);
     let slots = Arc::new(Semaphore::new(cfg.concurrency));
     let mut running = JoinSet::new();
 

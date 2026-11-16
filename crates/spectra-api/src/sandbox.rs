@@ -340,6 +340,11 @@ impl WasmSandbox {
     }
 
     /// Evaluates a user formula with sandboxed step bounds and kill switch verification (M39).
+    ///
+    /// The step budget bounds the work, not just the node count: windowed functions are charged
+    /// for their window (see `spectra_research::formula`), so a runaway formula is refused with
+    /// [`SandboxError::FuelExhausted`] instead of running for minutes. The formula language has no
+    /// I/O of any kind, so user formulas cannot reach the network or the filesystem.
     pub fn evaluate_sandboxed_formula(
         &self,
         src: &str,
@@ -349,8 +354,25 @@ impl WasmSandbox {
         if self.kill_switch.user_code_disabled() {
             return Err(SandboxError::KillSwitchActive);
         }
-        let step_limit = max_steps.min(self.config.max_fuel as usize);
-        spectra_research::evaluate_formula(src, bars, step_limit)
-            .map_err(|e| SandboxError::CorruptBytecode(e.to_string()))
+        // The smaller of the two; it is at most `max_steps`, so it converts back losslessly.
+        let step_limit = (max_steps as u64).min(self.config.max_fuel) as usize;
+        spectra_research::evaluate_formula(src, bars, step_limit).map_err(|e| match e {
+            spectra_research::FormulaError::ExecutionLimitExceeded => {
+                SandboxError::FuelExhausted { steps: step_limit as u64, limit: step_limit as u64 }
+            }
+            other => SandboxError::CorruptBytecode(other.to_string()),
+        })
+    }
+
+    /// This sandbox as a formula evaluator for [`spectra_research::AlertManager::with_evaluator`]:
+    /// every formula alert is checked against the kill switch and run within the fuel budget.
+    #[must_use]
+    pub fn formula_evaluator(&self) -> spectra_research::FormulaEvaluator {
+        let sandbox = self.clone();
+        std::sync::Arc::new(move |src: &str, bars: &[spectra_core::Bar]| {
+            sandbox
+                .evaluate_sandboxed_formula(src, bars, spectra_research::DEFAULT_FORMULA_STEPS)
+                .map_err(|e| e.to_string())
+        })
     }
 }

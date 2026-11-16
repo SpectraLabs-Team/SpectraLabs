@@ -28,6 +28,7 @@ pub mod gap;
 pub mod identity;
 pub mod instruments;
 pub mod jobs;
+pub mod kill_switch;
 pub mod lifecycle;
 pub mod optimization;
 pub mod paper;

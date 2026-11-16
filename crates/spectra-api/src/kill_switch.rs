@@ -7,6 +7,10 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, RwLock};
+use std::time::Duration;
+
+/// How often each process re-reads the shared kill switch.
+pub const SYNC_INTERVAL: Duration = Duration::from_secs(2);
 
 /// Global platform kill switch state.
 #[derive(Debug, Clone)]
@@ -120,6 +124,44 @@ impl KillSwitch {
         lock.reason = reason;
         lock.updated_by = admin_user_id;
         lock.updated_at = Some(Utc::now());
+    }
+
+    /// Takes the stored state (see [`KillSwitch::refresh`]).
+    pub fn apply_stored(&self, row: &spectra_db::kill_switch::KillSwitchRow) {
+        self.inner.webhooks_disabled.store(row.webhooks_disabled, Ordering::Release);
+        self.inner.user_code_disabled.store(row.user_code_disabled, Ordering::Release);
+        let mut lock = self.inner.state.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+        lock.webhooks_disabled = row.webhooks_disabled;
+        lock.user_code_disabled = row.user_code_disabled;
+        lock.reason.clone_from(&row.reason);
+        lock.updated_by.clone_from(&row.updated_by);
+        lock.updated_at = row.updated_at;
+    }
+
+    /// Reads the switch every process shares (the `platform_kill_switch` row) into this copy.
+    ///
+    /// # Errors
+    /// Any database error; this copy is left as it was.
+    pub async fn refresh(&self, pool: &sqlx::PgPool) -> Result<(), spectra_db::Error> {
+        let row = spectra_db::kill_switch::get(pool).await?;
+        self.apply_stored(&row);
+        Ok(())
+    }
+
+    /// Refreshes this copy from the database now and then every `every`, for as long as the
+    /// runtime runs, so a toggle made through any API instance reaches this process (an API
+    /// instance or a worker) within `every`. A failed read keeps the last known state.
+    pub fn keep_in_sync(&self, pool: sqlx::PgPool, every: Duration) -> tokio::task::JoinHandle<()> {
+        let this = self.clone();
+        tokio::spawn(async move {
+            let mut tick = tokio::time::interval(every);
+            loop {
+                tick.tick().await;
+                if let Err(e) = this.refresh(&pool).await {
+                    tracing::warn!(error = %e, "kill switch: could not read the shared state; keeping the last one");
+                }
+            }
+        })
     }
 
     /// Returns the current kill switch status and audit information.

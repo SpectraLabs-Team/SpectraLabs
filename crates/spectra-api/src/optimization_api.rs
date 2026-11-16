@@ -1701,6 +1701,14 @@ pub(crate) async fn evaluate_holdout(
         };
         StrategySource::Builtin { builtin, params }
     };
+    // Checked before the grant, so a refused run spends none of the holdout's budget.
+    if matches!(strategy_source, StrategySource::Dsl { .. }) && st.kill_switch.user_code_disabled() {
+        return crate::error_with_code(
+            503,
+            "user_code_disabled",
+            "User code execution is temporarily disabled by administrative kill switch.",
+        );
+    }
 
     // The database spends one evaluation and logs the grant before it hands out the sealed data,
     // under the holdout's row lock: no read without a logged evaluation, and no overspending.

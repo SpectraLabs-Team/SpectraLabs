@@ -422,6 +422,95 @@ pub async fn unsuppress_email(pool: &PgPool, email: &str) -> Result<bool, Error>
     Ok(rows.rows_affected() > 0)
 }
 
+/// A delivery record formatted for history display (M27 task 6).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, FromRow)]
+pub struct AlertHistoryDelivery {
+    pub id: Uuid,
+    pub event_id: Uuid,
+    pub channel: String,
+    pub status: String,
+    pub attempts: i32,
+    pub sent_at: Option<DateTime<Utc>>,
+    pub last_error: Option<String>,
+    pub created_at: DateTime<Utc>,
+}
+
+/// An alert event with its delivery attempts for history display (M27 task 6).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AlertHistoryItem {
+    pub id: Uuid,
+    pub user_id: Uuid,
+    pub workspace_id: Option<Uuid>,
+    pub kind: String,
+    pub title: String,
+    pub body: String,
+    pub payload: JsonValue,
+    pub created_at: DateTime<Utc>,
+    pub deliveries: Vec<AlertHistoryDelivery>,
+}
+
+/// Retrieves the alert history for `user_id`, ordered newest first (M27 task 6).
+pub async fn get_history(
+    pool: &PgPool,
+    user_id: Uuid,
+    limit: i64,
+    offset: i64,
+) -> Result<(Vec<AlertHistoryItem>, i64), Error> {
+    let limit = limit.clamp(1, 100);
+    let offset = offset.max(0);
+
+    let total: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM alert_events WHERE user_id = $1")
+        .bind(user_id)
+        .fetch_one(pool)
+        .await?;
+
+    let events: Vec<AlertEventRow> = sqlx::query_as(
+        "SELECT id, user_id, workspace_id, kind, title, body, payload, dedupe_key, created_at \
+           FROM alert_events \
+          WHERE user_id = $1 \
+          ORDER BY created_at DESC \
+          LIMIT $2 OFFSET $3",
+    )
+    .bind(user_id)
+    .bind(limit)
+    .bind(offset)
+    .fetch_all(pool)
+    .await?;
+
+    if events.is_empty() {
+        return Ok((Vec::new(), total));
+    }
+
+    let event_ids: Vec<Uuid> = events.iter().map(|e| e.id).collect();
+    let deliveries: Vec<AlertHistoryDelivery> = sqlx::query_as(
+        "SELECT id, event_id, channel, status, attempts, sent_at, last_error, created_at \
+           FROM alert_deliveries \
+          WHERE event_id = ANY($1) \
+          ORDER BY created_at ASC",
+    )
+    .bind(&event_ids)
+    .fetch_all(pool)
+    .await?;
+
+    let mut items = Vec::with_capacity(events.len());
+    for ev in events {
+        let ev_deliveries = deliveries.iter().filter(|d| d.event_id == ev.id).cloned().collect();
+        items.push(AlertHistoryItem {
+            id: ev.id,
+            user_id: ev.user_id,
+            workspace_id: ev.workspace_id,
+            kind: ev.kind,
+            title: ev.title,
+            body: ev.body,
+            payload: ev.payload,
+            created_at: ev.created_at,
+            deliveries: ev_deliveries,
+        });
+    }
+
+    Ok((items, total))
+}
+
 #[cfg(test)]
 mod tests {
     use super::clip;

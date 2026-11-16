@@ -1051,6 +1051,8 @@ fn alerts_protected_routes() -> Router<AppState> {
             "/api/v1/me/alerts/preferences",
             only(get(alerts_api::get_preferences).put(alerts_api::update_preferences)),
         )
+        .route("/api/v1/alerts/history", only(get(alerts_api::get_history)))
+        .route("/api/v1/me/alerts/history", only(get(alerts_api::get_history)))
 }
 
 fn alerts_public_routes() -> Router<AppState> {

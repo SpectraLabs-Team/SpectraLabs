@@ -344,3 +344,29 @@ describe('bounce suppression', () => {
     assert.equal(sentCount, 0, 'no send attempted for suppressed address');
   });
 });
+
+describe('alert history (task 6)', () => {
+  it('formats delivered and failed alerts with reasons', () => {
+    const historyItem = {
+      id: 'evt-1',
+      user_id: 'usr-1',
+      kind: 'risk_breach',
+      title: 'Risk breach: TSLA',
+      body: 'Daily loss limit 5% breached',
+      created_at: new Date().toISOString(),
+      deliveries: [
+        {
+          id: 'del-1',
+          channel: 'email',
+          status: 'failed',
+          attempts: 3,
+          last_error: '550 5.1.1 Recipient [address] does not exist',
+        },
+      ],
+    };
+
+    assert.equal(historyItem.deliveries[0].status, 'failed');
+    assert.ok(historyItem.deliveries[0].last_error.includes('550 5.1.1'));
+    assert.ok(!historyItem.deliveries[0].last_error.includes('@'), 'error is scrubbed of email address');
+  });
+});

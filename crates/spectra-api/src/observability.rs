@@ -197,9 +197,72 @@ impl JobMetrics {
     }
 }
 
+/// Scrubs sensitive authentication tokens, bearer headers, API keys, and passwords
+/// from log messages before emission (M31 Task 8).
+#[must_use]
+pub fn scrub_log_message(msg: &str) -> String {
+    let mut out = msg.to_string();
+
+    // Redact Bearer tokens
+    if let Some(idx) = out.find("Bearer ") {
+        let after = &out[idx + 7..];
+        let token_len = after.chars().take_while(|c| !c.is_whitespace() && *c != '"' && *c != '\'').count();
+        if token_len > 0 {
+            out.replace_range(idx + 7..idx + 7 + token_len, "[REDACTED]");
+        }
+    }
+
+    // Redact spectra_pat / spectra_wat tokens
+    while let Some(idx) = out.find("spectra_pat_").or_else(|| out.find("spectra_wat_")) {
+        let after = &out[idx + 12..];
+        let token_len =
+            after.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '-').count();
+        if token_len > 0 {
+            out.replace_range(idx + 12..idx + 12 + token_len, "[REDACTED]");
+        } else {
+            break;
+        }
+    }
+
+    // Redact password JSON fields e.g. "password":"..."
+    for key in &["\"password\":", "\"secret\":", "\"api_key\":", "\"token\":"] {
+        if let Some(mut idx) = out.find(key) {
+            idx += key.len();
+            let rest = &out[idx..];
+            let trimmed = rest.trim_start();
+            let ws_offset = rest.len() - trimmed.len();
+            if let Some(stripped) = trimmed.strip_prefix('"') {
+                if let Some(end_quote) = stripped.find('"') {
+                    let start = idx + ws_offset + 1;
+                    let end = start + end_quote;
+                    out.replace_range(start..end, "[REDACTED]");
+                }
+            }
+        }
+    }
+
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_scrub_log_message() {
+        let bearer_msg =
+            "Incoming request with Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.xyz from IP 1.2.3.4";
+        assert_eq!(scrub_log_message(bearer_msg), "Incoming request with Bearer [REDACTED] from IP 1.2.3.4");
+
+        let token_msg = "Authenticated caller via spectra_pat_abcdef1234567890abcdef1234567890";
+        assert_eq!(scrub_log_message(token_msg), "Authenticated caller via spectra_pat_[REDACTED]");
+
+        let json_msg = "{\"user\":\"alice\",\"password\":\"superSecretP@ss123\",\"status\":\"ok\"}";
+        assert_eq!(
+            scrub_log_message(json_msg),
+            "{\"user\":\"alice\",\"password\":\"[REDACTED]\",\"status\":\"ok\"}"
+        );
+    }
 
     #[test]
     fn init_is_idempotent_and_metrics_render() {

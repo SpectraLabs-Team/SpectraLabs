@@ -91,6 +91,7 @@ pub fn verify(
     path: &str,
     now: i64,
 ) -> Result<Identity, &'static str> {
+    let header = header.strip_prefix("v1:").unwrap_or(header);
     let (payload, sig) = header.split_once('.').ok_or("malformed identity header")?;
     let sig = base64url_decode(sig).ok_or("malformed identity header")?;
     if !constant_time_eq(&sig, &hmac_sha256(&secret.0, payload.as_bytes())) {

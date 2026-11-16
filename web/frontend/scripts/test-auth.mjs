@@ -2175,6 +2175,8 @@ test('onboarding: the API validates its input and only ever touches the caller',
  * the engine route table), or a workspace role; "@url" = checked against the workspace in the URL.
  */
 const ROUTE_RULES = {
+  'admin/access-review GET': 'admin',
+  'admin/access-review POST': 'admin',
   'admin/audit GET': 'admin',
   'admin/audit/verify GET': 'admin',
   'admin/analytics GET': 'admin',

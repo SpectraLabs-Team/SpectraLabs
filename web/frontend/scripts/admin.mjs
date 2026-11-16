@@ -12,9 +12,9 @@ import { loadEnv } from './load-env.mjs';
 loadEnv();
 const [cmd, rawEmail] = process.argv.slice(2);
 const email = (rawEmail || '').trim().toLowerCase();
-const usage = 'Usage: npm run admin -- list | grant <email> | revoke <email>';
+const usage = 'Usage: npm run admin -- list | review | grant <email> | revoke <email>';
 
-if (!['list', 'grant', 'revoke'].includes(cmd) || (cmd !== 'list' && !email)) {
+if (!['list', 'review', 'grant', 'revoke'].includes(cmd) || (!['list', 'review'].includes(cmd) && !email)) {
   console.error(usage);
   process.exit(1);
 }
@@ -30,6 +30,19 @@ try {
     const { rows } = await client.query(`SELECT email, name, created_at FROM users WHERE platform_role = 'admin' ORDER BY created_at`);
     if (!rows.length) console.log('No admins yet. Grant one with: npm run admin -- grant <email>');
     for (const r of rows) console.log(`  ${r.email}${r.name ? ` (${r.name})` : ''}`);
+  } else if (cmd === 'review') {
+    const { rows } = await client.query(`SELECT id, email, name, two_factor, created_at FROM users WHERE platform_role = 'admin' ORDER BY created_at`);
+    console.log(`Quarterly Admin Access Review: ${rows.length} active platform administrator(s)`);
+    for (const r of rows) {
+      console.log(`  • ${r.email}${r.name ? ` (${r.name})` : ''} [2FA: ${r.two_factor ? 'enforced' : 'missing'}] (created ${new Date(r.created_at).toISOString().split('T')[0]})`);
+    }
+    const operator = `cli:${process.env.USER || process.env.USERNAME || 'unknown'}`;
+    const quarter = `${new Date().getUTCFullYear()}-Q${Math.floor(new Date().getUTCMonth() / 3) + 1}`;
+    await client.query(
+      `INSERT INTO audit_events (action, actor_id, details) VALUES ('admin.access_review', NULL, $1)`,
+      [JSON.stringify({ operator, quarter, count: rows.length, admins: rows.map((r) => r.email) })]
+    );
+    console.log(`✓ Admin access review certified and recorded in tamper-evident audit log (${quarter}).`);
   } else {
     const role = cmd === 'grant' ? 'admin' : 'user';
     await client.query('BEGIN');

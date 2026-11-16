@@ -3,6 +3,7 @@
 //! and M2b Task 8 (static validation rejects lookahead, loops, and 100 bad inputs without panicking).
 
 use std::collections::HashMap;
+use std::fmt::Write as _;
 
 use spectra_core::{Bar, Price, Qty, Rng, SCALE};
 use spectra_engine::dsl::{parse_and_validate, DslStrategy};
@@ -270,4 +271,63 @@ fn test_task_8_fuzz_100_bad_inputs_returns_errors_without_panicking() {
     }
 
     assert_eq!(error_count, all_inputs.len());
+}
+
+/// M32: a runaway script is stopped by its fuel budget. Each `ema` walks the whole price history,
+/// so 500 of them per bar cost O(bars^2) per call site: without a budget this script's cost grows
+/// without bound as the backtest runs. It halts the backtest with a strategy error, deterministically
+/// at the same point every time, instead of running on.
+#[test]
+fn test_runaway_script_is_stopped_by_its_fuel_budget() {
+    let bars = generate_market(7, 3_000);
+    let cfg = BacktestConfig::default();
+    let lines: String = (0..500).fold(String::new(), |mut s, i| {
+        let _ = writeln!(s, "    let x{i} = ema(close, 10);");
+        s
+    });
+    let script = format!("on_bar {{\n{lines}    if x0 < 0 {{\n        market_buy(1.0);\n    }}\n}}\n");
+    let program = parse_and_validate(&script).expect("the script itself is valid");
+
+    let run = |bars: &[Bar], fuel: u64| {
+        let mut strategy = DslStrategy::new(program.clone(), &HashMap::new()).with_fuel_per_bar(fuel);
+        run_backtest(bars, &mut strategy, &cfg)
+    };
+    let started = std::time::Instant::now();
+    let err = run(&bars, 10_000).expect_err("the budget stops the script");
+    assert!(started.elapsed() < std::time::Duration::from_secs(10), "took {:?}", started.elapsed());
+    match &err {
+        spectra_core::Error::Strategy(msg) => assert!(msg.contains("compute budget"), "{msg}"),
+        other => panic!("expected a strategy error, got {other:?}"),
+    }
+    assert_eq!(
+        format!("{:?}", run(&bars, 10_000).unwrap_err()),
+        format!("{err:?}"),
+        "halts the same way every time"
+    );
+
+    // Under the default budget the same script still runs to the end on data it fits in.
+    let mut default = DslStrategy::new(program.clone(), &HashMap::new());
+    assert!(run_backtest(&bars[..100], &mut default, &cfg).is_ok());
+}
+
+/// M32: user scripts cannot reach the network or the filesystem. The language has no I/O
+/// builtins at all; every function call is checked against a fixed allowlist when the script is
+/// validated, so such calls are refused before anything runs.
+#[test]
+fn test_scripts_cannot_call_network_or_filesystem_functions() {
+    for call in [
+        "fetch(1)",
+        "http_get(1)",
+        "connect(1)",
+        "sock_send(1)",
+        "fd_write(1)",
+        "open(1)",
+        "exec(1)",
+        "env(1)",
+    ] {
+        let script = format!("on_bar {{\n    let x = {call};\n}}\n");
+        let error = parse_and_validate(&script).expect_err(call);
+        let name = call.trim_end_matches("(1)");
+        assert!(error.message.contains(&format!("'{name}'")), "{call}: {error:?}");
+    }
 }

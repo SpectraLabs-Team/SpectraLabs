@@ -7,6 +7,15 @@
 use crate::formula::evaluate_formula;
 use spectra_core::Bar;
 use std::collections::HashMap;
+use std::sync::Arc;
+
+/// Evaluates a user formula over bars. The API passes one that runs inside its sandbox
+/// (`spectra_api::sandbox::WasmSandbox::formula_evaluator`: step budget and kill switch);
+/// `Err` means the formula did not run, and its alert does not fire.
+pub type FormulaEvaluator = Arc<dyn Fn(&str, &[Bar]) -> Result<Vec<Option<f64>>, String> + Send + Sync>;
+
+/// Step budget for the default evaluator.
+pub const DEFAULT_FORMULA_STEPS: usize = 10_000;
 
 /// Type of alert trigger condition.
 #[derive(Debug, Clone, PartialEq)]
@@ -56,16 +65,42 @@ pub struct AlertEvent {
 }
 
 /// Alert engine evaluating conditions and tracking trigger history.
-#[derive(Debug, Clone, Default)]
+#[derive(Clone)]
 pub struct AlertManager {
     alerts: HashMap<String, AlertDefinition>,
     history: Vec<AlertEvent>,
     kill_switch_active: bool,
+    evaluator: FormulaEvaluator,
+}
+
+impl Default for AlertManager {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl std::fmt::Debug for AlertManager {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("AlertManager")
+            .field("alerts", &self.alerts)
+            .field("history", &self.history)
+            .field("kill_switch_active", &self.kill_switch_active)
+            .finish_non_exhaustive()
+    }
 }
 
 impl AlertManager {
+    /// Formula alerts are evaluated in-process with [`DEFAULT_FORMULA_STEPS`]; use
+    /// [`AlertManager::with_evaluator`] to run them in a sandbox instead.
     pub fn new() -> Self {
-        Self { alerts: HashMap::new(), history: Vec::new(), kill_switch_active: false }
+        Self::with_evaluator(Arc::new(|src: &str, bars: &[Bar]| {
+            evaluate_formula(src, bars, DEFAULT_FORMULA_STEPS).map_err(|e| e.to_string())
+        }))
+    }
+
+    /// Formula alerts are evaluated by `evaluator`.
+    pub fn with_evaluator(evaluator: FormulaEvaluator) -> Self {
+        Self { alerts: HashMap::new(), history: Vec::new(), kill_switch_active: false, evaluator }
     }
 
     /// Set administrative kill switch state to cut off untrusted formula alerts immediately.
@@ -169,7 +204,7 @@ impl AlertManager {
                         continue;
                     }
                     if let Some(bars) = bar_map.get(symbol.as_str()) {
-                        if let Ok(results) = evaluate_formula(formula, bars, 10_000) {
+                        if let Ok(results) = (self.evaluator)(formula, bars) {
                             if let Some(Some(val)) = results.last() {
                                 if *val > 0.0 {
                                     fired = true;

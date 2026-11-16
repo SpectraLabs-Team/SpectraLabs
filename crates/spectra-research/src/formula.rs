@@ -510,7 +510,14 @@ impl<'a> Evaluator<'a> {
     }
 
     fn check_limit(&mut self) -> Result<(), FormulaError> {
-        self.steps_count += 1;
+        self.charge(1)
+    }
+
+    /// Spends `steps` of the budget. A step is about one pass over the bars: every node costs one,
+    /// and a function that rescans a `period`-bar window for each bar (Hhv, Llv, a weighted Mov)
+    /// costs up to `period` more, so the budget bounds the work and not only the node count.
+    fn charge(&mut self, steps: usize) -> Result<(), FormulaError> {
+        self.steps_count = self.steps_count.saturating_add(steps);
         if self.steps_count > self.max_steps {
             Err(FormulaError::ExecutionLimitExceeded)
         } else {
@@ -711,6 +718,9 @@ impl<'a> Evaluator<'a> {
                         None => 0.0,
                     })
                     .collect();
+                if mode == 2 {
+                    self.charge(period.min(n))?;
+                }
                 let res = match mode {
                     1 => ema(&values, period),
                     2 => wma(&values, period),
@@ -781,6 +791,7 @@ impl<'a> Evaluator<'a> {
                     None => 20.0,
                 };
                 let period = window(period_val, n);
+                self.charge(period.min(n))?;
                 let mut out = vec![None; n];
 
                 for i in 0..n {
@@ -809,6 +820,7 @@ impl<'a> Evaluator<'a> {
                     None => 20.0,
                 };
                 let period = window(period_val, n);
+                self.charge(period.min(n))?;
                 let mut out = vec![None; n];
 
                 for i in 0..n {
@@ -977,6 +989,25 @@ mod tests {
         // Windows that fit still work.
         assert!(evaluate_formula("Mov(Close, 30, 2)", &bars, 10_000).unwrap()[29].is_some());
         assert!(evaluate_formula("Ref(Close, -29)", &bars, 10_000).unwrap()[29].is_some());
+    }
+
+    /// M32: a runaway formula is stopped by its step budget. `Hhv` over a 100,000-bar window
+    /// rescans the window for each of 200,000 bars (2e10 comparisons, minutes of CPU) for two AST
+    /// nodes; charged by its window it is refused before any of that work starts.
+    #[test]
+    fn test_runaway_window_formula_is_stopped_by_the_step_budget() {
+        let bars: Vec<Bar> = (0..200_000).map(|i| make_test_bar(i * 60, 100.0 + (i % 97) as f64)).collect();
+        let started = std::time::Instant::now();
+        for src in ["Hhv(Close, 100000)", "Llv(Close, 100000)", "Mov(Close, 100000, 2)"] {
+            assert_eq!(
+                evaluate_formula(src, &bars, 10_000),
+                Err(FormulaError::ExecutionLimitExceeded),
+                "{src}"
+            );
+        }
+        assert!(started.elapsed() < std::time::Duration::from_secs(5), "took {:?}", started.elapsed());
+        // The same windows within budget still evaluate.
+        assert!(evaluate_formula("Hhv(Close, 100)", &bars[..1_000], 10_000).unwrap()[999].is_some());
     }
 
     #[test]

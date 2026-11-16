@@ -11,6 +11,7 @@ after(t.cleanup);
 const delivery = t.load('lib/server/alerts/delivery.js');
 const emailAlerts = t.load('lib/server/alerts/email.js');
 const prefs = t.load('lib/server/alerts/preferences.js');
+const suppression = t.load('lib/server/alerts/suppression.js');
 
 const alert = (id, extra = {}) => ({
   id,
@@ -29,6 +30,7 @@ const alert = (id, extra = {}) => ({
 /** A fake `query`: CLAIM_SQL hands out `queue` once, FINISH_SQL records outcomes. */
 function fakeDb(queue) {
   const finished = [];
+  const suppressed = [];
   let pending = [...queue];
   const query = async (text, params) => {
     if (text === delivery.CLAIM_SQL) {
@@ -36,13 +38,17 @@ function fakeDb(queue) {
       pending = pending.slice(params[2]);
       return out;
     }
-    if (text === delivery.FINISH_SQL) {
+    if (text === delivery.FINISH_SQL || text.includes('alert_delivery_finish')) {
       finished.push({ id: params[0], worker: params[1], error: params[2] });
       return [{ status: params[2] === null ? 'sent' : 'failed' }];
     }
+    if (text.includes('INSERT INTO email_suppressions')) {
+      suppressed.push(params[0]);
+      return [];
+    }
     throw new Error(`unexpected query: ${text}`);
   };
-  return { query, finished };
+  return { query, finished, suppressed };
 }
 
 describe('deliverDue', () => {
@@ -224,5 +230,117 @@ describe('alert preferences', () => {
     assert.equal(good.ok, true);
     assert.equal(good.userId, 'u1');
     assert.ok(executed[executed.length - 1].text.includes('DELETE FROM alert_deliveries'));
+  });
+});
+
+describe('bounce suppression', () => {
+  it('detects permanent hard bounces vs transient errors', () => {
+    assert.equal(delivery.isHardBounce({ responseCode: 550 }), true);
+    assert.equal(delivery.isHardBounce({ code: 'EENVELOPE', message: 'Recipient rejected' }), true);
+    assert.equal(delivery.isHardBounce(new Error('550 5.1.1 User unknown')), true);
+    assert.equal(delivery.isHardBounce(new Error('Mailbox unavailable')), true);
+    // Transient errors should not be hard bounces
+    assert.equal(delivery.isHardBounce({ responseCode: 421 }), false);
+    assert.equal(delivery.isHardBounce(new Error('Connection timed out')), false);
+    assert.equal(delivery.isHardBounce(new Error('ECONNRESET')), false);
+  });
+
+  it('records hard bounce on failure and marks suppression', async () => {
+    const executed = [];
+    const q = async (text, params) => {
+      executed.push({ text, params });
+      if (text === delivery.CLAIM_SQL) {
+        return [alert('bounce-1', { email: 'dead@example.com' })];
+      }
+      if (text.includes('alert_delivery_finish')) {
+        return [{ status: 'failed' }];
+      }
+      return [];
+    };
+    const res = await delivery.deliverDue(q, 'email', 'w1', async () => {
+      throw Object.assign(new Error('Recipient dead@example.com rejected'), { responseCode: 550 });
+    });
+    assert.equal(res.failed, 1);
+    const suppressed = executed.find((e) => e.text.includes('INSERT INTO email_suppressions'));
+    assert.ok(suppressed, 'email was added to suppression list');
+    assert.equal(suppressed.params[0], 'dead@example.com');
+    assert.equal(suppressed.params[1], 'hard_bounce');
+  });
+
+  it('suppresses and unsuppresses email addresses', async () => {
+    const table = new Set();
+    const q = async (text, params) => {
+      if (text.includes('INSERT INTO email_suppressions')) {
+        table.add(params[0]);
+        return [];
+      }
+      if (text.includes('SELECT EXISTS')) {
+        return [{ exists: table.has(params[0].toLowerCase()) }];
+      }
+      if (text.includes('DELETE FROM email_suppressions')) {
+        const had = table.has(params[0].toLowerCase());
+        table.delete(params[0].toLowerCase());
+        return had ? [{ email: params[0] }] : [];
+      }
+      return [];
+    };
+
+    assert.equal(await suppression.isSuppressed(q, 'bounce@example.com'), false);
+    await suppression.suppressEmail(q, 'bounce@example.com', 'hard_bounce', '550 User unknown');
+    assert.equal(await suppression.isSuppressed(q, 'bounce@example.com'), true);
+    assert.equal(await suppression.isSuppressed(q, 'BOUNCE@example.com'), true, 'case-insensitive');
+
+    assert.equal(await suppression.unsuppressEmail(q, 'bounce@example.com'), true);
+    assert.equal(await suppression.isSuppressed(q, 'bounce@example.com'), false);
+  });
+
+  it('simulated bounce blocks the next send (acceptance criterion)', async () => {
+    const table = new Set();
+    const queuedDeliveries = [
+      alert('a1', { email: 'bad@example.com' }),
+      alert('a2', { email: 'bad@example.com' }),
+    ];
+    const finished = [];
+
+    const q = async (text, params) => {
+      if (text === delivery.CLAIM_SQL) {
+        // alert_delivery_claim joins on email_suppressions and filters out suppressed addresses
+        const available = queuedDeliveries.filter(
+          (d) => !table.has(d.email.toLowerCase()) && !finished.some((f) => f.id === d.id),
+        );
+        return available.slice(0, params[2]);
+      }
+      if (text === delivery.FINISH_SQL || text.includes('alert_delivery_finish')) {
+        finished.push({ id: params[0], worker: params[1], error: params[2] });
+        return [{ status: 'failed' }];
+      }
+      if (text.includes('INSERT INTO email_suppressions')) {
+        table.add(params[0].toLowerCase());
+        return [];
+      }
+      return [];
+    };
+
+    // First run claims limit=1 to process a1; a1 hard bounces (550) and suppresses bad@example.com
+    const firstRun = await delivery.deliverDue(
+      q,
+      'email',
+      'w1',
+      async () => {
+        throw Object.assign(new Error('550 Mailbox does not exist'), { responseCode: 550 });
+      },
+      1,
+    );
+    assert.equal(firstRun.failed, 1);
+    assert.ok(table.has('bad@example.com'), 'address is now suppressed');
+
+    // Next send attempts to run due deliveries; claim must skip the suppressed address
+    let sentCount = 0;
+    const secondRun = await delivery.deliverDue(q, 'email', 'w1', async () => {
+      sentCount++;
+    });
+    assert.equal(secondRun.sent, 0);
+    assert.equal(secondRun.failed, 0);
+    assert.equal(sentCount, 0, 'no send attempted for suppressed address');
   });
 });

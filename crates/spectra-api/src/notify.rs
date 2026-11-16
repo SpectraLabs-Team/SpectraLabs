@@ -11,13 +11,29 @@ use uuid::Uuid;
 async fn raise(pool: &PgPool, alert: NewAlert) {
     let kind = alert.kind.as_str();
     // Alerts are off by default until the user opts in to a channel (M27 decision 3).
-    let channels = match alerts::enabled_channels(pool, alert.user_id).await {
+    let mut channels = match alerts::enabled_channels(pool, alert.user_id).await {
         Ok(c) => c,
         Err(e) => {
             warn!(kind, user_id = %alert.user_id, "failed to check alert preferences: {e}");
             return;
         }
     };
+    if channels.is_empty() {
+        return;
+    }
+    // Hard bounce / spam complaint suppression (M27 task 5):
+    if channels.contains(&alerts::Channel::Email) {
+        let email: Option<String> = sqlx::query_scalar("SELECT email FROM users WHERE id = $1")
+            .bind(alert.user_id)
+            .fetch_optional(pool)
+            .await
+            .unwrap_or(None);
+        if let Some(ref em) = email {
+            if alerts::is_email_suppressed(pool, em).await.unwrap_or(false) {
+                channels.retain(|c| *c != alerts::Channel::Email);
+            }
+        }
+    }
     if channels.is_empty() {
         return;
     }

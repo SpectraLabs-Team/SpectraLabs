@@ -362,6 +362,66 @@ pub async fn unsubscribe_by_token(
     Ok(user_id)
 }
 
+/// Puts `email` on the suppression list (M27 task 5).
+///
+/// Any pending queued email deliveries for users with this address are marked failed immediately.
+pub async fn suppress_email(
+    pool: &PgPool,
+    email: &str,
+    reason: &str,
+    source: Option<&str>,
+) -> Result<(), Error> {
+    let mut tx = pool.begin().await?;
+    let lower_email = email.trim().to_lowercase();
+    sqlx::query(
+        "INSERT INTO email_suppressions (email, reason, source, created_at) \
+         VALUES ($1, $2, $3, now()) \
+         ON CONFLICT (email) DO UPDATE \
+           SET reason = EXCLUDED.reason, source = EXCLUDED.source, created_at = now()",
+    )
+    .bind(&lower_email)
+    .bind(reason)
+    .bind(source)
+    .execute(&mut *tx)
+    .await?;
+
+    sqlx::query(
+        "UPDATE alert_deliveries \
+            SET status = 'failed', last_error = 'suppressed (' || $2 || ')', claimed_by = NULL \
+          WHERE channel = 'email' \
+            AND status = 'queued' \
+            AND user_id IN (SELECT id FROM users WHERE lower(email) = $1)",
+    )
+    .bind(&lower_email)
+    .bind(reason)
+    .execute(&mut *tx)
+    .await?;
+
+    tx.commit().await?;
+    Ok(())
+}
+
+/// Checks whether `email` is on the suppression list.
+pub async fn is_email_suppressed(pool: &PgPool, email: &str) -> Result<bool, Error> {
+    let lower_email = email.trim().to_lowercase();
+    let suppressed: bool =
+        sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM email_suppressions WHERE lower(email) = $1)")
+            .bind(lower_email)
+            .fetch_one(pool)
+            .await?;
+    Ok(suppressed)
+}
+
+/// Removes `email` from the suppression list.
+pub async fn unsuppress_email(pool: &PgPool, email: &str) -> Result<bool, Error> {
+    let lower_email = email.trim().to_lowercase();
+    let rows = sqlx::query("DELETE FROM email_suppressions WHERE lower(email) = $1")
+        .bind(lower_email)
+        .execute(pool)
+        .await?;
+    Ok(rows.rows_affected() > 0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::clip;

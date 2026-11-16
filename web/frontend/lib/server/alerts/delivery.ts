@@ -1,4 +1,5 @@
 import type { QueryResultRow } from 'pg';
+import { suppressEmail } from './suppression';
 
 /**
  * Alert delivery worker (M27 task 1). Sources in the engine record an alert and queue one delivery
@@ -56,6 +57,26 @@ export function describeError(err: unknown): string {
   return (head ? `${head}: ${message}` : message).slice(0, MAX_ERROR) || 'send failed';
 }
 
+/** Detects whether an error represents a permanent hard bounce or spam complaint (M27 task 5). */
+export function isHardBounce(err: unknown): boolean {
+  if (!err) return false;
+  const e = err as { code?: unknown; responseCode?: unknown; message?: unknown; isHardBounce?: unknown };
+  if (e.isHardBounce === true) return true;
+  if (typeof e.responseCode === 'number' && e.responseCode >= 550 && e.responseCode < 600) return true;
+  const code = String(e.code ?? '');
+  if (code === 'EENVELOPE') return true;
+  const msg = String(e.message ?? err).toLowerCase();
+  return (
+    msg.includes('user unknown') ||
+    msg.includes('mailbox unavailable') ||
+    msg.includes('recipient rejected') ||
+    msg.includes('does not exist') ||
+    msg.includes('no such user') ||
+    msg.includes('permanent failure') ||
+    msg.includes('hard bounce')
+  );
+}
+
 /**
  * Claims up to `limit` due deliveries on `channel` as `worker`, sends each with `send`, and records
  * each outcome. A delivery is sent at most once per claim; a worker that dies mid-send leaves it to
@@ -73,12 +94,28 @@ export async function deliverDue(
   let failed = 0;
   for (const alert of claimed) {
     let error: string | null = null;
+    let hardBounce = false;
     try {
       await send(alert);
     } catch (err) {
       error = describeError(err);
+      hardBounce = channel === 'email' && isHardBounce(err);
+      if (hardBounce) {
+        try {
+          await suppressEmail(query, alert.email, 'hard_bounce', error);
+        } catch {
+          // Non-fatal if recording suppression fails
+        }
+      }
     }
-    const rows = await query<{ status: string }>(FINISH_SQL, [alert.id, worker, error]);
+    // Hard bounce immediately fails without retry (pass max_attempts = 1)
+    const maxAttempts = hardBounce ? 1 : 3;
+    const rows = await query<{ status: string }>(FINISH_SQL, [
+      alert.id,
+      worker,
+      error,
+      maxAttempts,
+    ]);
     const status = rows[0]?.status;
     if (error === null) sent++;
     else {

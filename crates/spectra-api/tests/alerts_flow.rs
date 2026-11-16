@@ -220,3 +220,34 @@ async fn test_unsubscribe_token_turns_channel_off_and_purges_queued() {
     let deliveries = claim_for_user(&pool, Channel::Email, "test-worker-unsub", user_id).await;
     assert_eq!(deliveries.len(), 0, "No further email sent after unsubscribe");
 }
+
+#[tokio::test]
+async fn test_suppressed_email_skips_notification_queue() {
+    let Some(pool) = pool().await else { return };
+    let _turn = QUEUE.lock().await;
+    let (user_id, ws) = user(&pool).await;
+
+    // User opts into email
+    alerts::set_channel_enabled(&pool, user_id, Channel::Email, true).await.unwrap();
+
+    // Fetch user's email
+    let email: String = sqlx::query_scalar("SELECT email FROM users WHERE id = $1")
+        .bind(user_id)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+
+    // Suppress the email address
+    alerts::suppress_email(&pool, &email, "hard_bounce", Some("550 Mailbox unavailable")).await.unwrap();
+
+    // Fire alert
+    let decision_id = spectra_db::new_id();
+    notify::risk_breach(&pool, user_id, ws, Some(decision_id), "AAPL", "sell", "rejected", &[]).await;
+
+    // Delivery should NOT be queued because email is suppressed
+    let deliveries = claim_for_user(&pool, Channel::Email, "test-worker-suppress", user_id).await;
+    assert_eq!(deliveries.len(), 0, "Suppressed email must not queue deliveries");
+
+    // Clean up suppression
+    alerts::unsuppress_email(&pool, &email).await.unwrap();
+}

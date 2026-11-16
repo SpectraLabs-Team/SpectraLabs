@@ -216,3 +216,42 @@ async fn long_text_is_cut_not_refused() {
     let row = alerts::get_event(&pool, id).await.unwrap().unwrap();
     assert_eq!((row.title.len(), row.body.len()), (alerts::MAX_TITLE_CHARS, alerts::MAX_BODY_CHARS));
 }
+
+#[tokio::test]
+async fn suppression_list_skips_claim_and_marks_queued_failed() {
+    let Some(pool) = pool().await else { return };
+    let _turn = QUEUE.lock().await;
+    let (user, ws) = user(&pool).await;
+
+    // Look up user's email
+    let email: String = sqlx::query_scalar("SELECT email FROM users WHERE id = $1")
+        .bind(user)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+
+    let key = spectra_db::new_id().to_string();
+    let event = alerts::enqueue(&pool, &alert(user, ws, &key), &[Channel::Email]).await.unwrap().unwrap();
+
+    let queued = alerts::deliveries_of(&pool, event).await.unwrap();
+    assert_eq!(queued.len(), 1);
+    assert_eq!(queued[0].status, "queued");
+
+    // Suppress email
+    assert!(!alerts::is_email_suppressed(&pool, &email).await.unwrap());
+    alerts::suppress_email(&pool, &email, "hard_bounce", Some("550 User unknown")).await.unwrap();
+    assert!(alerts::is_email_suppressed(&pool, &email).await.unwrap());
+
+    // Queued delivery should now be marked failed immediately
+    let suppressed_row = &alerts::deliveries_of(&pool, event).await.unwrap()[0];
+    assert_eq!(suppressed_row.status, "failed");
+    assert!(suppressed_row.last_error.as_deref().unwrap().contains("suppressed"));
+
+    // Attempting to claim should return nothing for this suppressed email
+    let claimed = claim_for(&pool, Channel::Email, "w_suppress", event).await;
+    assert!(claimed.is_empty(), "suppressed email was not claimed");
+
+    // Unsuppress
+    assert!(alerts::unsuppress_email(&pool, &email).await.unwrap());
+    assert!(!alerts::is_email_suppressed(&pool, &email).await.unwrap());
+}

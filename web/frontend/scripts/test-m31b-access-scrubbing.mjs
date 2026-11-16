@@ -62,6 +62,9 @@ test('M31b Log Scrubbing, Format Versions & Admin Access Review', async (t) => {
       meta: {
         normal_data: 'safe_info',
         api_key: 'confidential_broker_key',
+        webhook_secret: 'whsec_secret_key_123',
+        signing_secret: 'signsec_secret_456',
+        master_key: 'master_secret_789',
       },
     };
 
@@ -71,6 +74,9 @@ test('M31b Log Scrubbing, Format Versions & Admin Access Review', async (t) => {
     assert.equal(cleaned.tokens.access_token, '[REDACTED]', 'Access token redacted');
     assert.equal(cleaned.tokens.refresh_token, '[REDACTED]', 'Refresh token redacted');
     assert.equal(cleaned.meta.api_key, '[REDACTED]', 'Nested API key redacted');
+    assert.equal(cleaned.meta.webhook_secret, '[REDACTED]', 'Webhook secret redacted');
+    assert.equal(cleaned.meta.signing_secret, '[REDACTED]', 'Signing secret redacted');
+    assert.equal(cleaned.meta.master_key, '[REDACTED]', 'Master key redacted');
     assert.equal(cleaned.meta.normal_data, 'safe_info', 'Safe nested property preserved');
   });
 

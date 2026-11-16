@@ -22,8 +22,8 @@ if [ -n "${DATABASE_URL:-}" ] && [ "$DATABASE_URL" = "$RESTORE_DATABASE_URL" ]; 
 fi
 
 # Backup names carry a sortable UTC time, so the last one is the newest.
-# Only top-level dumps: weekly/ copies are not picked.
-newest="$(ls -1 "$out_dir"/spectra-*.dump 2>/dev/null | sort | tail -n 1 || true)"
+# Only top-level dumps: weekly/ copies are not picked. Supports both unencrypted (.dump) and encrypted (.dump.enc).
+newest="$(ls -1 "$out_dir"/spectra-*.dump "$out_dir"/spectra-*.dump.enc 2>/dev/null | sort | tail -n 1 || true)"
 if [ -z "$newest" ]; then
   echo "monthly-restore: no database backup found in $out_dir" >&2
   exit 2

@@ -182,3 +182,39 @@ async fn test_regex_normal_within_budget() {
     let not_matched = safe_re.is_match("invalid-email").await.unwrap();
     assert!(!not_matched);
 }
+
+/// Patterns that make backtracking engines take exponential time (classic ReDoS) are linear for
+/// the `regex` crate: each finishes well within its budget on 100,000 characters crafted to
+/// defeat them, and says no.
+#[tokio::test]
+async fn test_regex_catastrophic_backtracking_patterns_finish_within_budget() {
+    let budget = Duration::from_secs(2);
+    let evil = format!("{}!", "a".repeat(100_000));
+    for pattern in [r"^(a+)+$", r"^(a|aa)*$", r"^(a|a?)+$", r"^(\w+\s?)*$", r"(.*a){12}!b"] {
+        let re = SafeRegex::new(pattern, budget).expect(pattern);
+        let started = std::time::Instant::now();
+        let res = re.is_match(&evil).await;
+        assert_eq!(res, Ok(false), "{pattern}");
+        assert!(started.elapsed() < budget, "{pattern} took {:?}", started.elapsed());
+    }
+}
+
+/// Patterns too big to compile cheaply, and inputs too big to match, are refused before any work.
+#[tokio::test]
+async fn test_regex_oversized_patterns_and_inputs_are_refused() {
+    let budget = Duration::from_millis(50);
+    // 22 bytes that compile to a million-state program.
+    assert!(matches!(SafeRegex::new(r"(?:a{1000}){1000}", budget), Err(InputLimitError::RegexInvalid(_))));
+    // Nested deeper than allowed.
+    let deep = format!("{}a{}", "(".repeat(40), ")".repeat(40));
+    assert!(matches!(SafeRegex::new(deep, budget), Err(InputLimitError::RegexInvalid(_))));
+    // Longer than allowed.
+    assert!(matches!(
+        SafeRegex::new("a".repeat(2_000), budget),
+        Err(InputLimitError::RegexTooLong { len: 2_000, limit: 1_024 })
+    ));
+    // Input over the cap.
+    let re = SafeRegex::new("a", budget).unwrap();
+    let huge = "b".repeat(2 << 20);
+    assert!(matches!(re.is_match(&huge).await, Err(InputLimitError::RegexInputTooLong { .. })));
+}

@@ -225,7 +225,16 @@ pub fn scrub_log_message(msg: &str) -> String {
     }
 
     // Redact password JSON fields e.g. "password":"..."
-    for key in &["\"password\":", "\"secret\":", "\"api_key\":", "\"token\":"] {
+    for key in &[
+        "\"password\":",
+        "\"secret\":",
+        "\"api_key\":",
+        "\"token\":",
+        "\"signing_secret\":",
+        "\"webhook_secret\":",
+        "\"secret_key\":",
+        "\"master_key\":",
+    ] {
         if let Some(mut idx) = out.find(key) {
             idx += key.len();
             let rest = &out[idx..];
@@ -261,6 +270,12 @@ mod tests {
         assert_eq!(
             scrub_log_message(json_msg),
             "{\"user\":\"alice\",\"password\":\"[REDACTED]\",\"status\":\"ok\"}"
+        );
+
+        let webhook_msg = "{\"webhook_url\":\"https://example.com\",\"signing_secret\":\"whsec_secret123\"}";
+        assert_eq!(
+            scrub_log_message(webhook_msg),
+            "{\"webhook_url\":\"https://example.com\",\"signing_secret\":\"[REDACTED]\"}"
         );
     }
 

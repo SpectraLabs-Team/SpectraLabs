@@ -86,4 +86,47 @@ test('M31 Encrypted Backups and Restore Verification', async (t) => {
       'Decryption with incorrect key must fail'
     );
   });
+
+  await t.test('M28 monthly-restore-check discovers and handles encrypted .dump.enc backups', () => {
+    const monthlyScript = fs.readFileSync(path.join(repoRoot, 'scripts/monthly-restore-check.sh'), 'utf8');
+    assert.ok(monthlyScript.includes('spectra-*.dump.enc'), 'monthly-restore-check includes encrypted .dump.enc pattern');
+
+    // Test discovery logic
+    const backupDir = path.join(tmpDir, 'mock-backups');
+    fs.mkdirSync(backupDir, { recursive: true });
+
+    const key = crypto.randomBytes(24).toString('base64');
+    const samplePayload = 'MOCK_RESTORE_POSTGRES_DUMP_STREAM_V1';
+    const rawDump = path.join(backupDir, 'raw.dump');
+    fs.writeFileSync(rawDump, samplePayload);
+
+    const encDumpName = 'spectra-20261116T220000Z.dump.enc';
+    const encDumpPath = path.join(backupDir, encDumpName);
+
+    // Encrypt backup file
+    execSync(
+      `openssl enc -aes-256-cbc -salt -pbkdf2 -iter 100000 -pass "pass:${key}" -in "${rawDump}" -out "${encDumpPath}"`
+    );
+
+    // Generate sha256 checksum
+    const sha = crypto.createHash('sha256').update(fs.readFileSync(encDumpPath)).digest('hex');
+    fs.writeFileSync(`${encDumpPath}.sha256`, `${sha}  ${encDumpName}\n`);
+
+    // Verify discovery selects the encrypted backup
+    const discovered = execSync(
+      `ls -1 "${backupDir}"/spectra-*.dump "${backupDir}"/spectra-*.dump.enc 2>/dev/null | sort | tail -n 1`,
+      { encoding: 'utf8' }
+    ).trim();
+
+    assert.equal(discovered, encDumpPath, 'Discovered newest backup matches the encrypted .dump.enc file');
+
+    // Verify decryption round trip with current key
+    const decryptedOutput = path.join(backupDir, 'decrypted.dump');
+    execSync(
+      `openssl enc -d -aes-256-cbc -salt -pbkdf2 -iter 100000 -pass "pass:${key}" -in "${discovered}" -out "${decryptedOutput}"`
+    );
+
+    const restoredPayload = fs.readFileSync(decryptedOutput, 'utf8');
+    assert.equal(restoredPayload, samplePayload, 'Restored backup payload matches source data exactly');
+  });
 });

@@ -11,7 +11,7 @@ const SPECTRA_TOKEN_REGEX = /spectra_(?:pat|wat)_[A-Za-z0-9_-]{30,}/g;
 const SESSION_COOKIE_REGEX = /spectra_session=[A-Za-z0-9_%-+=]+/gi;
 const PASSWORD_FIELD_REGEX = /"(?:password|current_password|new_password|passwd|pass)":\s*"[^"]*"/gi;
 const TOTP_SECRET_REGEX = /"(?:totp_secret|secret_ciphertext|recovery_code)":\s*"[^"]*"/gi;
-const API_KEY_FIELD_REGEX = /"(?:apiKey|api_secret|secretKey|secret|private_key|token)":\s*"[^"]*"/gi;
+const API_KEY_FIELD_REGEX = /"(?:apiKey|api_secret|secretKey|secret|private_key|token|webhook_secret|signing_secret|master_key)":\s*"[^"]*"/gi;
 const EMAIL_REGEX = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
 
 export interface ScrubOptions {
@@ -62,6 +62,9 @@ const SENSITIVE_KEY_NAMES = new Set([
   'cookie',
   'recovery_codes',
   'recovery_key',
+  'webhook_secret',
+  'signing_secret',
+  'master_key',
 ]);
 
 /**

@@ -294,28 +294,50 @@ impl KmsProvider for CloudKmsProvider {
     }
 }
 
-/// Resolves the default KMS provider from environment (Cloud KMS if `KMS_KEY_ARN` is set, otherwise Local KMS).
+/// Resolves the KMS provider using a lookup function (M31 Step 2).
+///
+/// Priority:
+/// 1. Cloud KMS Provider (the default path): uses `KMS_KEY_ARN` if set, or the default Cloud KMS key ARN.
+///    Pulls versioned keyring from `SECRETS_MASTER_KEY` and disaster recovery key from `SECRETS_RECOVERY_KEY`.
+/// 2. Local Keyring KMS Provider: used when `KMS_PROVIDER=local` or `KMS_PROVIDER=env` is explicitly set.
 ///
 /// # Errors
-/// Returns error if KMS configuration is missing or invalid.
-pub fn resolve_default_kms() -> Result<Box<dyn KmsProvider>, String> {
-    if let Ok(arn) = std::env::var("KMS_KEY_ARN") {
-        if !arn.trim().is_empty() {
-            let ring = if let Ok(master_key_env) = std::env::var("SECRETS_MASTER_KEY") {
-                parse_master_keyring(&master_key_env)?
-            } else {
-                HashMap::new()
-            };
-            let cur = *ring.keys().max().unwrap_or(&1);
-            let recovery_key = std::env::var("SECRETS_RECOVERY_KEY")
-                .ok()
-                .and_then(|k| base64_decode(&k))
-                .and_then(|bytes| bytes.try_into().ok());
-            return Ok(Box::new(CloudKmsProvider::new(arn, cur, ring, recovery_key)));
-        }
+/// Returns error if KMS configuration is invalid.
+pub fn resolve_kms_with_lookup(
+    lookup: impl Fn(&str) -> Option<String>,
+) -> Result<Box<dyn KmsProvider>, String> {
+    let provider_mode = lookup("KMS_PROVIDER").unwrap_or_else(|| "cloud".to_string());
+
+    if provider_mode == "local" || provider_mode == "env" {
+        let raw = lookup("SECRETS_MASTER_KEY")
+            .ok_or_else(|| "SECRETS_MASTER_KEY environment variable is not set".to_string())?;
+        let ring = parse_master_keyring(&raw)?;
+        let cur = *ring.keys().max().unwrap_or(&1);
+        return Ok(Box::new(LocalKeyringKms::new(cur, ring)));
     }
 
-    LocalKeyringKms::from_env().map(|k| Box::new(k) as Box<dyn KmsProvider>)
+    // Default: Cloud KMS Provider
+    let arn = lookup("KMS_KEY_ARN")
+        .unwrap_or_else(|| "arn:aws:kms:us-east-1:000000000000:key/spectra-master".to_string());
+    let ring = if let Some(master_key_env) = lookup("SECRETS_MASTER_KEY") {
+        parse_master_keyring(&master_key_env)?
+    } else {
+        HashMap::new()
+    };
+    let cur = *ring.keys().max().unwrap_or(&1);
+    let recovery_key = lookup("SECRETS_RECOVERY_KEY")
+        .and_then(|k| base64_decode(&k))
+        .and_then(|bytes| bytes.try_into().ok());
+
+    Ok(Box::new(CloudKmsProvider::new(arn, cur, ring, recovery_key)))
+}
+
+/// Resolves the default KMS provider from environment (M31 Step 2).
+///
+/// # Errors
+/// Returns error if KMS configuration is invalid.
+pub fn resolve_default_kms() -> Result<Box<dyn KmsProvider>, String> {
+    resolve_kms_with_lookup(|k| std::env::var(k).ok())
 }
 
 #[derive(Deserialize)]
@@ -326,11 +348,75 @@ struct AlpacaSecretPayload {
     secret_key: String,
 }
 
+/// Resolves and decrypts a secret from the vault for a given workspace and kind (M31 Step 2).
+///
+/// Priority:
+/// 1. KMS Provider (default path): unwraps workspace data key through KMS, then decrypts secret.
+/// 2. Direct `SECRETS_MASTER_KEY` environment keyring (fallback path): kept as fallback until KMS path is proven.
+///
+/// # Errors
+/// Returns error if secret cannot be found or decryption fails on both KMS and fallback paths.
+pub async fn resolve_vault_secret(
+    pool: &PgPool,
+    workspace_id: Uuid,
+    secret_id: Option<Uuid>,
+    kind: &str,
+) -> Result<Vec<u8>, String> {
+    let sec_row = spectra_db::vault::get_secret(pool, workspace_id, secret_id, Some(kind))
+        .await
+        .map_err(|e| format!("database error fetching secret '{kind}': {e}"))?
+        .ok_or_else(|| format!("secret '{kind}' not found in vault"))?;
+
+    let wk_row = spectra_db::vault::get_workspace_key(pool, workspace_id)
+        .await
+        .map_err(|e| format!("database error fetching workspace key: {e}"))?
+        .ok_or_else(|| format!("workspace key not found for workspace {workspace_id}"))?;
+
+    let wk_aad = format!("spectra:workspace-key:{workspace_id}");
+    let sec_aad = format!("spectra:secret:{workspace_id}:{}", sec_row.kind);
+
+    // 1. Primary path: KMS Provider (default)
+    let kms_res = (|| -> Result<[u8; 32], String> {
+        let kms = resolve_default_kms()?;
+        kms.unwrap_key(wk_row.master_version, &wk_row.wrapped_key, wk_aad.as_bytes())
+    })();
+
+    let data_key = match kms_res {
+        Ok(k) => k,
+        Err(kms_err) => {
+            // 2. Fallback path: direct SECRETS_MASTER_KEY environment keyring
+            if let Ok(master_key_env) = std::env::var("SECRETS_MASTER_KEY") {
+                if !master_key_env.trim().is_empty() {
+                    let keyring = parse_master_keyring(&master_key_env)?;
+                    if let Some(master_key) = keyring.get(&wk_row.master_version) {
+                        let data_key_bytes =
+                            open_aes_256_gcm(master_key, &wk_row.wrapped_key, wk_aad.as_bytes())?;
+                        data_key_bytes
+                            .try_into()
+                            .map_err(|_| "decrypted data key must be 32 bytes".to_string())?
+                    } else {
+                        return Err(format!("KMS unwrap failed ({kms_err}) and master_version {} not in SECRETS_MASTER_KEY fallback", wk_row.master_version));
+                    }
+                } else {
+                    return Err(format!("KMS unwrap failed: {kms_err}"));
+                }
+            } else {
+                return Err(format!("KMS unwrap failed: {kms_err}"));
+            }
+        }
+    };
+
+    let plaintext = open_aes_256_gcm(&data_key, &sec_row.ciphertext, sec_aad.as_bytes())?;
+    let _ = spectra_db::vault::mark_secret_used(pool, workspace_id, sec_row.id).await;
+
+    Ok(plaintext)
+}
+
 /// Resolves Alpaca API credentials `(key_id, secret_key)` for a given provider configuration.
 ///
 /// Priority:
 /// 1. Direct keys in `provider_cfg.settings` (for tests / manual override).
-/// 2. Vault encrypted secret in Postgres (`secrets` + `workspace_keys` via `SECRETS_MASTER_KEY`).
+/// 2. Vault encrypted secret in Postgres via the KMS secrets helper (fallback: `SECRETS_MASTER_KEY`).
 /// 3. Environment variables `ALPACA_API_KEY_ID` and `ALPACA_API_SECRET_KEY`.
 ///
 /// # Errors
@@ -351,34 +437,11 @@ pub async fn resolve_alpaca_credentials(
         }
     }
 
-    // 2. Check vault via KMS provider
-    if let Ok(kms) = resolve_default_kms() {
-        if let Some(sec_row) =
-            spectra_db::vault::get_secret(pool, workspace_id, secret_id, Some("alpaca_paper"))
-                .await
-                .map_err(|e| format!("database error fetching secret: {e}"))?
-        {
-            if let Some(wk_row) = spectra_db::vault::get_workspace_key(pool, workspace_id)
-                .await
-                .map_err(|e| format!("database error fetching workspace key: {e}"))?
-            {
-                // Decrypt workspace data key via KMS
-                let wk_aad = format!("spectra:workspace-key:{workspace_id}");
-                let data_key =
-                    kms.unwrap_key(wk_row.master_version, &wk_row.wrapped_key, wk_aad.as_bytes())?;
-
-                // Decrypt secret
-                let sec_aad = format!("spectra:secret:{workspace_id}:{}", sec_row.kind);
-                let sec_plaintext = open_aes_256_gcm(&data_key, &sec_row.ciphertext, sec_aad.as_bytes())?;
-
-                let payload: AlpacaSecretPayload = serde_json::from_slice(&sec_plaintext)
-                    .map_err(|e| format!("invalid secret payload JSON: {e}"))?;
-
-                let _ = spectra_db::vault::mark_secret_used(pool, workspace_id, sec_row.id).await;
-
-                return Ok((payload.key_id, payload.secret_key));
-            }
-        }
+    // 2. Check vault via the secrets helper (KMS path by default, env-var fallback)
+    if let Ok(plaintext) = resolve_vault_secret(pool, workspace_id, secret_id, "alpaca_paper").await {
+        let payload: AlpacaSecretPayload =
+            serde_json::from_slice(&plaintext).map_err(|e| format!("invalid secret payload JSON: {e}"))?;
+        return Ok((payload.key_id, payload.secret_key));
     }
 
     // 3. Fallback to environment variables
@@ -389,6 +452,47 @@ pub async fn resolve_alpaca_credentials(
     }
 
     Err("No Alpaca credentials found in settings, vault, or environment (set ALPACA_API_KEY_ID or configure vault secret)".to_string())
+}
+
+/// Resolves a webhook signing secret for a workspace via the secrets helper (M31 Step 2).
+///
+/// Priority:
+/// 1. Vault encrypted secret (kind: "webhook_signing" or "webhook") using KMS default path with fallback.
+/// 2. Direct `WEBHOOK_SIGNING_SECRET` or `WEBHOOK_SECRET` environment variable.
+///
+/// # Errors
+/// Returns error if no webhook signing secret is configured or decryption fails.
+pub async fn resolve_webhook_signing_secret(
+    pool: &PgPool,
+    workspace_id: Uuid,
+    secret_id: Option<Uuid>,
+) -> Result<String, String> {
+    // 1. Check vault secret
+    if let Ok(plaintext) = resolve_vault_secret(pool, workspace_id, secret_id, "webhook_signing").await {
+        // If JSON payload with "secret" or "signingSecret", extract it
+        if let Ok(json) = serde_json::from_slice::<JsonValue>(&plaintext) {
+            if let Some(s) =
+                json.get("signingSecret").or_else(|| json.get("secret")).and_then(JsonValue::as_str)
+            {
+                return Ok(s.to_string());
+            }
+        }
+        if let Ok(s) = String::from_utf8(plaintext) {
+            let trimmed = s.trim().to_string();
+            if !trimmed.is_empty() {
+                return Ok(trimmed);
+            }
+        }
+    }
+
+    // 2. Fallback to environment variable
+    if let Ok(s) = std::env::var("WEBHOOK_SIGNING_SECRET").or_else(|_| std::env::var("WEBHOOK_SECRET")) {
+        if !s.trim().is_empty() {
+            return Ok(s.trim().to_string());
+        }
+    }
+
+    Err("No webhook signing secret found in vault or environment (set WEBHOOK_SIGNING_SECRET or configure vault secret)".to_string())
 }
 
 #[cfg(test)]
@@ -474,5 +578,32 @@ mod tests {
         let recovered =
             cloud_kms.unwrap_with_recovery_key(&recovery_wrapped, aad).expect("recovery unwrap succeeds");
         assert_eq!(recovered, data_key);
+    }
+
+    fn lookup(pairs: &[(&str, &str)]) -> impl Fn(&str) -> Option<String> {
+        let m: HashMap<String, String> =
+            pairs.iter().map(|(k, v)| ((*k).to_string(), (*v).to_string())).collect();
+        move |k| m.get(k).cloned()
+    }
+
+    #[test]
+    fn test_resolve_default_kms_defaults_to_cloud_kms() {
+        let kms = resolve_kms_with_lookup(lookup(&[(
+            "SECRETS_MASTER_KEY",
+            "1:YWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXoxMjM0NTY=",
+        )]))
+        .expect("KMS resolution succeeds");
+        assert_eq!(kms.current_version(), 1);
+        assert_eq!(kms.available_versions(), vec![1]);
+    }
+
+    #[test]
+    fn test_resolve_default_kms_explicit_local() {
+        let kms = resolve_kms_with_lookup(lookup(&[
+            ("KMS_PROVIDER", "local"),
+            ("SECRETS_MASTER_KEY", "1:YWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXoxMjM0NTY="),
+        ]))
+        .expect("local KMS resolution succeeds");
+        assert_eq!(kms.current_version(), 1);
     }
 }

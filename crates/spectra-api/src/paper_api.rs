@@ -1152,6 +1152,8 @@ pub(crate) async fn create_order(
             let side_s = side_str.clone();
             let reasons = vec![reason.clone()];
             let decision_id = decision.id;
+            let o_id = order.id;
+            let r_msg = reason.clone();
             tokio::spawn(async move {
                 crate::notify::risk_breach(
                     &pool_c,
@@ -1164,6 +1166,7 @@ pub(crate) async fn create_order(
                     &reasons,
                 )
                 .await;
+                crate::notify::paper_rejection(&pool_c, uid, ws, Some(o_id), &sym, &side_s, &r_msg).await;
             });
         }
 
@@ -1659,6 +1662,18 @@ pub(crate) async fn step_strategy(
                 let view = PaperFillView::from(fill_row);
                 order_fills_map.entry(db_order.id).or_default().push(view.clone());
                 fill_views.push(view);
+
+                if let Some(uid) = user_id {
+                    let pool_c = pool.clone();
+                    let o_id = db_order.id;
+                    let sym_c = sym.clone();
+                    let side_c = side_str.to_string();
+                    let f_qty = f.qty.to_f64();
+                    let f_px = f.price.to_f64();
+                    tokio::spawn(async move {
+                        crate::notify::paper_fill(&pool_c, uid, ws, o_id, &sym_c, &side_c, f_qty, f_px).await;
+                    });
+                }
             }
         }
     }
@@ -1707,6 +1722,27 @@ pub(crate) async fn step_strategy(
             let mut view = PaperOrderView::from(updated_order);
             view.fills = Some(fills_for_order);
             order_views.push(view);
+
+            if o.state == OrderState::Rejected {
+                if let Some(uid) = user_id {
+                    let pool_c = pool.clone();
+                    let o_id = db_order.id;
+                    let sym_c = symbols
+                        .get(o.instrument as usize)
+                        .cloned()
+                        .unwrap_or_else(|| db_order.symbol.clone());
+                    let side_c = match o.side {
+                        Side::Buy => "buy",
+                        Side::Sell => "sell",
+                    }
+                    .to_string();
+                    let r_msg = reason.clone().unwrap_or_else(|| "Order rejected".to_string());
+                    tokio::spawn(async move {
+                        crate::notify::paper_rejection(&pool_c, uid, ws, Some(o_id), &sym_c, &side_c, &r_msg)
+                            .await;
+                    });
+                }
+            }
         }
     }
 
@@ -1802,6 +1838,18 @@ pub(crate) async fn step_strategy(
         fills: fill_views,
         account,
     };
+
+    if let Some(uid) = user_id {
+        let pool_c = pool.clone();
+        let s_id = req.strategy_id;
+        let s_name = version.strategy_name.clone();
+        let ord_cnt = resp.orders.len();
+        let fill_cnt = resp.fills.len();
+        let eq = final_equity;
+        tokio::spawn(async move {
+            crate::notify::paper_run_finished(&pool_c, uid, ws, s_id, &s_name, ord_cnt, fill_cnt, eq).await;
+        });
+    }
 
     json_response(200, json!(resp).to_string())
 }

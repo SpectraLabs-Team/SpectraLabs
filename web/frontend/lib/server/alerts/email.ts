@@ -17,14 +17,19 @@ export function formatAlertEmail(alert: ClaimedAlert): {
   html: string;
 } {
   const isBreach = alert.kind === 'risk_breach';
-  const badgeColor = isBreach ? '#F43F5E' : '#00F2FE';
+  const isRejection = alert.kind === 'paper_rejection';
+  const badgeColor = isBreach ? '#F43F5E' : isRejection ? '#F59E0B' : '#00F2FE';
   const badgeText = isBreach
     ? 'Risk Breach'
     : alert.kind === 'backtest_finished'
       ? 'Backtest Finished'
       : alert.kind === 'paper_fill'
         ? 'Paper Fill'
-        : 'Paper Alert';
+        : alert.kind === 'paper_rejection'
+          ? 'Paper Rejection'
+          : alert.kind === 'paper_run_finished'
+            ? 'Paper Run Finished'
+            : 'Paper Alert';
   const subject = `[Spectra Labs Alert] ${alert.title}`;
   const baseUrl = process.env.NEXTAUTH_URL || 'https://spectralabs.io';
   const token = alert.unsubscribe_token;

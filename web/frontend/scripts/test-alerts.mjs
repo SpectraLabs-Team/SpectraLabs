@@ -163,6 +163,25 @@ describe('formatAlertEmail', () => {
     assert.ok(formatted.text.includes('/settings/notifications?token=tok-abc-123&unsubscribe=1'));
     assert.ok(formatted.html.includes('token=tok-abc-123'));
   });
+
+  it('formats paper fill and paper rejection emails with badges (task 9)', () => {
+    const fillEmail = emailAlerts.formatAlertEmail(alert('pf-1', {
+      kind: 'paper_fill',
+      title: 'Paper order filled: buy 50 AAPL @ $150.00',
+      body: 'Order filled',
+    }));
+    assert.equal(fillEmail.subject, '[Spectra Labs Alert] Paper order filled: buy 50 AAPL @ $150.00');
+    assert.ok(fillEmail.html.includes('Paper Fill'));
+
+    const rejEmail = emailAlerts.formatAlertEmail(alert('pr-1', {
+      kind: 'paper_rejection',
+      title: 'Paper order rejected: sell TSLA',
+      body: 'Insufficient margin',
+    }));
+    assert.equal(rejEmail.subject, '[Spectra Labs Alert] Paper order rejected: sell TSLA');
+    assert.ok(rejEmail.html.includes('Paper Rejection'));
+    assert.ok(rejEmail.html.includes('#F59E0B'));
+  });
 });
 
 describe('alert preferences', () => {

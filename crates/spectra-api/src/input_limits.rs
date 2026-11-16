@@ -3,7 +3,11 @@
 //! Enforces:
 //! - Zip bomb defenses: max uncompressed size, max compression ratio, max file count
 //! - Parquet limits: max row count, max column count
-//! - Regex ReDoS defense: time budget for user-supplied regular expressions to stop catastrophic backtracking
+//! - Regex ReDoS defense for user-supplied patterns ([`SafeRegex`]). The `regex` crate never
+//!   backtracks (matching is linear in pattern size times input size), so the risks are a pattern
+//!   that compiles into something huge and a match over a huge input: both are capped up front,
+//!   and a time budget bounds how long a caller waits. Any user pattern must go through
+//!   [`SafeRegex`]; `tests/regex_guard.rs` fails if a `Regex` is built anywhere else.
 
 use std::fmt;
 use std::time::{Duration, Instant};
@@ -25,6 +29,19 @@ pub const DEFAULT_MAX_PARQUET_COLS: usize = 1_000;
 
 /// Default timeout budget for regex evaluations (50 ms).
 pub const DEFAULT_REGEX_BUDGET: Duration = Duration::from_millis(50);
+
+/// Longest user pattern accepted, in bytes.
+pub const MAX_REGEX_PATTERN_BYTES: usize = 1_024;
+
+/// Largest compiled program a user pattern may produce, in bytes (the crate's default is 10 MiB).
+pub const MAX_REGEX_COMPILED_BYTES: usize = 1 << 20;
+
+/// Deepest nesting of groups and repetitions in a user pattern.
+pub const MAX_REGEX_NESTING: u32 = 32;
+
+/// Longest text a user pattern is run over, in bytes. With the compiled size capped this bounds
+/// the work of one match, which keeps running on its thread even after the budget has expired.
+pub const MAX_REGEX_INPUT_BYTES: usize = 1 << 20;
 
 /// Limits applied to Zip archives.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -68,6 +85,8 @@ pub enum InputLimitError {
     ParquetTooManyColumns { cols: usize, limit: usize },
     RegexTimeout { elapsed_ms: u128, budget_ms: u128 },
     RegexInvalid(String),
+    RegexTooLong { len: usize, limit: usize },
+    RegexInputTooLong { len: usize, limit: usize },
 }
 
 impl fmt::Display for InputLimitError {
@@ -93,6 +112,12 @@ impl fmt::Display for InputLimitError {
                 write!(f, "regex execution timed out ({elapsed_ms}ms, budget was {budget_ms}ms)")
             }
             Self::RegexInvalid(err) => write!(f, "invalid regex pattern: {err}"),
+            Self::RegexTooLong { len, limit } => {
+                write!(f, "regex pattern is {len} bytes, more than the {limit} allowed")
+            }
+            Self::RegexInputTooLong { len, limit } => {
+                write!(f, "text to match is {len} bytes, more than the {limit} allowed")
+            }
         }
     }
 }
@@ -227,36 +252,51 @@ pub fn validate_parquet_dimensions(
     Ok(())
 }
 
-/// Safe regex runner that enforces execution time budgets to stop ReDoS attacks.
+/// A user-supplied regular expression, compiled once within size and nesting limits, and matched
+/// under a time budget over input of bounded size.
 #[derive(Debug, Clone)]
 pub struct SafeRegex {
-    pattern: String,
+    regex: std::sync::Arc<regex::Regex>,
     budget: Duration,
 }
 
 impl SafeRegex {
+    /// Compiles `pattern`, refusing one longer than [`MAX_REGEX_PATTERN_BYTES`], nested deeper
+    /// than [`MAX_REGEX_NESTING`], or compiling to more than [`MAX_REGEX_COMPILED_BYTES`]
+    /// (`(?:a{1000}){1000}` is 22 bytes of pattern but a million-state program).
+    ///
+    /// # Errors
+    /// [`InputLimitError::RegexTooLong`] or [`InputLimitError::RegexInvalid`].
     pub fn new(pattern: impl Into<String>, budget: Duration) -> Result<Self, InputLimitError> {
         let pattern = pattern.into();
-        // Verify valid syntax upfront
-        regex::Regex::new(&pattern).map_err(|e| InputLimitError::RegexInvalid(e.to_string()))?;
-
-        Ok(Self { pattern, budget })
+        if pattern.len() > MAX_REGEX_PATTERN_BYTES {
+            return Err(InputLimitError::RegexTooLong { len: pattern.len(), limit: MAX_REGEX_PATTERN_BYTES });
+        }
+        let regex = regex::RegexBuilder::new(&pattern)
+            .size_limit(MAX_REGEX_COMPILED_BYTES)
+            .dfa_size_limit(MAX_REGEX_COMPILED_BYTES)
+            .nest_limit(MAX_REGEX_NESTING)
+            .build()
+            .map_err(|e| InputLimitError::RegexInvalid(e.to_string()))?;
+        Ok(Self { regex: std::sync::Arc::new(regex), budget })
     }
 
-    /// Evaluates `is_match` within the allotted time budget.
+    /// Whether the pattern matches `text`, within the time budget.
+    ///
+    /// # Errors
+    /// [`InputLimitError::RegexInputTooLong`] for text over [`MAX_REGEX_INPUT_BYTES`] (refused
+    /// before any matching), [`InputLimitError::RegexTimeout`] when the budget runs out.
     pub async fn is_match(&self, text: &str) -> Result<bool, InputLimitError> {
-        let pattern = self.pattern.clone();
+        if text.len() > MAX_REGEX_INPUT_BYTES {
+            return Err(InputLimitError::RegexInputTooLong { len: text.len(), limit: MAX_REGEX_INPUT_BYTES });
+        }
+        let regex = std::sync::Arc::clone(&self.regex);
         let text = text.to_string();
         let budget = self.budget;
-
-        let eval_task = tokio::task::spawn_blocking(move || -> Result<bool, InputLimitError> {
-            let re = regex::Regex::new(&pattern).map_err(|e| InputLimitError::RegexInvalid(e.to_string()))?;
-            Ok(re.is_match(&text))
-        });
-
         let started = Instant::now();
+        let eval_task = tokio::task::spawn_blocking(move || regex.is_match(&text));
         match tokio::time::timeout(budget, eval_task).await {
-            Ok(res) => res.map_err(|e| InputLimitError::RegexInvalid(e.to_string()))?,
+            Ok(res) => res.map_err(|e| InputLimitError::RegexInvalid(e.to_string())),
             Err(_) => Err(InputLimitError::RegexTimeout {
                 elapsed_ms: started.elapsed().as_millis(),
                 budget_ms: budget.as_millis(),

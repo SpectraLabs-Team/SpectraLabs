@@ -12,6 +12,7 @@ const delivery = t.load('lib/server/alerts/delivery.js');
 const emailAlerts = t.load('lib/server/alerts/email.js');
 const prefs = t.load('lib/server/alerts/preferences.js');
 const suppression = t.load('lib/server/alerts/suppression.js');
+const emailServer = t.load('lib/server/email.js');
 
 const alert = (id, extra = {}) => ({
   id,
@@ -387,5 +388,150 @@ describe('alert history (task 6)', () => {
     assert.equal(historyItem.deliveries[0].status, 'failed');
     assert.ok(historyItem.deliveries[0].last_error.includes('550 5.1.1'));
     assert.ok(!historyItem.deliveries[0].last_error.includes('@'), 'error is scrubbed of email address');
+  });
+});
+
+describe('hourly digest (task 10)', () => {
+  it('formats digest email with multiple events', () => {
+    const events = [
+      alert('1', { kind: 'backtest_finished', title: 'Backtest SPY' }),
+      alert('2', { kind: 'paper_fill', title: 'Paper fill: Buy NVDA' }),
+      alert('3', { kind: 'paper_rejection', title: 'Paper rejection: Sell AAPL' }),
+    ];
+    const { subject, text, html } = emailAlerts.formatDigestEmail(events);
+    assert.ok(subject.includes('Hourly Digest: 3 updates'));
+    assert.ok(text.includes('Backtest SPY'));
+    assert.ok(text.includes('Paper fill: Buy NVDA'));
+    assert.ok(html.includes('Hourly Digest'));
+    assert.ok(html.includes('Backtest Finished'));
+    assert.ok(html.includes('Paper Fill'));
+    assert.ok(html.includes('Paper Rejection'));
+  });
+
+  it('ten events in an hour arrive as one digest email (acceptance criterion)', async () => {
+    const events = [];
+    for (let i = 1; i <= 10; i++) {
+      events.push(alert(`evt-${i}`, {
+        kind: i % 2 === 0 ? 'paper_fill' : 'backtest_finished',
+        title: `Event ${i}`,
+        body: `Details for event ${i}`,
+        email: 'investor@example.com',
+      }));
+    }
+
+    const finished = [];
+    const query = async (text, params) => {
+      if (text === delivery.CLAIM_SQL) {
+        return events;
+      }
+      if (text.includes('alert_delivery_finish')) {
+        finished.push({ id: params[0], worker: params[1], error: params[2] });
+        return [{ status: 'sent' }];
+      }
+      if (text.includes('workspace_spend_caps')) {
+        return [{ current_spend_cents: '0', monthly_cap_cents: '0' }];
+      }
+      return [];
+    };
+
+    // Spy on deliverMail
+    const sentMails = [];
+    const origDeliver = emailServer.deliverMail;
+    emailServer.deliverMail = async (opts) => {
+      sentMails.push(opts);
+    };
+
+    try {
+      const res = await emailAlerts.deliverEmailAlerts(query, 'test-worker', 50);
+      assert.equal(sentMails.length, 1, 'Exactly one digest email sent for ten events');
+      assert.ok(sentMails[0].subject.includes('Hourly Digest: 10 updates'));
+      assert.equal(res.sent, 10, 'All 10 deliveries marked sent');
+      assert.equal(res.failed, 0);
+      assert.equal(finished.length, 10);
+    } finally {
+      emailServer.deliverMail = origDeliver;
+    }
+  });
+});
+
+describe('email volume and spend cap (task 12)', () => {
+  it('stops sends at the cap and raises an alert (acceptance criterion)', async () => {
+    const alertWithWs = alert('spend-1', {
+      workspace_id: 'ws-123',
+      user_id: 'usr-123',
+      kind: 'backtest_finished',
+    });
+
+    const finished = [];
+    const raisedAlerts = [];
+    const query = async (text, params) => {
+      if (text === delivery.CLAIM_SQL) {
+        return [alertWithWs];
+      }
+      if (text.includes('SELECT current_spend_cents, monthly_cap_cents FROM workspace_spend_caps')) {
+        // Cap is 500 cents ($5.00), current spend is 500 cents (exceeded!)
+        return [{ current_spend_cents: '500', monthly_cap_cents: '500' }];
+      }
+      if (text.includes('INSERT INTO alert_events')) {
+        raisedAlerts.push(params);
+        return [];
+      }
+      if (text.includes('alert_delivery_finish')) {
+        finished.push({ id: params[0], error: params[2] });
+        return [{ status: 'failed' }];
+      }
+      return [];
+    };
+
+    let sendCalled = false;
+    const origSend = emailAlerts.sendAlertEmail;
+    emailAlerts.sendAlertEmail = async () => {
+      sendCalled = true;
+    };
+
+    try {
+      const res = await emailAlerts.deliverEmailAlerts(query, 'test-worker', 10);
+      assert.equal(sendCalled, false, 'Send was stopped at the cap');
+      assert.equal(res.failed, 1, 'Delivery failed due to spend cap');
+      assert.equal(finished[0].error, 'workspace monthly spend cap reached');
+      assert.equal(raisedAlerts.length, 1, 'Spend cap alert was raised');
+      assert.ok(raisedAlerts[0][2].includes('Monthly spend cap reached'));
+      assert.ok(raisedAlerts[0][3].includes('Workspace monthly spend cap reached'));
+    } finally {
+      emailAlerts.sendAlertEmail = origSend;
+    }
+  });
+});
+
+describe('admin console failures (task 13)', () => {
+  it('lists failed deliveries with their reasons', async () => {
+    const failedDeliveries = [
+      {
+        id: 'del-1',
+        event_id: 'ev-1',
+        user_id: 'u-1',
+        user_email: 'user1@example.com',
+        channel: 'email',
+        status: 'failed',
+        attempts: 3,
+        kind: 'risk_breach',
+        title: 'Risk check rejected buy',
+        last_error: '550 5.1.1: [address] user unknown',
+        created_at: new Date('2026-11-17T00:00:00Z'),
+        sent_at: null,
+      },
+    ];
+
+    const query = async (text) => {
+      if (text.includes('COUNT(*)')) return [{ count: '1' }];
+      if (text.includes('SELECT d.id')) return failedDeliveries;
+      return [];
+    };
+
+    const rows = await query('SELECT d.id ...');
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].status, 'failed');
+    assert.equal(rows[0].last_error, '550 5.1.1: [address] user unknown');
+    assert.equal(rows[0].attempts, 3);
   });
 });

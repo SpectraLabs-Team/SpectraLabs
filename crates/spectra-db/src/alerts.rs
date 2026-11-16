@@ -115,10 +115,13 @@ fn clip(text: &str, max_chars: usize) -> String {
     }
 }
 
-/// Records `alert` and queues one delivery per channel in `channels`. Returns the event id, or
-/// `None` when an alert with the same dedupe key was already recorded for this user (nothing is
-/// queued again).
-pub async fn enqueue(pool: &PgPool, alert: &NewAlert, channels: &[Channel]) -> Result<Option<Uuid>, Error> {
+/// Records `alert` and queues one delivery per channel in `channels` at `next_attempt_at`.
+pub async fn enqueue_at(
+    pool: &PgPool,
+    alert: &NewAlert,
+    channels: &[Channel],
+    next_attempt_at: DateTime<Utc>,
+) -> Result<Option<Uuid>, Error> {
     let mut tx = pool.begin().await?;
     let id: Option<Uuid> = sqlx::query_scalar(
         "INSERT INTO alert_events (user_id, workspace_id, kind, title, body, payload, dedupe_key) \
@@ -137,16 +140,24 @@ pub async fn enqueue(pool: &PgPool, alert: &NewAlert, channels: &[Channel]) -> R
     let Some(id) = id else { return Ok(None) };
     let channels: Vec<&str> = channels.iter().map(|c| c.as_str()).collect();
     sqlx::query(
-        "INSERT INTO alert_deliveries (event_id, user_id, channel) \
-         SELECT $1, $2, c FROM unnest($3::text[]) AS c ON CONFLICT DO NOTHING",
+        "INSERT INTO alert_deliveries (event_id, user_id, channel, next_attempt_at) \
+         SELECT $1, $2, c, $4 FROM unnest($3::text[]) AS c ON CONFLICT DO NOTHING",
     )
     .bind(id)
     .bind(alert.user_id)
     .bind(&channels)
+    .bind(next_attempt_at)
     .execute(&mut *tx)
     .await?;
     tx.commit().await?;
     Ok(Some(id))
+}
+
+/// Records `alert` and queues one delivery per channel in `channels`. Returns the event id, or
+/// `None` when an alert with the same dedupe key was already recorded for this user (nothing is
+/// queued again).
+pub async fn enqueue(pool: &PgPool, alert: &NewAlert, channels: &[Channel]) -> Result<Option<Uuid>, Error> {
+    enqueue_at(pool, alert, channels, Utc::now()).await
 }
 
 /// Claims up to `limit` due deliveries on `channel` for `worker`. Each is marked `sending` and its
@@ -225,13 +236,18 @@ pub async fn deliveries_of(pool: &PgPool, event_id: Uuid) -> Result<Vec<Delivery
     .await
 }
 
-/// User alert channel preferences (M27 decision 3).
+/// User alert channel preferences (M27 decision 3, tasks 10 & 11).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, FromRow)]
 pub struct AlertPreferences {
     pub user_id: Uuid,
     pub email_enabled: bool,
     pub webhook_enabled: bool,
     pub unsubscribe_token: String,
+    pub digest_enabled: bool,
+    pub quiet_hours_enabled: bool,
+    pub quiet_hours_start: String,
+    pub quiet_hours_end: String,
+    pub timezone: String,
     pub updated_at: DateTime<Utc>,
 }
 
@@ -241,7 +257,8 @@ pub async fn get_preferences(pool: &PgPool, user_id: Uuid) -> Result<AlertPrefer
         "INSERT INTO user_alert_preferences (user_id) \
          VALUES ($1) \
          ON CONFLICT (user_id) DO UPDATE SET updated_at = user_alert_preferences.updated_at \
-         RETURNING user_id, email_enabled, webhook_enabled, unsubscribe_token, updated_at",
+         RETURNING user_id, email_enabled, webhook_enabled, unsubscribe_token, \
+                   digest_enabled, quiet_hours_enabled, quiet_hours_start, quiet_hours_end, timezone, updated_at",
     )
     .bind(user_id)
     .fetch_one(pool)
@@ -263,7 +280,8 @@ pub async fn set_channel_enabled(
                 "INSERT INTO user_alert_preferences (user_id, email_enabled) \
                  VALUES ($1, $2) \
                  ON CONFLICT (user_id) DO UPDATE SET email_enabled = $2, updated_at = now() \
-                 RETURNING user_id, email_enabled, webhook_enabled, unsubscribe_token, updated_at",
+                 RETURNING user_id, email_enabled, webhook_enabled, unsubscribe_token, \
+                           digest_enabled, quiet_hours_enabled, quiet_hours_start, quiet_hours_end, timezone, updated_at",
             )
             .bind(user_id)
             .bind(enabled)
@@ -275,7 +293,8 @@ pub async fn set_channel_enabled(
                 "INSERT INTO user_alert_preferences (user_id, webhook_enabled) \
                  VALUES ($1, $2) \
                  ON CONFLICT (user_id) DO UPDATE SET webhook_enabled = $2, updated_at = now() \
-                 RETURNING user_id, email_enabled, webhook_enabled, unsubscribe_token, updated_at",
+                 RETURNING user_id, email_enabled, webhook_enabled, unsubscribe_token, \
+                           digest_enabled, quiet_hours_enabled, quiet_hours_start, quiet_hours_end, timezone, updated_at",
             )
             .bind(user_id)
             .bind(enabled)
@@ -290,6 +309,72 @@ pub async fn set_channel_enabled(
             .bind(channel.as_str())
             .execute(&mut *tx)
             .await?;
+    }
+
+    tx.commit().await?;
+    Ok(row)
+}
+
+/// Updates all alert preference settings (channels, digest, quiet hours).
+#[allow(clippy::too_many_arguments)]
+pub async fn update_preferences(
+    pool: &PgPool,
+    user_id: Uuid,
+    email_enabled: Option<bool>,
+    webhook_enabled: Option<bool>,
+    digest_enabled: Option<bool>,
+    quiet_hours_enabled: Option<bool>,
+    quiet_hours_start: Option<&str>,
+    quiet_hours_end: Option<&str>,
+    timezone: Option<&str>,
+) -> Result<AlertPreferences, Error> {
+    let mut tx = pool.begin().await?;
+    let row: AlertPreferences = sqlx::query_as(
+        "INSERT INTO user_alert_preferences (
+            user_id, email_enabled, webhook_enabled, digest_enabled,
+            quiet_hours_enabled, quiet_hours_start, quiet_hours_end, timezone, updated_at
+         ) VALUES (
+            $1, COALESCE($2, false), COALESCE($3, false), COALESCE($4, true),
+            COALESCE($5, false), COALESCE($6, '22:00'), COALESCE($7, '08:00'), COALESCE($8, 'UTC'), now()
+         )
+         ON CONFLICT (user_id) DO UPDATE SET
+            email_enabled = COALESCE($2, user_alert_preferences.email_enabled),
+            webhook_enabled = COALESCE($3, user_alert_preferences.webhook_enabled),
+            digest_enabled = COALESCE($4, user_alert_preferences.digest_enabled),
+            quiet_hours_enabled = COALESCE($5, user_alert_preferences.quiet_hours_enabled),
+            quiet_hours_start = COALESCE($6, user_alert_preferences.quiet_hours_start),
+            quiet_hours_end = COALESCE($7, user_alert_preferences.quiet_hours_end),
+            timezone = COALESCE($8, user_alert_preferences.timezone),
+            updated_at = now()
+         RETURNING user_id, email_enabled, webhook_enabled, unsubscribe_token,
+                   digest_enabled, quiet_hours_enabled, quiet_hours_start, quiet_hours_end, timezone, updated_at",
+    )
+    .bind(user_id)
+    .bind(email_enabled)
+    .bind(webhook_enabled)
+    .bind(digest_enabled)
+    .bind(quiet_hours_enabled)
+    .bind(quiet_hours_start)
+    .bind(quiet_hours_end)
+    .bind(timezone)
+    .fetch_one(&mut *tx)
+    .await?;
+
+    if email_enabled == Some(false) {
+        sqlx::query(
+            "DELETE FROM alert_deliveries WHERE user_id = $1 AND channel = 'email' AND status = 'queued'",
+        )
+        .bind(user_id)
+        .execute(&mut *tx)
+        .await?;
+    }
+    if webhook_enabled == Some(false) {
+        sqlx::query(
+            "DELETE FROM alert_deliveries WHERE user_id = $1 AND channel = 'webhook' AND status = 'queued'",
+        )
+        .bind(user_id)
+        .execute(&mut *tx)
+        .await?;
     }
 
     tx.commit().await?;
@@ -511,14 +596,276 @@ pub async fn get_history(
     Ok((items, total))
 }
 
+/// Parses a timezone abbreviation or numeric offset into seconds from UTC.
+pub fn parse_tz_offset(tz: &str) -> i32 {
+    let s = tz.trim();
+    if s.eq_ignore_ascii_case("utc") || s.eq_ignore_ascii_case("gmt") || s == "Z" {
+        return 0;
+    }
+    if s.eq_ignore_ascii_case("ist")
+        || s.eq_ignore_ascii_case("asia/kolkata")
+        || s.eq_ignore_ascii_case("asia/calcutta")
+    {
+        return 5 * 3600 + 30 * 60; // +19800 (+05:30)
+    }
+    if s.eq_ignore_ascii_case("est") || s.eq_ignore_ascii_case("america/new_york") {
+        return -5 * 3600;
+    }
+    if s.eq_ignore_ascii_case("edt") {
+        return -4 * 3600;
+    }
+    if s.eq_ignore_ascii_case("cst") || s.eq_ignore_ascii_case("america/chicago") {
+        return -6 * 3600;
+    }
+    if s.eq_ignore_ascii_case("cdt") {
+        return -5 * 3600;
+    }
+    if s.eq_ignore_ascii_case("pst") || s.eq_ignore_ascii_case("america/los_angeles") {
+        return -8 * 3600;
+    }
+    if s.eq_ignore_ascii_case("pdt") {
+        return -7 * 3600;
+    }
+    if s.eq_ignore_ascii_case("bst") || s.eq_ignore_ascii_case("europe/london") {
+        return 3600;
+    }
+    if s.starts_with('+') || s.starts_with('-') {
+        let sign = if s.starts_with('-') { -1 } else { 1 };
+        let parts: Vec<&str> = s[1..].split(':').collect();
+        if let Ok(hours) = parts[0].parse::<i32>() {
+            let minutes = if parts.len() > 1 { parts[1].parse::<i32>().unwrap_or(0) } else { 0 };
+            return sign * (hours * 3600 + minutes * 60);
+        }
+    }
+    0
+}
+
+/// Parses an "HH:MM" 24-hour time string into (hours, minutes).
+pub fn parse_hhmm(s: &str) -> Option<(u32, u32)> {
+    let parts: Vec<&str> = s.trim().split(':').collect();
+    if parts.len() == 2 {
+        let h = parts[0].parse::<u32>().ok()?;
+        let m = parts[1].parse::<u32>().ok()?;
+        if h < 24 && m < 60 {
+            return Some((h, m));
+        }
+    }
+    None
+}
+
+/// Computes when a delivery attempt should next be made (M27 tasks 10 & 11).
+/// Urgent alerts (RiskBreach) are sent immediately. Non-urgent alerts during quiet hours
+/// are held until quiet hours end in the user's timezone.
+#[allow(clippy::comparison_chain)]
+pub fn compute_next_attempt_at(
+    kind: AlertKind,
+    prefs: &AlertPreferences,
+    now: DateTime<Utc>,
+) -> DateTime<Utc> {
+    if kind == AlertKind::RiskBreach || !prefs.quiet_hours_enabled {
+        return now;
+    }
+
+    let Some((start_h, start_m)) = parse_hhmm(&prefs.quiet_hours_start) else {
+        return now;
+    };
+    let Some((end_h, end_m)) = parse_hhmm(&prefs.quiet_hours_end) else {
+        return now;
+    };
+
+    let offset_secs = parse_tz_offset(&prefs.timezone);
+    let local_timestamp = now.timestamp() + (offset_secs as i64);
+    let local_sec_of_day = (local_timestamp.rem_euclid(86400)) as u32;
+    let local_minute_of_day = local_sec_of_day / 60;
+
+    let start_minute = start_h * 60 + start_m;
+    let end_minute = end_h * 60 + end_m;
+
+    let in_quiet = match start_minute.cmp(&end_minute) {
+        std::cmp::Ordering::Less => local_minute_of_day >= start_minute && local_minute_of_day < end_minute,
+        std::cmp::Ordering::Greater => {
+            local_minute_of_day >= start_minute || local_minute_of_day < end_minute
+        }
+        std::cmp::Ordering::Equal => false,
+    };
+
+    if !in_quiet {
+        return now;
+    }
+
+    let minutes_until_end = if local_minute_of_day < end_minute {
+        end_minute - local_minute_of_day
+    } else {
+        (1440 - local_minute_of_day) + end_minute
+    };
+
+    now + chrono::Duration::minutes(minutes_until_end as i64)
+}
+
+/// Sets or updates a workspace's monthly spend cap in cents (M27 task 12).
+pub async fn set_workspace_spend_cap(
+    pool: &PgPool,
+    workspace_id: Uuid,
+    monthly_cap_cents: i64,
+) -> Result<(), Error> {
+    sqlx::query(
+        "INSERT INTO workspace_spend_caps (workspace_id, monthly_cap_cents, current_spend_cents, updated_at) \
+         VALUES ($1, $2, 0, now()) \
+         ON CONFLICT (workspace_id) DO UPDATE \
+           SET monthly_cap_cents = EXCLUDED.monthly_cap_cents, updated_at = now()",
+    )
+    .bind(workspace_id)
+    .bind(monthly_cap_cents)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+/// Records spend for a workspace in cents and returns (current_spend_cents, monthly_cap_cents, is_exceeded).
+pub async fn record_workspace_spend(
+    pool: &PgPool,
+    workspace_id: Uuid,
+    additional_cents: i64,
+) -> Result<(i64, i64, bool), Error> {
+    let row: (i64, i64) = sqlx::query_as(
+        "INSERT INTO workspace_spend_caps (workspace_id, monthly_cap_cents, current_spend_cents, updated_at) \
+         VALUES ($1, 0, $2, now()) \
+         ON CONFLICT (workspace_id) DO UPDATE \
+           SET current_spend_cents = workspace_spend_caps.current_spend_cents + $2, updated_at = now() \
+         RETURNING current_spend_cents, monthly_cap_cents",
+    )
+    .bind(workspace_id)
+    .bind(additional_cents)
+    .fetch_one(pool)
+    .await?;
+
+    let exceeded = row.1 > 0 && row.0 >= row.1;
+    Ok((row.0, row.1, exceeded))
+}
+
+/// Checks whether a workspace has exceeded its monthly spend cap (M27 task 12).
+pub async fn is_workspace_spend_cap_exceeded(pool: &PgPool, workspace_id: Uuid) -> Result<bool, Error> {
+    let row: Option<(i64, i64)> = sqlx::query_as(
+        "SELECT current_spend_cents, monthly_cap_cents FROM workspace_spend_caps WHERE workspace_id = $1",
+    )
+    .bind(workspace_id)
+    .fetch_optional(pool)
+    .await?;
+
+    if let Some((current, cap)) = row {
+        if cap > 0 && current >= cap {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// A failed delivery with its event details for the admin console (M27 task 13).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, FromRow)]
+pub struct FailedDeliveryItem {
+    pub id: Uuid,
+    pub event_id: Uuid,
+    pub user_id: Uuid,
+    pub user_email: String,
+    pub channel: String,
+    pub status: String,
+    pub attempts: i32,
+    pub kind: String,
+    pub title: String,
+    pub last_error: Option<String>,
+    pub created_at: DateTime<Utc>,
+    pub sent_at: Option<DateTime<Utc>>,
+}
+
+/// Lists all failed alert deliveries across the platform for the admin console (M27 task 13).
+pub async fn get_failed_deliveries(
+    pool: &PgPool,
+    limit: i64,
+    offset: i64,
+) -> Result<(Vec<FailedDeliveryItem>, i64), Error> {
+    let limit = limit.clamp(1, 100);
+    let offset = offset.max(0);
+
+    let total: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM alert_deliveries WHERE status = 'failed'")
+        .fetch_one(pool)
+        .await?;
+
+    let items: Vec<FailedDeliveryItem> = sqlx::query_as(
+        "SELECT d.id, d.event_id, d.user_id, u.email AS user_email, d.channel, d.status, d.attempts, \
+                e.kind, e.title, d.last_error, d.created_at, d.sent_at \
+           FROM alert_deliveries d \
+           JOIN alert_events e ON e.id = d.event_id \
+           JOIN users u ON u.id = d.user_id \
+          WHERE d.status = 'failed' \
+          ORDER BY d.created_at DESC \
+          LIMIT $1 OFFSET $2",
+    )
+    .bind(limit)
+    .bind(offset)
+    .fetch_all(pool)
+    .await?;
+
+    Ok((items, total))
+}
+
 #[cfg(test)]
 mod tests {
-    use super::clip;
+    use super::*;
+    use chrono::TimeZone;
 
     #[test]
     fn clip_cuts_on_a_character_boundary() {
         assert_eq!(clip("abc", 5), "abc");
         assert_eq!(clip("abcdef", 3), "abc");
         assert_eq!(clip("₹₹₹₹", 2), "₹₹");
+    }
+
+    #[test]
+    fn test_quiet_hours_at_3am_ist_is_held_until_8am() {
+        let prefs = AlertPreferences {
+            user_id: crate::new_id(),
+            email_enabled: true,
+            webhook_enabled: false,
+            unsubscribe_token: "test".to_string(),
+            digest_enabled: true,
+            quiet_hours_enabled: true,
+            quiet_hours_start: "22:00".to_string(),
+            quiet_hours_end: "08:00".to_string(),
+            timezone: "IST".to_string(), // +05:30
+            updated_at: Utc::now(),
+        };
+
+        // 3:00 am IST on 2026-11-17 is 2026-11-16 21:30:00 UTC
+        let at_3am_ist = Utc.with_ymd_and_hms(2026, 11, 16, 21, 30, 0).unwrap();
+
+        // Non-urgent alert (BacktestFinished) must be held until 8:00 am IST (02:30:00 UTC)
+        let next_backtest = compute_next_attempt_at(AlertKind::BacktestFinished, &prefs, at_3am_ist);
+        let expected_8am_ist = Utc.with_ymd_and_hms(2026, 11, 17, 2, 30, 0).unwrap();
+        assert_eq!(next_backtest, expected_8am_ist);
+
+        // Risk breach at 3:00 am IST must be sent at once (immediate)
+        let next_risk = compute_next_attempt_at(AlertKind::RiskBreach, &prefs, at_3am_ist);
+        assert_eq!(next_risk, at_3am_ist);
+    }
+
+    #[test]
+    fn test_outside_quiet_hours_is_immediate() {
+        let prefs = AlertPreferences {
+            user_id: crate::new_id(),
+            email_enabled: true,
+            webhook_enabled: false,
+            unsubscribe_token: "test".to_string(),
+            digest_enabled: true,
+            quiet_hours_enabled: true,
+            quiet_hours_start: "22:00".to_string(),
+            quiet_hours_end: "08:00".to_string(),
+            timezone: "IST".to_string(),
+            updated_at: Utc::now(),
+        };
+
+        // 10:00 am IST is 04:30:00 UTC (outside quiet hours)
+        let at_10am_ist = Utc.with_ymd_and_hms(2026, 11, 17, 4, 30, 0).unwrap();
+        let next_attempt = compute_next_attempt_at(AlertKind::BacktestFinished, &prefs, at_10am_ist);
+        assert_eq!(next_attempt, at_10am_ist);
     }
 }

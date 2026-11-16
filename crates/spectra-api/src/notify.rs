@@ -37,7 +37,13 @@ async fn raise(pool: &PgPool, alert: NewAlert) {
     if channels.is_empty() {
         return;
     }
-    if let Err(e) = alerts::enqueue(pool, &alert, &channels).await {
+    let prefs = alerts::get_preferences(pool, alert.user_id).await.ok();
+    let next_attempt_at = if let Some(ref p) = prefs {
+        alerts::compute_next_attempt_at(alert.kind, p, chrono::Utc::now())
+    } else {
+        chrono::Utc::now()
+    };
+    if let Err(e) = alerts::enqueue_at(pool, &alert, &channels, next_attempt_at).await {
         warn!(kind, user_id = %alert.user_id, "alert not queued: {e}");
     }
 }
@@ -230,6 +236,45 @@ pub async fn paper_run_finished(
                 "final_equity": final_equity,
             }),
             dedupe_key: format!("paper:run:{key}"),
+        },
+    )
+    .await;
+}
+
+/// A workspace has reached its monthly spend cap (M27 task 12).
+pub async fn spend_cap_reached(
+    pool: &PgPool,
+    user_id: Uuid,
+    workspace_id: Uuid,
+    current_spend_cents: i64,
+    cap_cents: i64,
+) {
+    let title = format!(
+        "Monthly spend cap reached: ${:.2} / ${:.2}",
+        current_spend_cents as f64 / 100.0,
+        cap_cents as f64 / 100.0
+    );
+    let body = format!(
+        "Workspace monthly spend cap reached (${:.2} / ${:.2}). Deliveries and new jobs are suspended until the next billing cycle.",
+        current_spend_cents as f64 / 100.0,
+        cap_cents as f64 / 100.0
+    );
+    let month_str = chrono::Utc::now().format("%Y-%m").to_string();
+    let key = format!("spend_cap:{workspace_id}:{month_str}");
+    raise(
+        pool,
+        NewAlert {
+            user_id,
+            workspace_id: Some(workspace_id),
+            kind: AlertKind::RiskBreach,
+            title,
+            body,
+            payload: json!({
+                "workspace_id": workspace_id,
+                "current_spend_cents": current_spend_cents,
+                "cap_cents": cap_cents,
+            }),
+            dedupe_key: key,
         },
     )
     .await;

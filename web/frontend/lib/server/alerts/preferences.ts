@@ -11,6 +11,11 @@ export interface UserAlertPreferences {
   email_enabled: boolean;
   webhook_enabled: boolean;
   unsubscribe_token: string;
+  digest_enabled: boolean;
+  quiet_hours_enabled: boolean;
+  quiet_hours_start: string;
+  quiet_hours_end: string;
+  timezone: string;
   updated_at: Date;
 }
 
@@ -19,9 +24,58 @@ export async function getPreferences(q: Query = query, userId: string): Promise<
     `INSERT INTO user_alert_preferences (user_id)
      VALUES ($1)
      ON CONFLICT (user_id) DO UPDATE SET updated_at = user_alert_preferences.updated_at
-     RETURNING user_id, email_enabled, webhook_enabled, unsubscribe_token, updated_at`,
+     RETURNING user_id, email_enabled, webhook_enabled, unsubscribe_token,
+               coalesce(digest_enabled, true) AS digest_enabled,
+               coalesce(quiet_hours_enabled, false) AS quiet_hours_enabled,
+               coalesce(quiet_hours_start, '22:00') AS quiet_hours_start,
+               coalesce(quiet_hours_end, '08:00') AS quiet_hours_end,
+               coalesce(timezone, 'UTC') AS timezone,
+               updated_at`,
     [userId],
   );
+  return rows[0];
+}
+
+export async function updatePreferences(
+  q: Query = query,
+  userId: string,
+  updates: Partial<Omit<UserAlertPreferences, 'user_id' | 'unsubscribe_token' | 'updated_at'>>,
+): Promise<UserAlertPreferences> {
+  const current = await getPreferences(q, userId);
+  const emailEnabled = updates.email_enabled ?? current.email_enabled;
+  const webhookEnabled = updates.webhook_enabled ?? current.webhook_enabled;
+  const digestEnabled = updates.digest_enabled ?? current.digest_enabled;
+  const quietEnabled = updates.quiet_hours_enabled ?? current.quiet_hours_enabled;
+  const quietStart = updates.quiet_hours_start ?? current.quiet_hours_start;
+  const quietEnd = updates.quiet_hours_end ?? current.quiet_hours_end;
+  const timezone = updates.timezone ?? current.timezone;
+
+  const rows = await q<UserAlertPreferences>(
+    `INSERT INTO user_alert_preferences (
+        user_id, email_enabled, webhook_enabled, digest_enabled,
+        quiet_hours_enabled, quiet_hours_start, quiet_hours_end, timezone, updated_at
+     ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now())
+     ON CONFLICT (user_id) DO UPDATE SET
+        email_enabled = $2,
+        webhook_enabled = $3,
+        digest_enabled = $4,
+        quiet_hours_enabled = $5,
+        quiet_hours_start = $6,
+        quiet_hours_end = $7,
+        timezone = $8,
+        updated_at = now()
+     RETURNING user_id, email_enabled, webhook_enabled, unsubscribe_token,
+               digest_enabled, quiet_hours_enabled, quiet_hours_start, quiet_hours_end, timezone, updated_at`,
+    [userId, emailEnabled, webhookEnabled, digestEnabled, quietEnabled, quietStart, quietEnd, timezone],
+  );
+
+  if (!emailEnabled) {
+    await q(`DELETE FROM alert_deliveries WHERE user_id = $1 AND channel = 'email' AND status = 'queued'`, [userId]);
+  }
+  if (!webhookEnabled) {
+    await q(`DELETE FROM alert_deliveries WHERE user_id = $1 AND channel = 'webhook' AND status = 'queued'`, [userId]);
+  }
+
   return rows[0];
 }
 

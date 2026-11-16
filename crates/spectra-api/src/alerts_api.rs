@@ -21,6 +21,11 @@ use crate::{error_response, error_with_code, AppState, Identity};
 pub struct UpdatePreferencesRequest {
     pub email_enabled: Option<bool>,
     pub webhook_enabled: Option<bool>,
+    pub digest_enabled: Option<bool>,
+    pub quiet_hours_enabled: Option<bool>,
+    pub quiet_hours_start: Option<String>,
+    pub quiet_hours_end: Option<String>,
+    pub timezone: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -64,6 +69,11 @@ pub(crate) async fn get_preferences(
             "email_enabled": prefs.email_enabled,
             "webhook_enabled": prefs.webhook_enabled,
             "unsubscribe_token": prefs.unsubscribe_token,
+            "digest_enabled": prefs.digest_enabled,
+            "quiet_hours_enabled": prefs.quiet_hours_enabled,
+            "quiet_hours_start": prefs.quiet_hours_start,
+            "quiet_hours_end": prefs.quiet_hours_end,
+            "timezone": prefs.timezone,
             "updated_at": prefs.updated_at,
         }),
     )
@@ -91,21 +101,21 @@ pub(crate) async fn update_preferences(
         Err(e) => return error_response(422, format!("Invalid request: {e}")),
     };
 
-    if let Some(email) = req.email_enabled {
-        if let Err(e) = alerts::set_channel_enabled(&pool, user_id, Channel::Email, email).await {
-            return error_response(500, format!("Failed to update email preferences: {e}"));
-        }
-    }
-
-    if let Some(webhook) = req.webhook_enabled {
-        if let Err(e) = alerts::set_channel_enabled(&pool, user_id, Channel::Webhook, webhook).await {
-            return error_response(500, format!("Failed to update webhook preferences: {e}"));
-        }
-    }
-
-    let prefs = match alerts::get_preferences(&pool, user_id).await {
+    let prefs = match alerts::update_preferences(
+        &pool,
+        user_id,
+        req.email_enabled,
+        req.webhook_enabled,
+        req.digest_enabled,
+        req.quiet_hours_enabled,
+        req.quiet_hours_start.as_deref(),
+        req.quiet_hours_end.as_deref(),
+        req.timezone.as_deref(),
+    )
+    .await
+    {
         Ok(p) => p,
-        Err(e) => return error_response(500, format!("Failed to reload preferences: {e}")),
+        Err(e) => return error_response(500, format!("Failed to update preferences: {e}")),
     };
 
     to_json(
@@ -115,6 +125,11 @@ pub(crate) async fn update_preferences(
             "email_enabled": prefs.email_enabled,
             "webhook_enabled": prefs.webhook_enabled,
             "unsubscribe_token": prefs.unsubscribe_token,
+            "digest_enabled": prefs.digest_enabled,
+            "quiet_hours_enabled": prefs.quiet_hours_enabled,
+            "quiet_hours_start": prefs.quiet_hours_start,
+            "quiet_hours_end": prefs.quiet_hours_end,
+            "timezone": prefs.timezone,
             "updated_at": prefs.updated_at,
         }),
     )
@@ -143,6 +158,35 @@ pub(crate) async fn get_history(
         200,
         &json!({
             "events": items,
+            "total": total,
+            "limit": limit.clamp(1, 100),
+            "offset": offset.max(0),
+        }),
+    )
+}
+
+/// GET /api/v1/admin/alerts/failed (M27 task 13: failures in the admin console)
+pub(crate) async fn get_admin_failed_deliveries(
+    State(st): State<AppState>,
+    identity: Option<axum::extract::Extension<crate::identity::Identity>>,
+    Query(q): Query<HistoryQuery>,
+) -> Response {
+    if !identity.is_some_and(|i| i.platform_admin) {
+        return error_with_code(403, "forbidden", "requires platform admin role");
+    }
+    let Some(pool) = &st.db else {
+        return error_response(503, "Database unavailable.");
+    };
+    let limit = q.limit.unwrap_or(50);
+    let offset = q.offset.unwrap_or(0);
+    let (failed, total) = match alerts::get_failed_deliveries(pool, limit, offset).await {
+        Ok(f) => f,
+        Err(e) => return error_response(500, format!("Failed to load failed deliveries: {e}")),
+    };
+    to_json(
+        200,
+        &json!({
+            "failed": failed,
             "total": total,
             "limit": limit.clamp(1, 100),
             "offset": offset.max(0),

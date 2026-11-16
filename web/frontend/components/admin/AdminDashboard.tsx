@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { ArrowRight, BarChart3, ChevronLeft, ChevronRight, LayoutGrid, ScrollText, Server, Users } from 'lucide-react';
+import { AlertTriangle, ArrowRight, BarChart3, ChevronLeft, ChevronRight, LayoutGrid, ScrollText, Server, Users } from 'lucide-react';
 import { AuditLog } from '@/components/audit/AuditLog';
 import { AdminUserPanel } from './AdminUserPanel';
 import { StatusPills } from '@/components/ui/StatusPills';
@@ -454,6 +454,91 @@ function EnginePanel() {
   );
 }
 
+// ── Failures (M27 Task 13) ──
+
+interface FailedDeliveriesResponse {
+  ok: boolean;
+  failed: Array<{
+    id: string;
+    event_id: string;
+    user_id: string;
+    user_email: string;
+    channel: string;
+    status: string;
+    attempts: number;
+    kind: string;
+    title: string;
+    last_error: string | null;
+    created_at: string;
+    sent_at: string | null;
+  }>;
+  total: number;
+}
+
+function FailuresPanel() {
+  const { data, error } = useJson<FailedDeliveriesResponse>('/api/admin/alerts/failed', 15_000);
+  if (error) return <Notice>{error}</Notice>;
+  if (!data) return <Notice>Loading failed alert deliveries…</Notice>;
+
+  return (
+    <div className="space-y-6">
+      <section aria-labelledby="failed-alerts-h" className="glass p-5">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 id="failed-alerts-h" className="text-sm font-semibold text-ink">
+              Failed alert deliveries (M27)
+            </h2>
+            <p className="mt-1 text-[12.5px] text-ink/60">
+              Deliveries that stopped after reaching max retry attempts or encountered permanent bounces.
+            </p>
+          </div>
+          <span className="rounded-full bg-loss/10 px-2.5 py-1 text-xs font-semibold text-loss">
+            {data.total} failed
+          </span>
+        </div>
+
+        <div className="mt-4">
+          {data.failed.length === 0 ? (
+            <p className="rounded-xl border border-ink/[0.08] bg-ink/[0.02] p-4 text-[13px] text-ink/60">
+              No failed alert deliveries recorded. All delivery queues healthy.
+            </p>
+          ) : (
+            <div className="overflow-x-auto rounded-xl border border-ink/[0.08]">
+              <table className="w-full min-w-[700px] text-[13px]">
+                <thead className="bg-ink/[0.03] text-[11.5px] uppercase tracking-wide text-ink/55">
+                  <tr>
+                    {['Timestamp', 'Recipient', 'Channel', 'Event kind', 'Attempts', 'Reason'].map((h) => (
+                      <th key={h} scope="col" className="px-3 py-2 text-left font-medium">
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.failed.map((f) => (
+                    <tr key={f.id} className="border-t border-ink/[0.06]">
+                      <td className="px-3 py-2.5 text-ink/65 whitespace-nowrap">
+                        {shortDateTime(new Date(f.created_at).getTime())}
+                      </td>
+                      <td className="px-3 py-2.5 font-mono text-ink/80">{f.user_email}</td>
+                      <td className="px-3 py-2.5 uppercase text-xs font-semibold text-ink/65">{f.channel}</td>
+                      <td className="px-3 py-2.5 font-medium text-ink">{f.kind}</td>
+                      <td className="px-3 py-2.5 tabular-nums text-ink/70">{f.attempts}</td>
+                      <td className="px-3 py-2.5 font-mono text-xs text-loss max-w-[320px] truncate" title={f.last_error || ''}>
+                        {f.last_error || 'Unknown failure'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
 // ── Shell ──
 
 const SECTIONS = [
@@ -461,6 +546,7 @@ const SECTIONS = [
   { id: 'users', label: 'Users', icon: Users },
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   { id: 'engine', label: 'Engine & workers', icon: Server },
+  { id: 'failures', label: 'Alert failures', icon: AlertTriangle },
   { id: 'audit', label: 'Audit log', icon: ScrollText },
 ] as const;
 type SectionId = (typeof SECTIONS)[number]['id'];
@@ -515,6 +601,7 @@ export function AdminDashboard() {
         {section === 'users' && <UsersPanel />}
         {section === 'analytics' && <AnalyticsPanel />}
         {section === 'engine' && <EnginePanel />}
+        {section === 'failures' && <FailuresPanel />}
         {section === 'audit' && (
           <section aria-labelledby="audit-h" className="glass p-5">
             <h2 id="audit-h" className="mb-4 text-sm font-semibold text-ink">Audit log</h2>

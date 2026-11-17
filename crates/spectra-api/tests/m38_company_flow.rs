@@ -1,8 +1,9 @@
 //! M38 Company Research routes against Postgres, as a viewer: the profile returns the same values
 //! as the reference tests (statement, tie-outs, ratios with formulas, D-2 scorecard), a broken
 //! statement shows its tie-out failure and difference, a stale company is flagged, a missing line
-//! is null, a company with no data gets `no_fundamentals`, and the peer table and valuation history
-//! work with prices from the workspace dataset. Needs `DATABASE_URL`; without it the tests pass
+//! is null, a company with no data gets `no_fundamentals`, a company gone from EDGAR's ticker list
+//! says so, and the peer table (listed or chosen by SIC industry) and valuation history work with
+//! prices from the workspace dataset. Needs `DATABASE_URL`; without it the tests pass
 //! without doing anything.
 
 use std::path::PathBuf;
@@ -159,7 +160,33 @@ impl Fixture {
         .await;
         // OLD: last filed January 2023, no inventory line.
         fix.load("OLD", reference("OLD", "2022-Q3", date(2023, 1, 10), &["inventory"], &[])).await;
+        // Company profiles: REF, BRK, NEW1 and NEW2 in SIC 3571; OLD (3572) has left EDGAR's
+        // ticker list; FOO (3579) is alone in its industry.
+        for (sym, sic) in [
+            ("REF", "3571"),
+            ("BRK", "3571"),
+            ("NEW1", "3571"),
+            ("NEW2", "3571"),
+            ("OLD", "3572"),
+            ("FOO", "3579"),
+        ] {
+            fix.profile(sym, sic).await;
+        }
+        spectra_db::fundamentals::mark_not_in_ticker_list(&fix.pool, fix.ws, "OLD").await.unwrap();
         Self { ref_facts, ..fix }
+    }
+
+    async fn profile(&self, symbol: &str, sic: &str) {
+        let p = spectra_data::edgar::CompanyProfile {
+            cik: 1000 + u64::from(symbol.as_bytes()[0]),
+            name: format!("{symbol} Corp"),
+            sic: Some(sic.into()),
+            industry: Some("Electronic Computers".into()),
+            sector: spectra_data::edgar::sic_sector(sic),
+            exchanges: Some(vec!["Nasdaq".into()]),
+            tickers: Some(vec![symbol.into()]),
+        };
+        spectra_db::fundamentals::upsert_company_profile(&self.pool, self.ws, symbol, &p).await.unwrap();
     }
 
     async fn with_data(pool: PgPool, ws: Uuid, user: Uuid, ref_facts: Vec<FundamentalRecord>) -> Self {
@@ -302,6 +329,12 @@ async fn profile_matches_the_reference_engine() {
     let (status, p) = fix.get("/api/v1/company/profile?symbol=ref&as_of=2024-06-30").await;
     assert_eq!(status, 200, "{p}");
     assert_eq!((p["symbol"].as_str(), p["period"].as_str()), (Some("REF"), Some("2024-Q1")));
+    let c = &p["company"];
+    assert_eq!(
+        (c["name"].as_str(), c["sic"].as_str(), c["sector"].as_str()),
+        (Some("REF Corp"), Some("3571"), Some("Manufacturing"))
+    );
+    assert_eq!(c["listing_status"], "listed");
     assert_eq!(p["known_at"], "2024-06-01T00:00:00Z", "the restatement is the newest value");
     assert_eq!((p["data_age_days"].as_i64(), p["stale"].as_bool()), (Some(29), Some(false)));
     approx(&find(&p["lines"], "field", "cash_and_equivalents")["value"], 15_000_000.0);
@@ -418,6 +451,8 @@ async fn stale_company_is_flagged_and_a_missing_line_is_null() {
     let (status, p) = fix.get("/api/v1/company/profile?symbol=OLD&as_of=2024-06-30").await;
     assert_eq!(status, 200, "{p}");
     assert_eq!(p["stale"], true);
+    // OLD has left EDGAR's ticker list: the profile says so, and still shows what was filed.
+    assert_eq!(p["company"]["listing_status"], "not_in_ticker_list");
     assert!(p["data_age_days"].as_i64().unwrap() > p["stale_after_days"].as_i64().unwrap());
     assert_eq!(find(&p["lines"], "field", "inventory")["value"], Value::Null);
     assert_eq!(p["missing"], serde_json::json!(["inventory"]));
@@ -465,10 +500,34 @@ async fn peer_table_has_the_same_ratios_for_every_company() {
     let (_, p) = fix.get("/api/v1/company/profile?symbol=REF&as_of=2024-06-30").await;
     assert_eq!(rows[0]["ratios"], p["ratios"]);
     // Validation.
-    assert_eq!(fix.get("/api/v1/company/peers?symbol=REF&as_of=2024-06-30").await.0, 422);
     assert_eq!(fix.get("/api/v1/company/peers?symbol=REF&peers=REF").await.0, 422);
     let many: Vec<String> = (0..21).map(|i| format!("P{i}")).collect();
     assert_eq!(fix.get(&format!("/api/v1/company/peers?symbol=REF&peers={}", many.join(","))).await.0, 422);
+    fix.clean_up().await;
+}
+
+#[tokio::test]
+async fn peers_default_to_the_same_sic_industry() {
+    let Some(pool) = pool().await else { return };
+    let fix = Fixture::new(pool).await;
+    // REF's industry 3571 has BRK, NEW1 and NEW2: enough, so no widening.
+    let (status, t) = fix.get("/api/v1/company/peers?symbol=REF&as_of=2024-06-30").await;
+    assert_eq!(status, 200, "{t}");
+    assert_eq!((t["selection"].as_str(), t["sic"].as_str()), (Some("same_industry"), Some("3571")));
+    let symbols: Vec<_> =
+        t["rows"].as_array().unwrap().iter().map(|r| r["symbol"].as_str().unwrap()).collect();
+    assert_eq!(symbols, ["REF", "BRK", "NEW1", "NEW2"]);
+    assert_eq!(t["rows"][2]["status"], "no_data", "a peer with no fundamentals says so");
+    // FOO (3579) is alone in its industry: widen to major group 35, same industry first. OLD is
+    // left out because it is no longer listed.
+    let (_, t) = fix.get("/api/v1/company/peers?symbol=FOO&as_of=2024-06-30").await;
+    assert_eq!((t["selection"].as_str(), t["sic"].as_str()), (Some("same_major_group"), Some("35")));
+    let symbols: Vec<_> =
+        t["rows"].as_array().unwrap().iter().map(|r| r["symbol"].as_str().unwrap()).collect();
+    assert_eq!(symbols, ["FOO", "BRK", "NEW1", "NEW2", "REF"]);
+    // A company with no stored industry cannot get automatic peers.
+    let (status, body) = fix.get("/api/v1/company/peers?symbol=ZZZ").await;
+    assert_eq!((status, body["code"].as_str()), (422, Some("no_industry")), "{body}");
     fix.clean_up().await;
 }
 

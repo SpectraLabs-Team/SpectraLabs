@@ -549,6 +549,7 @@ pub struct StressRequest {
         crate::alpha_api::SignalTestDetailView,
         crate::alpha_api::M42SentimentResponse,
         crate::indicators_api::IndicatorSeriesView,
+        crate::company_api::CompanyView,
         crate::company_api::LineView,
         crate::company_api::TieOutView,
         crate::company_api::TieOutSummary,

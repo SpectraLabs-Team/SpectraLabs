@@ -2,7 +2,8 @@
 //!
 //!  * `GET /api/v1/company/profile`: one company's statement as known at `as_of`, its tie-out
 //!    checks, restatements, ratios with formulas, and the D-2 health scorecard.
-//!  * `GET /api/v1/company/peers`: the same ratios for the company and a list of peers.
+//!  * `GET /api/v1/company/peers`: the same ratios for the company and its peers: the caller's list,
+//!    or companies loaded in the workspace with the same SIC industry (see [`select_peers`]).
 //!  * `GET /api/v1/company/valuation-history`: a multiple over five years, with its percentile.
 //!
 //! Every value is point in time (M34): only rows with `known_at <= as_of` are read, and prices are
@@ -30,6 +31,10 @@ use crate::{error_response, error_with_code, AppState, Identity};
 
 /// Most peers one request compares.
 const MAX_PEERS: usize = 20;
+/// Most peers chosen automatically.
+const MAX_AUTO_PEERS: usize = 10;
+/// Fewer same-industry peers than this widens the selection to the SIC major group.
+const MIN_INDUSTRY_PEERS: usize = 3;
 
 /// Query of `GET /api/v1/company/profile`.
 #[derive(Debug, Deserialize, IntoParams)]
@@ -49,7 +54,7 @@ pub struct ProfileQuery {
 pub struct PeersQuery {
     /// Ticker (required).
     pub symbol: Option<String>,
-    /// Comma-separated peer tickers, 1 to 20.
+    /// Comma-separated peer tickers, 1 to 20. Default: chosen by SIC industry.
     pub peers: Option<String>,
     /// As in the profile.
     pub as_of: Option<String>,
@@ -162,10 +167,45 @@ pub struct ScorecardView {
     pub checks: Vec<RuleView>,
 }
 
+/// The company as EDGAR describes it now (M34 company profile).
+#[derive(Debug, Serialize, ToSchema)]
+pub struct CompanyView {
+    pub name: String,
+    pub cik: i64,
+    /// Four-digit SIC code.
+    pub sic: Option<String>,
+    /// EDGAR's description of the SIC code.
+    pub industry: Option<String>,
+    /// SIC division.
+    pub sector: Option<String>,
+    pub exchanges: Option<Vec<String>>,
+    /// `listed`, `no_exchange`, `unknown`, or `not_in_ticker_list` (delisted, acquired or renamed).
+    pub listing_status: String,
+    pub checked_at: DateTime<Utc>,
+}
+
+impl From<spectra_db::fundamentals::CompanyProfileRow> for CompanyView {
+    fn from(r: spectra_db::fundamentals::CompanyProfileRow) -> Self {
+        Self {
+            name: r.name,
+            cik: r.cik,
+            sic: r.sic,
+            industry: r.industry,
+            sector: r.sector,
+            exchanges: r.exchanges,
+            listing_status: r.listing_status,
+            checked_at: r.checked_at,
+        }
+    }
+}
+
 /// A company as known at `as_of`.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct ProfileView {
     pub symbol: String,
+    /// Name, industry and listing status; null when the company was loaded before profiles were
+    /// stored (refresh it to fill this in).
+    pub company: Option<CompanyView>,
     pub period: String,
     pub fiscal_year: u16,
     pub as_of: DateTime<Utc>,
@@ -203,8 +243,11 @@ pub struct PeerRowView {
 pub struct PeersView {
     pub symbol: String,
     pub as_of: DateTime<Utc>,
-    /// How the peers were chosen. Only `user_list` exists: M34 stores no sector yet.
+    /// How the peers were chosen: `user_list`, `same_industry` (same four-digit SIC) or
+    /// `same_major_group` (same first two SIC digits, when the industry has too few).
     pub selection: String,
+    /// The SIC code or prefix peers were chosen by, for an automatic selection.
+    pub sic: Option<String>,
     pub price_note: Option<String>,
     /// The company first, then each peer in the order asked.
     pub rows: Vec<PeerRowView>,
@@ -367,6 +410,37 @@ fn no_data(symbol: &str, as_of: DateTime<Utc>) -> Response {
     )
 }
 
+/// Decision 5, the peer rule: companies loaded in this workspace with the same four-digit SIC
+/// industry; when fewer than [`MIN_INDUSTRY_PEERS`] match, those with the same SIC major group
+/// (first two digits). Companies gone from EDGAR's ticker list are left out; at most
+/// [`MAX_AUTO_PEERS`], same industry first, then by symbol. `None` when the company has no stored
+/// SIC code.
+#[allow(clippy::result_large_err)] // the error is the finished response
+async fn select_peers(
+    pool: &spectra_db::PgPool,
+    ws: Uuid,
+    symbol: &str,
+) -> Result<Option<(&'static str, Option<String>, Vec<String>)>, Response> {
+    use spectra_db::fundamentals::{companies_by_sic, company_profile};
+    let Some(sic) = company_profile(pool, ws, symbol).await.map_err(|e| db_error(&e))?.and_then(|p| p.sic)
+    else {
+        return Ok(None);
+    };
+    let listed = |rows: Vec<spectra_db::fundamentals::CompanyProfileRow>| -> Vec<spectra_db::fundamentals::CompanyProfileRow> {
+        rows.into_iter().filter(|r| r.listing_status != "not_in_ticker_list").collect()
+    };
+    let industry = listed(companies_by_sic(pool, ws, &sic, symbol).await.map_err(|e| db_error(&e))?);
+    if industry.len() >= MIN_INDUSTRY_PEERS {
+        let peers = industry.into_iter().take(MAX_AUTO_PEERS).map(|r| r.symbol).collect();
+        return Ok(Some(("same_industry", Some(sic), peers)));
+    }
+    let group = sic[..2].to_string();
+    let mut wider = listed(companies_by_sic(pool, ws, &group, symbol).await.map_err(|e| db_error(&e))?);
+    wider.sort_by_key(|r| (r.sic.as_deref() != Some(sic.as_str()), r.symbol.clone()));
+    let peers = wider.into_iter().take(MAX_AUTO_PEERS).map(|r| r.symbol).collect();
+    Ok(Some(("same_major_group", Some(group), peers)))
+}
+
 /// A company's statement, tie-out checks, restatements, ratios with formulas and D-2 scorecard,
 /// as known at `as_of`.
 #[utoipa::path(get, path = "/api/v1/company/profile", tag = "company", params(ProfileQuery),
@@ -414,6 +488,10 @@ pub(crate) async fn profile(
         price_note = None;
     }
 
+    let company = match spectra_db::fundamentals::company_profile(&pool, ws, &symbol).await {
+        Ok(c) => c,
+        Err(e) => return db_error(&e),
+    };
     let checks = cp::tie_out_checks(&stmt, cp::DEFAULT_TIE_OUT_TOLERANCE);
     let tie_status = if checks.iter().any(|c| c.status == cp::CheckStatus::Fail) {
         "fail"
@@ -430,6 +508,7 @@ pub(crate) async fn profile(
     let data_age_days = cp::data_age_days(stmt.known_at_ns, as_of_ns);
     let view = ProfileView {
         symbol: symbol.clone(),
+        company: company.map(CompanyView::from),
         period: period.clone(),
         fiscal_year: stmt.items.fiscal_year,
         as_of,
@@ -511,8 +590,8 @@ pub(crate) async fn profile(
     to_json(200, &view)
 }
 
-/// The company and its peers with the same ratios, as known at `as_of`. Peers are the list given:
-/// M34 stores no sector yet, so the sector rule (Decision 5) cannot select them.
+/// The company and its peers with the same ratios, as known at `as_of`. Peers are the list given,
+/// or else chosen by [`select_peers`] (Decision 5).
 #[utoipa::path(get, path = "/api/v1/company/peers", tag = "company", params(PeersQuery),
     responses(
         (status = 200, body = PeersView),
@@ -538,23 +617,36 @@ pub(crate) async fn peers(
     };
     let raw: Vec<String> = q
         .peers
-        .as_deref()
-        .unwrap_or_default()
-        .split(',')
+        .iter()
+        .flat_map(|p| p.split(','))
         .filter(|s| !s.trim().is_empty())
         .map(String::from)
         .collect();
-    if raw.is_empty() {
-        return error_response(422, "peers is required: comma-separated tickers");
-    }
-    let symbols = match validate_symbols(&[vec![symbol.clone()], raw].concat()) {
+    let (selection, sic, peers) = if raw.is_empty() {
+        match select_peers(&pool, ws, &symbol).await {
+            Ok(Some(chosen)) => chosen,
+            Ok(None) => {
+                return error_with_code(
+                    422,
+                    "no_industry",
+                    format!(
+                        "{symbol} has no stored SIC industry, so peers cannot be chosen for it. Refresh its fundamentals, or list peers."
+                    ),
+                )
+            }
+            Err(r) => return r,
+        }
+    } else {
+        ("user_list", None, raw)
+    };
+    let symbols = match validate_symbols(&[vec![symbol.clone()], peers].concat()) {
         Ok(s) => s,
         Err(e) => return error_response(422, e),
     };
     if symbols.len() > MAX_PEERS + 1 {
         return error_response(422, format!("at most {MAX_PEERS} peers"));
     }
-    if symbols.len() == 1 {
+    if symbols.len() == 1 && selection == "user_list" {
         return error_response(422, "peers must name a company other than symbol");
     }
     let store = match store_for(&pool, ws, &symbols, as_of).await {
@@ -588,7 +680,7 @@ pub(crate) async fn peers(
             }
         })
         .collect();
-    to_json(200, &PeersView { symbol, as_of, selection: "user_list".into(), price_note, rows })
+    to_json(200, &PeersView { symbol, as_of, selection: selection.into(), sic, price_note, rows })
 }
 
 /// A valuation multiple at each month's last close over five years (Decision 4), from the

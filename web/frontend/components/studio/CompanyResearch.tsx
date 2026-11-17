@@ -1,11 +1,12 @@
 'use client';
 
 import { useCallback, useState, type FormEvent, type ReactNode } from 'react';
-import { AlertTriangle, Building2, CheckCircle2, CircleSlash, Search, XCircle } from 'lucide-react';
+import { AlertTriangle, Building2, CheckCircle2, CircleSlash, Download, Search, XCircle } from 'lucide-react';
 import { ApiError } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { GlassCard, Segmented } from '@/components/ui/primitives';
 import {
+  buildCompanyCsv,
   DASH,
   fetchPeers,
   fetchProfile,
@@ -16,7 +17,9 @@ import {
   formatRatio,
   formatRuleValue,
   historyPath,
+  listingWarning,
   parsePeerList,
+  peerSelectionLabel,
   scorecardSummary,
   staleWarning,
   STATEMENT_SECTIONS,
@@ -83,8 +86,8 @@ export function CompanyResearch() {
   const comparePeers = async (e: FormEvent) => {
     e.preventDefault();
     if (!profile) return;
+    // An empty list asks the server to choose peers by SIC industry.
     const list = parsePeerList(peersInput).filter((s) => s !== profile.symbol);
-    if (list.length === 0) return;
     setPeersError(null);
     try {
       setPeers(await fetchPeers(profile.symbol, list, asOfInput || undefined));
@@ -92,6 +95,17 @@ export function CompanyResearch() {
       setPeers(null);
       setPeersError(err instanceof Error ? err.message : String(err));
     }
+  };
+
+  const exportCsv = () => {
+    if (!profile) return;
+    const blob = new Blob([buildCompanyCsv(profile)], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${profile.symbol}-${profile.period}-as-of-${profile.as_of.slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const changeMultiple = (m: string) => {
@@ -149,7 +163,12 @@ export function CompanyResearch() {
 
       {profile && (
         <>
-          <Header profile={profile} />
+          <Header profile={profile} onExport={exportCsv} />
+          {listingWarning(profile.company) && (
+            <Banner tone="warn" icon={<CircleSlash className="h-4 w-4" aria-hidden />} title="No longer listed">
+              {listingWarning(profile.company)}
+            </Banner>
+          )}
           {staleWarning(profile) && (
             <Banner tone="warn" icon={<AlertTriangle className="h-4 w-4" aria-hidden />} title="Stale data">
               {staleWarning(profile)}
@@ -166,15 +185,17 @@ export function CompanyResearch() {
               <input
                 value={peersInput}
                 onChange={(e) => setPeersInput(e.target.value)}
-                placeholder="Peer tickers, e.g. MSFT, GOOGL"
+                placeholder="Leave empty for same-industry peers, or list tickers"
                 className="flex-1 rounded-lg border border-ink/15 bg-surface px-3 py-2 font-mono text-sm uppercase text-ink outline-none focus:border-accent"
                 aria-label="Peer tickers"
               />
               <button type="submit" className="rounded-lg border border-ink/15 px-4 py-2 text-sm font-semibold text-ink hover:border-accent">
-                Compare
+                {peersInput.trim() ? 'Compare' : 'Find peers'}
               </button>
             </form>
-            <p className="mt-2 text-xs text-ink/50">Peers are the tickers you list. Sector-based selection waits on sector data in M34.</p>
+            <p className="mt-2 text-xs text-ink/50">
+              {peers ? peerSelectionLabel(peers) : 'Empty: companies loaded in this workspace with the same SIC industry. Or list your own.'}
+            </p>
             {peersError && <p className="mt-3 text-sm text-rose-500">{peersError}</p>}
             {peers && <PeerTable peers={peers} />}
           </GlassCard>
@@ -220,30 +241,48 @@ function Banner({ tone, icon, title, children }: { tone: 'warn' | 'danger' | 'in
   );
 }
 
-function Header({ profile }: { profile: ProfileView }) {
+function Header({ profile, onExport }: { profile: ProfileView; onExport: () => void }) {
+  const c = profile.company;
   return (
-    <GlassCard className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-center gap-3">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/10 text-accent">
+    <GlassCard className="flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between">
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent">
           <Building2 className="h-5 w-5" aria-hidden />
         </span>
-        <div>
-          <h1 className="font-mono text-xl font-bold text-ink">{profile.symbol}</h1>
+        <div className="min-w-0">
+          <h1 className="truncate text-xl font-bold text-ink">
+            <span className="font-mono">{profile.symbol}</span>
+            {c && <span className="ml-2 text-base font-medium text-ink/70">{c.name}</span>}
+          </h1>
+          <p className="text-xs text-ink/55">
+            {c?.industry ?? 'Industry not loaded'}
+            {c?.sector && ` · ${c.sector}`}
+            {c?.exchanges && c.exchanges.length > 0 && ` · ${c.exchanges.join(', ')}`}
+          </p>
           <p className="text-xs text-ink/55">
             Period {profile.period} · fiscal {profile.fiscal_year}
           </p>
         </div>
       </div>
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-xs sm:text-right">
-        <dt className="text-ink/50">As of</dt>
-        <dd className="font-mono text-ink">{profile.as_of.slice(0, 10)}</dd>
-        <dt className="text-ink/50">Statements known</dt>
-        <dd className="font-mono text-ink">{profile.known_at.slice(0, 10)}</dd>
-        <dt className="text-ink/50">Share price</dt>
-        <dd className="font-mono text-ink" title={profile.price_note ?? undefined}>
-          {profile.share_price === null ? DASH : profile.share_price.toFixed(2)}
-        </dd>
-      </dl>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-xs sm:text-right">
+          <dt className="text-ink/50">As of</dt>
+          <dd className="font-mono text-ink">{profile.as_of.slice(0, 10)}</dd>
+          <dt className="text-ink/50">Statements known</dt>
+          <dd className="font-mono text-ink">{profile.known_at.slice(0, 10)}</dd>
+          <dt className="text-ink/50">Share price</dt>
+          <dd className="font-mono text-ink" title={profile.price_note ?? undefined}>
+            {profile.share_price === null ? DASH : profile.share_price.toFixed(2)}
+          </dd>
+        </dl>
+        <button
+          type="button"
+          onClick={onExport}
+          className="inline-flex items-center justify-center gap-2 rounded-lg border border-ink/15 px-3 py-2 text-xs font-semibold text-ink hover:border-accent"
+        >
+          <Download className="h-4 w-4" aria-hidden /> Export CSV
+        </button>
+      </div>
     </GlassCard>
   );
 }

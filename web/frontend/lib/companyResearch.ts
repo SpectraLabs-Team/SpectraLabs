@@ -7,6 +7,7 @@
  */
 
 import { request } from './api';
+import { toCsv } from './csvExport';
 
 export interface InputView {
   name: string;
@@ -60,8 +61,20 @@ export interface RuleView {
   inputs: InputView[];
 }
 
+export interface CompanyView {
+  name: string;
+  cik: number;
+  sic: string | null;
+  industry: string | null;
+  sector: string | null;
+  exchanges: string[] | null;
+  listing_status: 'listed' | 'no_exchange' | 'unknown' | 'not_in_ticker_list';
+  checked_at: string;
+}
+
 export interface ProfileView {
   symbol: string;
+  company: CompanyView | null;
   period: string;
   fiscal_year: number;
   as_of: string;
@@ -92,7 +105,8 @@ export interface PeerRowView {
 export interface PeersView {
   symbol: string;
   as_of: string;
-  selection: string;
+  selection: 'user_list' | 'same_industry' | 'same_major_group';
+  sic: string | null;
   price_note: string | null;
   rows: PeerRowView[];
 }
@@ -132,8 +146,27 @@ const query = (params: Record<string, string | undefined>) => {
 export const fetchProfile = (symbol: string, asOf?: string, period?: string) =>
   request<ProfileView>(`/api/v1/company/profile?${query({ symbol, as_of: asOf, period })}`);
 
+/** Peers for `symbol`: the given list, or (when empty) companies in the same SIC industry. */
 export const fetchPeers = (symbol: string, peers: string[], asOf?: string) =>
-  request<PeersView>(`/api/v1/company/peers?${query({ symbol, peers: peers.join(','), as_of: asOf })}`);
+  request<PeersView>(`/api/v1/company/peers?${query({ symbol, peers: peers.join(',') || undefined, as_of: asOf })}`);
+
+/** How the peer table's companies were chosen, in words. */
+export function peerSelectionLabel(peers: Pick<PeersView, 'selection' | 'sic'>): string {
+  switch (peers.selection) {
+    case 'same_industry':
+      return `Companies in the same industry (SIC ${peers.sic}) loaded in this workspace.`;
+    case 'same_major_group':
+      return `Fewer than 3 companies share this industry, so peers come from SIC major group ${peers.sic}.`;
+    default:
+      return 'The tickers you listed.';
+  }
+}
+
+/** The status line for a company that is no longer in EDGAR's ticker list, else `null`. */
+export function listingWarning(company: CompanyView | null): string | null {
+  if (company?.listing_status !== 'not_in_ticker_list') return null;
+  return `${company.name} is no longer in EDGAR's list of current tickers (checked ${company.checked_at.slice(0, 10)}): it may have been delisted, acquired or renamed. Figures below are its last filings.`;
+}
 
 export const fetchValuationHistory = (symbol: string, multiple: string, asOf?: string) =>
   request<ValuationHistoryView>(`/api/v1/company/valuation-history?${query({ symbol, multiple, as_of: asOf })}`);
@@ -259,4 +292,35 @@ export function historyPath(points: { value: number }[], width: number, height: 
   const d = xy.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
   const [lastX, lastY] = xy[xy.length - 1];
   return { d, lastX, lastY, min, max };
+}
+
+/**
+ * Task 11: the profile's statements and ratios as CSV. Text cells go through the M29 escape
+ * helper (a cell starting with =, +, -, @ is prefixed with a quote); numbers stay numeric. A
+ * missing value is an empty cell marked `missing`, never 0.
+ */
+export function buildCompanyCsv(profile: ProfileView): string {
+  const rows: (string | number | null)[][] = [
+    ['Company', profile.symbol, profile.company?.name ?? null, null, null],
+    ['Period', profile.period, null, null, null],
+    ['As of', profile.as_of, null, null, null],
+    ['Statements known at', profile.known_at, null, null, null],
+    ['Tie-out', profile.tie_out.status, null, null, null],
+    [],
+    ['Section', 'Item', 'Value', 'Unit', 'Detail'],
+  ];
+  for (const section of STATEMENT_SECTIONS) {
+    for (const field of section.fields) {
+      const line = profile.lines.find((l) => l.field === field);
+      const value = line?.value ?? null;
+      const unit = field === 'diluted_shares_outstanding' ? 'shares' : 'currency';
+      rows.push([section.title, fieldLabel(field), value, unit, value === null ? 'missing' : line?.derived ? 'derived' : null]);
+    }
+  }
+  for (const r of profile.ratios) {
+    const pct = PERCENT_RATIOS.has(r.key);
+    const value = r.value === null ? null : pct ? r.value * 100 : r.value;
+    rows.push([`Ratio (${r.group})`, r.label, value, pct ? 'percent' : 'x', r.value === null ? `missing; ${r.formula}` : `${r.formula}${r.period ? ` [${r.period}]` : ''}`]);
+  }
+  return toCsv(rows);
 }

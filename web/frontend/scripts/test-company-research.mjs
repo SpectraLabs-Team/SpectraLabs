@@ -10,7 +10,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, '..');
 
 const { load, cleanup } = transpileForTest('company-research', {
-  files: ['lib/companyResearch.ts', 'lib/api.ts', 'lib/csvExport.ts', 'lib/attribution.ts'],
+  files: ['lib/companyResearch.ts', 'lib/api.ts', 'lib/csvExport.ts', 'lib/attribution.ts', 'lib/disclaimers.ts'],
 });
 after(cleanup);
 
@@ -144,6 +144,24 @@ describe('M38 Company Research', () => {
       assert.equal(historyPath([], 100, 100), null);
       const flat = historyPath([{ value: 5 }], 100, 100, 0);
       assert.equal(flat.d, 'M0.0,100.0');
+    });
+  });
+
+  describe('disclaimer (Task 10)', () => {
+    const { disclaimer } = load('lib/disclaimers.js');
+
+    it('the scorecard wording has the past-results and no-advice lines', () => {
+      const d = disclaimer('company_scorecard');
+      assert.match(d.text, /Past results do not guarantee future results\./);
+      assert.match(d.text, /This is not investment advice or a recommendation to buy or sell\./);
+      assert.equal(d.counselApproved, false, 'interim until M33 counsel signs off');
+    });
+
+    it('the scorecard shows it from the library, not inline', () => {
+      const src = fs.readFileSync(path.join(root, 'components/studio/CompanyResearch.tsx'), 'utf8');
+      assert.match(src, /\{disclaimer\('company_scorecard'\)\.text\}/);
+      assert.match(src, /import \{ disclaimer \} from '@\/lib\/disclaimers'/);
+      assert.doesNotMatch(src, /Past results do not guarantee/, 'no copy of the wording in the page');
     });
   });
 

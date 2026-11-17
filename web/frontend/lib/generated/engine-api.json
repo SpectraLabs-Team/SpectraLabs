@@ -5855,7 +5855,7 @@
             }
           },
           "403": {
-            "description": "Viewers cannot save portfolios (code `viewer_read_only`), or the risk_parity dataset version is a sealed holdout (code `holdout_sealed`)",
+            "description": "Viewers cannot save portfolios (code `viewer_read_only`), or the risk_parity/mean_variance dataset version is a sealed holdout (code `holdout_sealed`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5865,7 +5865,7 @@
             }
           },
           "404": {
-            "description": "risk_parity: no such dataset version in this workspace",
+            "description": "risk_parity/mean_variance: no such dataset version in this workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -5885,7 +5885,7 @@
             }
           },
           "422": {
-            "description": "Invalid name, method, holdings or weights; for risk_parity, a holding with no bars, too little history (60 closes) or a singular covariance",
+            "description": "Invalid name, method, holdings or weights; for risk_parity/mean_variance, a holding with no bars, too little history (60 closes), singular covariance or solver non-convergence",
             "content": {
               "application/json": {
                 "schema": {
@@ -5979,7 +5979,7 @@
             }
           },
           "403": {
-            "description": "Viewers cannot edit portfolios (code `viewer_read_only`), or the risk_parity dataset version is a sealed holdout (code `holdout_sealed`)",
+            "description": "Viewers cannot edit portfolios (code `viewer_read_only`), or the risk_parity/mean_variance dataset version is a sealed holdout (code `holdout_sealed`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5989,7 +5989,7 @@
             }
           },
           "404": {
-            "description": "Not found in this workspace (the portfolio, or for risk_parity the dataset version)",
+            "description": "Not found in this workspace (the portfolio, or for risk_parity/mean_variance the dataset version)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6009,7 +6009,7 @@
             }
           },
           "422": {
-            "description": "Invalid name, method, holdings or weights; for risk_parity, a holding with no bars, too little history (60 closes) or a singular covariance",
+            "description": "Invalid name, method, holdings or weights; for risk_parity/mean_variance, a holding with no bars, too little history (60 closes), singular covariance or solver non-convergence",
             "content": {
               "application/json": {
                 "schema": {
@@ -10585,7 +10585,15 @@
               "string",
               "null"
             ],
-            "description": "`YYYY-MM-DD`: only closes on or before this UTC day are used. For `risk_parity`; defaults to\nthe day of the save and may not be after it (no look-ahead). Ignored otherwise."
+            "description": "`YYYY-MM-DD`: only closes on or before this UTC day are used. For `risk_parity` and\n`mean_variance`; defaults to the day of the save and may not be after it (no look-ahead).\nIgnored otherwise."
+          },
+          "cap": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Per-holding weight cap for `mean_variance`. Defaults to 1.0 (no cap). Must be in `[1/N, 1.0]`.\nIgnored otherwise."
           },
           "dataset_version_id": {
             "type": [
@@ -10593,7 +10601,7 @@
               "null"
             ],
             "format": "uuid",
-            "description": "The dataset version whose daily closes give the covariance. Required for `risk_parity`;\nignored otherwise."
+            "description": "The dataset version whose daily closes give the covariance. Required for `risk_parity` and\n`mean_variance`; ignored otherwise."
           },
           "holdings": {
             "type": "array",
@@ -10601,12 +10609,20 @@
               "$ref": "#/components/schemas/HoldingInput"
             }
           },
+          "lambda": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Risk aversion `lambda` for `mean_variance`. Defaults to 1.0. Must be finite and positive.\nIgnored otherwise."
+          },
           "method": {
             "type": [
               "string",
               "null"
             ],
-            "description": "`fixed` (default), `equal`, `inverse_volatility` or `risk_parity`."
+            "description": "`fixed` (default), `equal`, `inverse_volatility`, `risk_parity` or `mean_variance`."
           },
           "name": {
             "type": "string",
@@ -14291,7 +14307,8 @@
             "format": "uuid"
           },
           "method": {
-            "type": "string"
+            "type": "string",
+            "description": "`fixed`, `equal`, `inverse_volatility`, `risk_parity` or `mean_variance`."
           },
           "name": {
             "type": "string"
@@ -14333,7 +14350,7 @@
           },
           "method": {
             "type": "string",
-            "description": "`fixed`, `equal`, `inverse_volatility` or `risk_parity`."
+            "description": "`fixed`, `equal`, `inverse_volatility`, `risk_parity` or `mean_variance`."
           },
           "name": {
             "type": "string"

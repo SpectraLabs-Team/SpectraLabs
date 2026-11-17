@@ -1,10 +1,13 @@
 //! Saved portfolios (M15 Tasks 1 and 2): create, list and read named portfolios with target weights.
 //!
-//! Four methods build the weights: `fixed` (the caller's weights), `equal` (1/N over the symbols),
+//! Five methods build the weights: `fixed` (the caller's weights), `equal` (1/N over the symbols),
 //! `inverse_volatility` (proportional to 1 / volatility, where the caller supplies each symbol's
-//! annualized volatility) and `risk_parity` (equal risk contributions, from the annualized
+//! annualized volatility), `risk_parity` (equal risk contributions, from the annualized
 //! covariance of the holdings' daily closes in a dataset version the caller names, up to `as_of`,
-//! which defaults to and may not be after the day of the save). A save is checked here with `spectra_backtest::portfolio`, so the caller
+//! which defaults to and may not be after the day of the save) and `mean_variance` (long-only
+//! mean-variance weights with risk aversion `lambda` and optional per-holding `cap`, from shrunk
+//! returns and covariance of daily closes in a dataset version up to `as_of`). A save is checked
+//! here with `spectra_backtest::portfolio` and `spectra_backtest::mean_variance`, so the caller
 //! gets a clear message, then by the database, which refuses rows whose weights do not sum to 1
 //! within 1e-6. Everything is scoped to the caller's workspace; another workspace's portfolio is
 //! reported as not found.
@@ -19,6 +22,9 @@ use axum::response::Response;
 use axum::Extension;
 use chrono::{DateTime, Datelike, Utc};
 use serde::{Deserialize, Serialize};
+use spectra_backtest::mean_variance::{
+    mean_variance_weights_from_closes, DEFAULT_RISK_AVERSION, DEFAULT_WEIGHT_CAP,
+};
 use spectra_backtest::portfolio::{
     equal_weights, inverse_volatility_weights, risk_parity_weights_from_closes, validate_weights, Holding,
     PortfolioError, DEFAULT_WEIGHT_TOLERANCE,
@@ -38,6 +44,7 @@ const METHOD_FIXED: &str = "fixed";
 const METHOD_EQUAL: &str = "equal";
 const METHOD_INVERSE_VOLATILITY: &str = "inverse_volatility";
 const METHOD_RISK_PARITY: &str = "risk_parity";
+const METHOD_MEAN_VARIANCE: &str = "mean_variance";
 
 /// One holding in a request. Which fields are needed depends on the method.
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
@@ -63,18 +70,27 @@ pub struct HoldingBody {
 pub struct CreatePortfolioBody {
     /// Unique within the workspace, at most 120 characters.
     pub name: String,
-    /// `fixed` (default), `equal`, `inverse_volatility` or `risk_parity`.
+    /// `fixed` (default), `equal`, `inverse_volatility`, `risk_parity` or `mean_variance`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub method: Option<String>,
     pub holdings: Vec<HoldingInput>,
-    /// The dataset version whose daily closes give the covariance. Required for `risk_parity`;
-    /// ignored otherwise.
+    /// The dataset version whose daily closes give the covariance. Required for `risk_parity` and
+    /// `mean_variance`; ignored otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dataset_version_id: Option<Uuid>,
-    /// `YYYY-MM-DD`: only closes on or before this UTC day are used. For `risk_parity`; defaults to
-    /// the day of the save and may not be after it (no look-ahead). Ignored otherwise.
+    /// `YYYY-MM-DD`: only closes on or before this UTC day are used. For `risk_parity` and
+    /// `mean_variance`; defaults to the day of the save and may not be after it (no look-ahead).
+    /// Ignored otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub as_of: Option<String>,
+    /// Risk aversion `lambda` for `mean_variance`. Defaults to 1.0. Must be finite and positive.
+    /// Ignored otherwise.
+    #[serde(default, alias = "risk_aversion", skip_serializing_if = "Option::is_none")]
+    pub lambda: Option<f64>,
+    /// Per-holding weight cap for `mean_variance`. Defaults to 1.0 (no cap). Must be in `[1/N, 1.0]`.
+    /// Ignored otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cap: Option<f64>,
 }
 
 /// A saved portfolio with its holdings.
@@ -83,7 +99,7 @@ pub struct PortfolioView {
     pub id: Uuid,
     pub workspace_id: Uuid,
     pub name: String,
-    /// `fixed`, `equal`, `inverse_volatility` or `risk_parity`.
+    /// `fixed`, `equal`, `inverse_volatility`, `risk_parity` or `mean_variance`.
     pub method: String,
     pub created_by: Option<Uuid>,
     pub created_at: DateTime<Utc>,
@@ -95,6 +111,7 @@ pub struct PortfolioView {
 pub struct PortfolioSummaryView {
     pub id: Uuid,
     pub name: String,
+    /// `fixed`, `equal`, `inverse_volatility`, `risk_parity` or `mean_variance`.
     pub method: String,
     pub created_by: Option<Uuid>,
     pub created_at: DateTime<Utc>,
@@ -134,15 +151,34 @@ impl From<HoldingRow> for HoldingBody {
 }
 
 /// What a checked body's method needs to give its weights.
+#[derive(Debug)]
 enum Weights {
     /// Built from the request alone.
     Ready(Vec<Holding>),
     /// Risk parity: built from the closes of `symbols` in a dataset version, up to `as_of`.
-    FromPrices { symbols: Vec<String>, dataset_version_id: Uuid, as_of: Date },
+    RiskParity { symbols: Vec<String>, dataset_version_id: Uuid, as_of: Date },
+    /// Mean-variance: built from the closes of `symbols` in a dataset version, up to `as_of`,
+    /// with risk aversion `lambda` and per-holding `cap`.
+    MeanVariance { symbols: Vec<String>, dataset_version_id: Uuid, as_of: Date, lambda: f64, cap: f64 },
 }
 
-/// Builds the target weights for a method, or the reason the request cannot be built. Risk parity
-/// is only checked here; its weights need the prices (see [`risk_parity_from_dataset`]).
+/// Parses and checks `as_of`, which defaults to `today` and may not be after it.
+fn parse_as_of(text: Option<&str>, today: Date) -> Result<Date, String> {
+    let as_of = match text {
+        None => today,
+        Some(s) => crate::portfolio_runs_api::parse_date(s)
+            .ok_or_else(|| format!("as_of must be a date (YYYY-MM-DD), got {s:?}"))?,
+    };
+    if as_of > today {
+        return Err(format!(
+            "as_of {as_of} is after the day of the save ({today}); weights may only use prices known when the portfolio is saved"
+        ));
+    }
+    Ok(as_of)
+}
+
+/// Builds the target weights for a method, or the reason the request cannot be built. Closes-based
+/// methods (`risk_parity`, `mean_variance`) are only checked here; their weights need the prices.
 fn build_weights(req: &CreatePortfolioBody, method: &str, today: Date) -> Result<Weights, String> {
     let holdings = &req.holdings;
     let symbols: Vec<String> = holdings.iter().map(|h| h.symbol.trim().to_string()).collect();
@@ -178,27 +214,40 @@ fn build_weights(req: &CreatePortfolioBody, method: &str, today: Date) -> Result
             let Some(dataset_version_id) = req.dataset_version_id else {
                 return Err("the risk_parity method needs a dataset_version_id for the prices".to_string());
             };
-            let as_of = match req.as_of.as_deref() {
-                None => today,
-                Some(text) => crate::portfolio_runs_api::parse_date(text)
-                    .ok_or_else(|| format!("as_of must be a date (YYYY-MM-DD), got {text:?}"))?,
-            };
-            if as_of > today {
-                return Err(format!(
-                    "as_of {as_of} is after the day of the save ({today}); weights may only use prices known when the portfolio is saved"
-                ));
-            }
-            Ok(Weights::FromPrices { symbols, dataset_version_id, as_of })
+            let as_of = parse_as_of(req.as_of.as_deref(), today)?;
+            Ok(Weights::RiskParity { symbols, dataset_version_id, as_of })
         }
-        _ => Err("method must be fixed, equal, inverse_volatility or risk_parity.".to_string()),
+        METHOD_MEAN_VARIANCE => {
+            equal_weights(&symbols).map_err(refused)?;
+            let Some(dataset_version_id) = req.dataset_version_id else {
+                return Err("the mean_variance method needs a dataset_version_id for the prices".to_string());
+            };
+            let as_of = parse_as_of(req.as_of.as_deref(), today)?;
+            let lambda = req.lambda.unwrap_or(DEFAULT_RISK_AVERSION);
+            if !(lambda.is_finite() && lambda > 0.0) {
+                return Err(PortfolioError::InvalidRiskAversion(lambda).to_string());
+            }
+            let cap = req.cap.unwrap_or(DEFAULT_WEIGHT_CAP);
+            let n = symbols.len();
+            if !cap.is_finite() || cap > 1.0 {
+                return Err(PortfolioError::InvalidWeightCap(cap).to_string());
+            }
+            if cap < 1.0 / n as f64 {
+                return Err(PortfolioError::InfeasibleWeightCap { cap, holdings: n }.to_string());
+            }
+            Ok(Weights::MeanVariance { symbols, dataset_version_id, as_of, lambda, cap })
+        }
+        _ => {
+            Err("method must be fixed, equal, inverse_volatility, risk_parity or mean_variance.".to_string())
+        }
     }
 }
 
-/// Risk parity weights from a dataset version: each holding's last close of each UTC day, from
+/// Closes-based weights from a dataset version: each holding's last close of each UTC day, from
 /// the version's first day to `as_of`, on the days every holding has a bar (the portfolio run's
 /// price table), annualized with 252 trading days.
 #[allow(clippy::result_large_err)] // the error is the finished response
-async fn risk_parity_from_dataset(
+async fn compute_weights_from_dataset<F>(
     st: &AppState,
     pool: &spectra_db::PgPool,
     ws: Uuid,
@@ -206,7 +255,12 @@ async fn risk_parity_from_dataset(
     symbols: Vec<String>,
     dataset_version_id: Uuid,
     as_of: Date,
-) -> Result<Vec<Holding>, Response> {
+    label: &'static str,
+    solver: F,
+) -> Result<Vec<Holding>, Response>
+where
+    F: FnOnce(&[String], &[Vec<f64>]) -> Result<Vec<Holding>, PortfolioError> + Send + 'static,
+{
     // The bars come from the checksum the database hands out, which it refuses (and logs) for a
     // sealed holdout.
     let access =
@@ -232,15 +286,76 @@ async fn risk_parity_from_dataset(
         let start = first_day.and_then(Date::from_days).unwrap_or(as_of);
         let (_, rows, _) = crate::portfolio_runs_api::price_table(&dataset, &symbols, start, as_of)?;
         let series: Vec<Vec<f64>> = (0..symbols.len()).map(|k| rows.iter().map(|r| r[k]).collect()).collect();
-        risk_parity_weights_from_closes(&symbols, &series, spectra_risk::returns::TRADING_DAYS_PER_YEAR)
-            .map_err(|e| e.to_string())
+        solver(&symbols, &series).map_err(|e| e.to_string())
     })
     .await;
     match outcome {
         Ok(Ok(weights)) => Ok(weights),
         Ok(Err(message)) => Err(error_response(422, message)),
-        Err(_) => Err(error_response(500, "Could not compute the risk parity weights.")),
+        Err(_) => Err(error_response(500, format!("Could not compute the {label} weights."))),
     }
+}
+
+/// Risk parity weights from a dataset version.
+#[allow(clippy::result_large_err)]
+async fn risk_parity_from_dataset(
+    st: &AppState,
+    pool: &spectra_db::PgPool,
+    ws: Uuid,
+    id: &Identity,
+    symbols: Vec<String>,
+    dataset_version_id: Uuid,
+    as_of: Date,
+) -> Result<Vec<Holding>, Response> {
+    compute_weights_from_dataset(
+        st,
+        pool,
+        ws,
+        id,
+        symbols,
+        dataset_version_id,
+        as_of,
+        "risk parity",
+        |symbols, series| {
+            risk_parity_weights_from_closes(symbols, series, spectra_risk::returns::TRADING_DAYS_PER_YEAR)
+        },
+    )
+    .await
+}
+
+/// Mean-variance weights from a dataset version.
+#[allow(clippy::result_large_err)]
+async fn mean_variance_from_dataset(
+    st: &AppState,
+    pool: &spectra_db::PgPool,
+    ws: Uuid,
+    id: &Identity,
+    symbols: Vec<String>,
+    dataset_version_id: Uuid,
+    as_of: Date,
+    lambda: f64,
+    cap: f64,
+) -> Result<Vec<Holding>, Response> {
+    compute_weights_from_dataset(
+        st,
+        pool,
+        ws,
+        id,
+        symbols,
+        dataset_version_id,
+        as_of,
+        "mean-variance",
+        move |symbols, series| {
+            mean_variance_weights_from_closes(
+                symbols,
+                series,
+                spectra_risk::returns::TRADING_DAYS_PER_YEAR,
+                lambda,
+                cap,
+            )
+        },
+    )
+    .await
 }
 
 /// Refuses a viewer of the workspace with 403 `viewer_read_only`; editors and owners pass. Callers
@@ -284,7 +399,7 @@ fn checked_body(bytes: &Bytes) -> Result<CheckedPortfolio, Response> {
     Ok((name.to_string(), method.to_string(), weights))
 }
 
-/// The (symbol, weight) pairs to store, computing risk parity weights from the dataset.
+/// The (symbol, weight) pairs to store, computing prices-based weights from the dataset.
 #[allow(clippy::result_large_err)] // the error is the finished response
 async fn weight_pairs(
     st: &AppState,
@@ -295,8 +410,12 @@ async fn weight_pairs(
 ) -> Result<Vec<(String, f64)>, Response> {
     let holdings = match weights {
         Weights::Ready(h) => h,
-        Weights::FromPrices { symbols, dataset_version_id, as_of } => {
+        Weights::RiskParity { symbols, dataset_version_id, as_of } => {
             risk_parity_from_dataset(st, pool, ws, id, symbols, dataset_version_id, as_of).await?
+        }
+        Weights::MeanVariance { symbols, dataset_version_id, as_of, lambda, cap } => {
+            mean_variance_from_dataset(st, pool, ws, id, symbols, dataset_version_id, as_of, lambda, cap)
+                .await?
         }
     };
     Ok(holdings.into_iter().map(|h| (h.symbol, h.weight)).collect())
@@ -320,10 +439,10 @@ fn save_error(e: &spectra_db::Error) -> Response {
 #[utoipa::path(post, path = "/api/v1/portfolios", tag = "portfolios", request_body = CreatePortfolioBody,
     responses(
         (status = 201, description = "Saved", body = PortfolioView),
-        (status = 403, description = "Viewers cannot save portfolios (code `viewer_read_only`), or the risk_parity dataset version is a sealed holdout (code `holdout_sealed`)", body = crate::openapi::ErrorDoc),
-        (status = 404, description = "risk_parity: no such dataset version in this workspace", body = crate::openapi::ErrorDoc),
+        (status = 403, description = "Viewers cannot save portfolios (code `viewer_read_only`), or the risk_parity/mean_variance dataset version is a sealed holdout (code `holdout_sealed`)", body = crate::openapi::ErrorDoc),
+        (status = 404, description = "risk_parity/mean_variance: no such dataset version in this workspace", body = crate::openapi::ErrorDoc),
         (status = 409, description = "A portfolio with this name already exists in the workspace", body = crate::openapi::ErrorDoc),
-        (status = 422, description = "Invalid name, method, holdings or weights; for risk_parity, a holding with no bars, too little history (60 closes) or a singular covariance", body = crate::openapi::ErrorDoc),
+        (status = 422, description = "Invalid name, method, holdings or weights; for risk_parity/mean_variance, a holding with no bars, too little history (60 closes), singular covariance or solver non-convergence", body = crate::openapi::ErrorDoc),
     ))]
 pub(crate) async fn create_portfolio(
     State(st): State<AppState>,
@@ -359,10 +478,10 @@ pub(crate) async fn create_portfolio(
     params(("id" = Uuid, Path, description = "The portfolio id")),
     responses(
         (status = 200, description = "Saved", body = PortfolioView),
-        (status = 403, description = "Viewers cannot edit portfolios (code `viewer_read_only`), or the risk_parity dataset version is a sealed holdout (code `holdout_sealed`)", body = crate::openapi::ErrorDoc),
-        (status = 404, description = "Not found in this workspace (the portfolio, or for risk_parity the dataset version)", body = crate::openapi::ErrorDoc),
+        (status = 403, description = "Viewers cannot edit portfolios (code `viewer_read_only`), or the risk_parity/mean_variance dataset version is a sealed holdout (code `holdout_sealed`)", body = crate::openapi::ErrorDoc),
+        (status = 404, description = "Not found in this workspace (the portfolio, or for risk_parity/mean_variance the dataset version)", body = crate::openapi::ErrorDoc),
         (status = 409, description = "Another portfolio in the workspace has this name", body = crate::openapi::ErrorDoc),
-        (status = 422, description = "Invalid name, method, holdings or weights; for risk_parity, a holding with no bars, too little history (60 closes) or a singular covariance", body = crate::openapi::ErrorDoc),
+        (status = 422, description = "Invalid name, method, holdings or weights; for risk_parity/mean_variance, a holding with no bars, too little history (60 closes), singular covariance or solver non-convergence", body = crate::openapi::ErrorDoc),
     ))]
 pub(crate) async fn update_portfolio(
     State(st): State<AppState>,
@@ -466,5 +585,95 @@ pub(crate) async fn get_portfolio(
         Ok(Some(p)) => to_json(200, &PortfolioView::from(p)),
         Ok(None) => error_response(404, NOT_FOUND),
         Err(e) => db_error(&e),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn build_weights_mean_variance_defaults() {
+        let today = Date::new(2026, 11, 17);
+        let dsv = spectra_db::new_id();
+        let body: CreatePortfolioBody = serde_json::from_str(&format!(
+            r#"{{"name": "MV", "method": "mean_variance", "holdings": [{{"symbol": "SPY"}}, {{"symbol": "TLT"}}], "dataset_version_id": "{dsv}"}}"#
+        ))
+        .unwrap();
+        let weights = build_weights(&body, METHOD_MEAN_VARIANCE, today).unwrap();
+        match weights {
+            Weights::MeanVariance { symbols, dataset_version_id, as_of, lambda, cap } => {
+                assert_eq!(symbols, vec!["SPY", "TLT"]);
+                assert_eq!(dataset_version_id, dsv);
+                assert_eq!(as_of, today);
+                assert_eq!(lambda, DEFAULT_RISK_AVERSION);
+                assert_eq!(cap, DEFAULT_WEIGHT_CAP);
+            }
+            _ => panic!("expected Weights::MeanVariance"),
+        }
+    }
+
+    #[test]
+    fn build_weights_mean_variance_custom_and_alias() {
+        let today = Date::new(2026, 11, 17);
+        let dsv = spectra_db::new_id();
+        let body: CreatePortfolioBody = serde_json::from_str(&format!(
+            r#"{{"name": "MV", "method": "mean_variance", "holdings": [{{"symbol": "SPY"}}, {{"symbol": "TLT"}}], "dataset_version_id": "{dsv}", "as_of": "2026-11-10", "risk_aversion": 2.5, "cap": 0.6}}"#
+        ))
+        .unwrap();
+        let weights = build_weights(&body, METHOD_MEAN_VARIANCE, today).unwrap();
+        match weights {
+            Weights::MeanVariance { symbols, dataset_version_id, as_of, lambda, cap } => {
+                assert_eq!(symbols, vec!["SPY", "TLT"]);
+                assert_eq!(dataset_version_id, dsv);
+                assert_eq!(as_of, Date::new(2026, 11, 10));
+                assert_eq!(lambda, 2.5);
+                assert_eq!(cap, 0.6);
+            }
+            _ => panic!("expected Weights::MeanVariance"),
+        }
+    }
+
+    #[test]
+    fn build_weights_mean_variance_refuses_invalid_inputs() {
+        let today = Date::new(2026, 11, 17);
+        let dsv = spectra_db::new_id();
+
+        // Missing dataset_version_id
+        let body: CreatePortfolioBody = serde_json::from_str(
+            r#"{"name": "MV", "method": "mean_variance", "holdings": [{"symbol": "SPY"}]}"#,
+        )
+        .unwrap();
+        assert!(build_weights(&body, METHOD_MEAN_VARIANCE, today).is_err());
+
+        // Look-ahead as_of
+        let body: CreatePortfolioBody = serde_json::from_str(&format!(
+            r#"{{"name": "MV", "method": "mean_variance", "holdings": [{{"symbol": "SPY"}}], "dataset_version_id": "{dsv}", "as_of": "2026-11-20"}}"#
+        ))
+        .unwrap();
+        assert!(build_weights(&body, METHOD_MEAN_VARIANCE, today)
+            .unwrap_err()
+            .contains("after the day of the save"));
+
+        // Invalid lambda (<= 0)
+        let body: CreatePortfolioBody = serde_json::from_str(&format!(
+            r#"{{"name": "MV", "method": "mean_variance", "holdings": [{{"symbol": "SPY"}}], "dataset_version_id": "{dsv}", "lambda": 0.0}}"#
+        ))
+        .unwrap();
+        assert!(build_weights(&body, METHOD_MEAN_VARIANCE, today).unwrap_err().contains("risk aversion"));
+
+        // Infeasible cap (< 1/N for 2 holdings = < 0.5)
+        let body: CreatePortfolioBody = serde_json::from_str(&format!(
+            r#"{{"name": "MV", "method": "mean_variance", "holdings": [{{"symbol": "SPY"}}, {{"symbol": "TLT"}}], "dataset_version_id": "{dsv}", "cap": 0.4}}"#
+        ))
+        .unwrap();
+        assert!(build_weights(&body, METHOD_MEAN_VARIANCE, today).unwrap_err().contains("weight cap"));
+
+        // Cap > 1.0
+        let body: CreatePortfolioBody = serde_json::from_str(&format!(
+            r#"{{"name": "MV", "method": "mean_variance", "holdings": [{{"symbol": "SPY"}}], "dataset_version_id": "{dsv}", "cap": 1.5}}"#
+        ))
+        .unwrap();
+        assert!(build_weights(&body, METHOD_MEAN_VARIANCE, today).unwrap_err().contains("weight cap"));
     }
 }

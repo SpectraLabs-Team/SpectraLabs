@@ -3411,17 +3411,30 @@ export interface components {
         };
         /** @description Create a saved portfolio. */
         CreatePortfolioBody: {
-            /** @description `YYYY-MM-DD`: only closes on or before this UTC day are used. For `risk_parity`; defaults to
-             *     the day of the save and may not be after it (no look-ahead). Ignored otherwise. */
+            /** @description `YYYY-MM-DD`: only closes on or before this UTC day are used. For `risk_parity` and
+             *     `mean_variance`; defaults to the day of the save and may not be after it (no look-ahead).
+             *     Ignored otherwise. */
             as_of?: string | null;
             /**
+             * Format: double
+             * @description Per-holding weight cap for `mean_variance`. Defaults to 1.0 (no cap). Must be in `[1/N, 1.0]`.
+             *     Ignored otherwise.
+             */
+            cap?: number | null;
+            /**
              * Format: uuid
-             * @description The dataset version whose daily closes give the covariance. Required for `risk_parity`;
-             *     ignored otherwise.
+             * @description The dataset version whose daily closes give the covariance. Required for `risk_parity` and
+             *     `mean_variance`; ignored otherwise.
              */
             dataset_version_id?: string | null;
             holdings: components["schemas"]["HoldingInput"][];
-            /** @description `fixed` (default), `equal`, `inverse_volatility` or `risk_parity`. */
+            /**
+             * Format: double
+             * @description Risk aversion `lambda` for `mean_variance`. Defaults to 1.0. Must be finite and positive.
+             *     Ignored otherwise.
+             */
+            lambda?: number | null;
+            /** @description `fixed` (default), `equal`, `inverse_volatility`, `risk_parity` or `mean_variance`. */
             method?: string | null;
             /** @description Unique within the workspace, at most 120 characters. */
             name: string;
@@ -4886,6 +4899,7 @@ export interface components {
             created_by?: string | null;
             /** Format: uuid */
             id: string;
+            /** @description `fixed`, `equal`, `inverse_volatility`, `risk_parity` or `mean_variance`. */
             method: string;
             name: string;
         };
@@ -4898,7 +4912,7 @@ export interface components {
             holdings: components["schemas"]["HoldingBody"][];
             /** Format: uuid */
             id: string;
-            /** @description `fixed`, `equal`, `inverse_volatility` or `risk_parity`. */
+            /** @description `fixed`, `equal`, `inverse_volatility`, `risk_parity` or `mean_variance`. */
             method: string;
             name: string;
             /** Format: uuid */
@@ -11329,7 +11343,7 @@ export interface operations {
                     "application/json": components["schemas"]["PortfolioView"];
                 };
             };
-            /** @description Viewers cannot save portfolios (code `viewer_read_only`), or the risk_parity dataset version is a sealed holdout (code `holdout_sealed`) */
+            /** @description Viewers cannot save portfolios (code `viewer_read_only`), or the risk_parity/mean_variance dataset version is a sealed holdout (code `holdout_sealed`) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11338,7 +11352,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorDoc"];
                 };
             };
-            /** @description risk_parity: no such dataset version in this workspace */
+            /** @description risk_parity/mean_variance: no such dataset version in this workspace */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -11356,7 +11370,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorDoc"];
                 };
             };
-            /** @description Invalid name, method, holdings or weights; for risk_parity, a holding with no bars, too little history (60 closes) or a singular covariance */
+            /** @description Invalid name, method, holdings or weights; for risk_parity/mean_variance, a holding with no bars, too little history (60 closes), singular covariance or solver non-convergence */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -11424,7 +11438,7 @@ export interface operations {
                     "application/json": components["schemas"]["PortfolioView"];
                 };
             };
-            /** @description Viewers cannot edit portfolios (code `viewer_read_only`), or the risk_parity dataset version is a sealed holdout (code `holdout_sealed`) */
+            /** @description Viewers cannot edit portfolios (code `viewer_read_only`), or the risk_parity/mean_variance dataset version is a sealed holdout (code `holdout_sealed`) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11433,7 +11447,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorDoc"];
                 };
             };
-            /** @description Not found in this workspace (the portfolio, or for risk_parity the dataset version) */
+            /** @description Not found in this workspace (the portfolio, or for risk_parity/mean_variance the dataset version) */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -11451,7 +11465,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorDoc"];
                 };
             };
-            /** @description Invalid name, method, holdings or weights; for risk_parity, a holding with no bars, too little history (60 closes) or a singular covariance */
+            /** @description Invalid name, method, holdings or weights; for risk_parity/mean_variance, a holding with no bars, too little history (60 closes), singular covariance or solver non-convergence */
             422: {
                 headers: {
                     [name: string]: unknown;

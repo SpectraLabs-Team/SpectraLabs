@@ -216,12 +216,12 @@ impl EdgarClient {
 /// [`MAX_SYMBOL_LEN`] or not made of letters, digits, `.` and `-`.
 pub fn validate_symbols(symbols: &[String]) -> Result<Vec<String>, String> {
     let mut out: Vec<String> = Vec::with_capacity(symbols.len());
+    let safe_re =
+        crate::input_limits::SafeRegex::new(r"^[A-Z0-9.\-]+$", crate::input_limits::DEFAULT_REGEX_BUDGET)
+            .map_err(|e| e.to_string())?;
     for raw in symbols {
         let s = raw.trim().to_ascii_uppercase();
-        if s.is_empty()
-            || s.len() > MAX_SYMBOL_LEN
-            || !s.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-')
-        {
+        if s.is_empty() || s.len() > MAX_SYMBOL_LEN || !safe_re.is_match_sync(&s).unwrap_or(false) {
             return Err(format!(
                 "symbol {raw:?} is not a ticker: use 1 to {MAX_SYMBOL_LEN} letters, digits, '.' or '-'"
             ));

@@ -303,4 +303,15 @@ impl SafeRegex {
             }),
         }
     }
+
+    /// Whether the pattern matches `text`, checked synchronously within input size limits.
+    ///
+    /// # Errors
+    /// [`InputLimitError::RegexInputTooLong`] for text over [`MAX_REGEX_INPUT_BYTES`].
+    pub fn is_match_sync(&self, text: &str) -> Result<bool, InputLimitError> {
+        if text.len() > MAX_REGEX_INPUT_BYTES {
+            return Err(InputLimitError::RegexInputTooLong { len: text.len(), limit: MAX_REGEX_INPUT_BYTES });
+        }
+        Ok(self.regex.is_match(text))
+    }
 }

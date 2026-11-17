@@ -1754,7 +1754,14 @@ pub(crate) async fn evaluate_holdout(
                 Err(e) => return error_response(422, format!("Could not build strategy: {e}")),
             },
             StrategySource::Dsl { program, overrides } => {
-                Box::new(spectra_engine::dsl::DslStrategy::new(program, &overrides))
+                let sandbox = crate::sandbox::WasmSandbox::new(
+                    crate::sandbox::SandboxConfig::default(),
+                    crate::kill_switch::KillSwitch::new(),
+                );
+                match sandbox.sandboxed_dsl_strategy(program, &overrides) {
+                    Ok(s) => Box::new(s),
+                    Err(e) => return error_response(503, format!("User code execution refused: {e}")),
+                }
             }
         };
         match spectra_engine::run_backtest(&bars, strat.as_mut(), &cfg) {

@@ -431,7 +431,13 @@ pub(crate) fn occ_symbol(inst: &Instrument) -> Option<String> {
         return None;
     }
     let root = inst.underlying.as_deref()?.trim().to_uppercase();
-    if root.is_empty() || root.len() > 6 || !root.chars().all(|c| c.is_ascii_alphanumeric() || c == '.') {
+    if root.is_empty() || root.len() > 6 {
+        return None;
+    }
+    let safe_root =
+        crate::input_limits::SafeRegex::new(r"^[A-Z0-9.]+$", crate::input_limits::DEFAULT_REGEX_BUDGET)
+            .ok()?;
+    if !safe_root.is_match_sync(&root).unwrap_or(false) {
         return None;
     }
     let (y, m, d) = spectra_engine::bonds::civil_from_days(inst.expiry_ns?.div_euclid(86_400_000_000_000));

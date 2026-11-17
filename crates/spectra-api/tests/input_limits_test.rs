@@ -218,3 +218,16 @@ async fn test_regex_oversized_patterns_and_inputs_are_refused() {
     let huge = "b".repeat(2 << 20);
     assert!(matches!(re.is_match(&huge).await, Err(InputLimitError::RegexInputTooLong { .. })));
 }
+
+#[test]
+fn test_regex_sync_matching_and_input_cap() {
+    let budget = Duration::from_millis(50);
+    let re = SafeRegex::new(r"^[A-Z0-9.\-]+$", budget).unwrap();
+
+    assert_eq!(re.is_match_sync("AAPL"), Ok(true));
+    assert_eq!(re.is_match_sync("BRK.B"), Ok(true));
+    assert_eq!(re.is_match_sync("invalid symbol!"), Ok(false));
+
+    let huge = "A".repeat(2 << 20);
+    assert!(matches!(re.is_match_sync(&huge), Err(InputLimitError::RegexInputTooLong { .. })));
+}

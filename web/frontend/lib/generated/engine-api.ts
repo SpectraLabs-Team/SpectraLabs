@@ -2020,7 +2020,9 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Dispatch active risk alerts to M27 notification channel (Task 11 / M8 / M27). */
+        /** Queue the active risk alerts for the caller on the M27 delivery queue (Task 11 / M8 / M27).
+         *     A limit at 100% or more goes as a risk breach, sent at once; one at 80% or more as a warning.
+         *     Each limit and severity is sent once per UTC day. */
         post: operations["dispatch_alerts"];
         delete?: never;
         options?: never;
@@ -3923,10 +3925,13 @@ export interface components {
             /** @description Base-currency units per unit of `currency`, exact decimal text. */
             rate: string;
         };
-        /** @description Result of dispatching gap digest to M27 email delivery channel. */
+        /** @description Result of queuing the gap digest on the M27 delivery queue. `status` is `queued`,
+         *     `already_sent`, `alerts_off` (the user has no alert channel on), `nothing_to_send` (no
+         *     warnings or breaches in the period) or `failed` (the queue could not be written). */
         GapDigestDispatchResponse: {
             breach_count: number;
-            channel: string;
+            /** @description The M27 channels the digest goes to. */
+            channels: string[];
             digest: components["schemas"]["GapWarningDigest"];
             period_end: string;
             period_start: string;
@@ -5388,10 +5393,17 @@ export interface components {
             /** Format: double */
             value: number;
         };
+        /** @description What a dispatch did with the active alerts. `status` is `queued` (at least one alert was
+         *     queued), `already_sent` (each was queued earlier today), `alerts_off` (the user has no alert
+         *     channel on), `no_alerts`, or `failed` (the queue could not be written). */
         RiskAlertDispatchResponse: {
             alerts: components["schemas"]["RiskAlertView"][];
-            channel: string;
+            already_sent: number;
+            /** @description The M27 channels the queued alerts go to. */
+            channels: string[];
             count: number;
+            failed: number;
+            queued: number;
             status: string;
         };
         RiskAlertView: {
@@ -10861,7 +10873,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Daily gap warning digest dispatched to M27 email channel */
+            /** @description Gap warning digest queued for the caller on the M27 delivery queue */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -10869,6 +10881,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["GapDigestDispatchResponse"];
                 };
+            };
+            /** @description No user to deliver to */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Database error */
             500: {
@@ -12073,7 +12092,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Dispatched risk alerts to M27 email delivery channel */
+            /** @description Active risk alerts queued for M27 delivery */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -12081,6 +12100,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RiskAlertDispatchResponse"];
                 };
+            };
+            /** @description No user to deliver to, or the portfolio could not be read */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

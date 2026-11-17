@@ -8,12 +8,12 @@ use axum::extract::rejection::{BytesRejection, PathRejection, QueryRejection};
 use axum::extract::{Path, Query, State};
 use axum::response::Response;
 use axum::Extension;
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use spectra_research::gap::{
-    compute_backtest_to_paper_gap, BacktestFillRecord, GapReport, GapThresholds, GapTradeSide,
-    PaperFillRecord,
+    compute_backtest_to_paper_gap, BacktestFillRecord, GapAlertStatus, GapReport, GapThresholds,
+    GapTradeSide, PaperFillRecord,
 };
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
@@ -341,6 +341,30 @@ pub(crate) async fn handle_analyze_gap(
 
     match spectra_db::gap::insert_gap_report(&pool, &new_rec).await {
         Ok(rec) => {
+            // M10 Task 1: a breach reaches the user once, however often the pair is analysed.
+            if report.alert_status == GapAlertStatus::Breach {
+                if let Some(user_id) = crate::risk_center_api::user_of(&identity) {
+                    let reasons: Vec<String> = report
+                        .alerts
+                        .iter()
+                        .filter(|a| a.severity == GapAlertStatus::Breach)
+                        .map(|a| a.message.clone())
+                        .collect();
+                    let fingerprint =
+                        breach_fingerprint(ws, resolved_strategy_id, resolved_run_id, &report_json_str);
+                    crate::notify::gap_breach(
+                        &pool,
+                        user_id,
+                        ws,
+                        rec.id,
+                        resolved_strategy_id,
+                        resolved_run_id,
+                        &reasons,
+                        &fingerprint,
+                    )
+                    .await;
+                }
+            }
             let view = GapReportDetailView {
                 id: rec.id,
                 workspace_id: rec.workspace_id,
@@ -782,17 +806,104 @@ pub struct GapWarningDigest {
     pub warnings: Vec<GapDigestWarningItem>,
 }
 
-/// Result of dispatching gap digest to M27 email delivery channel.
+/// Result of queuing the gap digest on the M27 delivery queue. `status` is `queued`,
+/// `already_sent`, `alerts_off` (the user has no alert channel on), `nothing_to_send` (no
+/// warnings or breaches in the period) or `failed` (the queue could not be written).
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct GapDigestDispatchResponse {
     pub status: String,
-    pub channel: String,
+    /// The M27 channels the digest goes to.
+    pub channels: Vec<String>,
     pub workspace_id: Uuid,
     pub period_start: String,
     pub period_end: String,
     pub warning_count: usize,
     pub breach_count: usize,
     pub digest: GapWarningDigest,
+}
+
+/// Most digest lines listed in one message; the rest are counted.
+const DIGEST_MAX_LINES: usize = 20;
+
+/// The digest's alert title and body.
+fn digest_text(d: &GapWarningDigest) -> (String, String) {
+    let title =
+        format!("Backtest-to-paper gap digest: {} warnings, {} breaches", d.total_warnings, d.total_breaches);
+    let mut lines = vec![format!(
+        "{} gap reports saved between {} and {}.",
+        d.total_reports, d.period_start, d.period_end
+    )];
+    for w in d.warnings.iter().take(DIGEST_MAX_LINES) {
+        lines.push(format!("- [{}] {} (report {})", w.severity, w.message, w.report_id));
+    }
+    if d.warnings.len() > DIGEST_MAX_LINES {
+        lines.push(format!("...and {} more.", d.warnings.len() - DIGEST_MAX_LINES));
+    }
+    (title, lines.join("\n"))
+}
+
+/// Queues `digest` for `user_id` under `dedupe_key`.
+async fn raise_digest(
+    pool: &spectra_db::PgPool,
+    user_id: Uuid,
+    digest: &GapWarningDigest,
+    dedupe_key: String,
+) -> crate::notify::Raised {
+    let (title, body) = digest_text(digest);
+    crate::notify::gap_digest(pool, user_id, digest.workspace_id, title, body, json!(digest), dedupe_key)
+        .await
+}
+
+/// M10 Task 2: queues yesterday's (UTC) gap warning digest for every member of each workspace
+/// that saved a Warning or Breach report that day. Each member gets one digest per workspace and
+/// day, so running it again the same day sends nothing new. Returns how many were queued.
+pub async fn send_daily_gap_digests(
+    pool: &spectra_db::PgPool,
+    now: DateTime<Utc>,
+) -> Result<usize, sqlx::Error> {
+    let today = now.date_naive().and_time(chrono::NaiveTime::MIN).and_utc();
+    let (start, end) = (today - chrono::Duration::days(1), today);
+    let day = start.format("%Y-%m-%d");
+    let workspaces: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT DISTINCT workspace_id FROM backtest_paper_gap_reports \
+         WHERE created_at >= $1 AND created_at < $2 AND alert_status IN ('warning', 'breach')",
+    )
+    .bind(start)
+    .bind(end)
+    .fetch_all(pool)
+    .await?;
+    let mut queued = 0;
+    for ws in workspaces {
+        let digest = build_gap_warning_digest_between(pool, ws, start, end).await?;
+        if digest.warnings.is_empty() {
+            continue;
+        }
+        let members: Vec<Uuid> =
+            sqlx::query_scalar("SELECT user_id FROM workspace_members WHERE workspace_id = $1")
+                .bind(ws)
+                .fetch_all(pool)
+                .await?;
+        for user_id in members {
+            let raised = raise_digest(pool, user_id, &digest, format!("gap_digest:{ws}:{day}")).await;
+            if matches!(raised, crate::notify::Raised::Queued(_)) {
+                queued += 1;
+            }
+        }
+    }
+    Ok(queued)
+}
+
+/// Names a compared backtest/paper pair and its result: the same inputs give the same report, so
+/// re-analysing them gives the same fingerprint.
+fn breach_fingerprint(ws: Uuid, strategy_id: Uuid, run_id: Option<Uuid>, report_json: &str) -> String {
+    use std::fmt::Write;
+    let run = run_id.map_or_else(String::new, |r| r.to_string());
+    let text = format!("{ws}|{strategy_id}|{run}|{report_json}");
+    let digest = ring::digest::digest(&ring::digest::SHA256, text.as_bytes());
+    digest.as_ref().iter().fold(String::with_capacity(64), |mut s, b| {
+        let _ = write!(s, "{b:02x}");
+        s
+    })
 }
 
 /// Build the daily gap warning digest for a workspace.
@@ -802,17 +913,27 @@ pub async fn build_gap_warning_digest(
     lookback_hours: i64,
 ) -> Result<GapWarningDigest, sqlx::Error> {
     let now = Utc::now();
-    let start_time = now - chrono::Duration::hours(lookback_hours.max(1));
+    build_gap_warning_digest_between(pool, ws, now - chrono::Duration::hours(lookback_hours.max(1)), now)
+        .await
+}
 
+/// The gap warning digest of the reports a workspace saved in `[start, end)`.
+pub async fn build_gap_warning_digest_between(
+    pool: &spectra_db::PgPool,
+    ws: Uuid,
+    start_time: DateTime<Utc>,
+    end_time: DateTime<Utc>,
+) -> Result<GapWarningDigest, sqlx::Error> {
     let rows: Vec<spectra_db::gap::GapReportRecord> = sqlx::query_as(
         r"
         SELECT * FROM backtest_paper_gap_reports
-        WHERE workspace_id = $1 AND created_at >= $2
+        WHERE workspace_id = $1 AND created_at >= $2 AND created_at < $3
         ORDER BY created_at DESC
         ",
     )
     .bind(ws)
     .bind(start_time)
+    .bind(end_time)
     .fetch_all(pool)
     .await?;
 
@@ -864,7 +985,7 @@ pub async fn build_gap_warning_digest(
     Ok(GapWarningDigest {
         workspace_id: ws,
         period_start: start_time.to_rfc3339(),
-        period_end: now.to_rfc3339(),
+        period_end: end_time.to_rfc3339(),
         total_reports: rows.len(),
         total_warnings,
         total_breaches,
@@ -910,7 +1031,8 @@ pub(crate) async fn handle_get_gap_digest(
     tag = "paper",
     params(GapDigestQuery),
     responses(
-        (status = 200, description = "Daily gap warning digest dispatched to M27 email channel", body = GapDigestDispatchResponse),
+        (status = 200, description = "Gap warning digest queued for the caller on the M27 delivery queue", body = GapDigestDispatchResponse),
+        (status = 422, description = "No user to deliver to"),
         (status = 500, description = "Database error")
     )
 )]
@@ -925,25 +1047,31 @@ pub(crate) async fn handle_dispatch_gap_digest(
     };
     let hours = query.map_or(24, |q| q.hours.unwrap_or(24));
 
+    let Some(user_id) = crate::risk_center_api::user_of(&identity) else {
+        return error_response(422, "Alerts are delivered to a user, and this request has none.");
+    };
     let digest = match build_gap_warning_digest(&pool, ws, hours).await {
         Ok(d) => d,
         Err(e) => return db_error(&e),
     };
 
-    tracing::info!(
-        target: "m27::email_channel",
-        workspace_id = %ws,
-        period_start = %digest.period_start,
-        period_end = %digest.period_end,
-        total_reports = digest.total_reports,
-        total_warnings = digest.total_warnings,
-        total_breaches = digest.total_breaches,
-        "Backtest-to-Paper gap warning digest delivered via M27 email channel"
-    );
+    let (status, channels) = if digest.warnings.is_empty() {
+        ("nothing_to_send", Vec::new())
+    } else {
+        let key = format!("gap_digest:{ws}:{}:{}", digest.period_start, digest.period_end);
+        match raise_digest(&pool, user_id, &digest, key).await {
+            crate::notify::Raised::Queued(chs) => {
+                ("queued", chs.iter().map(|c| c.as_str().to_string()).collect())
+            }
+            crate::notify::Raised::Duplicate => ("already_sent", Vec::new()),
+            crate::notify::Raised::Off => ("alerts_off", Vec::new()),
+            crate::notify::Raised::Failed => ("failed", Vec::new()),
+        }
+    };
 
     let resp = GapDigestDispatchResponse {
-        status: "delivered".into(),
-        channel: "m27_email".into(),
+        status: status.into(),
+        channels,
         workspace_id: ws,
         period_start: digest.period_start.clone(),
         period_end: digest.period_end.clone(),

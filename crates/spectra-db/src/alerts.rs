@@ -23,6 +23,12 @@ pub enum AlertKind {
     PaperFill,
     PaperRejection,
     PaperRunFinished,
+    /// A risk limit's usage passed 80% (M8 Task 11); 100% is a [`AlertKind::RiskBreach`].
+    RiskLimitWarning,
+    /// A saved backtest-to-paper gap report is in Breach (M10 Task 1).
+    GapBreach,
+    /// The daily digest of a workspace's gap warnings (M10 Task 2).
+    GapDigest,
 }
 
 impl AlertKind {
@@ -33,6 +39,9 @@ impl AlertKind {
             Self::PaperFill => "paper_fill",
             Self::PaperRejection => "paper_rejection",
             Self::PaperRunFinished => "paper_run_finished",
+            Self::RiskLimitWarning => "risk_limit_warning",
+            Self::GapBreach => "gap_breach",
+            Self::GapDigest => "gap_digest",
         }
     }
 }

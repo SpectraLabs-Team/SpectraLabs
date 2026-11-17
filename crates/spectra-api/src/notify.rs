@@ -8,18 +8,31 @@ use spectra_db::PgPool;
 use tracing::warn;
 use uuid::Uuid;
 
-async fn raise(pool: &PgPool, alert: NewAlert) {
+/// What became of a raised alert.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Raised {
+    /// Recorded and queued on these channels.
+    Queued(Vec<alerts::Channel>),
+    /// An alert with the same dedupe key was already recorded; nothing was queued again.
+    Duplicate,
+    /// The user has no channel on, or email is suppressed and no other channel is on.
+    Off,
+    /// A database error; logged, and the alert is dropped.
+    Failed,
+}
+
+async fn raise(pool: &PgPool, alert: NewAlert) -> Raised {
     let kind = alert.kind.as_str();
     // Alerts are off by default until the user opts in to a channel (M27 decision 3).
     let mut channels = match alerts::enabled_channels(pool, alert.user_id).await {
         Ok(c) => c,
         Err(e) => {
             warn!(kind, user_id = %alert.user_id, "failed to check alert preferences: {e}");
-            return;
+            return Raised::Failed;
         }
     };
     if channels.is_empty() {
-        return;
+        return Raised::Off;
     }
     // Hard bounce / spam complaint suppression (M27 task 5):
     if channels.contains(&alerts::Channel::Email) {
@@ -35,7 +48,7 @@ async fn raise(pool: &PgPool, alert: NewAlert) {
         }
     }
     if channels.is_empty() {
-        return;
+        return Raised::Off;
     }
     let prefs = alerts::get_preferences(pool, alert.user_id).await.ok();
     let next_attempt_at = if let Some(ref p) = prefs {
@@ -43,8 +56,13 @@ async fn raise(pool: &PgPool, alert: NewAlert) {
     } else {
         chrono::Utc::now()
     };
-    if let Err(e) = alerts::enqueue_at(pool, &alert, &channels, next_attempt_at).await {
-        warn!(kind, user_id = %alert.user_id, "alert not queued: {e}");
+    match alerts::enqueue_at(pool, &alert, &channels, next_attempt_at).await {
+        Ok(Some(_)) => Raised::Queued(channels),
+        Ok(None) => Raised::Duplicate,
+        Err(e) => {
+            warn!(kind, user_id = %alert.user_id, "alert not queued: {e}");
+            Raised::Failed
+        }
     }
 }
 
@@ -278,4 +296,112 @@ pub async fn spend_cap_reached(
         },
     )
     .await;
+}
+
+/// A risk limit's usage passed 80% (`severity` "warning") or 100% ("breach") of the limit (M8
+/// Task 11). A breach is a [`AlertKind::RiskBreach`] and is sent at once; a warning waits out quiet
+/// hours. One alert per limit, severity and UTC day, however often the usage is checked.
+pub async fn risk_limit(
+    pool: &PgPool,
+    user_id: Uuid,
+    workspace_id: Uuid,
+    strategy_id: Option<Uuid>,
+    metric: &str,
+    severity: &str,
+    current_value: f64,
+    limit_value: f64,
+    utilization_pct: f64,
+    message: &str,
+) -> Raised {
+    let breach = severity == "breach";
+    let (kind, title) = if breach {
+        (AlertKind::RiskBreach, format!("Risk limit breached: {metric}"))
+    } else {
+        (AlertKind::RiskLimitWarning, format!("Risk limit at {utilization_pct:.0}%: {metric}"))
+    };
+    let scope = strategy_id.map_or_else(|| "workspace".to_string(), |s| s.to_string());
+    let day = chrono::Utc::now().format("%Y-%m-%d");
+    raise(
+        pool,
+        NewAlert {
+            user_id,
+            workspace_id: Some(workspace_id),
+            kind,
+            title,
+            body: format!("{message}\nCurrent value: {current_value:.4}\nLimit: {limit_value:.4}"),
+            payload: json!({
+                "strategy_id": strategy_id,
+                "metric": metric,
+                "severity": severity,
+                "current_value": current_value,
+                "limit_value": limit_value,
+                "utilization_pct": utilization_pct,
+            }),
+            dedupe_key: format!("risk_limit:{workspace_id}:{scope}:{metric}:{severity}:{day}"),
+        },
+    )
+    .await
+}
+
+/// A saved backtest-to-paper gap report is in Breach (M10 Task 1). `fingerprint` names the
+/// compared pair and its result, so analysing the same pair again raises nothing new.
+pub async fn gap_breach(
+    pool: &PgPool,
+    user_id: Uuid,
+    workspace_id: Uuid,
+    report_id: Uuid,
+    strategy_id: Uuid,
+    backtest_run_id: Option<Uuid>,
+    reasons: &[String],
+    fingerprint: &str,
+) -> Raised {
+    let body = if reasons.is_empty() {
+        "The paper run's gap to its backtest is in Breach.".to_string()
+    } else {
+        format!("The paper run's gap to its backtest is in Breach:\n- {}", reasons.join("\n- "))
+    };
+    raise(
+        pool,
+        NewAlert {
+            user_id,
+            workspace_id: Some(workspace_id),
+            kind: AlertKind::GapBreach,
+            title: "Backtest-to-paper gap breach".to_string(),
+            body,
+            payload: json!({
+                "report_id": report_id,
+                "strategy_id": strategy_id,
+                "backtest_run_id": backtest_run_id,
+                "reasons": reasons,
+            }),
+            dedupe_key: format!("gap_breach:{fingerprint}"),
+        },
+    )
+    .await
+}
+
+/// A workspace's digest of backtest-to-paper gap warnings (M10 Task 2). `dedupe_key` names the
+/// period, so each period's digest is sent once.
+pub async fn gap_digest(
+    pool: &PgPool,
+    user_id: Uuid,
+    workspace_id: Uuid,
+    title: String,
+    body: String,
+    payload: Value,
+    dedupe_key: String,
+) -> Raised {
+    raise(
+        pool,
+        NewAlert {
+            user_id,
+            workspace_id: Some(workspace_id),
+            kind: AlertKind::GapDigest,
+            title,
+            body,
+            payload,
+            dedupe_key,
+        },
+    )
+    .await
 }

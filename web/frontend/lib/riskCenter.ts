@@ -269,8 +269,11 @@ export const getRiskAlerts = (strategyId?: string): Promise<RiskAlertView[]> => 
 
 export interface RiskAlertDispatchResponse {
   status: string;
-  channel: string;
+  channels: string[];
   count: number;
+  queued: number;
+  already_sent: number;
+  failed: number;
   alerts: RiskAlertView[];
 }
 

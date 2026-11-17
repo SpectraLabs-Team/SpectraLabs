@@ -5310,7 +5310,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Daily gap warning digest dispatched to M27 email channel",
+            "description": "Gap warning digest queued for the caller on the M27 delivery queue",
             "content": {
               "application/json": {
                 "schema": {
@@ -5318,6 +5318,9 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "No user to deliver to"
           },
           "500": {
             "description": "Database error"
@@ -6806,7 +6809,7 @@
         "tags": [
           "risk"
         ],
-        "summary": "Dispatch active risk alerts to M27 notification channel (Task 11 / M8 / M27).",
+        "summary": "Queue the active risk alerts for the caller on the M27 delivery queue (Task 11 / M8 / M27).\nA limit at 100% or more goes as a risk breach, sent at once; one at 80% or more as a warning.\nEach limit and severity is sent once per UTC day.",
         "operationId": "dispatch_alerts",
         "parameters": [
           {
@@ -6821,7 +6824,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Dispatched risk alerts to M27 email delivery channel",
+            "description": "Active risk alerts queued for M27 delivery",
             "content": {
               "application/json": {
                 "schema": {
@@ -6829,6 +6832,9 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "No user to deliver to, or the portfolio could not be read"
           }
         }
       }
@@ -11815,10 +11821,10 @@
       },
       "GapDigestDispatchResponse": {
         "type": "object",
-        "description": "Result of dispatching gap digest to M27 email delivery channel.",
+        "description": "Result of queuing the gap digest on the M27 delivery queue. `status` is `queued`,\n`already_sent`, `alerts_off` (the user has no alert channel on), `nothing_to_send` (no\nwarnings or breaches in the period) or `failed` (the queue could not be written).",
         "required": [
           "status",
-          "channel",
+          "channels",
           "workspace_id",
           "period_start",
           "period_end",
@@ -11831,8 +11837,12 @@
             "type": "integer",
             "minimum": 0
           },
-          "channel": {
-            "type": "string"
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The M27 channels the digest goes to."
           },
           "digest": {
             "$ref": "#/components/schemas/GapWarningDigest"
@@ -15609,10 +15619,14 @@
       },
       "RiskAlertDispatchResponse": {
         "type": "object",
+        "description": "What a dispatch did with the active alerts. `status` is `queued` (at least one alert was\nqueued), `already_sent` (each was queued earlier today), `alerts_off` (the user has no alert\nchannel on), `no_alerts`, or `failed` (the queue could not be written).",
         "required": [
           "status",
-          "channel",
+          "channels",
           "count",
+          "queued",
+          "already_sent",
+          "failed",
           "alerts"
         ],
         "properties": {
@@ -15622,10 +15636,26 @@
               "$ref": "#/components/schemas/RiskAlertView"
             }
           },
-          "channel": {
-            "type": "string"
+          "already_sent": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The M27 channels the queued alerts go to."
           },
           "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "failed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "queued": {
             "type": "integer",
             "minimum": 0
           },

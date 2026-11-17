@@ -43,6 +43,32 @@ pub struct StatementTieOut {
 }
 
 impl FinancialStatementItems {
+    /// A line by its [`STATEMENT_FIELDS`] name; `None` for an unknown name.
+    pub fn field(&self, field: &str) -> Option<f64> {
+        Some(match field {
+            "revenue" => self.revenue,
+            "cost_of_goods_sold" => self.cost_of_goods_sold,
+            "gross_profit" => self.gross_profit,
+            "operating_expenses" => self.operating_expenses,
+            "operating_income" => self.operating_income,
+            "interest_expense" => self.interest_expense,
+            "net_income" => self.net_income,
+            "diluted_shares_outstanding" => self.diluted_shares_outstanding,
+            "cash_and_equivalents" => self.cash_and_equivalents,
+            "current_assets" => self.current_assets,
+            "inventory" => self.inventory,
+            "total_assets" => self.total_assets,
+            "current_liabilities" => self.current_liabilities,
+            "total_debt" => self.total_debt,
+            "total_liabilities" => self.total_liabilities,
+            "stockholders_equity" => self.stockholders_equity,
+            "operating_cash_flow" => self.operating_cash_flow,
+            "capital_expenditures" => self.capital_expenditures,
+            "free_cash_flow" => self.free_cash_flow,
+            _ => return None,
+        })
+    }
+
     /// Validates accounting balance sheet identity: Assets == Liabilities + Equity.
     pub fn verify_tie_out(&self, tolerance: f64) -> StatementTieOut {
         let diff = (self.total_assets - (self.total_liabilities + self.stockholders_equity)).abs();
@@ -172,106 +198,198 @@ pub fn multiple_percentile(history: &[f64], current: f64) -> Option<f64> {
     Some(100.0 * count as f64 / history.len() as f64)
 }
 
-/// Financial Health Scorecard test criteria item.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// Outcome of one scorecard rule.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RuleOutcome {
+    Pass,
+    Fail,
+    /// An input was missing (or, for rule 6, there was no prior-year statement): neither a pass nor
+    /// a fail.
+    NotEvaluated,
+}
+
+/// One scorecard rule and its result.
+#[derive(Debug, Clone, PartialEq)]
 pub struct HealthScoreCheck {
     pub name: String,
     pub description: String,
+    /// The test, e.g. `Debt / Equity < 1.5`.
+    pub rule: String,
+    pub outcome: RuleOutcome,
+    /// `outcome == Pass`.
     pub passed: bool,
+    /// The value the rule tested (net income, D/E, current ratio, ...), or `None` when it could not
+    /// be computed.
+    pub value: Option<f64>,
+    /// The statement lines the rule read, by field name (`prior_` for the prior-year statement).
+    pub inputs: Vec<(String, f64)>,
 }
 
 /// Objective Financial Health Scorecard (no buy/sell advice; factual scoring only).
 #[derive(Debug, Clone, PartialEq)]
 pub struct FinancialHealthScorecard {
+    /// Rules passed.
     pub score: u32,
+    /// Rules on the scorecard: always the six D-2 rules.
     pub max_score: u32,
+    /// Rules that could be evaluated (passed or failed).
+    pub evaluated: u32,
     pub checks: Vec<HealthScoreCheck>,
 }
 
-/// Evaluates objective rule-based financial health scorecard for a reporting company.
+/// Prudent leverage threshold of rule 4: Debt / Equity below this passes.
+pub const MAX_DEBT_TO_EQUITY: f64 = 1.5;
+/// Working capital threshold of rule 5: a current ratio at or above this passes.
+pub const MIN_CURRENT_RATIO: f64 = 1.0;
+
+/// Evaluates the six D-2 scorecard rules (`docs/models/m37-company-research-plan.md` section 5,
+/// signed off 15 Nov 2026) on a full statement. Rule 6 needs the prior-year statement; without one
+/// it is not evaluated.
 pub fn evaluate_health_scorecard(
     current: &FinancialStatementItems,
     prior: Option<&FinancialStatementItems>,
 ) -> FinancialHealthScorecard {
-    let mut checks = Vec::new();
-    let mut score = 0;
+    let prior_lines = prior.map(|p| move |f: &str| p.field(f));
+    scorecard(&|f| current.field(f), prior_lines.as_ref().map(|g| g as Lines<'_>))
+}
 
-    // 1. Positive Net Income
-    let pos_ni = current.net_income > 0.0;
-    if pos_ni {
-        score += 1;
-    }
-    checks.push(HealthScoreCheck {
-        name: "Positive Net Income".into(),
-        description: "Company generates positive net profit in the period".into(),
-        passed: pos_ni,
-    });
+/// As [`evaluate_health_scorecard`], on point-in-time statements: a rule with a missing input is
+/// not evaluated, never failed on a zero.
+pub fn evaluate_health_scorecard_as_of(
+    current: &StatementAsOf,
+    prior: Option<&StatementAsOf>,
+) -> FinancialHealthScorecard {
+    let prior_lines = prior.map(|p| move |f: &str| p.get(f));
+    scorecard(&|f| current.get(f), prior_lines.as_ref().map(|g| g as Lines<'_>))
+}
 
-    // 2. Positive Operating Cash Flow
-    let pos_cfo = current.operating_cash_flow > 0.0;
-    if pos_cfo {
-        score += 1;
-    }
-    checks.push(HealthScoreCheck {
-        name: "Positive Operating Cash Flow".into(),
-        description: "Core operations generate cash inflows".into(),
-        passed: pos_cfo,
-    });
+type Lines<'a> = &'a dyn Fn(&str) -> Option<f64>;
+/// A rule's test on its inputs, in order: whether it passed, and the value it tested.
+type RuleTest<'a> = &'a dyn Fn(&[f64]) -> (bool, Option<f64>);
 
-    // 3. Cash Flow exceeds Net Income (Earnings Quality)
-    let cfo_gt_ni = current.operating_cash_flow > current.net_income;
-    if cfo_gt_ni {
-        score += 1;
-    }
-    checks.push(HealthScoreCheck {
-        name: "Cash Flow Exceeds Net Income".into(),
-        description: "Operating cash flow is higher than reported net profit, indicating low accruals".into(),
-        passed: cfo_gt_ni,
-    });
-
-    // 4. Solvency: Prudent Debt to Equity (< 1.5)
-    let prudent_debt =
-        current.stockholders_equity > 0.0 && (current.total_debt / current.stockholders_equity) < 1.5;
-    if prudent_debt {
-        score += 1;
-    }
-    checks.push(HealthScoreCheck {
-        name: "Prudent Leverage (Debt/Equity < 1.5)".into(),
-        description: "Total liabilities and debt are covered by equity cushion".into(),
-        passed: prudent_debt,
-    });
-
-    // 5. Liquidity: Current Ratio >= 1.0
-    let liquid =
-        current.current_liabilities > 0.0 && (current.current_assets / current.current_liabilities) >= 1.0;
-    if liquid {
-        score += 1;
-    }
-    checks.push(HealthScoreCheck {
-        name: "Adequate Working Capital (Current Ratio >= 1.0)".into(),
-        description: "Short-term assets cover short-term liabilities".into(),
-        passed: liquid,
-    });
-
-    // 6. YoY Margin Expansion (if prior statement available)
-    if let Some(p) = prior {
-        let margin_expansion = if current.revenue > 0.0 && p.revenue > 0.0 {
-            (current.gross_profit / current.revenue) >= (p.gross_profit / p.revenue)
-        } else {
-            false
+fn scorecard(cur: Lines<'_>, prior: Option<Lines<'_>>) -> FinancialHealthScorecard {
+    let check = |name: &str, description: &str, rule: &str, fields: &[&str], test: RuleTest<'_>| {
+        let values: Option<Vec<f64>> = fields.iter().map(|f| cur(f)).collect();
+        let inputs = fields.iter().filter_map(|f| cur(f).map(|v| ((*f).to_string(), v))).collect();
+        let (outcome, value) = match values {
+            Some(v) => {
+                let (pass, value) = test(&v);
+                (if pass { RuleOutcome::Pass } else { RuleOutcome::Fail }, value)
+            }
+            None => (RuleOutcome::NotEvaluated, None),
         };
-        if margin_expansion {
-            score += 1;
+        HealthScoreCheck {
+            name: name.into(),
+            description: description.into(),
+            rule: rule.into(),
+            outcome,
+            passed: outcome == RuleOutcome::Pass,
+            value,
+            inputs,
         }
-        checks.push(HealthScoreCheck {
-            name: "Gross Margin Stability/Expansion".into(),
-            description: "Gross margin equal to or higher than prior period".into(),
-            passed: margin_expansion,
-        });
-    }
+    };
 
-    let max_score = checks.len() as u32;
-    FinancialHealthScorecard { score, max_score, checks }
+    let mut checks = vec![
+        // 1. Positive Net Income
+        check(
+            "Positive Net Income",
+            "Net income for the period is above zero",
+            "Net Income > 0",
+            &["net_income"],
+            &|v| (v[0] > 0.0, Some(v[0])),
+        ),
+        // 2. Positive Operating Cash Flow
+        check(
+            "Positive Operating Cash Flow",
+            "Operating cash flow for the period is above zero",
+            "Operating Cash Flow > 0",
+            &["operating_cash_flow"],
+            &|v| (v[0] > 0.0, Some(v[0])),
+        ),
+        // 3. Cash Flow exceeds Net Income (high accrual quality)
+        check(
+            "Cash Flow exceeds Net Income",
+            "Operating cash flow is higher than net income (high accrual quality)",
+            "Operating Cash Flow > Net Income",
+            &["operating_cash_flow", "net_income"],
+            &|v| (v[0] > v[1], Some(v[0] - v[1])),
+        ),
+        // 4. Prudent leverage (Debt/Equity < 1.5). D/E is not meaningful at zero or negative
+        // equity, which fails the rule.
+        check(
+            "Prudent leverage (Debt/Equity < 1.5)",
+            "Total debt is less than 1.5 times shareholders' equity",
+            "Total Debt / Shareholders' Equity < 1.5",
+            &["total_debt", "stockholders_equity"],
+            &|v| {
+                let de = (v[1] > 0.0).then(|| v[0] / v[1]);
+                (de.is_some_and(|d| d < MAX_DEBT_TO_EQUITY), de)
+            },
+        ),
+        // 5. Adequate working capital (Current Ratio >= 1.0). No current liabilities fails, as before.
+        check(
+            "Adequate working capital (Current Ratio >= 1.0)",
+            "Current assets are at least equal to current liabilities",
+            "Current Assets / Current Liabilities >= 1.0",
+            &["current_assets", "current_liabilities"],
+            &|v| {
+                let cr = (v[1] > 0.0).then(|| v[0] / v[1]);
+                (cr.is_some_and(|c| c >= MIN_CURRENT_RATIO), cr)
+            },
+        ),
+    ];
+
+    // 6. Gross margin expansion YoY: this period's gross margin above the prior year's.
+    let margin = |lines: Lines<'_>| -> Option<Option<f64>> {
+        let (gp, rev) = (lines("gross_profit")?, lines("revenue")?);
+        Some((rev > 0.0).then(|| gp / rev))
+    };
+    let (name, description, rule) = (
+        "Gross margin expansion YoY",
+        "Gross margin is higher than in the same period a year earlier",
+        "Gross Margin > prior-year Gross Margin",
+    );
+    let mut inputs: Vec<(String, f64)> =
+        ["gross_profit", "revenue"].iter().filter_map(|f| cur(f).map(|v| ((*f).to_string(), v))).collect();
+    let (outcome, value) = match (margin(cur), prior) {
+        (Some(now), Some(prior)) => {
+            inputs.extend(
+                ["gross_profit", "revenue"]
+                    .iter()
+                    .filter_map(|f| prior(f).map(|v| (format!("prior_{f}"), v))),
+            );
+            match margin(prior) {
+                // Zero or negative revenue in either year fails, as before.
+                Some(then) => {
+                    let pass = matches!((now, then), (Some(n), Some(t)) if n > t);
+                    (if pass { RuleOutcome::Pass } else { RuleOutcome::Fail }, now)
+                }
+                None => (RuleOutcome::NotEvaluated, now),
+            }
+        }
+        (now, _) => (RuleOutcome::NotEvaluated, now.flatten()),
+    };
+    checks.push(HealthScoreCheck {
+        name: name.into(),
+        description: description.into(),
+        rule: rule.into(),
+        outcome,
+        passed: outcome == RuleOutcome::Pass,
+        value,
+        inputs,
+    });
+
+    let count = |o: RuleOutcome| checks.iter().filter(|c| c.outcome == o).count() as u32;
+    let score = count(RuleOutcome::Pass);
+    let evaluated = score + count(RuleOutcome::Fail);
+    FinancialHealthScorecard { score, max_score: checks.len() as u32, evaluated, checks }
+}
+
+/// The same period one fiscal year earlier: `2024-Q1` -> `2023-Q1`, `2024-FY` -> `2023-FY`.
+pub fn prior_year_period(period: &str) -> Option<String> {
+    let (year, rest) = period.split_once('-')?;
+    let year: u16 = year.parse().ok()?;
+    Some(format!("{}-{rest}", year.checked_sub(1)?))
 }
 
 /// Statement line items, by field name, in the order of [`FinancialStatementItems`].
@@ -314,29 +432,7 @@ impl StatementAsOf {
         if !self.found.contains(&field) {
             return None;
         }
-        let i = &self.items;
-        Some(match field {
-            "revenue" => i.revenue,
-            "cost_of_goods_sold" => i.cost_of_goods_sold,
-            "gross_profit" => i.gross_profit,
-            "operating_expenses" => i.operating_expenses,
-            "operating_income" => i.operating_income,
-            "interest_expense" => i.interest_expense,
-            "net_income" => i.net_income,
-            "diluted_shares_outstanding" => i.diluted_shares_outstanding,
-            "cash_and_equivalents" => i.cash_and_equivalents,
-            "current_assets" => i.current_assets,
-            "inventory" => i.inventory,
-            "total_assets" => i.total_assets,
-            "current_liabilities" => i.current_liabilities,
-            "total_debt" => i.total_debt,
-            "total_liabilities" => i.total_liabilities,
-            "stockholders_equity" => i.stockholders_equity,
-            "operating_cash_flow" => i.operating_cash_flow,
-            "capital_expenditures" => i.capital_expenditures,
-            "free_cash_flow" => i.free_cash_flow,
-            _ => return None,
-        })
+        self.items.field(field)
     }
 }
 
@@ -496,11 +592,12 @@ mod tests {
     fn test_health_scorecard_rules() {
         let stmt = sample_statement();
         let card = evaluate_health_scorecard(&stmt, None);
-        assert_eq!(card.score, 5); // passes all 5 criteria
-        assert_eq!(card.max_score, 5);
-        for check in &card.checks {
+        // Rules 1-5 pass; rule 6 needs the prior year, so it is listed but not evaluated.
+        assert_eq!((card.score, card.evaluated, card.max_score), (5, 5, 6));
+        for check in &card.checks[..5] {
             assert!(check.passed);
         }
+        assert_eq!(card.checks[5].outcome, RuleOutcome::NotEvaluated);
     }
 
     fn fact(

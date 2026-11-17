@@ -7,6 +7,7 @@ pub mod alerts;
 pub mod alpha;
 pub mod attribution;
 pub mod benchmark;
+pub mod company_profile;
 pub mod company_research;
 pub mod formula;
 pub mod gap;
@@ -36,10 +37,15 @@ pub use attribution::{
     InstrumentAttribution, PnlAttribution, WaterfallStep,
 };
 pub use benchmark::{aligned_returns, benchmark_returns, compute_benchmark_metrics, BenchmarkMetrics};
+pub use company_profile::{
+    data_age_days, latest_annual_period, ratio_lines, restatements, tie_out_checks, valuation_history,
+    CheckStatus, RatioLine, Revision, TieOutCheck, ValuationHistory, ValuationPoint,
+    DEFAULT_TIE_OUT_TOLERANCE, DERIVED_FIELDS, STALE_AFTER_DAYS, VALUATION_MULTIPLES, VALUATION_WINDOW_YEARS,
+};
 pub use company_research::{
-    compute_ratios, evaluate_health_scorecard, latest_period, multiple_percentile, statement_as_of,
-    CompanyRatios, FinancialHealthScorecard, FinancialStatementItems, HealthScoreCheck, StatementAsOf,
-    StatementTieOut, STATEMENT_FIELDS,
+    compute_ratios, evaluate_health_scorecard, evaluate_health_scorecard_as_of, latest_period,
+    multiple_percentile, prior_year_period, statement_as_of, CompanyRatios, FinancialHealthScorecard,
+    FinancialStatementItems, HealthScoreCheck, RuleOutcome, StatementAsOf, StatementTieOut, STATEMENT_FIELDS,
 };
 pub use formula::{
     evaluate_formula, parse_formula, run_idea_scanner, BinaryOp, Expr, FormulaError, IdeaSignal, SeriesField,

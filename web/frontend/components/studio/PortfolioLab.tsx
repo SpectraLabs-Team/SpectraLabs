@@ -46,6 +46,7 @@ const METHODS: { id: PortfolioMethod; label: string }[] = [
   { id: 'equal', label: 'Equal weight' },
   { id: 'inverse_volatility', label: 'Inverse volatility' },
   { id: 'risk_parity', label: 'Risk parity' },
+  { id: 'mean_variance', label: 'Mean-variance' },
 ];
 
 const METHOD_HINT: Record<PortfolioMethod, string> = {
@@ -53,6 +54,7 @@ const METHOD_HINT: Record<PortfolioMethod, string> = {
   equal: 'Each holding gets 1/N.',
   inverse_volatility: 'Weights proportional to 1 / annualized volatility.',
   risk_parity: 'Equal risk contributions, from the covariance of daily closes in a dataset version up to the as-of date (at least 60 closes each).',
+  mean_variance: 'Long-only mean-variance weights, from shrunk returns and covariance of daily closes in a dataset version up to the as-of date.',
 };
 
 /** The message for a panel that is not showing data: loading, error, running or empty. */
@@ -214,22 +216,26 @@ function PortfolioEditor({ initial, onCancel, onSaved }: { initial: Portfolio | 
   const [datasetError, setDatasetError] = useState<string | null>(null);
   const [datasetId, setDatasetId] = useState('');
   const [asOf, setAsOf] = useState(today());
+  const [lambda, setLambda] = useState<number | undefined>(1.0);
+  const [cap, setCap] = useState<number | undefined>(1.0);
   const total = weightTotal(rows);
   const fromPrices = method === 'risk_parity';
+  const isMeanVariance = method === 'mean_variance';
 
-  // Risk parity reads closes from a dataset version: list them the first time it is picked.
+  // Risk parity and mean-variance read closes from a dataset version: list them the first time either is picked.
   useEffect(() => {
-    if (!fromPrices || datasets !== null) return;
+    if ((!fromPrices && !isMeanVariance) || datasets !== null) return;
     listDatasets()
       .then((d) => {
         setDatasets(d);
         if (d[0]) setDatasetId((cur) => cur || d[0].id);
       })
       .catch((e: unknown) => setDatasetError(errorText(e, 'Could not list dataset versions.')));
-  }, [fromPrices, datasets]);
+  }, [fromPrices, isMeanVariance, datasets]);
 
   const set = (i: number, patch: Partial<HoldingInput>) => setRows((r) => r.map((row, k) => (k === i ? { ...row, ...patch } : row)));
   const save = async () => {
+    if (isMeanVariance && !datasetId) return;
     setBusy(true);
     setError(null);
     const holdings = rows.map((r) => ({
@@ -238,7 +244,18 @@ function PortfolioEditor({ initial, onCancel, onSaved }: { initial: Portfolio | 
       ...(method === 'inverse_volatility' ? { volatility: r.volatility } : {}),
     }));
     try {
-      const body = { name: name.trim(), method, holdings, ...(fromPrices ? { dataset_version_id: datasetId, as_of: asOf } : {}) };
+      const body = {
+        name: name.trim(),
+        method,
+        holdings,
+        ...(fromPrices || isMeanVariance ? { dataset_version_id: datasetId, as_of: asOf } : {}),
+        ...(isMeanVariance
+          ? {
+              lambda: lambda ?? 1.0,
+              cap: cap ?? 1.0,
+            }
+          : {}),
+      };
       onSaved(initial ? await updatePortfolio(initial.id, body) : await createPortfolio(body));
     } catch (e) {
       setError(errorText(e, 'Could not save the portfolio.'));
@@ -278,9 +295,33 @@ function PortfolioEditor({ initial, onCancel, onSaved }: { initial: Portfolio | 
             </Field>
           </>
         )}
+        {isMeanVariance && (
+          <>
+            <Field label="dataset version" hint="The daily closes the covariance and returns are estimated from.">
+              <select className="input py-1.5 text-[13px]" value={datasetId} onChange={(e) => setDatasetId(e.target.value)} disabled={!datasets?.length}>
+                {(datasets ?? []).map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.dataset_name} v{d.version}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="as of" hint="Only closes on or before this day are used.">
+              <input type="date" className="input py-1.5 text-[13px]" value={asOf} max={today()} onChange={(e) => setAsOf(e.target.value)} />
+            </Field>
+            <Field label="lambda" hint="Risk aversion (defaults to 1.0). Must be positive.">
+              <NumberInput value={lambda} min={0.0001} onChange={(v) => setLambda(v)} ariaLabel="Risk aversion lambda" />
+            </Field>
+            <Field label="cap" hint="Optional per-holding weight cap (defaults to 1.0, range 1/N to 1.0).">
+              <NumberInput value={cap} min={0} max={1} onChange={(v) => setCap(v)} ariaLabel="Holding weight cap" />
+            </Field>
+          </>
+        )}
       </div>
       {fromPrices && datasetError && <ErrorNote>{datasetError}</ErrorNote>}
+      {isMeanVariance && datasetError && <ErrorNote>{datasetError}</ErrorNote>}
       {fromPrices && datasets && datasets.length === 0 && <p className="text-xs text-ink/50">Add a dataset in the Data tab to build risk parity weights.</p>}
+      {isMeanVariance && datasets && datasets.length === 0 && <p className="text-xs text-ink/50">Add a dataset in the Data tab to build mean-variance weights.</p>}
       <div className="space-y-2">
         {rows.map((r, i) => (
           <div key={i} className="flex items-end gap-2">

@@ -61,6 +61,9 @@ const EXPIRE_UPLOADS_BATCH: i32 = 500;
 const ACTIVITY_PURGE_EVERY: Duration = Duration::from_secs(6 * 60 * 60);
 /// How often to enqueue due fundamentals refresh schedules (M34).
 const FUNDAMENTALS_SWEEP_EVERY: Duration = Duration::from_secs(60);
+/// How often to check for a due daily gap warning digest (M10 Task 2). Each digest is keyed by its
+/// day, so checking hourly sends each one once, in the first hour after midnight UTC.
+const GAP_DIGEST_EVERY: Duration = Duration::from_secs(3600);
 
 struct Ctx {
     pool: PgPool,
@@ -219,6 +222,7 @@ async fn main() -> ExitCode {
         let mut artifact_sweep = tokio::time::interval(Duration::from_secs(1800));
         let mut activity_purge = tokio::time::interval(ACTIVITY_PURGE_EVERY);
         let mut fundamentals_sweep = tokio::time::interval(FUNDAMENTALS_SWEEP_EVERY);
+        let mut gap_digest = tokio::time::interval(GAP_DIGEST_EVERY);
         loop {
             tokio::select! {
                 _ = hk_stop.changed() => break,
@@ -242,6 +246,13 @@ async fn main() -> ExitCode {
                     spectra_api::providers::runner::sweep_due_refresh_schedules(&hk_pool).await;
                 }
                 _ = fundamentals_sweep.tick() => spectra_api::fundamentals::sweep_due_schedules(&hk_pool).await,
+                _ = gap_digest.tick() => {
+                    match spectra_api::gap_api::send_daily_gap_digests(&hk_pool, chrono::Utc::now()).await {
+                        Ok(0) => {}
+                        Ok(n) => info!("queued {n} daily gap warning digest(s)"),
+                        Err(e) => warn!("daily gap digest failed: {e}"),
+                    }
+                }
                 _ = sweep.tick() => match jobs::requeue_stale(&hk_pool, STALE_AFTER).await {
                     Ok(0) => {}
                     Ok(n) => info!("requeued {n} job(s) whose worker stopped responding"),

@@ -216,15 +216,133 @@ async fn test_backtest_to_paper_gap_analysis_flow() {
     assert!(!body["warnings"].as_array().unwrap().is_empty());
     assert!(body["max_slippage_drift_bps"].as_f64().unwrap() > 0.0);
 
-    // 5. Test M27 Email Dispatch of Digest (POST /api/v1/paper/gap/digest/dispatch)
+    // 5. Dispatch the digest: this user has no alert channel on, so nothing is queued
     let dispatch_req = signed_req("POST", "/api/v1/paper/gap/digest/dispatch", &user_id, &ws_id, Vec::new());
     let res = app.oneshot(dispatch_req).await.unwrap();
     let (status, body) = response_json(res).await;
     assert_eq!(status, 200, "{body}");
-    assert_eq!(body["status"].as_str().unwrap(), "delivered");
-    assert_eq!(body["channel"].as_str().unwrap(), "m27_email");
+    assert_eq!(body["status"].as_str().unwrap(), "alerts_off", "{body}");
+    assert!(body["channels"].as_array().unwrap().is_empty());
     assert_eq!(body["workspace_id"].as_str().unwrap(), ws_id.to_string());
     assert!(body["warning_count"].as_u64().unwrap() + body["breach_count"].as_u64().unwrap() >= 1);
 
-    eprintln!("CI: test_backtest_to_paper_gap_analysis_flow completed successfully with verified thresholds, attribution, and M27 warning digest dispatch");
+    eprintln!("CI: test_backtest_to_paper_gap_analysis_flow completed successfully with verified thresholds, attribution, and the M27 warning digest");
+}
+
+/// The user's alerts of `kind` in the M27 queue.
+async fn events_of(pool: &PgPool, user_id: Uuid, kind: &str) -> Vec<(String, String)> {
+    sqlx::query_as(
+        "SELECT dedupe_key, body FROM alert_events WHERE user_id = $1 AND kind = $2 ORDER BY created_at",
+    )
+    .bind(user_id)
+    .bind(kind)
+    .fetch_all(pool)
+    .await
+    .unwrap()
+}
+
+/// M10 Tasks 1 and 2: a breached report is delivered once however often the pair is analysed, and
+/// the warning digest reaches the M27 queue, both from the dispatch route and the daily sweep.
+#[tokio::test]
+async fn test_gap_breach_and_digest_reach_the_alert_queue_once() {
+    let Some(pool) = pool().await else { return };
+    let app = test_app(Some(pool.clone()));
+    let (user_id, ws_id, strat_id) = (Uuid::now_v7(), Uuid::now_v7(), Uuid::now_v7());
+
+    sqlx::query("INSERT INTO users (id, email, password_hash) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING")
+        .bind(user_id)
+        .bind(format!("gap-alerts-{}@example.com", user_id.simple()))
+        .bind("hash")
+        .execute(&pool)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO workspaces (id, name, slug) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING")
+        .bind(ws_id)
+        .bind("Gap Alerts Workspace")
+        .bind(format!("gap-alerts-{}", ws_id.simple()))
+        .execute(&pool)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO workspace_members (workspace_id, user_id, role) VALUES ($1, $2, 'owner') ON CONFLICT DO NOTHING",
+    )
+    .bind(ws_id)
+    .bind(user_id)
+    .execute(&pool)
+    .await
+    .unwrap();
+    sqlx::query("INSERT INTO strategies (id, workspace_id, name, description) VALUES ($1, $2, $3, $4)")
+        .bind(strat_id)
+        .bind(ws_id)
+        .bind("Gap Alerts Strategy")
+        .bind("Gap breach and digest delivery")
+        .execute(&pool)
+        .await
+        .unwrap();
+    spectra_db::alerts::set_channel_enabled(&pool, user_id, spectra_db::alerts::Channel::Email, true)
+        .await
+        .unwrap();
+
+    // Paper filled one of two backtest orders: fill ratio 50% < 95%, a Breach.
+    let fill = |id: &str, ts: i64| {
+        json!({"symbol": "SPY", "side": "buy", "qty": 10.0, "price": 450.0, "timestamp_ns": ts,
+               "fee": 1.0, "slippage_bps": 2.0, "order_id": id})
+    };
+    let mut b1 = fill("b-1", 0);
+    b1["bar_price"] = json!(450.0);
+    let mut b2 = fill("b-2", 1_000_000_000);
+    b2["bar_price"] = json!(450.0);
+    let payload = json!({
+        "strategy_id": strat_id,
+        "paper_fills": [fill("p-1", 0)],
+        "backtest_fills": [b1, b2],
+    });
+    for _ in 0..2 {
+        let req = signed_req(
+            "POST",
+            "/api/v1/paper/gap/analyze",
+            &user_id,
+            &ws_id,
+            payload.to_string().into_bytes(),
+        );
+        let (status, body) = response_json(app.clone().oneshot(req).await.unwrap()).await;
+        assert_eq!(status, 200, "{body}");
+        assert_eq!(body["alert_status"], "breach", "{body}");
+    }
+    let breaches = events_of(&pool, user_id, "gap_breach").await;
+    assert_eq!(breaches.len(), 1, "one breach alert for two analyses of the same pair: {breaches:?}");
+    assert!(breaches[0].1.contains("Fill execution ratio"), "{breaches:?}");
+    let deliveries: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM alert_deliveries d JOIN alert_events e ON e.id = d.event_id \
+         WHERE e.user_id = $1 AND e.kind = 'gap_breach' AND d.channel = 'email'",
+    )
+    .bind(user_id)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(deliveries, 1);
+
+    // The dispatch route queues the digest for the caller.
+    let req = signed_req("POST", "/api/v1/paper/gap/digest/dispatch", &user_id, &ws_id, Vec::new());
+    let (status, body) = response_json(app.clone().oneshot(req).await.unwrap()).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["status"], "queued", "{body}");
+    assert_eq!(body["channels"], json!(["email"]), "{body}");
+    assert_eq!(events_of(&pool, user_id, "gap_digest").await.len(), 1);
+
+    // The daily sweep sends today's reports tomorrow, once per member and day.
+    let tomorrow = chrono::Utc::now() + chrono::Duration::days(1);
+    spectra_api::gap_api::send_daily_gap_digests(&pool, tomorrow).await.unwrap();
+    spectra_api::gap_api::send_daily_gap_digests(&pool, tomorrow).await.unwrap();
+    let day = chrono::Utc::now().format("%Y-%m-%d");
+    let digests = events_of(&pool, user_id, "gap_digest").await;
+    let daily: Vec<_> = digests.iter().filter(|(k, _)| *k == format!("gap_digest:{ws_id}:{day}")).collect();
+    assert_eq!(daily.len(), 1, "{digests:?}");
+    assert!(daily[0].1.contains("gap reports saved between"), "{daily:?}");
+
+    let _ = sqlx::query("DELETE FROM alert_events WHERE user_id = $1").bind(user_id).execute(&pool).await;
+    let _ = sqlx::query("DELETE FROM backtest_paper_gap_reports WHERE workspace_id = $1")
+        .bind(ws_id)
+        .execute(&pool)
+        .await;
 }

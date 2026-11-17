@@ -23,6 +23,7 @@ use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 use crate::jobs_api::{context, db_error};
+use crate::notify::Raised;
 use crate::{error_response, error_with_code, json_response, AppState, Identity};
 
 #[allow(clippy::result_large_err)]
@@ -1554,6 +1555,54 @@ pub fn compute_portfolio_alerts(
     Ok(alerts)
 }
 
+/// The limit usage alerts for the workspace (or one strategy) from its stored portfolio.
+#[allow(clippy::result_large_err)]
+async fn current_alerts(
+    st: &AppState,
+    pool: &spectra_db::PgPool,
+    ws: Uuid,
+    strategy_id: Option<Uuid>,
+) -> Result<Vec<RiskAlertView>, Response> {
+    let limits = match risk_center::get_limits(pool, ws, strategy_id).await {
+        Ok(Some(r)) => RiskLimits::from(&RiskLimitsView::from(r)),
+        _ => RiskLimits::default(),
+    };
+
+    let db_positions = risk_center::get_positions(pool, ws, strategy_id).await.unwrap_or_default();
+    let db_balance = risk_center::get_balance(pool, ws, strategy_id).await.unwrap_or(None);
+
+    if !db_positions.is_empty() && db_balance.is_none() {
+        return Err(error_response(422, "Strategy has no portfolio balance initialized in database."));
+    }
+    let Some(balance) = db_balance else { return Ok(Vec::new()) };
+
+    let default_dir = std::path::PathBuf::from("data");
+    let data_dir = st.cfg.data_dir.as_deref().unwrap_or(&default_dir);
+
+    let pos_syms: Vec<&str> = db_positions.iter().map(|p| p.symbol.as_str()).collect();
+    let vols = if pos_syms.is_empty() {
+        HashMap::new()
+    } else {
+        lookup_portfolio_volatilities(pool, ws, data_dir, None, &pos_syms)
+            .await
+            .map_err(|e| error_response(422, format!("Failed to compute volatility for alerts: {e}")))?
+    };
+
+    let mut positions = HashMap::new();
+    for p in db_positions {
+        let vol = vols.get(&p.symbol).copied();
+        positions.insert(p.symbol, PositionSnapshot { qty: p.qty, price: p.price, volatility: vol });
+    }
+    let portfolio = PortfolioSnapshot {
+        cash: balance.cash,
+        equity: balance.equity,
+        peak_equity: balance.peak_equity,
+        daily_start_equity: balance.daily_start_equity,
+        positions,
+    };
+    compute_portfolio_alerts(&portfolio, &limits).map_err(|e| error_response(422, e))
+}
+
 /// Check current portfolio metrics against alert thresholds (Task 11 / M8).
 #[utoipa::path(get, path = "/api/v1/risk/alerts", tag = "risk", params(RiskLimitsQuery),
     responses((status = 200, description = "Active risk alerts", body = Vec<RiskAlertView>)))]
@@ -1569,67 +1618,33 @@ pub(crate) async fn get_alerts(
     let Ok(Query(q)) = query else {
         return error_response(422, "Invalid query parameters.");
     };
-
-    let limits = match risk_center::get_limits(&pool, ws, q.strategy_id).await {
-        Ok(Some(r)) => RiskLimits::from(&RiskLimitsView::from(r)),
-        _ => RiskLimits::default(),
-    };
-
-    let db_positions = risk_center::get_positions(&pool, ws, q.strategy_id).await.unwrap_or_default();
-    let db_balance = risk_center::get_balance(&pool, ws, q.strategy_id).await.unwrap_or(None);
-
-    if !db_positions.is_empty() && db_balance.is_none() {
-        return error_response(422, "Strategy has no portfolio balance initialized in database.");
+    match current_alerts(&st, &pool, ws, q.strategy_id).await {
+        Ok(alerts) => json_response(200, json!(alerts).to_string()),
+        Err(r) => r,
     }
-
-    let default_dir = std::path::PathBuf::from("data");
-    let data_dir = st.cfg.data_dir.as_deref().unwrap_or(&default_dir);
-
-    let pos_syms: Vec<&str> = db_positions.iter().map(|p| p.symbol.as_str()).collect();
-    let vols = if pos_syms.is_empty() {
-        HashMap::new()
-    } else {
-        match lookup_portfolio_volatilities(&pool, ws, data_dir, None, &pos_syms).await {
-            Ok(v) => v,
-            Err(e) => return error_response(422, format!("Failed to compute volatility for alerts: {e}")),
-        }
-    };
-
-    let mut positions = HashMap::new();
-    for p in db_positions {
-        let vol = vols.get(&p.symbol).copied();
-        positions.insert(p.symbol, PositionSnapshot { qty: p.qty, price: p.price, volatility: vol });
-    }
-    let (cash, equity, peak_equity, daily_start_equity) = if let Some(ref b) = db_balance {
-        (b.cash, b.equity, b.peak_equity, b.daily_start_equity)
-    } else {
-        (0.0, 0.0, 0.0, 0.0)
-    };
-    let portfolio = PortfolioSnapshot { cash, equity, peak_equity, daily_start_equity, positions };
-
-    let alerts = if db_balance.is_some() {
-        match compute_portfolio_alerts(&portfolio, &limits) {
-            Ok(alts) => alts,
-            Err(e) => return error_response(422, e),
-        }
-    } else {
-        Vec::new()
-    };
-
-    json_response(200, json!(alerts).to_string())
 }
 
+/// What a dispatch did with the active alerts. `status` is `queued` (at least one alert was
+/// queued), `already_sent` (each was queued earlier today), `alerts_off` (the user has no alert
+/// channel on), `no_alerts`, or `failed` (the queue could not be written).
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct RiskAlertDispatchResponse {
     pub status: String,
-    pub channel: String,
+    /// The M27 channels the queued alerts go to.
+    pub channels: Vec<String>,
     pub count: usize,
+    pub queued: usize,
+    pub already_sent: usize,
+    pub failed: usize,
     pub alerts: Vec<RiskAlertView>,
 }
 
-/// Dispatch active risk alerts to M27 notification channel (Task 11 / M8 / M27).
+/// Queue the active risk alerts for the caller on the M27 delivery queue (Task 11 / M8 / M27).
+/// A limit at 100% or more goes as a risk breach, sent at once; one at 80% or more as a warning.
+/// Each limit and severity is sent once per UTC day.
 #[utoipa::path(post, path = "/api/v1/risk/alerts/dispatch", tag = "risk", params(RiskLimitsQuery),
-    responses((status = 200, description = "Dispatched risk alerts to M27 email delivery channel", body = RiskAlertDispatchResponse)))]
+    responses((status = 200, description = "Active risk alerts queued for M27 delivery", body = RiskAlertDispatchResponse),
+        (status = 422, description = "No user to deliver to, or the portfolio could not be read")))]
 pub(crate) async fn dispatch_alerts(
     State(st): State<AppState>,
     Extension(identity): Extension<Identity>,
@@ -1642,67 +1657,65 @@ pub(crate) async fn dispatch_alerts(
     let Ok(Query(q)) = query else {
         return error_response(422, "Invalid query parameters.");
     };
-
-    let limits = match risk_center::get_limits(&pool, ws, q.strategy_id).await {
-        Ok(Some(r)) => RiskLimits::from(&RiskLimitsView::from(r)),
-        _ => RiskLimits::default(),
+    let Some(user_id) = user_of(&identity) else {
+        return error_response(422, "Alerts are delivered to a user, and this request has none.");
+    };
+    let alerts = match current_alerts(&st, &pool, ws, q.strategy_id).await {
+        Ok(a) => a,
+        Err(r) => return r,
     };
 
-    let db_positions = risk_center::get_positions(&pool, ws, q.strategy_id).await.unwrap_or_default();
-    let db_balance = risk_center::get_balance(&pool, ws, q.strategy_id).await.unwrap_or(None);
-
-    if !db_positions.is_empty() && db_balance.is_none() {
-        return error_response(422, "Strategy has no portfolio balance initialized in database.");
-    }
-
-    let default_dir = std::path::PathBuf::from("data");
-    let data_dir = st.cfg.data_dir.as_deref().unwrap_or(&default_dir);
-
-    let pos_syms: Vec<&str> = db_positions.iter().map(|p| p.symbol.as_str()).collect();
-    let vols = if pos_syms.is_empty() {
-        HashMap::new()
-    } else {
-        match lookup_portfolio_volatilities(&pool, ws, data_dir, None, &pos_syms).await {
-            Ok(v) => v,
-            Err(e) => return error_response(422, format!("Failed to compute volatility for alerts: {e}")),
+    let (mut queued, mut already_sent, mut failed, mut off) = (0, 0, 0, 0);
+    let mut channels: Vec<String> = Vec::new();
+    for a in &alerts {
+        let raised = crate::notify::risk_limit(
+            &pool,
+            user_id,
+            ws,
+            q.strategy_id,
+            &a.metric,
+            &a.severity,
+            a.current_value,
+            a.limit_value,
+            a.utilization_pct,
+            &a.message,
+        )
+        .await;
+        match raised {
+            Raised::Queued(chs) => {
+                queued += 1;
+                for c in chs {
+                    if !channels.iter().any(|x| x == c.as_str()) {
+                        channels.push(c.as_str().to_string());
+                    }
+                }
+            }
+            Raised::Duplicate => already_sent += 1,
+            Raised::Off => off += 1,
+            Raised::Failed => failed += 1,
         }
-    };
-
-    let mut positions = HashMap::new();
-    for p in db_positions {
-        let vol = vols.get(&p.symbol).copied();
-        positions.insert(p.symbol, PositionSnapshot { qty: p.qty, price: p.price, volatility: vol });
     }
-    let (cash, equity, peak_equity, daily_start_equity) = if let Some(ref b) = db_balance {
-        (b.cash, b.equity, b.peak_equity, b.daily_start_equity)
+    let status = if alerts.is_empty() {
+        "no_alerts"
+    } else if queued > 0 {
+        "queued"
+    } else if failed > 0 {
+        "failed"
+    } else if off > 0 {
+        "alerts_off"
     } else {
-        (0.0, 0.0, 0.0, 0.0)
+        "already_sent"
     };
-    let portfolio = PortfolioSnapshot { cash, equity, peak_equity, daily_start_equity, positions };
-
-    let alerts = if db_balance.is_some() {
-        match compute_portfolio_alerts(&portfolio, &limits) {
-            Ok(alts) => alts,
-            Err(e) => return error_response(422, e),
-        }
-    } else {
-        Vec::new()
-    };
-
-    tracing::info!(
-        target: "m27::email_channel",
-        workspace_id = %ws,
-        strategy_id = ?q.strategy_id,
-        alert_count = alerts.len(),
-        "Risk alerts staged and delivered for M27 notification channel"
-    );
 
     json_response(
         200,
         json!(RiskAlertDispatchResponse {
-            status: "delivered".into(),
-            channel: "m27_email".into(),
+            status: status.into(),
+            channels,
             count: alerts.len(),
+            queued,
+            already_sent,
+            failed,
             alerts,
         })
         .to_string(),

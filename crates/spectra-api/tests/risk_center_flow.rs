@@ -824,14 +824,60 @@ async fn test_remaining_risk_alerts_monitoring_and_m27_dispatch() {
     let aapl_pos_alert = alerts.iter().find(|a| a["metric"] == "position_size:AAPL").unwrap();
     assert_eq!(aapl_pos_alert["severity"], "breach");
 
-    // 5. Test M27 dispatch delivery endpoint (POST /api/v1/risk/alerts/dispatch)
-    let (code, dispatch_res) = fx.call("POST", "/api/v1/risk/alerts/dispatch", &Value::Null).await;
-    assert_eq!(code, 200);
-    assert_eq!(dispatch_res["status"], "delivered");
-    assert_eq!(dispatch_res["channel"], "m27_email");
-    assert_eq!(dispatch_res["count"], alerts.len());
-    assert_eq!(dispatch_res["alerts"].as_array().unwrap().len(), alerts.len());
+    // 5. Dispatch: with no alert channel on, nothing is queued.
+    let (code, res) = fx.call("POST", "/api/v1/risk/alerts/dispatch", &Value::Null).await;
+    assert_eq!(code, 200, "{res}");
+    assert_eq!(res["status"], "alerts_off", "{res}");
+    assert_eq!(res["queued"], 0);
 
+    // 6. With email on, each alert is queued once: breaches as risk_breach, warnings as
+    // risk_limit_warning (M8 Task 11: "a test breach sends one alert").
+    spectra_db::alerts::set_channel_enabled(&fx.pool, fx.user, spectra_db::alerts::Channel::Email, true)
+        .await
+        .unwrap();
+    let (code, res) = fx.call("POST", "/api/v1/risk/alerts/dispatch", &Value::Null).await;
+    assert_eq!(code, 200, "{res}");
+    assert_eq!(res["status"], "queued", "{res}");
+    assert_eq!(res["channels"], json!(["email"]));
+    assert_eq!(res["count"], alerts.len());
+    assert_eq!(res["queued"], alerts.len());
+
+    let kinds: Vec<(String, String)> = sqlx::query_as(
+        "SELECT kind, payload->>'metric' FROM alert_events WHERE user_id = $1 ORDER BY payload->>'metric'",
+    )
+    .bind(fx.user)
+    .fetch_all(&fx.pool)
+    .await
+    .unwrap();
+    assert_eq!(kinds.len(), alerts.len(), "{kinds:?}");
+    for a in alerts {
+        let metric = a["metric"].as_str().unwrap();
+        let want = if a["severity"] == "breach" { "risk_breach" } else { "risk_limit_warning" };
+        assert!(
+            kinds.iter().any(|(k, m)| k == want && m == metric),
+            "{metric} not queued as {want}: {kinds:?}"
+        );
+    }
+    assert!(
+        kinds.iter().any(|(k, _)| k == "risk_limit_warning"),
+        "gross exposure at 88% is a warning: {kinds:?}"
+    );
+    let deliveries: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM alert_deliveries WHERE user_id = $1 AND channel = 'email' AND status = 'queued'",
+    )
+    .bind(fx.user)
+    .fetch_one(&fx.pool)
+    .await
+    .unwrap();
+    assert_eq!(deliveries as usize, alerts.len());
+
+    // 7. Dispatching again the same day queues nothing new.
+    let (code, res) = fx.call("POST", "/api/v1/risk/alerts/dispatch", &Value::Null).await;
+    assert_eq!(code, 200, "{res}");
+    assert_eq!(res["status"], "already_sent", "{res}");
+    assert_eq!(res["already_sent"], alerts.len());
+
+    let _ = sqlx::query("DELETE FROM alert_events WHERE user_id = $1").bind(fx.user).execute(&fx.pool).await;
     fx.clean_up().await;
 }
 

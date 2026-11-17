@@ -1,0 +1,503 @@
+'use client';
+
+import { useCallback, useState, type FormEvent, type ReactNode } from 'react';
+import { AlertTriangle, Building2, CheckCircle2, CircleSlash, Search, XCircle } from 'lucide-react';
+import { ApiError } from '@/lib/api';
+import { cn } from '@/lib/utils';
+import { GlassCard, Segmented } from '@/components/ui/primitives';
+import {
+  DASH,
+  fetchPeers,
+  fetchProfile,
+  fetchValuationHistory,
+  fieldLabel,
+  formatAmount,
+  formatInput,
+  formatRatio,
+  formatRuleValue,
+  historyPath,
+  parsePeerList,
+  scorecardSummary,
+  staleWarning,
+  STATEMENT_SECTIONS,
+  tieOutWarning,
+  VALUATION_MULTIPLES,
+  type PeersView,
+  type ProfileView,
+  type RatioView,
+  type ValuationHistoryView,
+} from '@/lib/companyResearch';
+
+type Status = { kind: 'idle' } | { kind: 'loading' } | { kind: 'no_data'; message: string } | { kind: 'error'; message: string };
+
+const RATIO_GROUPS: { key: RatioView['group']; title: string }[] = [
+  { key: 'valuation', title: 'Valuation' },
+  { key: 'profitability', title: 'Profitability' },
+  { key: 'leverage', title: 'Leverage' },
+  { key: 'liquidity', title: 'Liquidity' },
+];
+
+/** M38: one company's statements, tie-outs, ratios with formulas, peers, valuation history and health scorecard. */
+export function CompanyResearch() {
+  const [symbolInput, setSymbolInput] = useState('');
+  const [asOfInput, setAsOfInput] = useState('');
+  const [peersInput, setPeersInput] = useState('');
+  const [multiple, setMultiple] = useState<string>('pe_ratio');
+  const [status, setStatus] = useState<Status>({ kind: 'idle' });
+  const [profile, setProfile] = useState<ProfileView | null>(null);
+  const [history, setHistory] = useState<ValuationHistoryView | null>(null);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+  const [peers, setPeers] = useState<PeersView | null>(null);
+  const [peersError, setPeersError] = useState<string | null>(null);
+
+  const loadHistory = useCallback(async (symbol: string, m: string, asOf: string) => {
+    setHistoryError(null);
+    try {
+      setHistory(await fetchValuationHistory(symbol, m, asOf || undefined));
+    } catch (e) {
+      setHistory(null);
+      setHistoryError(e instanceof Error ? e.message : String(e));
+    }
+  }, []);
+
+  const open = async (e?: FormEvent) => {
+    e?.preventDefault();
+    const symbol = symbolInput.trim().toUpperCase();
+    if (!symbol) return;
+    setStatus({ kind: 'loading' });
+    setProfile(null);
+    setHistory(null);
+    setPeers(null);
+    setPeersError(null);
+    try {
+      const p = await fetchProfile(symbol, asOfInput || undefined);
+      setProfile(p);
+      setStatus({ kind: 'idle' });
+      void loadHistory(symbol, multiple, asOfInput);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) setStatus({ kind: 'no_data', message: err.message });
+      else setStatus({ kind: 'error', message: err instanceof Error ? err.message : String(err) });
+    }
+  };
+
+  const comparePeers = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!profile) return;
+    const list = parsePeerList(peersInput).filter((s) => s !== profile.symbol);
+    if (list.length === 0) return;
+    setPeersError(null);
+    try {
+      setPeers(await fetchPeers(profile.symbol, list, asOfInput || undefined));
+    } catch (err) {
+      setPeers(null);
+      setPeersError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const changeMultiple = (m: string) => {
+    setMultiple(m);
+    if (profile) void loadHistory(profile.symbol, m, asOfInput);
+  };
+
+  return (
+    <div className="space-y-5">
+      <GlassCard className="p-5">
+        <form onSubmit={open} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+          <label className="flex-1 text-xs font-medium text-ink/60">
+            Company ticker
+            <input
+              value={symbolInput}
+              onChange={(e) => setSymbolInput(e.target.value)}
+              placeholder="e.g. AAPL"
+              className="mt-1 w-full rounded-lg border border-ink/15 bg-surface px-3 py-2 font-mono text-sm uppercase text-ink outline-none focus:border-accent"
+              aria-label="Company ticker"
+            />
+          </label>
+          <label className="text-xs font-medium text-ink/60 sm:w-48">
+            As of (optional)
+            <input
+              type="date"
+              value={asOfInput}
+              onChange={(e) => setAsOfInput(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-ink/15 bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-accent"
+              aria-label="As of date"
+            />
+          </label>
+          <button
+            type="submit"
+            disabled={status.kind === 'loading' || !symbolInput.trim()}
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-onaccent disabled:opacity-50"
+          >
+            <Search className="h-4 w-4" aria-hidden /> {status.kind === 'loading' ? 'Loading…' : 'Open company'}
+          </button>
+        </form>
+        <p className="mt-3 text-xs text-ink/50">
+          Facts and checks from SEC filings as they were known on the as-of date. No buy or sell calls.
+        </p>
+      </GlassCard>
+
+      {status.kind === 'no_data' && (
+        <Banner tone="info" icon={<CircleSlash className="h-4 w-4" aria-hidden />} title="No data for this company">
+          {status.message}
+        </Banner>
+      )}
+      {status.kind === 'error' && (
+        <Banner tone="danger" icon={<XCircle className="h-4 w-4" aria-hidden />} title="Could not load the company">
+          {status.message}
+        </Banner>
+      )}
+
+      {profile && (
+        <>
+          <Header profile={profile} />
+          {staleWarning(profile) && (
+            <Banner tone="warn" icon={<AlertTriangle className="h-4 w-4" aria-hidden />} title="Stale data">
+              {staleWarning(profile)}
+            </Banner>
+          )}
+          <TieOut profile={profile} />
+          <Statements profile={profile} />
+          <Ratios profile={profile} />
+          <Scorecard profile={profile} />
+
+          <GlassCard className="p-5">
+            <SectionTitle>Peer table</SectionTitle>
+            <form onSubmit={comparePeers} className="mt-3 flex flex-col gap-2 sm:flex-row">
+              <input
+                value={peersInput}
+                onChange={(e) => setPeersInput(e.target.value)}
+                placeholder="Peer tickers, e.g. MSFT, GOOGL"
+                className="flex-1 rounded-lg border border-ink/15 bg-surface px-3 py-2 font-mono text-sm uppercase text-ink outline-none focus:border-accent"
+                aria-label="Peer tickers"
+              />
+              <button type="submit" className="rounded-lg border border-ink/15 px-4 py-2 text-sm font-semibold text-ink hover:border-accent">
+                Compare
+              </button>
+            </form>
+            <p className="mt-2 text-xs text-ink/50">Peers are the tickers you list. Sector-based selection waits on sector data in M34.</p>
+            {peersError && <p className="mt-3 text-sm text-rose-500">{peersError}</p>}
+            {peers && <PeerTable peers={peers} />}
+          </GlassCard>
+
+          <GlassCard className="p-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <SectionTitle>Valuation history</SectionTitle>
+              <Segmented
+                label="Multiple"
+                size="sm"
+                value={multiple}
+                options={VALUATION_MULTIPLES.map((m) => ({ value: m.key, label: m.label }))}
+                onChange={changeMultiple}
+              />
+            </div>
+            {historyError && <p className="mt-3 text-sm text-rose-500">{historyError}</p>}
+            {history && <HistoryChart history={history} />}
+          </GlassCard>
+        </>
+      )}
+    </div>
+  );
+}
+
+function SectionTitle({ children }: { children: ReactNode }) {
+  return <h2 className="text-sm font-semibold uppercase tracking-wide text-ink/70">{children}</h2>;
+}
+
+function Banner({ tone, icon, title, children }: { tone: 'warn' | 'danger' | 'info'; icon: ReactNode; title: string; children: ReactNode }) {
+  const styles = {
+    warn: 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+    danger: 'border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300',
+    info: 'border-ink/15 bg-ink/[0.03] text-ink/80',
+  }[tone];
+  return (
+    <div role={tone === 'info' ? 'status' : 'alert'} className={cn('flex gap-3 rounded-xl border p-4 text-sm', styles)}>
+      <span className="mt-0.5 shrink-0">{icon}</span>
+      <div>
+        <p className="font-semibold">{title}</p>
+        <p className="mt-1">{children}</p>
+      </div>
+    </div>
+  );
+}
+
+function Header({ profile }: { profile: ProfileView }) {
+  return (
+    <GlassCard className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex items-center gap-3">
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/10 text-accent">
+          <Building2 className="h-5 w-5" aria-hidden />
+        </span>
+        <div>
+          <h1 className="font-mono text-xl font-bold text-ink">{profile.symbol}</h1>
+          <p className="text-xs text-ink/55">
+            Period {profile.period} · fiscal {profile.fiscal_year}
+          </p>
+        </div>
+      </div>
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-xs sm:text-right">
+        <dt className="text-ink/50">As of</dt>
+        <dd className="font-mono text-ink">{profile.as_of.slice(0, 10)}</dd>
+        <dt className="text-ink/50">Statements known</dt>
+        <dd className="font-mono text-ink">{profile.known_at.slice(0, 10)}</dd>
+        <dt className="text-ink/50">Share price</dt>
+        <dd className="font-mono text-ink" title={profile.price_note ?? undefined}>
+          {profile.share_price === null ? DASH : profile.share_price.toFixed(2)}
+        </dd>
+      </dl>
+    </GlassCard>
+  );
+}
+
+function TieOut({ profile }: { profile: ProfileView }) {
+  const warning = tieOutWarning(profile);
+  return (
+    <GlassCard className="p-5">
+      <div className="flex items-center justify-between">
+        <SectionTitle>Tie-out checks</SectionTitle>
+        <StatusPill status={profile.tie_out.status} />
+      </div>
+      {warning && (
+        <div className="mt-3">
+          <Banner tone="danger" icon={<AlertTriangle className="h-4 w-4" aria-hidden />} title="Statement does not tie out">
+            {warning}
+          </Banner>
+        </div>
+      )}
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full min-w-[520px] text-sm">
+          <thead className="text-left text-xs text-ink/50">
+            <tr>
+              <th className="py-2 pr-3 font-medium">Check</th>
+              <th className="py-2 pr-3 text-right font-medium">Reported</th>
+              <th className="py-2 pr-3 text-right font-medium">From lines</th>
+              <th className="py-2 pr-3 text-right font-medium">Difference</th>
+              <th className="py-2 font-medium">Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            {profile.tie_out.checks.map((c) => (
+              <tr key={c.key} className="border-t border-ink/[0.06]">
+                <td className="py-2 pr-3">
+                  <p className="text-ink">{c.name}</p>
+                  <p className="font-mono text-[11px] text-ink/50">{c.formula}</p>
+                </td>
+                <td className="py-2 pr-3 text-right font-mono">{formatAmount(c.total)}</td>
+                <td className="py-2 pr-3 text-right font-mono">{formatAmount(c.from_lines)}</td>
+                <td className={cn('py-2 pr-3 text-right font-mono', c.status === 'fail' && 'text-rose-500')}>{formatAmount(c.difference)}</td>
+                <td className="py-2">
+                  <StatusPill status={c.status} />
+                  {c.missing.length > 0 && <p className="mt-1 text-[11px] text-ink/50">Missing: {c.missing.map(fieldLabel).join(', ')}</p>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-[11px] text-ink/45">Tolerance {profile.tie_out.tolerance} (currency units).</p>
+    </GlassCard>
+  );
+}
+
+function StatusPill({ status }: { status: string }) {
+  const map: Record<string, [string, string]> = {
+    pass: ['Pass', 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300'],
+    fail: ['Fail', 'bg-rose-500/15 text-rose-600 dark:text-rose-300'],
+    not_checked: ['Not checked', 'bg-ink/10 text-ink/60'],
+    not_evaluated: ['Not evaluated', 'bg-ink/10 text-ink/60'],
+    incomplete: ['Incomplete', 'bg-amber-500/15 text-amber-600 dark:text-amber-300'],
+  };
+  const [label, style] = map[status] ?? [status, 'bg-ink/10 text-ink/60'];
+  return <span className={cn('inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold', style)}>{label}</span>;
+}
+
+function Statements({ profile }: { profile: ProfileView }) {
+  const byField = new Map(profile.lines.map((l) => [l.field, l]));
+  const restated = new Map(profile.restatements.map((r) => [r.metric === 'long_term_debt' ? 'total_debt' : r.metric, r]));
+  return (
+    <GlassCard className="p-5">
+      <SectionTitle>Financial statements · {profile.period}</SectionTitle>
+      <div className="mt-3 grid gap-5 lg:grid-cols-3">
+        {STATEMENT_SECTIONS.map((section) => (
+          <div key={section.title}>
+            <h3 className="text-xs font-semibold text-ink/60">{section.title}</h3>
+            <table className="mt-2 w-full text-sm">
+              <tbody>
+                {section.fields.map((f) => {
+                  const line = byField.get(f);
+                  const r = restated.get(f);
+                  return (
+                    <tr key={f} className="border-t border-ink/[0.06] align-top">
+                      <td className="py-1.5 pr-2 text-ink/80">
+                        {fieldLabel(f)}
+                        {line?.derived && <span className="ml-1 text-[10px] text-ink/40">(derived)</span>}
+                        {r && (
+                          <p className="text-[11px] text-amber-600 dark:text-amber-300">
+                            Restated:{' '}
+                            {r.revisions.map((v) => `${formatAmount(v.value)} on ${v.known_at.slice(0, 10)}`).join(' → ')}
+                          </p>
+                        )}
+                      </td>
+                      <td className="py-1.5 text-right font-mono text-ink">{formatAmount(line?.value)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ))}
+      </div>
+    </GlassCard>
+  );
+}
+
+function Ratios({ profile }: { profile: ProfileView }) {
+  return (
+    <GlassCard className="p-5">
+      <SectionTitle>Ratios</SectionTitle>
+      {profile.price_note && <p className="mt-2 text-xs text-ink/50">{profile.price_note}</p>}
+      <div className="mt-3 grid gap-5 md:grid-cols-2">
+        {RATIO_GROUPS.map((g) => (
+          <div key={g.key}>
+            <h3 className="text-xs font-semibold text-ink/60">{g.title}</h3>
+            <ul className="mt-2 space-y-2">
+              {profile.ratios
+                .filter((r) => r.group === g.key)
+                .map((r) => (
+                  <li key={r.key} className="rounded-lg border border-ink/[0.06] p-3">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="text-sm font-medium text-ink">{r.label}</span>
+                      <span className="font-mono text-sm font-semibold text-ink">{formatRatio(r.key, r.value)}</span>
+                    </div>
+                    <p className="mt-1 font-mono text-[11px] text-ink/55">= {r.formula}</p>
+                    <p className="mt-1 text-[11px] text-ink/45">
+                      {r.inputs.map((i) => `${fieldLabel(i.name)} ${formatInput(i.name, i.value)}`).join(' · ')}
+                      {r.period && ` · ${r.period}`}
+                    </p>
+                  </li>
+                ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </GlassCard>
+  );
+}
+
+function Scorecard({ profile }: { profile: ProfileView }) {
+  const card = profile.scorecard;
+  return (
+    <GlassCard className="p-5">
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+        <SectionTitle>Financial health scorecard</SectionTitle>
+        <span className="text-sm font-semibold text-ink">{scorecardSummary(card)}</span>
+      </div>
+      <ul className="mt-3 space-y-2">
+        {card.checks.map((rule) => (
+          <li key={rule.name} className="flex flex-col gap-2 rounded-lg border border-ink/[0.06] p-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-2">
+              {rule.outcome === 'pass' ? (
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" aria-hidden />
+              ) : rule.outcome === 'fail' ? (
+                <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" aria-hidden />
+              ) : (
+                <CircleSlash className="mt-0.5 h-4 w-4 shrink-0 text-ink/40" aria-hidden />
+              )}
+              <div>
+                <p className="text-sm font-medium text-ink">{rule.name}</p>
+                <p className="font-mono text-[11px] text-ink/55">{rule.rule}</p>
+                {rule.inputs.length > 0 && (
+                  <p className="text-[11px] text-ink/45">{rule.inputs.map((i) => `${fieldLabel(i.name)} ${formatInput(i.name, i.value)}`).join(' · ')}</p>
+                )}
+                {rule.outcome === 'not_evaluated' && rule.name.startsWith('Gross margin') && !card.prior_period && (
+                  <p className="text-[11px] text-ink/45">No statement for the same period a year earlier.</p>
+                )}
+              </div>
+            </div>
+            <div className="flex items-center gap-3 sm:justify-end">
+              <span className="font-mono text-sm text-ink">{formatRuleValue(rule)}</span>
+              <StatusPill status={rule.outcome} />
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-[11px] text-ink/45">
+        Each rule is a fixed, published test of reported figures (rules signed off 15 Nov 2026). Results describe the filings only.
+      </p>
+    </GlassCard>
+  );
+}
+
+function PeerTable({ peers }: { peers: PeersView }) {
+  const columns = peers.rows.find((r) => r.status === 'ok')?.ratios ?? [];
+  return (
+    <div className="mt-4 overflow-x-auto">
+      {peers.price_note && <p className="mb-2 text-xs text-ink/50">{peers.price_note}</p>}
+      <table className="w-full min-w-[720px] text-sm">
+        <thead className="text-left text-xs text-ink/50">
+          <tr>
+            <th className="sticky left-0 bg-panel py-2 pr-3 font-medium">Company</th>
+            {columns.map((c) => (
+              <th key={c.key} className="py-2 pr-3 text-right font-medium" title={c.formula}>
+                {c.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {peers.rows.map((row) => (
+            <tr key={row.symbol} className={cn('border-t border-ink/[0.06]', row.symbol === peers.symbol && 'bg-accent/[0.05]')}>
+              <td className="sticky left-0 bg-panel py-2 pr-3">
+                <p className="font-mono font-semibold text-ink">{row.symbol}</p>
+                <p className="text-[11px] text-ink/45">{row.status === 'no_data' ? 'No data' : row.period}</p>
+              </td>
+              {columns.map((c) => (
+                <td key={c.key} className="py-2 pr-3 text-right font-mono">
+                  {formatRatio(c.key, row.ratios.find((r) => r.key === c.key)?.value)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function HistoryChart({ history }: { history: ValuationHistoryView }) {
+  const width = 640;
+  const height = 180;
+  const geo = historyPath(history.points, width, height);
+  const label = VALUATION_MULTIPLES.find((m) => m.key === history.multiple)?.label ?? history.multiple;
+  if (!geo) {
+    return (
+      <p className="mt-3 text-sm text-ink/55">
+        No {label} history in the last {history.window_years} years.{history.price_note ? ` ${history.price_note}` : ''}
+      </p>
+    );
+  }
+  return (
+    <div className="mt-3">
+      <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 text-sm">
+        <span className="text-ink/60">
+          Current {label}: <span className="font-mono font-semibold text-ink">{formatRatio(history.multiple, history.current)}</span>
+        </span>
+        <span className="text-ink/60">
+          Percentile in {history.window_years}-year history:{' '}
+          <span className="font-mono font-semibold text-ink">{history.percentile === null ? DASH : `${history.percentile.toFixed(0)}th`}</span>
+        </span>
+      </div>
+      <svg viewBox={`0 0 ${width} ${height}`} className="mt-3 h-44 w-full" role="img" aria-label={`${label} over ${history.window_years} years`} preserveAspectRatio="none">
+        <path d={geo.d} fill="none" stroke="currentColor" strokeWidth={2} className="text-accent" vectorEffect="non-scaling-stroke" />
+        <circle cx={geo.lastX} cy={geo.lastY} r={4} className="fill-accent" />
+      </svg>
+      <div className="flex justify-between font-mono text-[11px] text-ink/45">
+        <span>{history.points[0].date.slice(0, 7)}</span>
+        <span>
+          range {formatRatio(history.multiple, geo.min)} to {formatRatio(history.multiple, geo.max)} · {history.points.length} month-ends
+        </span>
+        <span>{history.points[history.points.length - 1].date.slice(0, 7)}</span>
+      </div>
+      <p className="mt-2 text-[11px] text-ink/45">Percentile = share of month-end values at or below the current one. Each point uses the full-year statement known at that close.</p>
+    </div>
+  );
+}

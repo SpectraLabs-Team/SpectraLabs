@@ -245,6 +245,24 @@ export const WORKSPACES: Record<StudioTab, WorkspaceGuide> = {
       { title: 'Trading Fundamentals: Liquidity', href: '/learn/fundamentals/liquidity' },
     ],
   },
+  research: {
+    purpose: "Look up one company's statements, tie-out checks, ratios with their formulas, peers, valuation history and health scorecard, as known on a date.",
+    steps: [
+      'Load the company from SEC EDGAR in Data, then open its ticker here.',
+      'Pick an as-of date to see what was known then; leave it empty for today.',
+      'Check the tie-out results before reading the ratios.',
+      'Add peer tickers to compare the same ratios, and pick a multiple to see its five-year history.',
+    ],
+    inputs: ['Ticker, optional as-of date, peer tickers, valuation multiple.'],
+    controls: ['Open company: loads the profile.', 'Compare: builds the peer table.', 'Multiple: switches the valuation history chart.'],
+    outputs: ['Statements with restatements, tie-out checks with differences, ratios with formulas and inputs, a peer table, a valuation percentile, and pass or fail per scorecard rule.'],
+    pitfalls: [
+      'A missing figure shows a dash and leaves the ratios or rules that need it blank or not evaluated.',
+      'Valuation multiples use the latest full-year statement and need prices for the ticker in your latest dataset.',
+      'The scorecard states which published rules pass; it is not a buy or sell call.',
+    ],
+    lessons: [{ title: 'Trading Fundamentals: Liquidity', href: '/learn/fundamentals/liquidity' }],
+  },
   settings: {
     purpose: 'Connect market data sources and your Alpaca paper account, and set the defaults used across the workspace.',
     steps: ['Choose the market data source.', 'Add or replace your Alpaca paper keys.', 'Check the connection status before you trade.'],

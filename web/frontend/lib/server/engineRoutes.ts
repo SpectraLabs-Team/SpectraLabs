@@ -108,6 +108,10 @@ export const ENGINE_ROUTES: Record<string, EngineRoute> = {
   'api/v1/fundamentals/loads': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
   'api/v1/fundamentals/quarantine': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
   'api/v1/fundamentals/schedule': { method: ['GET', 'PUT', 'DELETE'], minRole: 'viewer', methodRoles: { PUT: 'editor', DELETE: 'editor' }, timeoutMs: 15_000 },
+  // Company research (M38): statements, tie-outs, ratios, peers, valuation history, scorecard. Reads only.
+  'api/v1/company/profile': { method: 'GET', minRole: 'viewer', timeoutMs: 20_000 },
+  'api/v1/company/peers': { method: 'GET', minRole: 'viewer', timeoutMs: 30_000 },
+  'api/v1/company/valuation-history': { method: 'GET', minRole: 'viewer', timeoutMs: 30_000 },
   // Corporate actions & backward adjustments (M1b)
   'api/v1/corporate-actions': { method: ['GET', 'POST'], minRole: 'viewer', methodRoles: { POST: 'editor' }, timeoutMs: 20_000 },
   'api/v1/corporate-actions/{id}': { method: ['GET', 'DELETE'], minRole: 'viewer', methodRoles: { DELETE: 'editor' }, timeoutMs: 20_000 },

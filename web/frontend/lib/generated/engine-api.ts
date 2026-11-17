@@ -356,6 +356,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/company/peers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The company and its peers with the same ratios, as known at `as_of`. Peers are the list given:
+         *     M34 stores no sector yet, so the sector rule (Decision 5) cannot select them. */
+        get: operations["peers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/company/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A company's statement, tie-out checks, restatements, ratios with formulas and D-2 scorecard,
+         *     as known at `as_of`. */
+        get: operations["profile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/company/valuation-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A valuation multiple at each month's last close over five years (Decision 4), from the
+         *     full-year statement known at each close, with the percentile of the latest value. */
+        get: operations["valuation_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/corporate-actions": {
         parameters: {
             query?: never;
@@ -4125,6 +4179,12 @@ export interface components {
              */
             utc_offset_minutes?: number | null;
         };
+        /** @description One input of a ratio. */
+        InputView: {
+            name: string;
+            /** Format: double */
+            value?: number | null;
+        };
         /** @description The workspace's instruments. */
         InstrumentListView: {
             /** @description The base currency records default to. */
@@ -4257,6 +4317,17 @@ export interface components {
             triggered_by?: string | null;
             /** Format: uuid */
             workspace_id: string;
+        };
+        /** @description One statement line. */
+        LineView: {
+            /** @description Computed from other lines (cost of goods sold, free cash flow, diluted shares). */
+            derived: boolean;
+            field: string;
+            /**
+             * Format: double
+             * @description Null when no value was known at `as_of`.
+             */
+            value?: number | null;
         };
         /** @description `{ "items": [...] }`. */
         LoadList: {
@@ -4638,6 +4709,29 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
         };
+        /** @description One company's ratios in a peer table. */
+        PeerRowView: {
+            /** Format: date-time */
+            known_at?: string | null;
+            period?: string | null;
+            ratios: components["schemas"]["RatioView"][];
+            /** Format: double */
+            share_price?: number | null;
+            /** @description `ok`, or `no_data` when nothing was known at `as_of`. */
+            status: string;
+            symbol: string;
+        };
+        /** @description The company and its peers, with the same ratios. */
+        PeersView: {
+            /** Format: date-time */
+            as_of: string;
+            price_note?: string | null;
+            /** @description The company first, then each peer in the order asked. */
+            rows: components["schemas"]["PeerRowView"][];
+            /** @description How the peers were chosen. Only `user_list` exists: M34 stores no sector yet. */
+            selection: string;
+            symbol: string;
+        };
         PortfolioBalanceView: {
             /** Format: double */
             cash: number;
@@ -4881,6 +4975,37 @@ export interface components {
             /** @description Days in the range on which some holding had a bar but another did not; not priced. */
             skipped_days: number;
         };
+        /** @description A company as known at `as_of`. */
+        ProfileView: {
+            /** Format: date-time */
+            as_of: string;
+            /** Format: int64 */
+            data_age_days: number;
+            /** Format: int32 */
+            fiscal_year: number;
+            /**
+             * Format: date-time
+             * @description The latest known-at time among the statement's values.
+             */
+            known_at: string;
+            lines: components["schemas"]["LineView"][];
+            missing: string[];
+            period: string;
+            /** Format: date-time */
+            price_known_at?: string | null;
+            /** @description Why there is no price, when there is none. */
+            price_note?: string | null;
+            ratios: components["schemas"]["RatioView"][];
+            restatements: components["schemas"]["RestatementView"][];
+            scorecard: components["schemas"]["ScorecardView"];
+            /** Format: double */
+            share_price?: number | null;
+            stale: boolean;
+            /** Format: int64 */
+            stale_after_days: number;
+            symbol: string;
+            tie_out: components["schemas"]["TieOutSummary"];
+        };
         ProjectedMetricsView: {
             /** Format: double */
             concentration_pct: number;
@@ -5049,6 +5174,22 @@ export interface components {
             /** @description The value as text, e.g. `NaN` or `-5`. */
             value_text: string;
         };
+        /** @description A ratio with its formula and inputs. */
+        RatioView: {
+            formula: string;
+            /** @description `valuation`, `profitability`, `leverage` or `liquidity`. */
+            group: string;
+            inputs: components["schemas"]["InputView"][];
+            key: string;
+            label: string;
+            /** @description The statement the ratio was computed from. Valuation multiples use the latest full year. */
+            period?: string | null;
+            /**
+             * Format: double
+             * @description Null when an input is missing or the ratio is undefined.
+             */
+            value?: number | null;
+        };
         /** @description One rebalance: why, how much it traded and cost, and the weights around it. */
         RebalanceView: {
             /**
@@ -5208,6 +5349,23 @@ export interface components {
             resolved_symbol: string;
             /** @description Original constituent symbol. */
             symbol: string;
+        };
+        /** @description A restated value: the original and every restatement, oldest first. */
+        RestatementView: {
+            metric: string;
+            revisions: components["schemas"]["RevisionView"][];
+        };
+        /** @description One published revision of a value. */
+        RevisionView: {
+            /** Format: date-time */
+            known_at: string;
+            /**
+             * Format: int32
+             * @description 0 for the first filing.
+             */
+            revision: number;
+            /** Format: double */
+            value: number;
         };
         RiskAlertDispatchResponse: {
             alerts: components["schemas"]["RiskAlertView"][];
@@ -5450,6 +5608,20 @@ export interface components {
             /** @description What was wrong. */
             message: string;
         };
+        /** @description One scorecard rule. */
+        RuleView: {
+            description: string;
+            inputs: components["schemas"]["InputView"][];
+            name: string;
+            /** @description `pass`, `fail` or `not_evaluated`. */
+            outcome: string;
+            rule: string;
+            /**
+             * Format: double
+             * @description The value the rule tested.
+             */
+            value?: number | null;
+        };
         /** @description `POST /api/v1/portfolios/{id}/runs` body. */
         RunPortfolioBody: {
             cost_config?: null | components["schemas"]["CostConfigBody"];
@@ -5569,6 +5741,18 @@ export interface components {
             symbols: string[];
             /** Format: date-time */
             updated_at: string;
+        };
+        /** @description The D-2 health scorecard: pass or fail per rule, no buy or sell label. */
+        ScorecardView: {
+            checks: components["schemas"]["RuleView"][];
+            /** Format: int32 */
+            evaluated: number;
+            /** Format: int32 */
+            passed: number;
+            /** @description The prior-year period rule 6 compared with, when one was known. */
+            prior_period?: string | null;
+            /** Format: int32 */
+            rules: number;
         };
         SealHoldoutRequest: {
             /** Format: int32 */
@@ -6087,6 +6271,29 @@ export interface components {
             /** Format: int32 */
             version: number;
         };
+        /** @description All tie-out checks of the statement. */
+        TieOutSummary: {
+            checks: components["schemas"]["TieOutView"][];
+            /** @description `pass` (every check passed), `fail` (any failed) or `incomplete` (none failed, some not checked). */
+            status: string;
+            /** Format: double */
+            tolerance: number;
+        };
+        /** @description One tie-out check. */
+        TieOutView: {
+            /** Format: double */
+            difference?: number | null;
+            formula: string;
+            /** Format: double */
+            from_lines?: number | null;
+            key: string;
+            missing: string[];
+            name: string;
+            /** @description `pass`, `fail` or `not_checked` (a line was missing). */
+            status: string;
+            /** Format: double */
+            total?: number | null;
+        };
         /** @description One rebalance trade with its recorded cost. */
         TradeView: {
             /**
@@ -6393,6 +6600,34 @@ export interface components {
              * @description Optimistic concurrency version (starts at 0 when empty).
              */
             version: number;
+        };
+        /** @description A multiple over the window, with the percentile of its latest value. */
+        ValuationHistoryView: {
+            /** Format: date-time */
+            as_of: string;
+            /** Format: double */
+            current?: number | null;
+            multiple: string;
+            /**
+             * Format: double
+             * @description `100 * count(points <= current) / points`.
+             */
+            percentile?: number | null;
+            points: components["schemas"]["ValuationPointView"][];
+            price_note?: string | null;
+            symbol: string;
+            /** Format: int64 */
+            window_years: number;
+        };
+        /** @description One month-end point. */
+        ValuationPointView: {
+            /** Format: date-time */
+            date: string;
+            period: string;
+            /** Format: double */
+            price: number;
+            /** Format: double */
+            value: number;
         };
         Value: unknown;
         /** @description A dataset version in full. */
@@ -7606,6 +7841,129 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    peers: {
+        parameters: {
+            query?: {
+                /** @description Ticker (required). */
+                symbol?: string;
+                /** @description Comma-separated peer tickers, 1 to 20. */
+                peers?: string;
+                /** @description As in the profile. */
+                as_of?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeersView"];
+                };
+            };
+            /** @description No symbol, no peers, too many, or a bad as_of */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDoc"];
+                };
+            };
+        };
+    };
+    profile: {
+        parameters: {
+            query?: {
+                /** @description Ticker (required). */
+                symbol?: string;
+                /** @description What was known at this time: `YYYY-MM-DD` (end of that day, UTC) or RFC 3339. Default: now. */
+                as_of?: string;
+                /** @description Period, e.g. `2024-Q1` or `2024-FY`. Default: the latest period known at `as_of`. */
+                period?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileView"];
+                };
+            };
+            /** @description Nothing known for the symbol at as_of (code `no_fundamentals`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDoc"];
+                };
+            };
+            /** @description No symbol, or a bad as_of or period */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDoc"];
+                };
+            };
+        };
+    };
+    valuation_history: {
+        parameters: {
+            query?: {
+                /** @description Ticker (required). */
+                symbol?: string;
+                /** @description `pe_ratio` (default), `pb_ratio`, `ps_ratio`, `ev_to_ebitda` or `price_to_fcf`. */
+                multiple?: string;
+                /** @description As in the profile. */
+                as_of?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValuationHistoryView"];
+                };
+            };
+            /** @description Nothing known for the symbol at as_of (code `no_fundamentals`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDoc"];
+                };
+            };
+            /** @description No symbol, an unknown multiple, or a bad as_of */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDoc"];
+                };
             };
         };
     };

@@ -46,6 +46,7 @@ pub mod backtests_api;
 pub mod broker_adapters;
 pub mod broker_api;
 pub mod chart_drawings_api;
+pub mod company_api;
 pub mod config;
 pub mod corporate_actions_api;
 pub mod dataset_prices;
@@ -1164,6 +1165,13 @@ fn alpha_routes() -> Router<AppState> {
         .route("/api/v1/alpha/m42/sentiment", only(get(alpha_api::handle_get_m42_sentiment)))
 }
 
+fn company_routes() -> Router<AppState> {
+    Router::new()
+        .route("/api/v1/company/profile", only(get(company_api::profile)))
+        .route("/api/v1/company/peers", only(get(company_api::peers)))
+        .route("/api/v1/company/valuation-history", only(get(company_api::valuation_history)))
+}
+
 fn fundamentals_routes() -> Router<AppState> {
     Router::new()
         .route("/api/v1/fundamentals", only(get(fundamentals_api::facts)))
@@ -1320,6 +1328,7 @@ pub fn router(cfg: ApiConfig, db: Option<PgPool>) -> Router {
         .merge(indicator_routes())
         .merge(chart_routes())
         .merge(fundamentals_routes())
+        .merge(company_routes())
         .merge(screens_routes())
         .merge(admin_routes())
         .merge(alerts_protected_routes())

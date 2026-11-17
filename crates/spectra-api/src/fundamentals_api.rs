@@ -460,7 +460,7 @@ pub struct StatementView {
 
 /// `as_of` as a time: the end of a `YYYY-MM-DD` day (UTC, to the microsecond Postgres keeps), an
 /// RFC 3339 time, or now when absent.
-fn parse_as_of(text: Option<&str>) -> Result<DateTime<Utc>, String> {
+pub(crate) fn parse_as_of(text: Option<&str>) -> Result<DateTime<Utc>, String> {
     let Some(text) = text.map(str::trim).filter(|t| !t.is_empty()) else { return Ok(Utc::now()) };
     let parsed = if text.len() == 10 {
         NaiveDate::parse_from_str(text, "%Y-%m-%d")
@@ -476,7 +476,7 @@ fn parse_as_of(text: Option<&str>) -> Result<DateTime<Utc>, String> {
 }
 
 #[allow(clippy::result_large_err)] // the error is the finished response
-fn one_symbol(symbol: Option<String>) -> Result<String, Response> {
+pub(crate) fn one_symbol(symbol: Option<String>) -> Result<String, Response> {
     let Some(symbol) = symbol else { return Err(error_response(422, "symbol is required")) };
     match validate_symbols(&[symbol]) {
         Ok(mut s) => Ok(s.remove(0)),

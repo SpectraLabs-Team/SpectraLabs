@@ -56,7 +56,23 @@ pub async fn latest_prices(
     if symbols.is_empty() {
         return Ok(HashMap::new());
     }
+    let dataset = load_dataset(pool, ws, data_dir, dataset_version_id, "risk_volatility_lookup").await?;
+    latest_closes(&dataset, symbols)
+}
 
+/// Load `dataset_version_id` (or the latest version registered in `ws`) from `data_dir`, read
+/// for `purpose`.
+///
+/// # Errors
+/// Returns an error if the dataset version cannot be resolved, is sealed in holdout, or fails to
+/// load.
+pub async fn load_dataset(
+    pool: &spectra_db::PgPool,
+    ws: Uuid,
+    data_dir: &Path,
+    dataset_version_id: Option<Uuid>,
+    purpose: &str,
+) -> Result<spectra_data::Dataset, String> {
     let target_version_id = if let Some(id) = dataset_version_id {
         Some(id)
     } else {
@@ -79,7 +95,7 @@ pub async fn latest_prices(
         pool,
         ws,
         target_version_id,
-        spectra_db::datasets::Access::engine("risk_volatility_lookup"),
+        spectra_db::datasets::Access::engine(purpose),
     )
     .await
     .map_err(|e| format!("failed to resolve dataset version: {e}"))?;
@@ -94,10 +110,8 @@ pub async fn latest_prices(
         }
     };
 
-    let dataset = spectra_backtest::load_dataset(data_dir, &version.checksum)
-        .map_err(|e| format!("failed to load dataset {}: {e}", version.checksum))?;
-
-    latest_closes(&dataset, symbols)
+    spectra_backtest::load_dataset(data_dir, &version.checksum)
+        .map_err(|e| format!("failed to load dataset {}: {e}", version.checksum))
 }
 
 #[cfg(test)]

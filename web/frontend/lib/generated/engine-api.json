@@ -1292,6 +1292,206 @@
         }
       }
     },
+    "/api/v1/company/peers": {
+      "get": {
+        "tags": [
+          "company"
+        ],
+        "summary": "The company and its peers with the same ratios, as known at `as_of`. Peers are the list given:\nM34 stores no sector yet, so the sector rule (Decision 5) cannot select them.",
+        "operationId": "peers",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "query",
+            "description": "Ticker (required).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "peers",
+            "in": "query",
+            "description": "Comma-separated peer tickers, 1 to 20.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "description": "As in the profile.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeersView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "No symbol, no peers, too many, or a bad as_of",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDoc"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/company/profile": {
+      "get": {
+        "tags": [
+          "company"
+        ],
+        "summary": "A company's statement, tie-out checks, restatements, ratios with formulas and D-2 scorecard,\nas known at `as_of`.",
+        "operationId": "profile",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "query",
+            "description": "Ticker (required).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "description": "What was known at this time: `YYYY-MM-DD` (end of that day, UTC) or RFC 3339. Default: now.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "description": "Period, e.g. `2024-Q1` or `2024-FY`. Default: the latest period known at `as_of`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing known for the symbol at as_of (code `no_fundamentals`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDoc"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "No symbol, or a bad as_of or period",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDoc"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/company/valuation-history": {
+      "get": {
+        "tags": [
+          "company"
+        ],
+        "summary": "A valuation multiple at each month's last close over five years (Decision 4), from the\nfull-year statement known at each close, with the percentile of the latest value.",
+        "operationId": "valuation_history",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "query",
+            "description": "Ticker (required).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "multiple",
+            "in": "query",
+            "description": "`pe_ratio` (default), `pb_ratio`, `ps_ratio`, `ev_to_ebitda` or `price_to_fcf`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "description": "As in the profile.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValuationHistoryView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing known for the symbol at as_of (code `no_fundamentals`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDoc"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "No symbol, an unknown multiple, or a bad as_of",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDoc"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/corporate-actions": {
       "get": {
         "tags": [
@@ -12352,6 +12552,25 @@
         },
         "additionalProperties": false
       },
+      "InputView": {
+        "type": "object",
+        "description": "One input of a ratio.",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "InstrumentListView": {
         "type": "object",
         "description": "The workspace's instruments.",
@@ -12645,6 +12864,31 @@
           "workspace_id": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "LineView": {
+        "type": "object",
+        "description": "One statement line.",
+        "required": [
+          "field",
+          "derived"
+        ],
+        "properties": {
+          "derived": {
+            "type": "boolean",
+            "description": "Computed from other lines (cost of goods sold, free cash flow, diluted shares)."
+          },
+          "field": {
+            "type": "string"
+          },
+          "value": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Null when no value was known at `as_of`."
           }
         }
       },
@@ -13539,6 +13783,86 @@
           }
         }
       },
+      "PeerRowView": {
+        "type": "object",
+        "description": "One company's ratios in a peer table.",
+        "required": [
+          "symbol",
+          "status",
+          "ratios"
+        ],
+        "properties": {
+          "known_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "period": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ratios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RatioView"
+            }
+          },
+          "share_price": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "status": {
+            "type": "string",
+            "description": "`ok`, or `no_data` when nothing was known at `as_of`."
+          },
+          "symbol": {
+            "type": "string"
+          }
+        }
+      },
+      "PeersView": {
+        "type": "object",
+        "description": "The company and its peers, with the same ratios.",
+        "required": [
+          "symbol",
+          "as_of",
+          "selection",
+          "rows"
+        ],
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "price_note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PeerRowView"
+            },
+            "description": "The company first, then each peer in the order asked."
+          },
+          "selection": {
+            "type": "string",
+            "description": "How the peers were chosen. Only `user_list` exists: M34 stores no sector yet."
+          },
+          "symbol": {
+            "type": "string"
+          }
+        }
+      },
       "PortfolioBalanceView": {
         "type": "object",
         "required": [
@@ -14251,6 +14575,110 @@
           }
         }
       },
+      "ProfileView": {
+        "type": "object",
+        "description": "A company as known at `as_of`.",
+        "required": [
+          "symbol",
+          "period",
+          "fiscal_year",
+          "as_of",
+          "known_at",
+          "data_age_days",
+          "stale",
+          "stale_after_days",
+          "lines",
+          "missing",
+          "tie_out",
+          "restatements",
+          "ratios",
+          "scorecard"
+        ],
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "data_age_days": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "fiscal_year": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "known_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The latest known-at time among the statement's values."
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineView"
+            }
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "period": {
+            "type": "string"
+          },
+          "price_known_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "price_note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why there is no price, when there is none."
+          },
+          "ratios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RatioView"
+            }
+          },
+          "restatements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RestatementView"
+            }
+          },
+          "scorecard": {
+            "$ref": "#/components/schemas/ScorecardView"
+          },
+          "share_price": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "stale": {
+            "type": "boolean"
+          },
+          "stale_after_days": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "tie_out": {
+            "$ref": "#/components/schemas/TieOutSummary"
+          }
+        }
+      },
       "ProjectedMetricsView": {
         "type": "object",
         "required": [
@@ -14650,6 +15078,53 @@
           }
         }
       },
+      "RatioView": {
+        "type": "object",
+        "description": "A ratio with its formula and inputs.",
+        "required": [
+          "key",
+          "label",
+          "group",
+          "formula",
+          "inputs"
+        ],
+        "properties": {
+          "formula": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string",
+            "description": "`valuation`, `profitability`, `leverage` or `liquidity`."
+          },
+          "inputs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InputView"
+            }
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "period": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The statement the ratio was computed from. Valuation multiples use the latest full year."
+          },
+          "value": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Null when an input is missing or the ratio is undefined."
+          }
+        }
+      },
       "RebalanceView": {
         "type": "object",
         "description": "One rebalance: why, how much it traded and cost, and the weights around it.",
@@ -15010,6 +15485,50 @@
           "symbol": {
             "type": "string",
             "description": "Original constituent symbol."
+          }
+        }
+      },
+      "RestatementView": {
+        "type": "object",
+        "description": "A restated value: the original and every restatement, oldest first.",
+        "required": [
+          "metric",
+          "revisions"
+        ],
+        "properties": {
+          "metric": {
+            "type": "string"
+          },
+          "revisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RevisionView"
+            }
+          }
+        }
+      },
+      "RevisionView": {
+        "type": "object",
+        "description": "One published revision of a value.",
+        "required": [
+          "value",
+          "known_at",
+          "revision"
+        ],
+        "properties": {
+          "known_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32",
+            "description": "0 for the first filing.",
+            "minimum": 0
+          },
+          "value": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -15647,6 +16166,46 @@
         },
         "additionalProperties": false
       },
+      "RuleView": {
+        "type": "object",
+        "description": "One scorecard rule.",
+        "required": [
+          "name",
+          "description",
+          "rule",
+          "outcome",
+          "inputs"
+        ],
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "inputs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InputView"
+            }
+          },
+          "name": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string",
+            "description": "`pass`, `fail` or `not_evaluated`."
+          },
+          "rule": {
+            "type": "string"
+          },
+          "value": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "The value the rule tested."
+          }
+        }
+      },
       "RunPortfolioBody": {
         "type": "object",
         "description": "`POST /api/v1/portfolios/{id}/runs` body.",
@@ -15990,6 +16549,46 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "ScorecardView": {
+        "type": "object",
+        "description": "The D-2 health scorecard: pass or fail per rule, no buy or sell label.",
+        "required": [
+          "passed",
+          "evaluated",
+          "rules",
+          "checks"
+        ],
+        "properties": {
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleView"
+            }
+          },
+          "evaluated": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "passed": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "prior_period": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The prior-year period rule 6 compared with, when one was known."
+          },
+          "rules": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
           }
         }
       },
@@ -17407,6 +18006,84 @@
           }
         }
       },
+      "TieOutSummary": {
+        "type": "object",
+        "description": "All tie-out checks of the statement.",
+        "required": [
+          "status",
+          "tolerance",
+          "checks"
+        ],
+        "properties": {
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TieOutView"
+            }
+          },
+          "status": {
+            "type": "string",
+            "description": "`pass` (every check passed), `fail` (any failed) or `incomplete` (none failed, some not checked)."
+          },
+          "tolerance": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "TieOutView": {
+        "type": "object",
+        "description": "One tie-out check.",
+        "required": [
+          "key",
+          "name",
+          "formula",
+          "status",
+          "missing"
+        ],
+        "properties": {
+          "difference": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "formula": {
+            "type": "string"
+          },
+          "from_lines": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "key": {
+            "type": "string"
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "description": "`pass`, `fail` or `not_checked` (a line was missing)."
+          },
+          "total": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "TradeView": {
         "type": "object",
         "description": "One rebalance trade with its recorded cost.",
@@ -18073,6 +18750,87 @@
           }
         }
       },
+      "ValuationHistoryView": {
+        "type": "object",
+        "description": "A multiple over the window, with the percentile of its latest value.",
+        "required": [
+          "symbol",
+          "multiple",
+          "as_of",
+          "window_years",
+          "points"
+        ],
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "current": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "multiple": {
+            "type": "string"
+          },
+          "percentile": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "`100 * count(points <= current) / points`."
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ValuationPointView"
+            }
+          },
+          "price_note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "window_years": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ValuationPointView": {
+        "type": "object",
+        "description": "One month-end point.",
+        "required": [
+          "date",
+          "price",
+          "period",
+          "value"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "period": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "value": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "Value": {},
       "VersionDetailView": {
         "type": "object",
@@ -18602,6 +19360,10 @@
     {
       "name": "fundamentals",
       "description": "Point-in-time company fundamentals from SEC EDGAR (M34)"
+    },
+    {
+      "name": "company",
+      "description": "Company research: statements, tie-outs, ratios, peers, valuation history, health scorecard (M38)"
     },
     {
       "name": "charts",

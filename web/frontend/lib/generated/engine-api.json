@@ -1297,7 +1297,7 @@
         "tags": [
           "company"
         ],
-        "summary": "The company and its peers with the same ratios, as known at `as_of`. Peers are the list given:\nM34 stores no sector yet, so the sector rule (Decision 5) cannot select them.",
+        "summary": "The company and its peers with the same ratios, as known at `as_of`. Peers are the list given,\nor else chosen by [`select_peers`] (Decision 5).",
         "operationId": "peers",
         "parameters": [
           {
@@ -1312,7 +1312,7 @@
           {
             "name": "peers",
             "in": "query",
-            "description": "Comma-separated peer tickers, 1 to 20.",
+            "description": "Comma-separated peer tickers, 1 to 20. Default: chosen by SIC industry.",
             "required": false,
             "schema": {
               "type": "string"
@@ -9808,6 +9808,63 @@
           }
         }
       },
+      "CompanyView": {
+        "type": "object",
+        "description": "The company as EDGAR describes it now (M34 company profile).",
+        "required": [
+          "name",
+          "cik",
+          "listing_status",
+          "checked_at"
+        ],
+        "properties": {
+          "checked_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cik": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "exchanges": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "industry": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "EDGAR's description of the SIC code."
+          },
+          "listing_status": {
+            "type": "string",
+            "description": "`listed`, `no_exchange`, `unknown`, or `not_in_ticker_list` (delisted, acquired or renamed)."
+          },
+          "name": {
+            "type": "string"
+          },
+          "sector": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "SIC division."
+          },
+          "sic": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Four-digit SIC code."
+          }
+        }
+      },
       "CompareResponse": {
         "type": "object",
         "description": "Output response for symbol comparison.",
@@ -13856,7 +13913,14 @@
           },
           "selection": {
             "type": "string",
-            "description": "How the peers were chosen. Only `user_list` exists: M34 stores no sector yet."
+            "description": "How the peers were chosen: `user_list`, `same_industry` (same four-digit SIC) or\n`same_major_group` (same first two SIC digits, when the industry has too few)."
+          },
+          "sic": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The SIC code or prefix peers were chosen by, for an automatic selection."
           },
           "symbol": {
             "type": "string"
@@ -14598,6 +14662,17 @@
           "as_of": {
             "type": "string",
             "format": "date-time"
+          },
+          "company": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CompanyView",
+                "description": "Name, industry and listing status; null when the company was loaded before profiles were\nstored (refresh it to fill this in)."
+              }
+            ]
           },
           "data_age_days": {
             "type": "integer",

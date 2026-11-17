@@ -363,8 +363,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The company and its peers with the same ratios, as known at `as_of`. Peers are the list given:
-         *     M34 stores no sector yet, so the sector rule (Decision 5) cannot select them. */
+        /** The company and its peers with the same ratios, as known at `as_of`. Peers are the list given,
+         *     or else chosen by [`select_peers`] (Decision 5). */
         get: operations["peers"];
         put?: never;
         post?: never;
@@ -3114,6 +3114,23 @@ export interface components {
             /** Format: int64 */
             cleared: number;
         };
+        /** @description The company as EDGAR describes it now (M34 company profile). */
+        CompanyView: {
+            /** Format: date-time */
+            checked_at: string;
+            /** Format: int64 */
+            cik: number;
+            exchanges?: string[] | null;
+            /** @description EDGAR's description of the SIC code. */
+            industry?: string | null;
+            /** @description `listed`, `no_exchange`, `unknown`, or `not_in_ticker_list` (delisted, acquired or renamed). */
+            listing_status: string;
+            name: string;
+            /** @description SIC division. */
+            sector?: string | null;
+            /** @description Four-digit SIC code. */
+            sic?: string | null;
+        };
         /** @description Output response for symbol comparison. */
         CompareResponse: {
             base_symbol: string;
@@ -4728,8 +4745,11 @@ export interface components {
             price_note?: string | null;
             /** @description The company first, then each peer in the order asked. */
             rows: components["schemas"]["PeerRowView"][];
-            /** @description How the peers were chosen. Only `user_list` exists: M34 stores no sector yet. */
+            /** @description How the peers were chosen: `user_list`, `same_industry` (same four-digit SIC) or
+             *     `same_major_group` (same first two SIC digits, when the industry has too few). */
             selection: string;
+            /** @description The SIC code or prefix peers were chosen by, for an automatic selection. */
+            sic?: string | null;
             symbol: string;
         };
         PortfolioBalanceView: {
@@ -4979,6 +4999,7 @@ export interface components {
         ProfileView: {
             /** Format: date-time */
             as_of: string;
+            company?: null | components["schemas"]["CompanyView"];
             /** Format: int64 */
             data_age_days: number;
             /** Format: int32 */
@@ -7849,7 +7870,7 @@ export interface operations {
             query?: {
                 /** @description Ticker (required). */
                 symbol?: string;
-                /** @description Comma-separated peer tickers, 1 to 20. */
+                /** @description Comma-separated peer tickers, 1 to 20. Default: chosen by SIC industry. */
                 peers?: string;
                 /** @description As in the profile. */
                 as_of?: string;

@@ -10,7 +10,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, '..');
 
 const { load, cleanup } = transpileForTest('company-research', {
-  files: ['lib/companyResearch.ts', 'lib/api.ts'],
+  files: ['lib/companyResearch.ts', 'lib/api.ts', 'lib/csvExport.ts', 'lib/attribution.ts'],
 });
 after(cleanup);
 
@@ -27,7 +27,27 @@ const {
   scorecardSummary,
   historyPath,
   STATEMENT_SECTIONS,
+  buildCompanyCsv,
+  listingWarning,
+  peerSelectionLabel,
 } = load('lib/companyResearch.js');
+
+const lines = (over = {}) => STATEMENT_SECTIONS.flatMap((s) => s.fields).map((field) => ({ field, value: field in over ? over[field] : 1_000, derived: field === 'free_cash_flow' }));
+const profile = (over = {}) => ({
+  symbol: 'REF',
+  company: { name: 'Ref Corp', cik: 1, sic: '3571', industry: 'Electronic Computers', sector: 'Manufacturing', exchanges: ['Nasdaq'], listing_status: 'listed', checked_at: '2024-06-30T00:00:00Z' },
+  period: '2024-Q1',
+  as_of: '2024-06-30T23:59:59Z',
+  known_at: '2024-06-01T00:00:00Z',
+  tie_out: { status: 'pass', tolerance: 0.5, checks: [] },
+  lines: lines(),
+  ratios: [
+    { key: 'gross_margin', label: 'Gross Margin', group: 'profitability', formula: 'Gross Profit / Revenue', inputs: [], value: 0.5, period: '2024-Q1' },
+    { key: 'pe_ratio', label: 'P/E', group: 'valuation', formula: 'Share Price / (Net Income / Diluted Shares)', inputs: [], value: null, period: null },
+  ],
+  ...over,
+});
+const csvRows = (csv) => csv.replace(/^\uFEFF/, '').trim().split('\r\n');
 
 const check = (over) => ({ key: 'balance_sheet', name: 'Balance sheet', formula: '', status: 'pass', total: 1, from_lines: 1, difference: 0, missing: [], ...over });
 
@@ -124,6 +144,46 @@ describe('M38 Company Research', () => {
       assert.equal(historyPath([], 100, 100), null);
       const flat = historyPath([{ value: 5 }], 100, 100, 0);
       assert.equal(flat.d, 'M0.0,100.0');
+    });
+  });
+
+  describe('CSV export (Task 11)', () => {
+    it('escapes a cell that starts with a formula character', () => {
+      const csv = buildCompanyCsv(profile({ company: { ...profile().company, name: '=HYPERLINK("http://x","y")' }, period: '+2024-Q1' }));
+      const rows = csvRows(csv);
+      assert.ok(csv.startsWith('\uFEFF'));
+      assert.equal(rows[0], `Company,REF,"'=HYPERLINK(""http://x"",""y"")",,`);
+      assert.equal(rows[1], "Period,'+2024-Q1,,,");
+      for (const ch of ['=', '+', '-', '@']) {
+        const out = csvRows(buildCompanyCsv(profile({ symbol: `${ch}SUM(A1)` })))[0];
+        assert.ok(out.startsWith(`Company,'${ch}SUM(A1)`), out);
+      }
+    });
+
+    it('keeps numbers numeric, including negatives, and marks missing values', () => {
+      const rows = csvRows(buildCompanyCsv(profile({ lines: lines({ net_income: -2_500_000, inventory: null }) })));
+      assert.ok(rows.includes('Income statement,Net income,-2500000.00,currency,'), 'a negative number is not escaped');
+      assert.ok(rows.includes('Balance sheet,Inventory,,currency,missing'), 'missing is empty, never 0');
+      assert.ok(rows.includes('Cash flow,Free cash flow,1000.00,currency,derived'));
+      assert.ok(rows.includes('Ratio (profitability),Gross Margin,50.00,percent,Gross Profit / Revenue [2024-Q1]'));
+      assert.ok(rows.includes('Ratio (valuation),P/E,,x,missing; Share Price / (Net Income / Diluted Shares)'));
+      assert.ok(rows.includes('Section,Item,Value,Unit,Detail'));
+    });
+  });
+
+  describe('company status and peers (Tasks 5 and 6)', () => {
+    it('a company gone from the ticker list shows a clear status', () => {
+      const w = listingWarning({ ...profile().company, listing_status: 'not_in_ticker_list' });
+      assert.match(w, /Ref Corp is no longer in EDGAR's list of current tickers/);
+      assert.match(w, /delisted, acquired or renamed/);
+      assert.equal(listingWarning(profile().company), null);
+      assert.equal(listingWarning(null), null);
+    });
+
+    it('says how peers were chosen', () => {
+      assert.match(peerSelectionLabel({ selection: 'same_industry', sic: '3571' }), /same industry \(SIC 3571\)/);
+      assert.match(peerSelectionLabel({ selection: 'same_major_group', sic: '35' }), /major group 35/);
+      assert.equal(peerSelectionLabel({ selection: 'user_list', sic: null }), 'The tickers you listed.');
     });
   });
 

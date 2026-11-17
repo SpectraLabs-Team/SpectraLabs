@@ -221,6 +221,43 @@ describe('risk parity', () => {
   });
 });
 
+describe('mean variance', () => {
+  it('is in the method selector with its label and hint', () => {
+    assert.match(lab, /\{ id: 'mean_variance', label: 'Mean-variance' \}/);
+    assert.match(lab, /mean_variance: 'Long-only mean-variance weights/);
+  });
+
+  it('asks for a dataset version, an as-of date (no later than today), lambda and cap', () => {
+    assert.match(lab, /const isMeanVariance = method === 'mean_variance';/);
+    assert.match(lab, /\{isMeanVariance && \(\s*<>\s*<Field label="dataset version"/);
+    assert.match(lab, /<Field label="lambda" hint="Risk aversion/);
+    assert.match(lab, /<Field label="cap" hint="Optional per-holding weight cap/);
+  });
+
+  it('saves through the same route with dataset version, as-of date, lambda, and cap', async () => {
+    const seen = capture({ id: ID });
+    const body = {
+      name: 'MV',
+      method: 'mean_variance',
+      holdings: [{ symbol: 'SPY' }, { symbol: 'TLT' }],
+      dataset_version_id: ID,
+      as_of: '2026-11-06',
+      lambda: 2.0,
+      cap: 0.6,
+    };
+    await p.createPortfolio(body);
+    await p.updatePortfolio(ID, body);
+    assert.deepEqual(
+      seen.map((s) => [s.method, s.url]),
+      [
+        ['POST', '/api/engine/api/v1/portfolios'],
+        ['PUT', `/api/engine/api/v1/portfolios/${ID}`],
+      ],
+    );
+    assert.deepEqual(seen[0].body, body);
+  });
+});
+
 describe('route policy', () => {
   // [concrete path, policy key, method, minimum role]
   const table = [

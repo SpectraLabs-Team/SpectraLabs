@@ -38,6 +38,9 @@ const nextConfig = {
     return legacy.map(([source, tab]) => ({ source, destination: studio(tab), permanent: false }));
   },
   serverExternalPackages: ['@node-rs/argon2', 'pg'],
+  experimental: {
+    agentUpgrade: 'security',
+  },
 };
 
 // Refuse to start (dev or production server) without a real AUTH_SECRET and a DATABASE_URL. Builds are not checked,

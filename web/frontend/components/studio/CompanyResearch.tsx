@@ -5,6 +5,7 @@ import { AlertTriangle, Building2, CheckCircle2, CircleSlash, Download, Search, 
 import { ApiError } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { GlassCard, Segmented } from '@/components/ui/primitives';
+import { disclaimer } from '@/lib/disclaimers';
 import {
   buildCompanyCsv,
   DASH,
@@ -461,6 +462,9 @@ function Scorecard({ profile }: { profile: ProfileView }) {
       </ul>
       <p className="mt-3 text-[11px] text-ink/45">
         Each rule is a fixed, published test of reported figures (rules signed off 15 Nov 2026). Results describe the filings only.
+      </p>
+      <p role="note" data-disclaimer="company_scorecard" className="mt-2 rounded-lg border border-ink/10 bg-ink/[0.03] p-3 text-xs text-ink/70">
+        {disclaimer('company_scorecard').text}
       </p>
     </GlassCard>
   );

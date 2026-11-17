@@ -124,7 +124,7 @@ export function CompanyResearch() {
               value={symbolInput}
               onChange={(e) => setSymbolInput(e.target.value)}
               placeholder="e.g. AAPL"
-              className="mt-1 w-full rounded-lg border border-ink/15 bg-surface px-3 py-2 font-mono text-sm uppercase text-ink outline-none focus:border-accent"
+              className="mt-1 w-full rounded-lg border border-ink/15 bg-surface px-3 py-2 font-mono text-sm uppercase placeholder:normal-case text-ink outline-none focus:border-accent"
               aria-label="Company ticker"
             />
           </label>
@@ -187,7 +187,7 @@ export function CompanyResearch() {
                 value={peersInput}
                 onChange={(e) => setPeersInput(e.target.value)}
                 placeholder="Leave empty for same-industry peers, or list tickers"
-                className="flex-1 rounded-lg border border-ink/15 bg-surface px-3 py-2 font-mono text-sm uppercase text-ink outline-none focus:border-accent"
+                className="flex-1 rounded-lg border border-ink/15 bg-surface px-3 py-2 font-mono text-sm uppercase placeholder:normal-case text-ink outline-none focus:border-accent"
                 aria-label="Peer tickers"
               />
               <button type="submit" className="rounded-lg border border-ink/15 px-4 py-2 text-sm font-semibold text-ink hover:border-accent">
@@ -210,6 +210,7 @@ export function CompanyResearch() {
                 value={multiple}
                 options={VALUATION_MULTIPLES.map((m) => ({ value: m.key, label: m.label }))}
                 onChange={changeMultiple}
+                className="max-w-full overflow-x-auto"
               />
             </div>
             {historyError && <p className="mt-3 text-sm text-rose-500">{historyError}</p>}
@@ -279,7 +280,7 @@ function Header({ profile, onExport }: { profile: ProfileView; onExport: () => v
         <button
           type="button"
           onClick={onExport}
-          className="inline-flex items-center justify-center gap-2 rounded-lg border border-ink/15 px-3 py-2 text-xs font-semibold text-ink hover:border-accent"
+          className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-lg border border-ink/15 px-3 py-2 text-xs font-semibold text-ink hover:border-accent"
         >
           <Download className="h-4 w-4" aria-hidden /> Export CSV
         </button>
@@ -453,7 +454,7 @@ function Scorecard({ profile }: { profile: ProfileView }) {
                 )}
               </div>
             </div>
-            <div className="flex items-center gap-3 sm:justify-end">
+            <div className="flex items-center justify-between sm:justify-end gap-3">
               <span className="font-mono text-sm text-ink">{formatRuleValue(rule)}</span>
               <StatusPill status={rule.outcome} />
             </div>
@@ -478,7 +479,7 @@ function PeerTable({ peers }: { peers: PeersView }) {
       <table className="w-full min-w-[720px] text-sm">
         <thead className="text-left text-xs text-ink/50">
           <tr>
-            <th className="sticky left-0 bg-panel py-2 pr-3 font-medium">Company</th>
+            <th className="sticky left-0 z-10 bg-panel py-2 pr-3 font-medium">Company</th>
             {columns.map((c) => (
               <th key={c.key} className="py-2 pr-3 text-right font-medium" title={c.formula}>
                 {c.label}
@@ -489,7 +490,7 @@ function PeerTable({ peers }: { peers: PeersView }) {
         <tbody>
           {peers.rows.map((row) => (
             <tr key={row.symbol} className={cn('border-t border-ink/[0.06]', row.symbol === peers.symbol && 'bg-accent/[0.05]')}>
-              <td className="sticky left-0 bg-panel py-2 pr-3">
+              <td className="sticky left-0 z-10 bg-panel py-2 pr-3">
                 <p className="font-mono font-semibold text-ink">{row.symbol}</p>
                 <p className="text-[11px] text-ink/45">{row.status === 'no_data' ? 'No data' : row.period}</p>
               </td>
@@ -533,9 +534,9 @@ function HistoryChart({ history }: { history: ValuationHistoryView }) {
         <path d={geo.d} fill="none" stroke="currentColor" strokeWidth={2} className="text-accent" vectorEffect="non-scaling-stroke" />
         <circle cx={geo.lastX} cy={geo.lastY} r={4} className="fill-accent" />
       </svg>
-      <div className="flex justify-between font-mono text-[11px] text-ink/45">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 font-mono text-[11px] text-ink/45">
         <span>{history.points[0].date.slice(0, 7)}</span>
-        <span>
+        <span className="order-last w-full text-center sm:order-none sm:w-auto">
           range {formatRatio(history.multiple, geo.min)} to {formatRatio(history.multiple, geo.max)} · {history.points.length} month-ends
         </span>
         <span>{history.points[history.points.length - 1].date.slice(0, 7)}</span>

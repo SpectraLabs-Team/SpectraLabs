@@ -3,7 +3,9 @@
 //! A `fundamentals_refresh` job fetches EDGAR's ticker map once, then each symbol's Company Facts,
 //! parses them with [`spectra_data::edgar`], runs the store's quality checks and records the load
 //! with [`spectra_db::fundamentals::record_load`]: new values and new revisions are added, stored
-//! ones are never changed, and failed rows are quarantined. Jobs come from
+//! ones are never changed, and failed rows are quarantined. It also stores each company's profile
+//! (name, SIC industry, listing status) from its submissions, for M38; a loaded ticker that has
+//! left EDGAR's ticker list is marked `not_in_ticker_list`. Jobs come from
 //! `POST /api/v1/fundamentals/refresh` or from a workspace's refresh schedule, which the worker
 //! sweeps with [`sweep_due_schedules`].
 //!
@@ -17,7 +19,9 @@ use std::time::Duration;
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use spectra_data::edgar::{company_facts_path, parse_company_facts, TickerMap};
+use spectra_data::edgar::{
+    company_facts_path, parse_company_facts, parse_submissions, submissions_path, TickerMap,
+};
 use spectra_data::fundamentals::PointInTimeFundamentalsStore;
 use spectra_db::fundamentals::{record_load, NewLoad};
 use spectra_db::jobs::Job;
@@ -207,6 +211,14 @@ impl EdgarClient {
     pub async fn company_facts(&self, cik: u64) -> Result<String, FetchError> {
         self.get(&format!("{}{}", self.cfg.data_url.trim_end_matches('/'), company_facts_path(cik))).await
     }
+
+    /// The submissions JSON of `cik` (name, SIC industry, exchanges).
+    ///
+    /// # Errors
+    /// [`FetchError`] if it cannot be fetched.
+    pub async fn submissions(&self, cik: u64) -> Result<String, FetchError> {
+        self.get(&format!("{}{}", self.cfg.data_url.trim_end_matches('/'), submissions_path(cik))).await
+    }
 }
 
 /// Symbols as stored: trimmed, upper-case, duplicates removed (first kept).
@@ -336,7 +348,14 @@ async fn refresh_symbol(
     job: &Job,
     symbol: &str,
 ) -> Result<Value, (String, bool)> {
-    let cik = map.cik(symbol).ok_or_else(|| (format!("{symbol} is not in EDGAR's ticker list"), false))?;
+    let Some(cik) = map.cik(symbol) else {
+        // A company loaded before whose ticker is gone (delisted, acquired or renamed) says so.
+        let marked = spectra_db::fundamentals::mark_not_in_ticker_list(pool, job.workspace_id, symbol)
+            .await
+            .map_err(|e| (format!("could not update {symbol}: {e}"), true))?;
+        let note = if marked { "; its profile is marked not_in_ticker_list" } else { "" };
+        return Err((format!("{symbol} is not in EDGAR's ticker list{note}"), false));
+    };
     let text = match client.company_facts(cik).await {
         Ok(t) => t,
         Err(FetchError::NotFound) => return Err((format!("EDGAR has no Company Facts for {symbol}"), false)),
@@ -362,9 +381,27 @@ async fn refresh_symbol(
     )
     .await
     .map_err(|e| (format!("could not store {symbol}: {e}"), true))?;
+    // The profile is extra: a failure here is reported but does not fail the load.
+    let profile = match client.submissions(cik).await {
+        Ok(text) => match parse_submissions(&text) {
+            Ok(p) => {
+                match spectra_db::fundamentals::upsert_company_profile(pool, job.workspace_id, symbol, &p)
+                    .await
+                {
+                    Ok(row) => {
+                        json!({ "name": row.name, "sic": row.sic, "listing_status": row.listing_status })
+                    }
+                    Err(e) => json!({ "error": format!("could not store the profile: {e}") }),
+                }
+            }
+            Err(e) => json!({ "error": e.to_string() }),
+        },
+        Err(e) => json!({ "error": format!("EDGAR submissions: {e}") }),
+    };
     Ok(json!({
         "symbol": symbol,
         "cik": cik,
+        "profile": profile,
         "load_id": row.id,
         "version_id": row.version_id,
         "accepted": row.accepted,

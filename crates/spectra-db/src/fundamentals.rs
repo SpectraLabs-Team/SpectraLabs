@@ -264,6 +264,124 @@ pub async fn facts_as_of(
     .await
 }
 
+/// A loaded company's name, industry and listing status (see the `company_profiles` migration).
+#[derive(Debug, Clone, PartialEq, Eq, FromRow, serde::Serialize)]
+pub struct CompanyProfileRow {
+    pub symbol: String,
+    pub cik: i64,
+    pub name: String,
+    pub sic: Option<String>,
+    pub industry: Option<String>,
+    pub sector: Option<String>,
+    pub exchanges: Option<Vec<String>>,
+    pub listing_status: String,
+    pub checked_at: DateTime<Utc>,
+}
+
+const PROFILE_COLUMNS: &str =
+    "symbol, cik, name, sic, industry, sector, exchanges, listing_status, checked_at";
+
+/// Listing status of a company EDGAR still lists: `listed` with an exchange, `no_exchange` with
+/// none, `unknown` when its submissions did not say.
+pub fn listing_status(exchanges: Option<&[String]>) -> &'static str {
+    match exchanges {
+        Some([]) => "no_exchange",
+        Some(_) => "listed",
+        None => "unknown",
+    }
+}
+
+/// Stores `symbol`'s profile from EDGAR's submissions, replacing the previous one.
+///
+/// # Errors
+/// Database error, or a CIK too large for the column.
+pub async fn upsert_company_profile(
+    pool: &PgPool,
+    workspace_id: Uuid,
+    symbol: &str,
+    p: &spectra_data::edgar::CompanyProfile,
+) -> Result<CompanyProfileRow, Error> {
+    let cik = i64::try_from(p.cik).map_err(|_| Error::Protocol(format!("CIK {} is out of range", p.cik)))?;
+    sqlx::query_as(&format!(
+        "INSERT INTO company_profiles \
+           (workspace_id, symbol, cik, name, sic, industry, sector, exchanges, listing_status, checked_at) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, clock_timestamp()) \
+         ON CONFLICT (workspace_id, symbol) DO UPDATE SET cik = EXCLUDED.cik, name = EXCLUDED.name, \
+           sic = EXCLUDED.sic, industry = EXCLUDED.industry, sector = EXCLUDED.sector, \
+           exchanges = EXCLUDED.exchanges, listing_status = EXCLUDED.listing_status, \
+           checked_at = EXCLUDED.checked_at \
+         RETURNING {PROFILE_COLUMNS}"
+    ))
+    .bind(workspace_id)
+    .bind(normalize(symbol))
+    .bind(cik)
+    .bind(&p.name)
+    .bind(&p.sic)
+    .bind(&p.industry)
+    .bind(p.sector)
+    .bind(&p.exchanges)
+    .bind(listing_status(p.exchanges.as_deref()))
+    .fetch_one(pool)
+    .await
+}
+
+/// Marks a stored company as gone from EDGAR's current ticker list. Returns whether one was
+/// stored; a symbol never loaded has no profile to mark.
+///
+/// # Errors
+/// Database error.
+pub async fn mark_not_in_ticker_list(pool: &PgPool, workspace_id: Uuid, symbol: &str) -> Result<bool, Error> {
+    let done = sqlx::query(
+        "UPDATE company_profiles SET listing_status = 'not_in_ticker_list', checked_at = clock_timestamp() \
+         WHERE workspace_id = $1 AND symbol = $2",
+    )
+    .bind(workspace_id)
+    .bind(normalize(symbol))
+    .execute(pool)
+    .await?;
+    Ok(done.rows_affected() > 0)
+}
+
+/// The stored profile of `symbol`, if it was loaded.
+///
+/// # Errors
+/// Database error.
+pub async fn company_profile(
+    pool: &PgPool,
+    workspace_id: Uuid,
+    symbol: &str,
+) -> Result<Option<CompanyProfileRow>, Error> {
+    sqlx::query_as(&format!(
+        "SELECT {PROFILE_COLUMNS} FROM company_profiles WHERE workspace_id = $1 AND symbol = $2"
+    ))
+    .bind(workspace_id)
+    .bind(normalize(symbol))
+    .fetch_optional(pool)
+    .await
+}
+
+/// Companies of the workspace whose SIC code starts with `sic_prefix` (four digits for the same
+/// industry, two for the same major group), other than `exclude`, by symbol.
+///
+/// # Errors
+/// Database error.
+pub async fn companies_by_sic(
+    pool: &PgPool,
+    workspace_id: Uuid,
+    sic_prefix: &str,
+    exclude: &str,
+) -> Result<Vec<CompanyProfileRow>, Error> {
+    sqlx::query_as(&format!(
+        "SELECT {PROFILE_COLUMNS} FROM company_profiles \
+         WHERE workspace_id = $1 AND sic LIKE $2 || '%' AND symbol <> $3 ORDER BY symbol"
+    ))
+    .bind(workspace_id)
+    .bind(sic_prefix)
+    .bind(normalize(exclude))
+    .fetch_all(pool)
+    .await
+}
+
 /// Every revision of `symbols` known at `as_of`, for loading a point-in-time store.
 ///
 /// # Errors

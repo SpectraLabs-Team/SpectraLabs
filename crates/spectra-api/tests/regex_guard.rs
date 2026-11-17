@@ -37,9 +37,10 @@ fn regexes_are_only_built_by_safe_regex() {
         }
         let text = std::fs::read_to_string(&file).unwrap();
         for (i, line) in text.lines().enumerate() {
+            let sanitized = line.replace("SafeRegex::new(", "");
             if ["Regex::new(", "RegexBuilder::new(", "RegexSet::new(", "Regex::from_str("]
                 .iter()
-                .any(|p| line.contains(p))
+                .any(|p| sanitized.contains(p))
             {
                 offenders.push(format!("{rel}:{}: {}", i + 1, line.trim()));
             }

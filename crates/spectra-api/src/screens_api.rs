@@ -660,6 +660,19 @@ pub(crate) async fn run_screen(
         ));
     }
 
+    let safe_symbol_re =
+        crate::input_limits::SafeRegex::new(r"^[A-Z0-9.\-]+$", crate::input_limits::DEFAULT_REGEX_BUDGET)
+            .map_err(|e| error_with_code(422, "invalid_symbol_regex", e.to_string()))?;
+    for s in &symbols {
+        if !safe_symbol_re.is_match_sync(s).unwrap_or(false) {
+            return Err(error_with_code(
+                422,
+                "invalid_symbol",
+                format!("symbol {s:?} contains invalid characters"),
+            ));
+        }
+    }
+
     let mut fund_store = PointInTimeFundamentalsStore::new();
     // Pre-populate point-in-time fundamentals for universe
     for sym in &symbols {

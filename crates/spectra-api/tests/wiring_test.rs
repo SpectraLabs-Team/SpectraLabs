@@ -23,7 +23,9 @@ fn make_bar(ts_ns: i64, close: f64) -> Bar {
 
 #[test]
 fn test_m39_formula_alert_respects_kill_switch() {
-    let mut mgr = AlertManager::new();
+    let ks = KillSwitch::new();
+    let sandbox = WasmSandbox::new(SandboxConfig::default(), ks.clone());
+    let mut mgr = AlertManager::with_evaluator(sandbox.formula_evaluator());
 
     let def = AlertDefinition {
         id: "alert-formula-1".into(),
@@ -43,15 +45,41 @@ fn test_m39_formula_alert_respects_kill_switch() {
     assert_eq!(events.len(), 1, "alert should trigger under normal state");
     assert_eq!(events[0].alert_id, "alert-formula-1");
 
-    // 2. Kill switch active: formula alert evaluation is immediately suppressed
-    mgr.set_kill_switch(true);
+    // 2. Kill switch active: formula alert evaluation is immediately suppressed via sandbox
+    ks.toggle_all(true, Some("Emergency alert freeze".into()), Some("admin".into()));
     let events_suppressed = mgr.evaluate_market(3_000_000, &[("AAPL", &bars)]);
     assert!(events_suppressed.is_empty(), "formula alerts must be suppressed when kill switch is active");
 
     // 3. Kill switch turned back off: alert evaluation resumes
-    mgr.set_kill_switch(false);
+    ks.toggle_all(false, None, Some("admin".into()));
     let events_resumed = mgr.evaluate_market(4_000_000, &[("AAPL", &bars)]);
     assert_eq!(events_resumed.len(), 1, "alert evaluation resumes after kill switch release");
+}
+
+#[test]
+fn test_m2_strategy_runs_through_wasm_sandbox() {
+    let ks = KillSwitch::new();
+    let sandbox = WasmSandbox::new(SandboxConfig::default(), ks.clone());
+    let code = r"
+param period: int = 10;
+on_bar {
+    let s = sma(close, period);
+    if close > s {
+        market_buy(1.0);
+    }
+}
+";
+    let program = spectra_engine::dsl::parse_and_validate(code).expect("valid dsl");
+    let overrides = std::collections::HashMap::new();
+
+    // 1. Normal state: strategy builds through sandbox
+    let res = sandbox.sandboxed_dsl_strategy(program.clone(), &overrides);
+    assert!(res.is_ok(), "sandboxed strategy should build cleanly");
+
+    // 2. Kill switch active: strategy build is refused
+    ks.toggle_all(true, Some("Emergency strategy freeze".into()), Some("admin".into()));
+    let res_killed = sandbox.sandboxed_dsl_strategy(program, &overrides);
+    assert!(matches!(res_killed, Err(spectra_api::sandbox::SandboxError::KillSwitchActive)));
 }
 
 #[test]

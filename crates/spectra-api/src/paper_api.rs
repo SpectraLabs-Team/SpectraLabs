@@ -1499,7 +1499,14 @@ pub(crate) async fn step_strategy(
                     }
                 }
             }
-            Box::new(spectra_engine::dsl::DslStrategy::new(program, &overrides))
+            let sandbox = crate::sandbox::WasmSandbox::new(
+                crate::sandbox::SandboxConfig::default(),
+                crate::kill_switch::KillSwitch::new(),
+            );
+            match sandbox.sandboxed_dsl_strategy(program, &overrides) {
+                Ok(s) => Box::new(s),
+                Err(e) => return error_response(503, format!("User code execution refused: {e}")),
+            }
         } else {
             let strat_def = match spectra_backtest::strategies::builtin(&version.builtin) {
                 Ok(s) => s,

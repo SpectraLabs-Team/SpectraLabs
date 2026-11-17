@@ -76,6 +76,8 @@ struct Ctx {
     edgar: Result<spectra_api::fundamentals::EdgarConfig, String>,
     /// Global admin kill switch (M32).
     kill_switch: spectra_api::kill_switch::KillSwitch,
+    /// User code execution sandbox (M32).
+    sandbox: spectra_api::sandbox::WasmSandbox,
 }
 
 /// Deletes daily activity rows past the retention window and records the result: a log line,
@@ -260,6 +262,11 @@ async fn main() -> ExitCode {
     if let Err(why) = &edgar {
         warn!("fundamentals refreshes will fail: {why}");
     }
+    let kill_switch = spectra_api::kill_switch::KillSwitch::new();
+    let sandbox = spectra_api::sandbox::WasmSandbox::new(
+        spectra_api::sandbox::SandboxConfig::default(),
+        kill_switch.clone(),
+    );
     let ctx = Arc::new(Ctx {
         pool: pool.clone(),
         store,
@@ -269,7 +276,8 @@ async fn main() -> ExitCode {
         backtest_max_bars: cfg.backtest_max_bars,
         backtest_max_instruments: cfg.backtest_max_instruments,
         edgar,
-        kill_switch: spectra_api::kill_switch::KillSwitch::new(),
+        kill_switch,
+        sandbox,
     });
     // The kill switch admins toggle through the API: read before the first job, then kept in sync.
     if let Err(e) = ctx.kill_switch.refresh(&pool).await {
@@ -1419,12 +1427,16 @@ async fn run_survival_job(ctx: Arc<Ctx>, job: Job, permit: tokio::sync::OwnedSem
         if let Some(code) = dsl_code {
             match spectra_engine::dsl::parse_and_validate(&code) {
                 Ok(program) => {
+                    let sandbox = ctx.sandbox.clone();
                     let f = move |params: &spectra_research::ParamSet| -> Result<Box<dyn spectra_engine::Strategy>, spectra_core::Error> {
                         let mut overrides = std::collections::HashMap::new();
                         for (k, v) in &params.values {
                             overrides.insert(k.clone(), *v);
                         }
-                        Ok(Box::new(spectra_engine::dsl::DslStrategy::new(program.clone(), &overrides)))
+                        let strat = sandbox
+                            .sandboxed_dsl_strategy(program.clone(), &overrides)
+                            .map_err(|e| spectra_core::Error::Strategy(e.to_string()))?;
+                        Ok(Box::new(strat))
                     };
                     (
                         Some(Arc::new(f)
@@ -1801,6 +1813,7 @@ async fn run_sweep_job(ctx: Arc<Ctx>, job: Job, permit: tokio::sync::OwnedSemaph
     let progress = Arc::new(AtomicU32::new(0f32.to_bits()));
 
     let mut work = {
+        let sandbox = ctx.sandbox.clone();
         let (bars, objective, dsl_code, strategy, param_sets) =
             (bars.clone(), objective.clone(), dsl_code.clone(), strategy.clone(), param_sets.clone());
         tokio::task::spawn_blocking(move || {
@@ -1812,7 +1825,10 @@ async fn run_sweep_job(ctx: Arc<Ctx>, job: Job, permit: tokio::sync::OwnedSemaph
                     for (k, v) in &params.values {
                         overrides.insert(k.clone(), *v);
                     }
-                    Ok(Box::new(spectra_engine::dsl::DslStrategy::new(program.clone(), &overrides)))
+                    let strat = sandbox
+                        .sandboxed_dsl_strategy(program.clone(), &overrides)
+                        .map_err(|e| spectra_core::Error::Strategy(e.to_string()))?;
+                    Ok(Box::new(strat))
                 };
                 let obj_fn: Box<spectra_research::Objective<'_>> = if objective == "total_return" {
                     Box::new(spectra_research::objective_total_return)
@@ -2371,6 +2387,7 @@ async fn run_walk_forward_job(ctx: Arc<Ctx>, job: Job, permit: tokio::sync::Owne
     let progress = Arc::new(AtomicU32::new(0f32.to_bits()));
 
     let mut work = {
+        let sandbox = ctx.sandbox.clone();
         let (bars, objective, dsl_code, strategy, param_sets, wf_config) = (
             bars.clone(),
             objective.clone(),
@@ -2388,7 +2405,10 @@ async fn run_walk_forward_job(ctx: Arc<Ctx>, job: Job, permit: tokio::sync::Owne
                     for (k, v) in &params.values {
                         overrides.insert(k.clone(), *v);
                     }
-                    Ok(Box::new(spectra_engine::dsl::DslStrategy::new(program.clone(), &overrides)))
+                    let strat = sandbox
+                        .sandboxed_dsl_strategy(program.clone(), &overrides)
+                        .map_err(|e| spectra_core::Error::Strategy(e.to_string()))?;
+                    Ok(Box::new(strat))
                 };
                 let obj_fn: Box<spectra_research::Objective<'_>> = if objective == "total_return" {
                     Box::new(spectra_research::objective_total_return)

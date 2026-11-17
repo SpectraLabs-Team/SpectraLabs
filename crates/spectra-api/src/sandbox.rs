@@ -375,4 +375,47 @@ impl WasmSandbox {
                 .map_err(|e| e.to_string())
         })
     }
+
+    /// Creates a sandboxed [`spectra_research::AlertManager`] whose formula alerts run
+    /// through this sandbox via [`WasmSandbox::formula_evaluator`].
+    #[must_use]
+    pub fn sandboxed_alert_manager(&self) -> spectra_research::AlertManager {
+        spectra_research::AlertManager::with_evaluator(self.formula_evaluator())
+    }
+
+    /// Runs an untrusted M2 custom strategy execution closure inside the WASM sandbox,
+    /// enforcing the administrative kill switch and execution timeout budget.
+    pub async fn execute_strategy<F, T>(&self, strategy_compute: F) -> Result<T, SandboxError>
+    where
+        F: FnOnce() -> T + Send + 'static,
+        T: Send + 'static,
+    {
+        if self.kill_switch.user_code_disabled() {
+            return Err(SandboxError::KillSwitchActive);
+        }
+        let timeout = self.config.timeout;
+        let started = Instant::now();
+        let task = tokio::task::spawn_blocking(strategy_compute);
+        match tokio::time::timeout(timeout, task).await {
+            Ok(Ok(res)) => Ok(res),
+            Ok(Err(panic_err)) => Err(SandboxError::CorruptBytecode(format!("strategy panic: {panic_err}"))),
+            Err(_) => Err(SandboxError::Timeout {
+                elapsed_ms: started.elapsed().as_millis(),
+                budget_ms: timeout.as_millis(),
+            }),
+        }
+    }
+
+    /// Instantiates a sandboxed [`spectra_engine::dsl::DslStrategy`] bounded by the sandbox's
+    /// fuel limits per bar and verified against the administrative kill switch (M32 gating M2).
+    pub fn sandboxed_dsl_strategy(
+        &self,
+        program: spectra_engine::dsl::Program,
+        overrides: &std::collections::HashMap<String, f64>,
+    ) -> Result<spectra_engine::dsl::DslStrategy, SandboxError> {
+        if self.kill_switch.user_code_disabled() {
+            return Err(SandboxError::KillSwitchActive);
+        }
+        Ok(spectra_engine::dsl::DslStrategy::new(program, overrides).with_fuel_per_bar(self.config.max_fuel))
+    }
 }

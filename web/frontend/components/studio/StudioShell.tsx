@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { BookOpen, Briefcase, ChevronsLeft, ChevronsRight, Compass, Cpu, Database, FileCode2, FlaskConical, LayoutDashboard, LineChart, Lock, LogOut, Menu, PlugZap, ShieldAlert, ShieldCheck, Sliders, TrendingUp, X } from 'lucide-react';
+import { BookOpen, Briefcase, Building2, ChevronsLeft, ChevronsRight, Compass, Cpu, Database, FileCode2, FlaskConical, LayoutDashboard, LineChart, Lock, LogOut, Menu, PlugZap, ShieldAlert, ShieldCheck, Sliders, TrendingUp, X } from 'lucide-react';
 import { RolePill } from '@/components/landing/Header';
 import { HelpMenu } from '@/components/onboarding/HelpMenu';
 import { useTour } from '@/components/onboarding/OnboardingTour';
@@ -18,7 +18,7 @@ import { usePortfolio } from './PortfolioContext';
 import { WorkspaceSwitcher } from './WorkspaceSwitcher';
 import { WorkspaceGuide } from './WorkspaceGuide';
 
-export type StudioTab = 'overview' | 'alpha' | 'risk' | 'risk-center' | 'paper' | 'screener' | 'portfolio' | 'data' | 'strategies' | 'backtests' | 'optimization' | 'benchmark' | 'registry' | 'settings';
+export type StudioTab = 'overview' | 'alpha' | 'risk' | 'risk-center' | 'paper' | 'screener' | 'research' | 'portfolio' | 'data' | 'strategies' | 'backtests' | 'optimization' | 'benchmark' | 'registry' | 'settings';
 
 export const TABS: { id: StudioTab; label: string; short: string; icon: typeof Cpu }[] = [
   { id: 'overview', label: 'Workspace Overview', short: 'Overview', icon: LayoutDashboard },
@@ -27,6 +27,7 @@ export const TABS: { id: StudioTab; label: string; short: string; icon: typeof C
   { id: 'risk-center', label: 'Risk Center & Controls', short: 'Risk Center', icon: ShieldCheck },
   { id: 'paper', label: 'Paper Trading & Execution', short: 'Paper Trading', icon: TrendingUp },
   { id: 'screener', label: 'Watchlists & Screener', short: 'Screener', icon: Compass },
+  { id: 'research', label: 'Company Research', short: 'Research', icon: Building2 },
   { id: 'portfolio', label: 'Portfolio Studio', short: 'Portfolio', icon: Briefcase },
   { id: 'data', label: 'Data', short: 'Data', icon: Database },
   { id: 'strategies', label: 'Strategy Studio', short: 'Strategies', icon: FileCode2 },

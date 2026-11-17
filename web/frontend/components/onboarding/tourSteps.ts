@@ -163,6 +163,15 @@ export const MAIN_TOUR: TourStep[] = [
     side: 'right',
   },
   {
+    id: 'research',
+    tab: 'research',
+    requiresTab: 'research',
+    title: 'Company Research',
+    body: "Open a company to see its statements as they were known on a date, whether they tie out, its ratios with the formula behind each, a peer table, where a valuation multiple sits in its five-year history, and which health-scorecard rules pass. It states facts and checks, not buy or sell calls.",
+    targets: ['nav-research', 'studio-main'],
+    side: 'right',
+  },
+  {
     id: 'learn',
     title: 'The Learning Center',
     body: 'Lessons on trading concepts and how simulations work, plus the Metric library: every metric in the Studio, with its formula, example and limitations. Open it from here or from the Help menu, where you can also take this tour again.',

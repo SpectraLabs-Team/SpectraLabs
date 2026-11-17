@@ -13,6 +13,7 @@ import { OptimizationLab } from './OptimizationLab';
 import { OverviewDashboard } from './OverviewDashboard';
 import { PaperLab } from './PaperLab';
 import { ScreenerLab } from './ScreenerLab';
+import { CompanyResearch } from './CompanyResearch';
 import { PortfolioProvider } from './PortfolioContext';
 import { PortfolioWorkspace } from './PortfolioWorkspace';
 import { RiskCenter } from './RiskCenter';
@@ -45,6 +46,7 @@ export function StudioApp() {
             {tab === 'risk-center' && <RiskCenter />}
             {tab === 'paper' && <PaperLab />}
             {tab === 'screener' && <ScreenerLab onNavigateTab={setTab} />}
+            {tab === 'research' && <CompanyResearch />}
             {tab === 'portfolio' && <PortfolioWorkspace />}
             {tab === 'data' && <DataLab />}
             {tab === 'strategies' && <StrategyStudio />}

@@ -3,6 +3,8 @@
 //! Turns the two EDGAR documents the fundamentals refresh needs into store input:
 //!
 //!  * [`TickerMap::parse`]: `company_tickers.json`, to find a symbol's CIK.
+//!  * [`parse_submissions`]: a company's submissions (`/submissions/CIK##########.json`), for its
+//!    name, SIC industry and exchanges (M38 profile header and peer selection).
 //!  * [`parse_company_facts`]: a company's XBRL Company Facts
 //!    (`/api/xbrl/companyfacts/CIK##########.json`), as [`FundamentalRecord`]s with the time each
 //!    value became known and its revision number.
@@ -242,6 +244,95 @@ pub fn company_facts_path(cik: u64) -> String {
     format!("/api/xbrl/companyfacts/CIK{cik:010}.json")
 }
 
+/// The submissions path for a CIK, e.g. `/submissions/CIK0000320193.json`.
+pub fn submissions_path(cik: u64) -> String {
+    format!("/submissions/CIK{cik:010}.json")
+}
+
+/// A company as EDGAR's submissions describe it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CompanyProfile {
+    pub cik: u64,
+    pub name: String,
+    /// Four-digit Standard Industrial Classification code, when EDGAR has one.
+    pub sic: Option<String>,
+    /// EDGAR's description of the SIC code, e.g. `Electronic Computers`.
+    pub industry: Option<String>,
+    /// The SIC division of [`Self::sic`] (see [`sic_sector`]).
+    pub sector: Option<&'static str>,
+    /// Exchanges the company's tickers trade on, e.g. `Nasdaq`: empty when EDGAR lists none,
+    /// `None` when the submissions did not say.
+    pub exchanges: Option<Vec<String>>,
+    /// The company's current tickers, `None` when the submissions did not say.
+    pub tickers: Option<Vec<String>>,
+}
+
+/// Parses a company's submissions for its profile.
+///
+/// # Errors
+/// [`EdgarError`] if the text is not JSON or has no `cik` or `name`.
+pub fn parse_submissions(text: &str) -> Result<CompanyProfile, EdgarError> {
+    let doc = Json::parse(text).map_err(|e| EdgarError::Json(e.to_string()))?;
+    let shape = |what: &str| EdgarError::Shape(format!("submissions have no {what}"));
+    // EDGAR sends the CIK as a string; accept a number too.
+    let cik = doc.find("cik").ok_or_else(|| shape("cik"))?;
+    let cik = cik
+        .as_str()
+        .ok()
+        .and_then(|s| s.trim().parse::<u64>().ok())
+        .or_else(|| cik.as_int().ok().and_then(|i| u64::try_from(i).ok()))
+        .ok_or_else(|| shape("valid cik"))?;
+    let name = doc.find("name").and_then(|v| v.as_str().ok()).map(str::trim).filter(|n| !n.is_empty());
+    let name = name.ok_or_else(|| shape("name"))?.to_string();
+    let text_of = |key: &str| {
+        doc.find(key)
+            .and_then(|v| v.as_str().ok())
+            .map(str::trim)
+            .filter(|v| !v.is_empty())
+            .map(str::to_string)
+    };
+    let sic = text_of("sic").filter(|s| s.len() == 4 && s.chars().all(|c| c.is_ascii_digit()));
+    let list = |key: &str| -> Option<Vec<String>> {
+        let items = doc.find(key)?.items().ok()?;
+        Some(
+            items
+                .iter()
+                .filter_map(|i| i.as_str().ok())
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_string)
+                .collect(),
+        )
+    };
+    Ok(CompanyProfile {
+        cik,
+        name,
+        sector: sic.as_deref().and_then(sic_sector),
+        industry: text_of("sicDescription"),
+        sic,
+        exchanges: list("exchanges"),
+        tickers: list("tickers").map(|t| t.iter().map(|t| t.to_ascii_uppercase()).collect()),
+    })
+}
+
+/// The SIC division of a four-digit SIC code, by its first two digits (the SEC's division table).
+pub fn sic_sector(sic: &str) -> Option<&'static str> {
+    let major: u8 = sic.get(..2)?.parse().ok()?;
+    Some(match major {
+        1..=9 => "Agriculture, Forestry and Fishing",
+        10..=14 => "Mining",
+        15..=17 => "Construction",
+        20..=39 => "Manufacturing",
+        40..=49 => "Transportation, Communications and Utilities",
+        50..=51 => "Wholesale Trade",
+        52..=59 => "Retail Trade",
+        60..=67 => "Finance, Insurance and Real Estate",
+        70..=89 => "Services",
+        91..=99 => "Public Administration",
+        _ => return None,
+    })
+}
+
 /// What a value measures over: a quarter, a fiscal year, or a point in time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 enum Span {
@@ -471,6 +562,42 @@ mod tests {
         assert!(matches!(TickerMap::parse("[]"), Err(EdgarError::Shape(_))));
         assert!(matches!(TickerMap::parse("{"), Err(EdgarError::Json(_))));
         assert!(matches!(TickerMap::parse(r#"{"0":{"ticker":"X"}}"#), Err(EdgarError::Shape(_))));
+    }
+
+    #[test]
+    fn submissions_give_name_sic_sector_and_exchanges() {
+        let p = parse_submissions(
+            r#"{"cik":"320193","name":"Apple Inc.","sic":"3571","sicDescription":"Electronic Computers",
+                "tickers":["aapl"],"exchanges":["Nasdaq"],"filings":{}}"#,
+        )
+        .unwrap();
+        assert_eq!(p.cik, 320_193);
+        assert_eq!(p.name, "Apple Inc.");
+        assert_eq!((p.sic.as_deref(), p.industry.as_deref()), (Some("3571"), Some("Electronic Computers")));
+        assert_eq!(p.sector, Some("Manufacturing"));
+        assert_eq!(
+            (p.tickers, p.exchanges),
+            (Some(vec!["AAPL".to_string()]), Some(vec!["Nasdaq".to_string()]))
+        );
+        // No SIC, no exchanges: those are missing, not guessed.
+        let bare = parse_submissions(r#"{"cik":12,"name":"Shell Co","sic":"","tickers":[],"exchanges":[]}"#)
+            .unwrap();
+        assert_eq!((bare.sic, bare.sector, bare.exchanges), (None, None, Some(vec![])));
+        // Lists the submissions leave out are unknown, not empty.
+        let quiet = parse_submissions(r#"{"cik":12,"name":"Quiet Co"}"#).unwrap();
+        assert_eq!((quiet.tickers, quiet.exchanges), (None, None));
+        assert!(matches!(parse_submissions(r#"{"cik":"1"}"#), Err(EdgarError::Shape(_))));
+        assert!(matches!(parse_submissions("x"), Err(EdgarError::Json(_))));
+        assert_eq!(submissions_path(320_193), "/submissions/CIK0000320193.json");
+    }
+
+    #[test]
+    fn sic_divisions() {
+        assert_eq!(sic_sector("7372"), Some("Services"));
+        assert_eq!(sic_sector("6022"), Some("Finance, Insurance and Real Estate"));
+        assert_eq!(sic_sector("1311"), Some("Mining"));
+        assert_eq!(sic_sector("1800"), None, "18-19 are unassigned");
+        assert_eq!(sic_sector("x"), None);
     }
 
     #[test]

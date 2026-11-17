@@ -2,7 +2,7 @@
 //! EDGAR server, refresh again after a restatement, and manage the refresh schedule.
 //!
 //! Needs a Postgres (`DATABASE_URL`); without one it passes without doing anything. Never calls the
-//! real SEC: the mock serves the ticker map and Company Facts on a local port.
+//! real SEC: the mock serves the ticker map, Company Facts and submissions on a local port.
 
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
@@ -63,6 +63,8 @@ fn company_facts(version: u8) -> String {
 #[derive(Default)]
 struct Mock {
     version: AtomicU8,
+    /// EXA has left EDGAR's ticker list.
+    exa_gone: AtomicBool,
     user_agents: Mutex<Vec<String>>,
     request_times: Mutex<Vec<std::time::Instant>>,
 }
@@ -70,11 +72,26 @@ struct Mock {
 async fn tickers(State(m): State<Arc<Mock>>, headers: HeaderMap) -> String {
     m.request_times.lock().unwrap().push(std::time::Instant::now());
     m.user_agents.lock().unwrap().push(headers["user-agent"].to_str().unwrap().to_string());
-    json!({
+    let mut map = json!({
         "0": {"cik_str": 1, "ticker": "EXA", "title": "Example Inc."},
         "1": {"cik_str": 2, "ticker": "GONE", "title": "Gone Corp"}
-    })
-    .to_string()
+    });
+    if m.exa_gone.load(Ordering::SeqCst) {
+        map.as_object_mut().unwrap().remove("0");
+    }
+    map.to_string()
+}
+
+async fn submissions(State(m): State<Arc<Mock>>, Path(file): Path<String>) -> Result<String, StatusCode> {
+    m.request_times.lock().unwrap().push(std::time::Instant::now());
+    match file.as_str() {
+        "CIK0000000001.json" => Ok(json!({
+            "cik": "0000000001", "name": "Example Inc.", "sic": "3571",
+            "sicDescription": "Electronic Computers", "tickers": ["EXA"], "exchanges": ["Nasdaq"]
+        })
+        .to_string()),
+        _ => Err(StatusCode::NOT_FOUND),
+    }
 }
 
 async fn facts(State(m): State<Arc<Mock>>, Path(file): Path<String>) -> Result<String, StatusCode> {
@@ -91,6 +108,7 @@ async fn mock_edgar() -> (EdgarConfig, Arc<Mock>) {
     let app = Router::new()
         .route("/files/company_tickers.json", get(tickers))
         .route("/api/xbrl/companyfacts/{file}", get(facts))
+        .route("/submissions/{file}", get(submissions))
         .with_state(Arc::clone(&mock));
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
@@ -240,6 +258,36 @@ async fn refresh_loads_edgar_and_a_second_refresh_adds_the_restatement() {
 }
 
 #[tokio::test]
+async fn refresh_stores_the_company_profile_and_marks_a_ticker_that_left_edgar() {
+    let Some(pool) = pool().await else { return };
+    let fix = Fixture::new(pool).await;
+    let (edgar, mock) = mock_edgar().await;
+    let (_, queued) =
+        fix.call(fix.editor, "POST", "/api/v1/fundamentals/refresh", r#"{"symbols":["EXA"]}"#).await;
+    let first = done(fix.run(queued["job_id"].as_str().unwrap().parse().unwrap(), Ok(&edgar)).await);
+    assert_eq!(first["symbols"][0]["profile"]["listing_status"], "listed", "{first}");
+    let p = spectra_db::fundamentals::company_profile(&fix.pool, fix.ws, "exa").await.unwrap().unwrap();
+    assert_eq!((p.cik, p.name.as_str()), (1, "Example Inc."));
+    assert_eq!((p.sic.as_deref(), p.industry.as_deref()), (Some("3571"), Some("Electronic Computers")));
+    assert_eq!((p.sector.as_deref(), p.listing_status.as_str()), (Some("Manufacturing"), "listed"));
+    assert_eq!(p.exchanges, Some(vec!["Nasdaq".to_string()]));
+
+    // EXA leaves EDGAR's ticker list: the refresh fails for it and marks the stored profile.
+    mock.exa_gone.store(true, Ordering::SeqCst);
+    let (_, again) =
+        fix.call(fix.editor, "POST", "/api/v1/fundamentals/refresh", r#"{"symbols":["EXA"]}"#).await;
+    let RefreshOutcome::Failed { message, .. } =
+        fix.run(again["job_id"].as_str().unwrap().parse().unwrap(), Ok(&edgar)).await
+    else {
+        panic!("EXA is no longer listed");
+    };
+    assert!(message.contains("marked not_in_ticker_list"), "{message}");
+    let p = spectra_db::fundamentals::company_profile(&fix.pool, fix.ws, "EXA").await.unwrap().unwrap();
+    assert_eq!((p.listing_status.as_str(), p.name.as_str()), ("not_in_ticker_list", "Example Inc."));
+    fix.clear_jobs().await;
+}
+
+#[tokio::test]
 async fn refresh_without_sec_user_agent_fails_and_says_why() {
     let Some(pool) = pool().await else { return };
     let fix = Fixture::new(pool).await;
@@ -357,8 +405,8 @@ async fn concurrent_refresh_jobs_respect_sec_rate_limit_spacing() {
     fix2.clear_jobs().await;
 
     let mut times = mock.request_times.lock().unwrap().clone();
-    // Two jobs each fetching ticker map + EXA Company Facts = 4 requests
-    assert_eq!(times.len(), 4, "expected 4 requests to mock EDGAR across both jobs: {times:?}");
+    // Two jobs each fetching ticker map + EXA Company Facts + EXA submissions = 6 requests
+    assert_eq!(times.len(), 6, "expected 6 requests to mock EDGAR across both jobs: {times:?}");
     times.sort();
 
     // Measure the spacing between consecutive requests

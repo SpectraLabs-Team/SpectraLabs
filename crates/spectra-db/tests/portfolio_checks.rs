@@ -1,7 +1,9 @@
 //! Saved-portfolio tests (M15 Task 1). They need a Postgres: set `DATABASE_URL`. Without it they
 //! pass without doing anything.
 
-use spectra_db::portfolios::{create_portfolio, get_portfolio, list_portfolios};
+use spectra_db::portfolios::{
+    create_portfolio, create_portfolio_with_method, get_portfolio, list_portfolios,
+};
 use spectra_db::{connect, migrate, seed_dev, PoolConfig};
 use std::sync::atomic::{AtomicU64, Ordering};
 use uuid::Uuid;
@@ -100,4 +102,41 @@ async fn duplicate_name_in_a_workspace_is_refused() {
     assert!(create_portfolio(&pool, seeded.workspace_id, &n, &holdings(&[("BBB", 1.0)]), None)
         .await
         .is_err());
+}
+
+#[tokio::test]
+async fn portfolio_method_check_allows_mean_variance_and_refuses_unknown_method() {
+    let Some(pool) = pool().await else { return };
+    let seeded = seed_dev(&pool, "portfolio-mean-variance@example.com").await.unwrap();
+
+    // 1. inserting a portfolio with method `mean_variance` succeeds
+    let mv_saved = create_portfolio_with_method(
+        &pool,
+        seeded.workspace_id,
+        &name(),
+        "mean_variance",
+        &holdings(&[("AAA", 0.6), ("BBB", 0.4)]),
+        Some(seeded.admin_id),
+    )
+    .await
+    .expect("inserting portfolio with method 'mean_variance' must succeed");
+    assert_eq!(mv_saved.portfolio.method, "mean_variance");
+
+    // 2. inserting with an unknown method still fails with a check constraint violation
+    let unknown_err = create_portfolio_with_method(
+        &pool,
+        seeded.workspace_id,
+        &name(),
+        "unknown_method",
+        &holdings(&[("AAA", 0.6), ("BBB", 0.4)]),
+        Some(seeded.admin_id),
+    )
+    .await
+    .expect_err("inserting portfolio with unknown method must fail");
+
+    assert!(
+        unknown_err.to_string().contains("portfolios_method_check")
+            || unknown_err.to_string().contains("check constraint"),
+        "expected check constraint violation on portfolios_method_check, got: {unknown_err}"
+    );
 }

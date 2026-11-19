@@ -372,32 +372,35 @@ def generate_pdf():
     f.append(Paragraph(
         "Retail algorithmic trading in India is growing geometrically, yet retail participants face catastrophic failure. "
         "SEBI's landmark September 2024 study revealed that <b>93% of retail individual traders in equity F&O incurred net financial losses</b> "
-        "between FY22 and FY24, totaling over <b>Rs. 1.81 lakh crore (.8B USD)</b> in collective losses. "
+        "between FY22 and FY24, totaling over <b>Rs. 1.81 lakh crore ($21.8B USD)</b> in collective losses. "
         "The top 1% of institutional market participants captured > 75% of total market net profits.",
         styles['Body']
     ))
     f.append(Spacer(1, 3))
     
     callout_p = (
+        "<b>Target Persona: The Disillusioned Semi-Pro & Systematic Option Trader:</b><br/>"
+        "SpectraLabs is engineered specifically for active F&O traders (1–2+ years experience) who have experienced retail drawdowns, "
+        "reject fake Telegram finfluencer claims, and demand institutional capital preservation tools.<br/>"
         "<b>The 4 Root Causes of Retail Algorithmic Failure in India:</b><br/>"
-        "<b>1. Selection Bias & Overfitting:</b> Iterating 100 indicator variations on historical data guarantees an overfitted curve with an apparent Sharpe > 2.0 that collapses immediately in live markets.<br/>"
-        "<b>2. Phantom Fills & Unrealistic Friction:</b> Existing retail backtesters ignore post-2024 SEBI statutory tax drag (0.1% STT on options sales, GST, stamp duty) and bid-ask half-spread liquidity penalties.<br/>"
-        "<b>3. The Blank-Editor Intimidation:</b> 95% of active traders cannot write complex multi-threaded Python/C++ code, abandoning algos for discretionary gambling.<br/>"
-        "<b>4. The Regulatory Trap:</b> Unregulated automated black-box trading bots violate SEBI algorithmic trading guidelines, risking immediate operational shutdown."
+        "<b>1. Selection Bias & Overfitting:</b> Iterating 100 indicator variations guarantees a curve-fitted backtest that collapses in live markets.<br/>"
+        "<b>2. Phantom Fills & Tax Drag:</b> Existing backtesters ignore post-2024 SEBI taxes (0.1% STT on option sales, GST) and bid-ask half-spread penalties.<br/>"
+        "<b>3. The Blank-Editor Intimidation:</b> 95% of active traders cannot write multi-threaded code, abandoning algos for discretionary gambling.<br/>"
+        "<b>4. The Broker Paywall & Regulatory Trap:</b> Kite Connect charges Rs. 2,000/mo API fees, and unregulated bots violate SEBI guidelines."
     )
     f.append(build_callout(callout_p, "#dc2626", "#fef2f2", styles))
-    f.append(Spacer(1, 6))
+    f.append(Spacer(1, 5))
     
-    f.append(Paragraph("The SpectraLabs Institutional Solution", styles['SectionH2']))
+    f.append(Paragraph("The SpectraLabs Capital Preservation Solution", styles['SectionH2']))
     f.append(Paragraph(
         "SpectraLabs provides the mathematical armor required to survive Indian derivative markets: "
-        "<b>(1) Deflated Sharpe Ratio (DSR) & PBO</b> to penalize backtests for trial counts; "
-        "<b>(2) Local Parquet Data Lake (10M bars/sec)</b> bypassing broker rate-limits; "
-        "<b>(3) Realistic Indian F&O Slippage & Tax Engine</b> modeling 0.1% STT, turnover charges, and spread costs; and "
-        "<b>(4) Zero-Royalty Bring-Your-Own-Key (BYOK)</b> broker routing under a strict 1-Click SEBI safe harbor.",
+        "<b>(1) Anti-Curve-Fitting Engine (DSR & PBO)</b> penalizing backtests for trial counts to preserve real capital; "
+        "<b>(2) Local Parquet Data Lake (10M bars/sec)</b> running instant backtests without broker rate limits; "
+        "<b>(3) True Net Cost Engine</b> modeling 0.1% STT, exchange turnover fees, and half-spread impact; and "
+        "<b>(4) Zero-Fee DhanHQ-First Broker Routing</b> with 1-Click SEBI safe harbor and forced parameter customization.",
         styles['Body']
     ))
-    f.append(Spacer(1, 6))
+    f.append(Spacer(1, 5))
     
     f.append(Paragraph("2. Founders, Mentorship & NITK Surathkal Incubation", styles['ChapterBanner']))
     founders_data = [
@@ -423,8 +426,8 @@ def generate_pdf():
         ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#f8fafc')),
         ('BOX', (0,0), (-1,-1), 0.5, colors.HexColor('#cbd5e1')),
         ('INNERGRID', (0,0), (-1,-1), 0.5, colors.HexColor('#e2e8f0')),
-        ('TOPPADDING', (0,0), (-1,-1), 6),
-        ('BOTTOMPADDING', (0,0), (-1,-1), 6),
+        ('TOPPADDING', (0,0), (-1,-1), 5),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 5),
         ('LEFTPADDING', (0,0), (-1,-1), 8),
         ('RIGHTPADDING', (0,0), (-1,-1), 8),
     ]))
@@ -449,12 +452,12 @@ def generate_pdf():
     f.append(Paragraph("Competitive Teardown: SpectraLabs vs. Incumbents", styles['SectionH2']))
     comp_headers = ["Dimension", "Tradetron", "Streak (Zerodha)", "AlgoTest / Quantman", "SpectraLabs (Our Platform)"]
     comp_rows = [
-        ["Core Value Prop", "Algo marketplace & auto", "Visual scanner & alerts", "Retail option testing", "Institutional Quant Validation"],
+        ["Core Value Prop", "Algo marketplace & auto", "Visual scanner & alerts", "Retail option testing", "Capital Preservation & Quant Validation"],
         ["Overfitting Defense", "NONE (Gross P&L only)", "NONE (Sampled charts)", "NONE (Single-curve)", "Full DSR, PBO & MinTRL (M4, M50)"],
         ["Engine Speed", "Minutes (Cloud queue)", "Moderate (Sampled)", "5–15 seconds", "< 200ms (10M bars/sec Parquet)"],
         ["Indian F&O Costs", "Basic flat slippage", "Brokerage only", "Basic slippage + taxes", "Exact STT (0.1%), GST, Half-Spread"],
-        ["SEBI Safe Harbor", "Unregulated auto-order", "Alert-based only", "Broker API forwarder", "Strict 1-Click Explicit Modal"],
-        ["Strategy Format", "Blocks / naive Python", "Visual condition wizard", "Form-based option legs", "Visual Builder, DSL & WASM Sandboxed"],
+        ["Broker API Barrier", "High monthly add-ons", "Kite Connect (Rs. 2,000/mo)", "Credit-based rate limits", "100% Free Developer APIs via DhanHQ"],
+        ["SEBI Safe Harbor", "Unregulated auto-order", "Alert-based only", "Broker API forwarder", "1-Click Modal + Mandatory Customization"],
         ["Historical Depth", "1–3 Years", "1–3 Years", "3–5 Years", "Full 10-Year 1-Min NSE/BSE Lake"],
         ["Pricing Model", "Rs. 1,500–15,000/mo", "Rs. 400–1,000/mo", "Credit-based (Rs. 1/test)", "Rs. 0 / Rs. 499 / Rs. 1,499 / Rs. 7,999"]
     ]
@@ -485,10 +488,10 @@ def generate_pdf():
     f.append(Paragraph("Unfair Moats & Regulatory Positioning", styles['SectionH2']))
     f.append(Paragraph(
         "&bull; <b>The Anti-Finfluencer Alignment:</b> SEBI circulars bar brokers from associating with unregistered finfluencers. SpectraLabs sells zero stock tips; it provides the mathematical audit software that exposes fake performance.<br/>"
-        "&bull; <b>Multi-Broker Gateway:</b> Modular adapter connects DhanHQ & Zerodha Kite, expanding to AngelOne SmartAPI & Upstox for 3x broader trader reach.<br/>"
+        "&bull; <b>DhanHQ-First Free Integration:</b> Incumbents force users onto Zerodha's Rs. 2,000/mo Kite fee; SpectraLabs anchors to Dhan's 100% free developer APIs for zero-friction user onboarding.<br/>"
         "&bull; <b>The Overfitting Firewall:</b> First Indian platform implementing Bailey & López de Prado's Deflated Sharpe Ratio (DSR), PBO, and MinTRL.<br/>"
         "&bull; <b>Zero-Royalty Economics:</b> Competitors pay Rs. 15L–50L/year for exchange feeds; SpectraLabs BYOK incurs Rs. 0 data royalty.<br/>"
-        "&bull; <b>1-Click Safe Harbor:</b> Non-advisory client-confirmed execution avoids SEBI algorithmic trading bans.",
+        "&bull; <b>1-Click Safe Harbor:</b> Non-advisory client-confirmed execution with forced parameter customization eliminates algorithmic trading liability.",
         styles['Body']
     ))
     f.append(PageBreak())
@@ -523,11 +526,12 @@ def generate_pdf():
         ],
         [
             Paragraph("<b>Cluster E: Indian Broker Routing & Execution (Pre-Launch)</b><br/>"
-                      "M46 DhanHQ & Zerodha Kite BYOK Adapters, Indian Options Greeks, 0.1% STT & Half-Spread Engine, 1-Click SEBI Modal.<br/>"
+                      "M46 DhanHQ-First Free API & Zerodha Kite Secondary Adapters, Indian Options Greeks, 0.1% STT & Half-Spread Engine.<br/>"
+                      "1-Click SEBI Modal with Mandatory Parameter Customization Rule.<br/>"
                       "M47 Razorpay UPI Autopay & Automated 18% GST Invoicing.", styles['TDHighlight']),
             Paragraph("<b>Cluster F: Growth & Viral In-App Engagement (65% Ready)</b><br/>"
                       "M18 9:00 AM Pre-Market Card, M22 Learning Center, M23 Guided Tour, M27 Telegram Alert Dispatcher, "
-                      "M41 Nightly EOD Scanner Daemon, M50 Public Viral Overfitting Scorecard.", styles['TDSuccess'])
+                      "M41 Nightly EOD Scanner Daemon, M50 Strategy X-Ray & Tax Leakage Calculator.", styles['TDSuccess'])
         ]
     ]
     clusters_table = Table(clusters_data, colWidths=[PRINTABLE_WIDTH * 0.5, PRINTABLE_WIDTH * 0.5])
@@ -564,24 +568,28 @@ def generate_pdf():
     f.append(Spacer(1, 4))
     
     safe_harbor_box = (
-        "<b>THE 1-CLICK HUMAN EXECUTION CONFIRMATION PROTOCOL:</b><br/>"
+        "<b>THE 1-CLICK HUMAN EXECUTION PROTOCOL & TEMPLATE RULE:</b><br/>"
         "Fully automated, unattended trade dispatch is disabled for retail accounts. When a strategy signals an entry/exit:<br/>"
-        "1. SpectraLabs triggers an interactive <b>1-Click Confirmation Modal</b> displaying: Symbol, Expiry, Strike, Limit Price, "
+        "1. <b>Mandatory Parameter Customization:</b> All 5 pre-built strategy templates (M48) are designated as "
+        "<b>Open Academic Research Baselines</b>. To arm live or paper execution, the user MUST adjust at least one parameter "
+        "(stop-loss %, strike offset, or size), legally establishing sole client algorithmic authorship.<br/>"
+        "2. SpectraLabs triggers an interactive <b>1-Click Confirmation Modal</b> displaying: Symbol, Expiry, Strike, Limit Price, "
         "Estimated STT (0.1%), Broker Charges, and Exchange Slippage.<br/>"
-        "2. The user physically clicks <b>'Confirm & Transmit Order'</b>.<br/>"
-        "3. Legally, the order is executed as an <b>unsolicited, client-initiated, non-discretionary order</b> under the user's personal broker agreement.<br/>"
-        "4. <b>Zero Royalty Liability:</b> By routing via user BYOK developer keys (DhanHQ/Kite), SpectraLabs incurs <b>Rs. 0 in exchange redistribution fees</b>."
+        "3. The user physically clicks <b>'Confirm & Transmit Order'</b>.<br/>"
+        "4. Legally, the order is executed as an <b>unsolicited, client-initiated, non-discretionary order</b> under the user's personal broker agreement.<br/>"
+        "5. <b>Zero Royalty Liability:</b> By routing via user BYOK developer keys (DhanHQ/Kite), SpectraLabs incurs <b>Rs. 0 in exchange redistribution fees</b>."
     )
     f.append(build_callout(safe_harbor_box, "#059669", "#f0fdf4", styles))
-    f.append(Spacer(1, 8))
+    f.append(Spacer(1, 6))
     
     f.append(Paragraph("Strategic Architecture: Bring-Your-Own-Key (BYOK) vs. Incumbents", styles['SectionH2']))
     byok_headers = ["Strategic Dimension", "Traditional Centralized Platform", "SpectraLabs BYOK Architecture"]
     byok_rows = [
+        ["Broker API Barrier", "Rs. 2,000/mo Kite Connect developer fee", "100% Free Developer APIs via DhanHQ (Rs. 0/mo)"],
         ["Exchange Royalty Fees", "Rs. 15L–50L/year mandatory data redist. license", "Rs. 0.00 (Direct client developer credentials)"],
         ["Regulatory Exposure", "High risk under SEBI algorithmic trading bans", "Full SEBI Safe Harbor (1-Click Client Modal)"],
-        ["API Key Security", "Centralized server plaintext/hash storage", "Zero-Knowledge Local AES-256-GCM Envelope (M31)"],
-        ["Institutional B2B Tier", "None (Retail black-box only)", "White-Label RIA & PMS Tear-Sheets (Rs. 69,999/yr)"]
+        ["Template Legal Status", "Proprietary black-box signals (High IA risk)", "Academic Baselines with Mandatory Customization"],
+        ["API Key Security", "Centralized server plaintext/hash storage", "Zero-Knowledge Local AES-256-GCM Envelope (M31)"]
     ]
     byok_table_data = [[Paragraph(h, styles['TH']) for h in byok_headers]]
     for r in byok_rows:
@@ -666,17 +674,18 @@ def generate_pdf():
     f.append(Paragraph(
         "Capital discipline is our core operational competency. The Rs. 1,00,000 CDBE Incubation Grant is deployed strictly across two phases: "
         "<b>Phase 0 (Right Now):</b> Strictly Rs. 0.00 cash burn. Engineering runs on local machines, Docker, and free DhanHQ APIs. "
-        "<b>Phase 1 (Post-Disbursement):</b> Exactly Rs. 38,000 deployed; Rs. 62,000 (62%) locked in the bank, providing <b>24+ months of runway</b>.",
+        "<b>Phase 1 (Post-Disbursement):</b> Exactly Rs. 38,000 deployed; Rs. 62,000 (62%) locked in the bank, providing <b>24+ months of runway</b>. "
+        "Our financial projections rigorously factor in <b>18% monthly retail churn</b> and <b>~20% net deductions</b> (18% GST + 2% gateway haircut).",
         styles['Body']
     ))
     f.append(Spacer(1, 3))
     
-    f.append(Paragraph("18-Month Cashflow & Runway Sensitivity Analysis", styles['SectionH2']))
+    f.append(Paragraph("18-Month Churn-Adjusted Cashflow & Runway Sensitivity Analysis", styles['SectionH2']))
     sens_headers = ["Scenario", "Month 3 MRR", "Month 6 MRR", "Month 12 MRR", "Month 18 MRR", "Bank Cash at M18", "Solvency Verdict"]
     sens_rows = [
-        ["Bear Case", "Rs. 0", "Rs. 2,998 (2 Pro)", "Rs. 7,495 (5 Pro)", "Rs. 14,990 (10 Pro)", "Rs. 51,200", "100% Solvent / Profitable"],
-        ["Base Case", "Rs. 2,998 (2 Pro)", "Rs. 14,990 (10 Pro)", "Rs. 47,970 (32 Pro)", "Rs. 1,12,000 (75 Pro)", "Rs. 2,84,000", "High Growth / Self-Funded"],
-        ["Bull Case", "Rs. 8,994 (6 Pro)", "Rs. 44,970 (30 Pro)", "Rs. 1,45,000 (97 Pro)", "Rs. 3,80,000 (250 Pro)", "Rs. 8,90,000", "Series Pre-Seed Ready"]
+        ["Conservative (18% Churn)", "Rs. 0", "Rs. 2,998 (2 Pro)", "Rs. 6,396 (5 Pro mix)", "Rs. 11,992 (8 Pro net)", "Rs. 54,600", "100% Solvent / Profitable"],
+        ["Base Case (Churn-Adj)", "Rs. 2,998 (2 Pro)", "Rs. 11,992 (8 Pro net)", "Rs. 38,970 (26 Pro net)", "Rs. 89,940 (60 Pro net)", "Rs. 2,42,000", "Self-Funded Compounder"],
+        ["Bull Case (Annual Shift)", "Rs. 7,495 (5 Pro)", "Rs. 35,976 (24 Pro)", "Rs. 1,19,920 (80 Pro)", "Rs. 2,99,800 (200 Pro)", "Rs. 7,65,000", "Pre-Seed Scale Ready"]
     ]
     sens_table_data = [[Paragraph(h, styles['TH']) for h in sens_headers]]
     for r in sens_rows:
@@ -689,10 +698,10 @@ def generate_pdf():
             Paragraph(f"<b>{r[5]}</b>", styles['TDHighlight']),
             Paragraph(r[6], styles['TDSuccess'])
         ])
-    sens_table = Table(sens_table_data, colWidths=[70, 75, 75, 75, 80, 80, 85])
-    sens_table.setStyle(build_clean_table_style(header_bg='#0f172a', row_count=len(sens_table_data), top_pad=5.5, bot_pad=5.5, left_pad=5.5, right_pad=5.5))
+    sens_table = Table(sens_table_data, colWidths=[105, 65, 75, 75, 80, 75, 85])
+    sens_table.setStyle(build_clean_table_style(header_bg='#0f172a', row_count=len(sens_table_data), top_pad=5.0, bot_pad=5.0, left_pad=5.0, right_pad=5.0))
     f.append(sens_table)
-    f.append(Spacer(1, 6))
+    f.append(Spacer(1, 5))
     
     f.append(Paragraph("8. Pricing Strategy, Unit Economics & Cashflow Acceleration", styles['ChapterBanner']))
     f.append(Paragraph(
@@ -704,10 +713,10 @@ def generate_pdf():
     
     price_headers = ["Tier", "Monthly Fee", "Annual Upfront", "Target Segment", "Key Capabilities & Access Limits"]
     price_rows = [
-        ["Free Forever", "Rs. 0", "Rs. 0", "Students & Novices", "EOD NSE 500 screener, 5 backtests/day (3-yr lookback), Public Scorecard."],
-        ["Quant Starter", "Rs. 499 / mo", "Rs. 4,499 / yr (-25%)", "Retail F&O Traders", "Unlimited 10-Yr 1-min backtests, 5 templates, 9 AM card, full DSR/PBO."],
-        ["Pro Trader", "Rs. 1,499 / mo", "Rs. 11,999 / yr (-33%)", "Serious Option Sellers", "BYOK Kite/Dhan routing, 1-Click execution, real-time Greeks, slippage engine."],
-        ["Institutional", "Rs. 7,999 / mo", "Rs. 69,999 / yr", "SEBI PMS / RAs", "Portfolio Lab (M15), white-label PDF client tear-sheets (M16), audit logs."]
+        ["Free Forever", "Rs. 0", "Rs. 0", "Students & Novices", "EOD NSE 500 screener, 5 backtests/day (3-yr lookback), Public Strategy X-Ray."],
+        ["Quant Starter", "Rs. 499 / mo", "Rs. 4,499 / yr (-25%)", "Active F&O Retail", "Unlimited 10-Yr 1-min backtests, 5 academic templates, 9 AM card, full DSR/PBO."],
+        ["Pro Trader", "Rs. 1,499 / mo", "Rs. 11,999 / yr (-33%)", "Semi-Pro Option Sellers", "DhanHQ free API + Kite routing, 1-Click execution modal, live Greeks, 0.1% STT engine."],
+        ["Institutional", "Rs. 7,999 / mo", "Rs. 69,999 / yr", "SEBI PMS / RAs", "Portfolio Lab (M15), white-label PDF client tear-sheets (M16), audit trail logs."]
     ]
     price_table_data = [[Paragraph(h, styles['TH']) for h in price_headers]]
     for r in price_rows:
@@ -719,15 +728,16 @@ def generate_pdf():
             Paragraph(r[4], styles['TD'])
         ])
     price_table = Table(price_table_data, colWidths=[75, 75, 80, 100, 210])
-    price_table.setStyle(build_clean_table_style(header_bg='#0f172a', row_count=len(price_table_data), top_pad=5.5, bot_pad=5.5, left_pad=6.5, right_pad=6.5))
+    price_table.setStyle(build_clean_table_style(header_bg='#0f172a', row_count=len(price_table_data), top_pad=5.0, bot_pad=5.0, left_pad=6.5, right_pad=6.5))
     f.append(price_table)
     f.append(Spacer(1, 5))
     
     cashflow_math = (
-        "<b>THE ANNUAL CASHFLOW ACCELERATOR & UPI RAILS:</b><br/>"
-        "&bull; <b>3 Annual Pro Subscriptions (Rs. 11,999 &times; 3 = Rs. 35,997)</b> recovers 100% of our entire Phase 1 capital outlay (Rs. 38,000)!<br/>"
-        "&bull; <b>1 Institutional Subscription (Rs. 69,999)</b> doubles our bank cash reserves overnight.<br/>"
-        "&bull; <b>Cashflow Breakeven:</b> Fixed burn is ~Rs. 2,500/mo. Only <b>2 Pro users</b> or <b>5 Starter users</b> achieve complete operational profitability.<br/>"
+        "<b>THE ANNUAL CASHFLOW ACCELERATOR & CHURN DEFENSE:</b><br/>"
+        "&bull; <b>3 Annual Pro Subscriptions (Rs. 11,999 &times; 3 = Rs. 35,997)</b> recovers 100% of our entire Phase 1 capital outlay (Rs. 38,000) on day one!<br/>"
+        "&bull; <b>Churn Immunization:</b> Annual upfront plans (-33% discount) bypass 18% monthly retail churn, locking in full 12-month LTV upfront.<br/>"
+        "&bull; <b>Net Gateway & Tax Realism:</b> Modeling 18% GST and 2% Razorpay fees, net realization is ~80% of top-line subscription revenue.<br/>"
+        "&bull; <b>Cashflow Breakeven:</b> Fixed cloud burn is ~Rs. 2,500/mo. Just <b>3 monthly Pro</b> or <b>1 Annual Pro subscriber</b> achieves operational cashflow profitability.<br/>"
         "&bull; <b>RBI UPI AutoPay Compliance:</b> All plans fall strictly within the RBI Rs. 15,000 frictionless e-mandate limit, guaranteeing zero OTP drop-offs on renewal."
     )
     f.append(build_callout(cashflow_math, "#2563eb", "#eff6ff", styles))
@@ -746,12 +756,15 @@ def generate_pdf():
     
     gtm_data = [
         [
-            Paragraph("<b>Pillar 1: The Viral Overfitting Scorecard (M50)</b><br/>"
-                      "Free public tool at <code>spectralabs.io/scorecard</code>. Traders upload backtest CSVs. In 300ms, calculates DSR & PBO, "
-                      "generating branded social badges (<i>'89% Overfitted · Audited by SpectraLabs'</i>) shared on Twitter, YouTube, and Telegram.", styles['TD']),
-            Paragraph("<b>Pillar 2: NITK Campus Seed & Execution Decay Score (M10)</b><br/>"
-                      "Host quant trading bootcamps at NITK with Dr. Janani T, seeding 200+ engineering quants. Feature the "
-                      "<b>Execution Decay Score</b>: measuring real-world slippage loss between backtest, paper, and broker execution.", styles['TD'])
+            Paragraph("<b>Pillar 1: Strategy X-Ray & Tax Leakage Calculator (M50)</b><br/>"
+                      "Free public audit tool at <code>spectralabs.io/scorecard</code>. Traders upload backtest CSVs or trade logs. In &lt;300ms, calculates: "
+                      "<b>(1) True Net Realized P&L</b> deducting 0.1% STT on option sales and half-spread drag vs gross claims; "
+                      "<b>(2) DSR & PBO Overfitting Grade</b> (A through F); "
+                      "<b>(3) Viral Badges</b> (<i>'Gross Rs. +4.2L &rarr; Net Rs. -80k after STT · Audited by SpectraLabs'</i>) shared on X and Telegram.", styles['TD']),
+            Paragraph("<b>Pillar 2: Dhan Developer Ecosystem & NITK Seed (M10 & M46)</b><br/>"
+                      "Official DhanHQ developer community integration; positioned as Dhan's primary quantitative backtesting engine. "
+                      "Host quant trading bootcamps at NITK Surathkal with Dr. Janani T, seeding 200+ engineering quants. "
+                      "Feature the <b>Execution Decay Score (M10)</b> measuring real-world slippage loss between backtest, paper, and live broker execution.", styles['TD'])
         ]
     ]
     gtm_table = Table(gtm_data, colWidths=[PRINTABLE_WIDTH * 0.5, PRINTABLE_WIDTH * 0.5])
@@ -759,30 +772,30 @@ def generate_pdf():
         ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#f8fafc')),
         ('BOX', (0,0), (-1,-1), 0.5, colors.HexColor('#cbd5e1')),
         ('INNERGRID', (0,0), (-1,-1), 0.5, colors.HexColor('#e2e8f0')),
-        ('TOPPADDING', (0,0), (-1,-1), 6),
-        ('BOTTOMPADDING', (0,0), (-1,-1), 6),
+        ('TOPPADDING', (0,0), (-1,-1), 5.5),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 5.5),
         ('LEFTPADDING', (0,0), (-1,-1), 8),
         ('RIGHTPADDING', (0,0), (-1,-1), 8),
     ]))
     f.append(gtm_table)
-    f.append(Spacer(1, 8))
+    f.append(Spacer(1, 6))
     
     f.append(Paragraph("10. Legal, Security & Comprehensive Risk Mitigation Matrix", styles['ChapterBanner']))
     f.append(Paragraph(
-        "SpectraLabs integrates enterprise security and regulatory defenses into every layer:",
+        "SpectraLabs integrates enterprise security, churn defense, and regulatory safeguards into every architectural layer:",
         styles['Body']
     ))
     f.append(Spacer(1, 3))
     
     risk_headers = ["Risk Domain", "Prob", "Impact", "Threat Scenario", "Mitigation Protocol"]
     risk_rows = [
-        ["1. SEBI Regulatory", "Low", "High", "SEBI algorithmic trading circular crackdowns", "Strict 1-Click human modal; non-advisory SaaS safe harbor."],
-        ["2. Broker API Outage", "Med", "Med", "Kite or DhanHQ WebSocket drops during volatility", "Automatic REST poll fallback; user modal alert notification."],
-        ["3. Infrastructure", "Low", "Med", "Hetzner VPS hardware or network outage", "Daily encrypted R2 backups (M28); Docker rebuild < 10 mins."],
+        ["1. SEBI Regulatory", "Low", "High", "SEBI IA/RA algorithmic trading circular crackdowns", "Mandatory parameter customization on templates (M48); 1-Click human modal; non-advisory safe harbor."],
+        ["2. Broker API Outage", "Med", "Med", "DhanHQ or Kite WebSocket drops during volatility", "Automatic REST poll fallback; fail-safe execution modal alert notifications."],
+        ["3. Infrastructure", "Low", "Med", "Hetzner VPS hardware or datacenter network outage", "Daily encrypted R2 backups (M28); Docker rebuild &lt; 10 mins."],
         ["4. Secret Token Leak", "V.Low", "High", "Broker API keys compromised in breach", "AES-256-GCM envelope encryption (M31); zero-knowledge keyrings."],
-        ["5. Execution Slippage", "Med", "Med", "Live slippage degrades backtest returns", "Bid-ask half-spread engine & volume penalty models (M46)."],
-        ["6. User Loss Claims", "Low", "Med", "Trader blames platform analytics for losses", "Mandatory statutory disclaimers; non-discretionary TOS."],
-        ["7. Capital Exhaustion", "V.Low", "High", "Grant funds depleted before breakeven", "Rs. 62k permanent bank buffer (62%); breakeven at 2 Pro users."]
+        ["5. Retail Churn Risk", "Med", "Med", "15–20% monthly churn during choppy market drawdowns", "Annual upfront discount incentives (-33%); viral Strategy X-Ray utility."],
+        ["6. User Loss Claims", "Low", "Med", "Trader blames platform analytics for trading losses", "Mandatory statutory disclaimers; non-discretionary execution TOS."],
+        ["7. Capital Exhaustion", "V.Low", "High", "Grant funds depleted before reaching breakeven", "Rs. 62k permanent bank buffer (62%); breakeven at 2–3 Pro users."]
     ]
     risk_table_data = [[Paragraph(h, styles['TH']) for h in risk_headers]]
     for r in risk_rows:
@@ -794,7 +807,7 @@ def generate_pdf():
             Paragraph(r[4], styles['TD'])
         ])
     risk_table = Table(risk_table_data, colWidths=[85, 38, 42, 160, 215])
-    risk_table.setStyle(build_clean_table_style(header_bg='#0f172a', row_count=len(risk_table_data), top_pad=5.5, bot_pad=5.5, left_pad=6.5, right_pad=6.5))
+    risk_table.setStyle(build_clean_table_style(header_bg='#0f172a', row_count=len(risk_table_data), top_pad=4.5, bot_pad=4.5, left_pad=6.5, right_pad=6.5))
     f.append(risk_table)
     f.append(PageBreak())
     
@@ -810,11 +823,11 @@ def generate_pdf():
     
     m_headers = ["Month", "Phase", "Product Engineering Deliverables", "Customer Validation & Traction", "Capital Deployed"]
     m_rows = [
-        ["Month 1", "Phase 0/1", "CDBE Grant receipt; SPICe+ MCA incorporation; deploy Hetzner VPS & Docker PostgreSQL.", "50+ NITK student quant interviews; survey on options slippage.", "Rs. 20,200 (Legal + Server)"],
-        ["Month 2", "Phase 1", "M46 DhanHQ/Kite BYOK adapters; 1-Click modal; 5 strategy templates (M48); ingest Parquet lake.", "Private beta demos with 25 NITK traders & NH66 Capital network.", "Rs. 8,500 (Parquet + Kite)"],
-        ["Month 3", "Phase 1", "M50 Public Overfitting Scorecard tool; M47 Razorpay UPI Autopay; 9 AM pre-market card (M18).", "Launch spectralabs.io/scorecard; 500+ viral strategy audits.", "Rs. 9,300 (Domain + Counsel)"],
-        ["Month 4", "Commercial", "PUBLIC COMMERCIAL LAUNCH: Free Tier & Quant Starter Tier (Rs. 499/mo). Telegram alerts.", "Onboard 500 registered users; 20 paying subscribers (Breakeven).", "Rs. 0 (Cloud Credits)"],
-        ["Month 5", "Scale", "Pro Trader Tier (Rs. 1,499/mo); Portfolio Lab (M15); PMS white-label PDF tear-sheets (M16).", "Sign 5 boutique PMS / Research Analyst pilots; apply for DPIIT credits.", "Rs. 0 (Cloud Credits)"],
+        ["Month 1", "Phase 0/1", "CDBE Grant receipt; SPICe+ MCA incorporation; deploy Hetzner VPS & PostgreSQL; integrate DhanHQ free dev API.", "50+ NITK student quant interviews; survey on F&O options slippage & STT drag.", "Rs. 20,200 (Legal + Server)"],
+        ["Month 2", "Phase 1", "M46 DhanHQ-first adapter + Kite secondary; forced parameter customization rule; 5 academic templates (M48); ingest Parquet lake.", "Private beta with 25 NITK traders & Dhan developer community.", "Rs. 8,500 (Parquet + Kite)"],
+        ["Month 3", "Phase 1", "M50 Strategy X-Ray & Tax Leakage Calculator; Razorpay UPI Autopay (M47); 9 AM pre-market card (M18).", "Launch spectralabs.io/scorecard; 500+ viral audits across X/Telegram.", "Rs. 9,300 (Domain + Counsel)"],
+        ["Month 4", "Commercial", "PUBLIC COMMERCIAL LAUNCH: Free Tier & Quant Starter (Rs. 499/mo, Rs. 4,499/yr); Telegram alerts (M27).", "Onboard 500 registered users; 20 paying subscribers (Breakeven achieved).", "Rs. 0 (Cloud Credits)"],
+        ["Month 5", "Scale", "Pro Trader Tier (Rs. 1,499/mo, Rs. 11,999/yr); Portfolio Lab (M15); boutique PMS tear-sheets (M16).", "Sign 5 boutique PMS / Research Analyst pilots; Dhan partner showcase.", "Rs. 0 (Cloud Credits)"],
         ["Month 6", "Review", "CDBE Grant Milestone Review; cross Rs. 50k MRR; initiate Phase 2 Strategy Passport (M13).", "1,500+ registered quants; Rs. 50,000+ preserved in bank cash.", "Rs. 0 (Profitable)"]
     ]
     m_table_data = [[Paragraph(h, styles['TH']) for h in m_headers]]
@@ -827,9 +840,9 @@ def generate_pdf():
             Paragraph(f"<b>{r[4]}</b>", styles['TDHighlight'])
         ])
     m_table = Table(m_table_data, colWidths=[50, 50, 175, 155, 110])
-    m_table.setStyle(build_clean_table_style(header_bg='#0f172a', row_count=len(m_table_data), top_pad=5.5, bot_pad=5.5, left_pad=6.5, right_pad=6.5))
+    m_table.setStyle(build_clean_table_style(header_bg='#0f172a', row_count=len(m_table_data), top_pad=4.5, bot_pad=4.5, left_pad=6.5, right_pad=6.5))
     f.append(m_table)
-    f.append(Spacer(1, 14))
+    f.append(Spacer(1, 10))
     
     f.append(Paragraph("12. Strategic Sign-Off & Founder Commitments", styles['ChapterBanner']))
     f.append(Paragraph(
@@ -838,7 +851,7 @@ def generate_pdf():
         "regulatory safe harbor boundaries, and mathematical rigor detailed herein.",
         styles['Body']
     ))
-    f.append(Spacer(1, 10))
+    f.append(Spacer(1, 8))
     
     # Signature Block
     sig_data = [
@@ -857,8 +870,8 @@ def generate_pdf():
     sig_table.setStyle(TableStyle([
         ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#f8fafc')),
         ('BOX', (0,0), (-1,-1), 0.5, colors.HexColor('#cbd5e1')),
-        ('TOPPADDING', (0,0), (-1,-1), 8),
-        ('BOTTOMPADDING', (0,0), (-1,-1), 8),
+        ('TOPPADDING', (0,0), (-1,-1), 6),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 6),
         ('LEFTPADDING', (0,0), (-1,-1), 8),
         ('RIGHTPADDING', (0,0), (-1,-1), 8),
     ]))

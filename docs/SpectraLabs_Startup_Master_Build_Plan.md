@@ -102,10 +102,10 @@ SpectraLabs is engineered to be India's premier quantitative strategy validation
 SpectraLabs provides four foundational pillars:
 - **Statistical Truth (Overfitting Defense):** Direct implementation of Nobel-caliber research by David Bailey and Marcos López de Prado, calculating the **Deflated Sharpe Ratio (DSR)**, **Probability of Backtest Overfitting (PBO)**, and **Minimum Track Record Length (MinTRL)** to mathematically penalize strategies based on the number of trials attempted.
 - **Sub-Millisecond Vector Backtesting (10M bars/sec):** Powered by an in-memory Rust and DuckDB computational engine running on a local Apache Parquet data lake spanning 10 years of Indian market data, executing comprehensive backtests in under 200 milliseconds.
-- **Realistic Indian Market Microstructure Engine:** Native simulation of post-November 2024 SEBI F&O realities—higher lot sizes (₹15L–₹20L contract value), single weekly expiries (Nifty on Thursday, Sensex on Friday), increased STT on option sales (0.1%), exchange fee tiers, and realistic bid-ask spread half-costs.
-- **Zero-Royalty Bring-Your-Own-Key (BYOK) Broker Architecture:** Connecting seamlessly to Zerodha Kite Connect and DhanHQ APIs under a strict 1-Click SEBI safe harbor, eliminating ₹15L–₹50L/year in commercial exchange data redistribution royalties.
+- **Realistic Indian Market Microstructure & Tax Engine:** Native simulation of post-November 2024 SEBI F&O realities—higher lot sizes (₹15L–₹20L contract value), single weekly expiries (Nifty on Thursday, Sensex on Friday), increased STT on option sales (0.1%), exchange turnover fee tiers, and realistic bid-ask spread half-costs.
+- **Zero-Fee DhanHQ-First Broker Routing & Safe Harbor:** Anchored to Dhan's 100% free developer APIs for zero-friction user onboarding (bypassing Zerodha's ₹2,000/mo Kite fee), coupled with a strict 1-Click SEBI safe harbor and mandatory parameter customization covenant.
 
-### 1.4 Target Market Segmentation
+### 1.4 Target Market Segmentation & Target Persona
 
 ```mermaid
 flowchart TD
@@ -113,13 +113,16 @@ flowchart TD
     A --> C[Engineering & Finance Students - 500k Potential Quants]
     A --> D[SEBI Registered Advisers & Boutique PMS - 5,000 Entities]
     
-    B --> E[Quant Starter Tier - Rs. 499/mo]
-    B --> F[Pro Trader Tier - Rs. 1,499/mo]
-    C --> G[Free Forever Tier - Rs. 0 / Scorecard Viral Funnel]
-    D --> H[Institutional PMS Tier - Rs. 7,999/mo]
+    B --> E[Quant Starter Tier - Rs. 499/mo / Rs. 4,499/yr]
+    B --> F[Pro Trader Tier - Rs. 1,499/mo / Rs. 11,999/yr]
+    C --> G[Free Forever Tier - Rs. 0 / Strategy X-Ray Funnel]
+    D --> H[Institutional PMS Tier - Rs. 7,999/mo / Rs. 69,999/yr]
 ```
 
-1. **Active Retail Index Option Sellers & Systematic Traders (SAM: ~350,000 traders):** High-frequency users who trade Nifty and Bank Nifty weekly contracts. They require multi-leg option Greeks, realistic slippage modeling, and 1-Click broker execution. Willingness to pay: ₹499 to ₹1,499/month.
+**Target Persona: The Disillusioned Semi-Pro & Systematic Option Trader:**  
+SpectraLabs is engineered specifically for active F&O traders (1–2+ years experience) who have experienced retail drawdowns, reject fake Telegram finfluencer claims, and demand institutional capital preservation tools. Rather than chasing gross theoretical returns, this persona demands net realized cashflow after factoring in the 0.1% STT hike on option sales and bid-ask half-spread penalties.
+
+1. **Active Retail Index Option Sellers & Systematic Traders (SAM: ~350,000 traders):** High-frequency users who trade Nifty and Bank Nifty weekly contracts. They require multi-leg option Greeks, realistic slippage modeling, DhanHQ free integration, and 1-Click broker execution. Willingness to pay: ₹499 to ₹1,499/month (or ₹4,499 to ₹11,999/year upfront).
 2. **Engineering, Math & Finance Undergraduates / Aspiring Quants (SOM: ~50,000 students):** Students at premier institutions (NITs, IITs, BITS, IIMs) exploring quantitative finance and machine learning. They use SpectraLabs for reproducible academic research, portfolio optimization, and algo competitions.
 3. **SEBI Registered Investment Advisers (RIAs), Research Analysts (RAs) & Boutique PMS Desks (SAM: ~5,000 firms):** Institutional managers overseeing ₹5 Cr to ₹100 Cr in client assets who need branded tear-sheets, portfolio risk factor attribution (M15), and compliance audit trails without building proprietary multi-crore infrastructure. Willingness to pay: ₹7,999/month or ₹69,999/year.
 
@@ -190,29 +193,32 @@ To survive, Indian market participants are rapidly shifting toward:
 ### 3.3 Competitive Teardown Matrix
 
 ```
-========================================================================================================================
+===================================================================================================================================
                                      COMPETITIVE MATRIX: INDIAN QUANT & ALGO PLATFORMS
-========================================================================================================================
+===================================================================================================================================
  Dimension              Tradetron          Streak (Zerodha)     AlgoTest / Quantman     SpectraLabs (Our Platform)
-------------------------------------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------------------------------------------------------------------
  Core Value Prop        Algo Marketplace   Visual Scanner       Retail Option Testing   Institutional Quant Validation
  Overfitting Defense    NONE               NONE                 NONE                    Full DSR, PBO, MinTRL (M4, M50)
  Backtest Engine Speed  Slow (Cloud Queue) Moderate (Sampled)   5–15 Seconds            < 200ms (10M bars/sec Parquet)
  Indian F&O Taxes/Fees  Basic / Flat       Flat Brokerage Only  Basic Slippage          Exact STT (0.1%), GST, Half-Spread
- SEBI Safe Harbor       Unregulated Auto   Alert Based          Broker API Forwarding   Strict 1-Click Explicit Modal
- Strategy Format        Blocks / Python    Visual Conditions    Form-Based Options      Visual Builder, DSL & WASM Sandboxed
+ Broker API Barrier     High Add-Ons       Kite (Rs. 2,000/mo)  Credit-Based Limits     100% Free Developer APIs via DhanHQ
+ SEBI Safe Harbor       Unregulated Auto   Alert Based          Broker API Forwarding   1-Click Modal + Mandatory Customization
+ Strategy Format        Blocks / Python    Visual Conditions    Form-Based Options      Visual Builder, DSL & Sandboxed WASM
  Historical Depth       1–3 Years          1–3 Years            3–5 Years               Full 10-Year 1-Min NSE/BSE Lake
  Factor & Regime Risk   NONE               NONE                 NONE                    HMM 3-State Jump Models (M7)
  Portfolio Lab & PMS    NONE               NONE                 NONE                    Risk-Parity, Client Tear-Sheets
  Pricing Architecture   Rs. 1,500–15,000   Rs. 400–1,000/mo     Credits (Rs. 1/test)    Rs. 0 / Rs. 499 / Rs. 1,499 / Rs. 7,999
-========================================================================================================================
+===================================================================================================================================
 ```
 
 ### 3.4 Unfair Technical & Structural Moats
-1. **The Overfitting Firewall (DSR / PBO):** No other retail platform in India offers Marcos López de Prado's Deflated Sharpe Ratio or Probability of Backtest Overfitting. While competitors mislead users with inflated historical curves, SpectraLabs provides the definitive mathematical truth.
-2. **The Local 10-Year Parquet Lake (M49):** By maintaining our own optimized, column-compressed Parquet lake locally, backtests run in memory at 10,000,000 bars per second. Users do not wait in cloud queues, and SpectraLabs incurs zero per-backtest cloud compute charges.
-3. **The 1-Click SEBI Regulatory Safe Harbor:** While competitors face increasing regulatory scrutiny for offering unauthorized automated trade execution, SpectraLabs operates safely as a non-discretionary software vendor through its patentable 1-Click confirmation architecture.
-4. **Zero-Royalty Economics:** Competitors that purchase commercial exchange redistribution feeds must pay ₹15L–₹50L annually, forcing them to charge high subscription fees. SpectraLabs routes via free BYOK APIs, operating with > 92% gross profit margins.
+1. **The Anti-Finfluencer Alignment:** SEBI circulars bar brokers from associating with unregistered finfluencers. SpectraLabs sells zero stock tips; it provides the mathematical audit software that exposes fake performance.
+2. **DhanHQ-First Free Integration:** Incumbents force users onto Zerodha's ₹2,000/mo Kite fee; SpectraLabs anchors to Dhan's 100% free developer APIs for zero-friction user onboarding.
+3. **The Overfitting Firewall (DSR / PBO):** First Indian platform implementing Marcos López de Prado's Deflated Sharpe Ratio (DSR), Probability of Backtest Overfitting (PBO), and MinTRL. While competitors mislead users with inflated historical curves, SpectraLabs provides the definitive mathematical truth.
+4. **The Local 10-Year Parquet Lake (M49):** By maintaining our own optimized, column-compressed Parquet lake locally, backtests run in memory at 10,000,000 bars per second. Users do not wait in cloud queues, and SpectraLabs incurs zero per-backtest cloud compute charges.
+5. **The 1-Click SEBI Safe Harbor with Forced Customization:** While competitors face increasing regulatory scrutiny for offering unauthorized automated trade execution, SpectraLabs operates safely as a non-discretionary software vendor through its 1-Click confirmation architecture and mandatory parameter customization covenant.
+6. **Zero-Royalty Economics:** Competitors that purchase commercial exchange redistribution feeds must pay ₹15L–₹50L annually, forcing them to charge high subscription fees. SpectraLabs routes via free BYOK APIs, operating with > 92% gross profit margins.
 
 ### 3.5 The Anti-Finfluencer Positioning (SEBI Circular Alignment)
 In late 2024 and early 2025, SEBI passed strict regulatory circulars barring registered intermediaries (stock brokers, mutual funds, research analysts) from associating with unregistered "finfluencers" and black-box algo platforms that make exaggerated performance claims or promise guaranteed trading returns.
@@ -342,7 +348,7 @@ As of November 19, 2026 (Base Commit `29e8666`), the platform progress stands at
 - **M49 Indian Parquet Data Lake (30%):** Local compressed Apache Parquet repository containing 10 years of 1-minute and tick data for NSE/BSE.
 
 #### Cluster E: Indian Broker Routing, Execution & Monetization (15% Ready - Pre-Launch Focus)
-- **M46 Indian Markets & Broker Routing (35%):** Zerodha Kite Connect & DhanHQ BYOK adapters, Indian options Greeks, options slippage engine, and exact post-2024 SEBI transaction tax calculator.
+- **M46 Indian Markets & Broker Routing (35%):** DhanHQ-first 100% free developer API integration alongside secondary Zerodha Kite Connect BYOK adapters, real-time Indian options Greeks, options slippage engine, and exact post-2024 SEBI transaction tax calculator (0.1% STT on option sales + half-spread penalties). Strict 1-Click execution modal with Mandatory Parameter Customization Rule.
 - **M47 India Monetization & Billing (0%):** Razorpay UPI Autopay integration, recurring card billing, and automated 18% GST invoice generation.
 
 #### Cluster F: Growth, In-App Engagement & Viral Distribution (65% Ready)
@@ -351,7 +357,7 @@ As of November 19, 2026 (Base Commit `29e8666`), the platform progress stands at
 - **M23 Guided Onboarding (100%):** Cross-device interactive user tour guiding new users through their first backtest and overfitting audit.
 - **M27 Alerts & Notifications (95%):** Real-time alert dispatching via Telegram Bot API, transactional email, and web push notifications.
 - **M41 Market & Formula Alerts (75%):** Automated intraday rule evaluation and price trigger alerts.
-- **M50 Public Overfitting Scorecard (40%):** Free, viral web tool calculating DSR and PBO from uploaded backtest CSVs with branded social media badges.
+- **M50 Strategy X-Ray & Tax Leakage Calculator (40%):** Free, viral web tool calculating True Net Realized P&L (post-0.1% STT and half-spread impact) vs. gross backtest claims, plus Bailey & López de Prado DSR/PBO overfitting grades (A through F) with branded viral social badges.
 
 ---
 
@@ -365,7 +371,8 @@ Navigating Indian financial regulation is paramount. Operating an unauthorized a
 
 SpectraLabs establishes an impregnable **Regulatory Safe Harbor** by adhering to three architectural principles:
 1. **Non-Discretionary SaaS Provider:** SpectraLabs is classified strictly as a **Technology and Infrastructure Platform**. We never execute trades autonomously or manage pooled user capital.
-2. **The 1-Click Human Affirmation Modal:** Completely autonomous, unattended order routing is disabled for retail accounts. When a strategy generates an order signal:
+2. **The 1-Click Human Affirmation Modal & Mandatory Parameter Customization Rule:** Completely autonomous, unattended order routing is disabled for retail accounts. When a strategy generates an order signal:
+   - **Mandatory Parameter Customization Covenant:** All 5 pre-built strategy templates (`M48`) are designated strictly as **Open Academic & Community Research Baselines**. To arm live or paper broker execution, the user MUST customize at least one core parameter (e.g., stop-loss percentage, strike offset delta, or position sizing), legally establishing sole client algorithmic authorship.
    - SpectraLabs displays an interactive **1-Click Execution Confirmation Modal**.
    - The user inspects the order details (Symbol, Expiry, Strike, Action, Limit Price, Estimated STT, and Broker Margin Requirement).
    - The user must physically click **"Confirm & Transmit Order"**.
@@ -596,21 +603,22 @@ The ₹6,500 allocated for the 10-year historical Parquet dataset is the most cr
 - By maintaining this data locally in optimized Parquet files, our DuckDB engine loads entire decades of price action in milliseconds.
 - **Result:** Backtests run in 180 milliseconds at 10,000,000 bars/sec, eliminating API rate limits and external dependencies.
 
-### 7.4 18-Month Cashflow Projections & Runway Sensitivity (Bear, Base, Bull Cases)
+### 7.4 18-Month Churn-Adjusted Cashflow & Runway Sensitivity (Conservative, Base, Bull Cases)
+Our financial projections rigorously factor in **18% monthly retail churn** and **~20% net revenue deductions** (18% GST + 2% Razorpay gateway fee haircut). Cash runway is safeguarded by emphasizing annual upfront subscriptions:
 
 ```
-========================================================================================================================
-                                     18-MONTH CASHFLOW & RUNWAY SENSITIVITY TABLE
-========================================================================================================================
- Scenario      Month 3 MRR     Month 6 MRR     Month 12 MRR    Month 18 MRR    Bank Cash at M18    Status at Month 18
-------------------------------------------------------------------------------------------------------------------------
- Bear Case     Rs. 0           Rs. 2,998       Rs. 7,495       Rs. 14,990      Rs. 51,200          Solvent / Profitable
- Base Case     Rs. 2,998       Rs. 14,990      Rs. 47,970      Rs. 1,12,000    Rs. 2,84,000        High Growth / Scaled
- Bull Case     Rs. 8,994       Rs. 44,970      Rs. 1,45,000    Rs. 3,80,000    Rs. 8,90,000        Series Pre-Seed Ready
-========================================================================================================================
+===================================================================================================================================
+                               18-MONTH CHURN-ADJUSTED CASHFLOW & RUNWAY SENSITIVITY TABLE
+===================================================================================================================================
+ Scenario                   Month 3 MRR   Month 6 MRR     Month 12 MRR    Month 18 MRR    Bank Cash at M18   Solvency Verdict
+-----------------------------------------------------------------------------------------------------------------------------------
+ Conservative (18% Churn)   Rs. 0         Rs. 2,998 (2)   Rs. 6,396 (5)   Rs. 11,992 (8)  Rs. 54,600         100% Solvent / Profitable
+ Base Case (Churn-Adj)      Rs. 2,998 (2) Rs. 11,992 (8)  Rs. 38,970 (26) Rs. 89,940 (60) Rs. 2,42,000       Self-Funded Compounder
+ Bull Case (Annual Shift)   Rs. 7,495 (5) Rs. 35,976 (24) Rs. 1,19,920(80)Rs. 2,99,800   Rs. 7,65,000       Pre-Seed Scale Ready
+===================================================================================================================================
 ```
 
-- **The Bear Case Analysis:** Even under the most pessimistic assumption—where SpectraLabs attracts only 2 Pro subscribers by Month 6 and grows at a sluggish pace—the company **never runs out of money**. Because our monthly fixed burn is only ~₹2,000 and we have ₹62,000 in bank reserves, SpectraLabs survives for over 2.5 years without raising additional capital.
+- **The Conservative Case Analysis:** Even factoring severe 18% monthly retail churn—where SpectraLabs attracts only 2 Pro subscribers by Month 6 and nets only 8 active Pro users by Month 18—the company **never runs out of money**. Because fixed cloud hosting burn is consolidated to ~₹1,400–₹2,500/month and ₹62,000 remains preserved in the bank, SpectraLabs maintains permanent solvency.
 
 ---
 
@@ -672,14 +680,16 @@ Subscription pricing in Indian SaaS must align with established psychological pr
 +---------------------------------------------------------------------------------------------------+
 ```
 
-### 8.2 The Annual Subscription Cashflow Accelerator (3 Users Recover Initial Capital)
-For a student-led venture, upfront annual cash collections eliminate working capital constraints and insulate against monthly churn.
+### 8.2 The Annual Subscription Cashflow Accelerator & Churn Defense
+For a university-incubated venture, upfront annual cash collections eliminate working capital constraints and completely immunize the business against 18% monthly retail churn.
 
 We actively incentivize annual subscriptions by offering 25% to 33% discounts:
-- **Pro Annual Tier:** **₹11,999 / year** (equivalent to ₹1,000/month).
+- **Quant Starter Annual Tier:** **₹4,499 / year** (equivalent to ₹375/month, 25% discount).
+- **Pro Trader Annual Tier:** **₹11,999 / year** (equivalent to ₹1,000/month, 33% discount).
 - **The 3-User Launch Recovery Math:**
   $$3 \times ₹11,999 = \mathbf{₹35,997}$$
-  *Result: Selling just THREE (3) annual Pro subscriptions immediately returns 100% of our entire Phase 1 capital outlay (₹38,000) directly into the bank account!*
+  *Result: Selling just THREE (3) annual Pro subscriptions immediately returns 100% of our entire Phase 1 capital outlay (₹38,000) directly into the bank account on day one!*
+- **The Churn Defense Mechanism:** While monthly subscribers suffer from churn during choppy market drawdowns, annual subscribers lock in 12-month LTV upfront, enabling sustainable reinvestment in data infrastructure.
 - **The Single PMS Client Math:**
   $$1 \times ₹69,999 = \mathbf{₹69,999}$$
   *Result: Onboarding just ONE boutique PMS client immediately doubles our available cash reserves!*
@@ -705,32 +715,33 @@ SpectraLabs solves this via **Razorpay UPI Autopay**:
 
 # 9. Go-To-Market (GTM), Campus Beachhead & Zero-CAC Viral Distribution
 
-### 9.1 Pillar 1: The Viral Overfitting Scorecard (`spectralabs.io/scorecard`)
-The single most powerful customer acquisition asset in SpectraLabs is **Module 50 (Public Overfitting Scorecard)**:
+### 9.1 Pillar 1: The Strategy X-Ray & Indian F&O Tax Leakage Calculator (`spectralabs.io/scorecard`)
+The single most powerful zero-CAC viral customer acquisition engine in SpectraLabs is **Module 50 (The Strategy X-Ray)**:
 
 ```mermaid
 flowchart LR
-    A[Trader / Finfluencer uploads Backtest CSV] --> B[WASM Kernel computes DSR, PBO & MinTRL]
-    B --> C[Generate Shareable Visual Audit Badge]
-    C --> D[Trader shares on Twitter / YouTube / Telegram]
-    D --> E[Viral Influx of Serious Quants & Traders]
-    E --> F[Sign up for Free Tier & Convert to Pro]
+    A[Trader uploads Backtest CSV / Trade Log] --> B[WASM Engine Computes Gross vs. Net Realized & Overfitting]
+    B --> C[Generate Viral Social Audit Badge & Tax Leakage Breakdown]
+    C --> D[Trader shares on X / YouTube / Telegram Communities]
+    D --> E[Viral Influx of Disillusioned Semi-Pro F&O Traders]
+    E --> F[Sign up for Free Tier & Convert to Annual Pro]
 ```
 
-1. **The Viral Mechanics:**
-   - Any trader visits `spectralabs.io/scorecard` (no login or credit card required).
-   - The user drags and drops a backtest CSV or PineScript report (from TradingView, Streak, Excel, or Python).
-   - In 300ms, our WASM kernel calculates the **Deflated Sharpe Ratio (DSR)**, **Probability of Backtest Overfitting (PBO)**, and **Minimum Track Record Length (MinTRL)**.
-2. **The Social Proof Badge:**
-   - The tool generates a dynamic, branded social card:
-     > *"STRATEGY AUDIT: 78% Probability of Overfitting. Claimed Sharpe: 2.1 | Deflated Sharpe: 0.42. Audited by SpectraLabs."*
-     > Or: *"ROBUST QUANT: 3% Probability of Overfitting. Statistically Significant at 99% Confidence. Audited by SpectraLabs."*
-3. **The Finfluencer Incentive:** Serious algorithmic creators will use SpectraLabs Scorecards to prove that their public strategies are legitimate and statistically robust, embedding SpectraLabs badges in their YouTube descriptions and Telegram channels.
+1. **The Dual Audit Engine:**
+   - Any trader visits `spectralabs.io/scorecard` (zero login, zero credit card required).
+   - The user drags and drops a backtest CSV or trade execution log (TradingView, Streak, AlgoTest, Excel, or Python).
+   - In < 300ms, our WASM kernel executes a dual diagnostic:
+     - **Dimension 1: The Indian F&O Tax Leakage Calculator:** Calculates true net realized P&L after deducting 0.1% STT on option sales, exchange turnover fees, GST, and realistic bid-ask half-spread penalties vs. naive gross backtest claims.
+     - **Dimension 2: Anti-Curve-Fitting Engine:** Computes the Deflated Sharpe Ratio (DSR), Probability of Backtest Overfitting (PBO), and assigns an Overfitting Grade (A through F).
+2. **The High-Contrast Viral Badge:**
+   - The tool generates a dynamic, high-contrast visual card:
+     > *"STRATEGY X-RAY AUDIT: Claimed Gross Profit: +Rs. 4,20,000 | Net Realized Cashflow: -Rs. 82,000 (OBLITERATED by 0.1% STT & Spread Drag). Overfitting Risk: 89% (Grade F). Audited by SpectraLabs."*
+3. **The Organic Finfluencer Teardown Effect:** Retail traders and cynical option sellers share these audits across Twitter/X and F&O Telegram groups to expose fraudulent courses and backtests, driving explosive zero-CAC inbound traffic.
 
-### 9.2 Pillar 2: NITK Surathkal & Regional Tech Beachhead
-- **The NITK Surathkal Quant Bootcamp:** Conduct a hands-on, 4-week algorithmic finance workshop on campus under the auspices of the Department of IT and faculty mentor Dr. Janani T.
-- **Inter-College Hackathons:** Host virtual strategy design hackathons across regional engineering institutes (NITK, MIT Manipal, IIT Dharwad, RVCE, PES University), seeding 200–300 engineering quants who become passionate product ambassadors.
-- **Academic Research Publications:** Co-author peer-reviewed research papers with Dr. Janani T on empirical options risk and statistical overfitting, establishing scientific credibility among institutional PMS desks.
+### 9.2 Pillar 2: Dhan Developer Ecosystem & NITK Surathkal Seed (M10 & M46)
+- **Official Dhan Developer Showcase:** Directly position SpectraLabs within the DhanHQ developer ecosystem as the premier free quant backtesting and risk validation engine for Dhan's rapidly expanding active options trader base.
+- **The NITK Surathkal Quant Bootcamp:** Conduct hands-on algorithmic finance workshops on campus under the auspices of the Department of IT and faculty mentor Dr. Janani T, onboarding 200+ engineering quants.
+- **The Execution Decay Score (M10):** Champion the Execution Decay metric—tracking slippage loss between backtest, paper, and live execution—as a standard industry benchmark.
 
 ### 9.3 Pillar 3: Open-Source Bridges & Finfluencer Strategy Audits
 - **Open-Source PineScript Converter:** Release a free Python/Rust CLI tool on GitHub allowing traders to parse TradingView PineScript v5 strategies into SpectraLabs DSL rules.
@@ -758,22 +769,22 @@ flowchart LR
 ========================================================================================================================
  Risk Domain            Probability  Impact   Specific Threat Scenario                 Mitigation Protocol
 ------------------------------------------------------------------------------------------------------------------------
- 1. SEBI Regulatory     Low          High     SEBI bans retail automated trading       Strict 1-Click human modal;
-                                              platforms under RA/IA rules.              zero-discretionary architecture.
- 2. Broker API Outage   Medium       Medium   Zerodha Kite or DhanHQ WebSocket         Automatic fallback to REST poll;
-                                              disconnects during peak volatility.       in-app modal warning to user.
- 3. Infrastructure      Low          Medium   Hetzner VPS hardware or network          Daily encrypted R2 backups (M28);
+ 1. SEBI Regulatory     Low          High     SEBI bans retail automated trading       Mandatory parameter customization on
+                                              platforms under RA/IA rules.              templates (M48); 1-Click human modal.
+ 2. Broker API Outage   Medium       Medium   DhanHQ or Kite WebSocket                 Automatic fallback to REST poll;
+                                              disconnects during peak volatility.       in-app fail-safe modal warning.
+ 3. Infrastructure      Low          Medium   Hetzner VPS hardware or datacenter       Daily encrypted R2 backups (M28);
                                               failure.                                  Docker automated rebuild in < 10m.
  4. Secret Data Leak    Very Low     High     Broker API keys exposed in database      AES-256-GCM envelope encryption (M31);
                                               breach.                                   zero-knowledge local keyrings.
- 5. Market Liquidity    Medium       Medium   Slippage destroys strategy returns       Realistic bid-ask half-spread engine
-                                              in live trading.                          and volume penalty models (M46).
+ 5. Retail Churn Risk   Medium       Medium   15–20% monthly churn during choppy       Annual upfront discount incentives (-33%);
+                                              market drawdowns.                         viral Strategy X-Ray utility.
  6. Overfitting Claims  Low          Medium   User incurs losses and blames            Mandatory statutory non-advisory
                                               platform analytics.                       disclaimers & Terms of Service.
- 7. Churn & Retention   Medium       Medium   Users abandon platform after market      5 pre-built templates (M48) & daily
-                                              drawdown.                                 9:00 AM briefing cards (M18).
+ 7. Market Slippage     Medium       Medium   Slippage degrades backtest returns       Realistic bid-ask half-spread engine
+                                              in live trading.                          and volume penalty models (M46).
  8. Capital Exhaustion  Very Low     High     Grant funds depleted before breakeven.   Rs. 62k permanent bank buffer (62%);
-                                                                                        breakeven at only 2 Pro users.
+                                                                                        breakeven at 2–3 Pro users.
 ========================================================================================================================
 ```
 
@@ -821,13 +832,13 @@ gantt
 - **Month 1 (Days 1–30): Infrastructure Consolidation & Foundation**
   - Week 1: Receipt of CDBE Grant (₹1,00,000) into bank account. File MCA SPICe+ Private Limited registration.
   - Week 2: Provision Hetzner CPX31 VPS. Configure Nginx reverse proxy, Dockerized PostgreSQL 16, and Redis.
-  - Week 3: Ingest, clean, and partition the 10-year 1-minute NSE Parquet dataset (`M49`). Validate 10M bars/sec query performance in Rust.
-  - Week 4: Configure Cloudflare Registrar domain (`.io`/`.in`), DNS, SSL certificates, Turnstile CAPTCHA, and Brevo transactional email.
+  - Week 3: Integrate DhanHQ 100% Free Developer API for zero-cost paper and live testing.
+  - Week 4: Ingest, clean, and partition the 10-year 1-minute NSE Parquet dataset (`M49`). Validate 10M bars/sec query performance in Rust.
 - **Month 2 (Days 31–60): Execution Engines, BYOK Adapters & Templates**
-  - Week 5: Implement Zerodha Kite Connect & DhanHQ BYOK WebSocket adapters (`M46`). Test market depth streaming.
-  - Week 6: Build the 1-Click SEBI Safe Harbor order confirmation modal. Implement AES-256-GCM local keyring encryption (`M31`).
+  - Week 5: Implement DhanHQ-First adapter and secondary Kite Connect BYOK WebSocket adapter (`M46`). Test market depth streaming.
+  - Week 6: Build the 1-Click SEBI Safe Harbor order confirmation modal with Mandatory Parameter Customization Rule.
   - Week 7: Implement realistic Indian F&O transaction cost engine (0.1% STT on options sales, Stamp Duty, GST, half-spread slippage).
-  - Week 8: Construct 5 pre-built Indian strategy templates (`M48`) and the 9:00 AM Pre-Market Intelligence Card (`M18`).
+  - Week 8: Construct 5 academic baseline templates (`M48`) and the 9:00 AM Pre-Market Intelligence Card (`M18`). Private beta with 25 NITK traders.
 
 ### 11.3 CDBE Grant Milestone Verification Criteria
 At the conclusion of Month 6, the founding team will present the formal milestone evaluation report to the NITK CDBE Grant Review Board:

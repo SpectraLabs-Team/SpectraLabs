@@ -688,17 +688,10 @@ if __name__ == "__main__":
     plan_root = "/Users/amoghrgowda/Documents/spectralabs/SpectraLabs_Master_Plan_50_Modules.pdf"
     gaps_root = "/Users/amoghrgowda/Documents/spectralabs/SpectraLabs_Module_Gaps_50_Modules.pdf"
     
-    plan_dl = "/Users/amoghrgowda/Downloads/SpectraLabs - Master Plan (50 Modules).pdf"
-    gaps_dl = "/Users/amoghrgowda/Downloads/SpectraLabs - Module Gaps (50 Modules).pdf"
-    
     build_master_plan_pdf(plan_root)
     build_module_gaps_pdf(gaps_root)
     
-    # Sync to Downloads
-    shutil.copy(plan_root, plan_dl)
-    shutil.copy(gaps_root, gaps_dl)
-    
-    # Sync to user reference directories in /Users/amoghrgowda/Documents/SL
+    # Sync directly to user reference directories in /Users/amoghrgowda/Documents/SL
     sl_progress = "/Users/amoghrgowda/Documents/SL/Progress/Progress.pdf"
     sl_gaps = "/Users/amoghrgowda/Documents/SL/Gaps/Gaps.pdf"
     if os.path.exists(os.path.dirname(sl_progress)):
@@ -708,4 +701,4 @@ if __name__ == "__main__":
         shutil.copy(gaps_root, sl_gaps)
         print(f"Synced to {sl_gaps}")
     
-    print("SUCCESS: Perfectly balanced 4-page PDFs generated and synced to Downloads!")
+    print("SUCCESS: Perfectly balanced 4-page PDFs generated and synced to SL directories!")

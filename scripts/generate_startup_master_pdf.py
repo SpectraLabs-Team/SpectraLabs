@@ -257,7 +257,6 @@ def build_kpi_grid(kpis, styles):
 def generate_pdf():
     repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     output_pdf = os.path.join(repo_root, "SpectraLabs_Startup_Master_Build_Plan.pdf")
-    dl_pdf = os.path.expanduser("~/Downloads/SpectraLabs - Startup Master Build Plan.pdf")
     
     doc = SimpleDocTemplate(
         output_pdf,
@@ -867,9 +866,7 @@ def generate_pdf():
     
     print(f"Building relaxed publication-grade Unified Master Plan PDF: {output_pdf}...")
     doc.build(f, canvasmaker=NumberedCanvas)
-    shutil.copyfile(output_pdf, dl_pdf)
     print(f"Successfully generated {output_pdf} ({os.path.getsize(output_pdf)} bytes)")
-    print(f"Synced to {dl_pdf}")
     
     # Sync to user reference directory in /Users/amoghrgowda/Documents/SL/Roadmaps
     sl_roadmap = "/Users/amoghrgowda/Documents/SL/Roadmaps/Startup Master Build Plan.pdf"

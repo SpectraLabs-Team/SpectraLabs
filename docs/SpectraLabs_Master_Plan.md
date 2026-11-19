@@ -7,7 +7,7 @@
 
 **Generated PDF Files:**
 - [`SpectraLabs_Master_Plan_50_Modules.pdf`](file:///Users/amoghrgowda/Documents/spectralabs/SpectraLabs_Master_Plan_50_Modules.pdf) (Repository root)
-- [`SpectraLabs - Master Plan (50 Modules).pdf`](file:///Users/amoghrgowda/Downloads/SpectraLabs%20-%20Master%20Plan%20(50%20Modules).pdf) (Downloads folder)
+- [`Progress.pdf`](file:///Users/amoghrgowda/Documents/SL/Progress/Progress.pdf) (User reference folder: `SL/Progress/`)
 
 ---
 

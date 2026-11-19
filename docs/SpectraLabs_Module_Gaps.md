@@ -7,7 +7,7 @@
 
 **Generated PDF Files:**
 - [`SpectraLabs_Module_Gaps_50_Modules.pdf`](file:///Users/amoghrgowda/Documents/spectralabs/SpectraLabs_Module_Gaps_50_Modules.pdf) (Repository root)
-- [`SpectraLabs - Module Gaps (50 Modules).pdf`](file:///Users/amoghrgowda/Downloads/SpectraLabs%20-%20Module%20Gaps%20(50%20Modules).pdf) (Downloads folder)
+- [`Gaps.pdf`](file:///Users/amoghrgowda/Documents/SL/Gaps/Gaps.pdf) (User reference folder: `SL/Gaps/`)
 
 ---
 

@@ -407,7 +407,7 @@ In the initial pitch deck drafted for NITK (Slide 11 of `S2_PPT.pdf`), an earlie
    - The deck budgeted ₹18,000 for Railway, ₹9,000 for Neon PostgreSQL, and ₹18,000 for AWS EC2. This represents three separate paid cloud hosting providers running concurrently for an MVP!
    - *The Reality:* A single dedicated bare-metal cloud VPS (Hetzner Cloud CPX31: 4 vCPU AMD EPYC, 8 GB RAM, 160 GB NVMe, 20 TB traffic) costs €13.50/month (~₹1,250 - ₹1,400/month). Dockerizing PostgreSQL 16, Nginx, Redis, and the compiled Rust core engine onto this single machine delivers 10x higher throughput and costs only **₹8,400 for 6 months**, saving **₹36,600** immediately.
 2. **Paying for Enterprise Tiers of Free Tools (₹20,000 Wasted):**
-   - *GitHub Team (₹6,000):* Budgeted ₹6,000 despite GitHub offering **unlimited private repositories, issue tracking, and 2,000 CI minutes/month completely free**, augmented by Amogh and Pranathi's official NITK GitHub Student Developer Pack.
+   - *GitHub Team (₹6,000):* Budgeted ₹6,000 despite standard **GitHub Free offering unlimited private repositories, unlimited team collaborators, issue tracking, and 2,000 CI minutes/month completely free for any account**. Even without the GitHub Student Pack, our CI pipeline uses self-hosted runners on our VPS for unlimited, unmetered builds.
    - *Sentry Team (₹8,000):* Budgeted ₹8,000 despite Sentry's Developer Tier offering **5,000 free error events and 10,000 performance transactions per month**, which easily supports our entire MVP beta.
    - *Cloudflare R2 (₹6,000):* Budgeted ₹6,000 despite Cloudflare R2 providing **10 GB of free storage every month and $0.00 egress fees**.
 3. **Outsourcing What Should Be Automated In-House (₹16,000 Wasted):**
@@ -430,7 +430,7 @@ In the initial pitch deck drafted for NITK (Slide 11 of `S2_PPT.pdf`), an earlie
  2. Database               Neon: Rs. 9k        Self-Hosted Docker PostgreSQL 16 on same VPS              Rs. 0    +Rs. 9,000
  3. Backtest Compute       AWS EC2: Rs. 18k    Rust Core Vector Engine on same VPS                       Rs. 0   +Rs. 18,000
  4. Object Storage         Cloudflare: Rs. 6k  Cloudflare R2 Free Tier (10 GB/mo, $0 Egress)             Rs. 0    +Rs. 6,000
- 5. Team Code / CI         GitHub Team: Rs. 6k GitHub Free + NITK Student Developer Pack                Rs. 0    +Rs. 6,000
+ 5. Team Code / CI         GitHub Team: Rs. 6k GitHub Standard Free Tier (Unlimited Repos & CI)        Rs. 0    +Rs. 6,000
  6. Crash Monitoring       Sentry Team: Rs. 8k Sentry Developer Free Tier (5k errors/mo)                 Rs. 0    +Rs. 8,000
  7. Security Assessment    RSIO: Rs. 10k       Automated In-House CI Fuzzing & Semgrep                   Rs. 0   +Rs. 10,000
  8. Domain Registration    Namecheap: Rs. 6k   Cloudflare Registrar At-Cost (.io/.in 2 Years)        Rs. 1,800    +Rs. 4,200
@@ -470,7 +470,7 @@ mindmap
       Brevo 300 Free Emails per Day
       Telegram Bot API Realtime Alerts
     Dev & Testing
-      GitHub Free & Student Pack
+      GitHub Standard Free Tier (Unlimited Repos & CI)
       Sentry Developer Free Tier
       Locust & k6 Distributed Testing
 ```
@@ -492,7 +492,9 @@ mindmap
 - **Telegram Bot API:** High-throughput, real-time message dispatch for intraday strategy alerts and risk triggers (`M27`). Avoids WhatsApp Business API fees (Meta charges ₹0.80 per conversation in India). **Cost: ₹0.**
 
 #### 4. Developer Tools, CI/CD & Testing:
-- **GitHub Free / Student Developer Pack:** Amogh and Pranathi leverage their official `@nitk.edu.in` credentials to access unlimited private repositories, GitHub Actions CI runners (2,000 min/mo), GitHub Codespaces, and branch protection rules. **Cost: ₹0.**
+- **GitHub Standard Free Tier (Zero Student Pack Dependency):** Standard GitHub Free accounts provide **unlimited private repositories, unlimited team collaborators, issue tracking, Dependabot security alerts, secret scanning, and 2,000 CI minutes/month** on cloud runners at **₹0 cost**.
+  - *Unlimited CI via Self-Hosted Runners:* If our CI ever exceeds 2,000 cloud minutes, GitHub allows attaching a self-hosted runner (`actions-runner`) to our Hetzner VPS or local workstations for **100% unmetered, infinite CI minutes at ₹0 cost**.
+  - *No Need for GitHub Team (Saved ₹6,000):* Slide 11 budgeted ₹6,000 for GitHub Team. We have zero need for GitHub Team or the GitHub Student Pack to run production-grade development.
 - **Sentry Developer Tier:** 5,000 error events and 10,000 performance transactions per month, complete with stack traces, breadcrumbs, and release tracking. **Cost: ₹0.**
 - **Open-Source Load Testing (`locust` & `k6`):** Scriptable load testing running directly in Python or Go. Evaluates platform resilience under 10,000 concurrent WebSocket connections. **Cost: ₹0.**
 

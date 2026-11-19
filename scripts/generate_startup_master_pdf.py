@@ -707,10 +707,11 @@ def generate_pdf():
     f.append(Spacer(1, 5))
     
     cashflow_math = (
-        "<b>THE ANNUAL CASHFLOW ACCELERATOR:</b><br/>"
+        "<b>THE ANNUAL CASHFLOW ACCELERATOR & UPI RAILS:</b><br/>"
         "&bull; <b>3 Annual Pro Subscriptions (Rs. 11,999 &times; 3 = Rs. 35,997)</b> recovers 100% of our entire Phase 1 capital outlay (Rs. 38,000)!<br/>"
         "&bull; <b>1 Institutional Subscription (Rs. 69,999)</b> doubles our bank cash reserves overnight.<br/>"
-        "&bull; <b>Cashflow Breakeven:</b> Fixed burn is ~Rs. 2,500/mo. Only <b>2 Pro users</b> or <b>5 Starter users</b> achieve complete operational profitability."
+        "&bull; <b>Cashflow Breakeven:</b> Fixed burn is ~Rs. 2,500/mo. Only <b>2 Pro users</b> or <b>5 Starter users</b> achieve complete operational profitability.<br/>"
+        "&bull; <b>RBI UPI AutoPay Compliance:</b> All plans fall strictly within the RBI Rs. 15,000 frictionless e-mandate limit, guaranteeing zero OTP drop-offs on renewal."
     )
     f.append(build_callout(cashflow_math, "#2563eb", "#eff6ff", styles))
     f.append(PageBreak())

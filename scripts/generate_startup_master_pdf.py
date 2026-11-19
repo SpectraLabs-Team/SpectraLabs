@@ -392,8 +392,9 @@ def generate_pdf():
                       "Assistant Professor, Dept. of Information Technology, NITK Surathkal. Mentors the founders on distributed computing resilience, "
                       "formal verification, algorithm correctness, and academic research publications.", styles['TD']),
             Paragraph("<b>NITK CDBE Grant & Governance</b><br/>"
-                      "Approved <b>Rs. 1,00,000 Incubation Grant</b> under the Center for Development of Business Excellence. "
-                      "50/50 founder equity with 4-year linear reverse vesting (1-year cliff) and 10% unallocated ESOP/advisory pool.", styles['TD'])
+                      "Approved <b>Rs. 1,00,000 Incubation Grant</b> (CDBE). "
+                      "50/50 founder equity with 4-year reverse vesting (1-year cliff) and 10% ESOP pool.<br/>"
+                      "<b>100% Founder IP (NISP 2019):</b> All code and algorithms 100% owned by founders, zero university encumbrance.", styles['TD'])
         ]
     ]
     founders_table = Table(founders_data, colWidths=[PRINTABLE_WIDTH * 0.5, PRINTABLE_WIDTH * 0.5])
@@ -467,12 +468,13 @@ def generate_pdf():
     f.append(comp_table)
     f.append(Spacer(1, 6))
     
-    f.append(Paragraph("Unfair Competitive Moats", styles['SectionH2']))
+    f.append(Paragraph("Unfair Moats & Regulatory Positioning", styles['SectionH2']))
     f.append(Paragraph(
-        "&bull; <b>The Overfitting Firewall:</b> First Indian platform implementing Bailey & López de Prado's Deflated Sharpe Ratio.<br/>"
+        "&bull; <b>The Anti-Finfluencer Alignment:</b> SEBI circulars bar brokers from associating with unregistered finfluencers. SpectraLabs sells zero stock tips; it provides the mathematical audit software that exposes fake performance.<br/>"
+        "&bull; <b>Multi-Broker Gateway:</b> Modular adapter connects DhanHQ & Zerodha Kite, expanding to AngelOne SmartAPI & Upstox for 3x broader trader reach.<br/>"
+        "&bull; <b>The Overfitting Firewall:</b> First Indian platform implementing Bailey & López de Prado's Deflated Sharpe Ratio (DSR), PBO, and MinTRL.<br/>"
         "&bull; <b>Zero-Royalty Economics:</b> Competitors pay Rs. 15L–50L/year for exchange feeds; SpectraLabs BYOK incurs Rs. 0 data royalty.<br/>"
-        "&bull; <b>1-Click Regulatory Safe Harbor:</b> Protects against SEBI algorithmic trading crackdowns.<br/>"
-        "&bull; <b>Sub-Millisecond Speed:</b> In-memory Rust vector engine running on local NVMe Parquet lakes beats all cloud competitors.",
+        "&bull; <b>1-Click Safe Harbor:</b> Non-advisory client-confirmed execution avoids SEBI algorithmic trading bans.",
         styles['Body']
     ))
     f.append(PageBreak())
@@ -541,7 +543,8 @@ def generate_pdf():
         "Estimated STT (0.1%), Broker Charges, and Exchange Slippage.<br/>"
         "2. The user physically clicks <b>'Confirm & Transmit Order'</b>.<br/>"
         "3. Legally, the order is executed as an <b>unsolicited, client-initiated, non-discretionary order</b> under the user's personal broker agreement.<br/>"
-        "4. <b>Zero Royalty Liability:</b> By routing via user BYOK developer keys (DhanHQ/Kite), SpectraLabs incurs <b>Rs. 0 in exchange redistribution fees</b>."
+        "4. <b>Zero Royalty Liability:</b> By routing via user BYOK developer keys (DhanHQ/Kite), SpectraLabs incurs <b>Rs. 0 in exchange redistribution fees</b>.<br/>"
+        "5. <b>B2B Enterprise Multiplier:</b> 5,000+ SEBI RIAs & PMS desks need compliant client reports. Selling just 5 institutional licenses at Rs. 69,999/yr yields Rs. 3.5L upfront recurring revenue."
     )
     f.append(build_callout(safe_harbor_box, "#059669", "#f0fdf4", styles))
     f.append(PageBreak())
@@ -726,12 +729,11 @@ def generate_pdf():
     gtm_data = [
         [
             Paragraph("<b>Pillar 1: The Viral Overfitting Scorecard (M50)</b><br/>"
-                      "Free public tool at <code>spectralabs.io/scorecard</code>. Traders upload backtest CSVs from TradingView/Streak. "
-                      "Engine calculates DSR and PBO in 300ms, generating branded social badges (<i>'89% Overfitted · Audited by SpectraLabs'</i>) "
-                      "shared organically across Twitter, YouTube, and Telegram.", styles['TD']),
-            Paragraph("<b>Pillar 2: NITK Campus Beachhead & Regional Tech</b><br/>"
-                      "Host quant trading bootcamps at NITK Surathkal with Dr. Janani T. Seed 200–300 engineering quants across "
-                      "IIT Dharwad, MIT Manipal, and NITK. Publish academic papers on empirical options risk establishing institutional credibility.", styles['TD'])
+                      "Free public tool at <code>spectralabs.io/scorecard</code>. Traders upload backtest CSVs. In 300ms, calculates DSR & PBO, "
+                      "generating branded social badges (<i>'89% Overfitted · Audited by SpectraLabs'</i>) shared on Twitter, YouTube, and Telegram.", styles['TD']),
+            Paragraph("<b>Pillar 2: NITK Campus Seed & Execution Decay Score (M10)</b><br/>"
+                      "Host quant trading bootcamps at NITK with Dr. Janani T, seeding 200+ engineering quants. Feature the "
+                      "<b>Execution Decay Score</b>: measuring real-world slippage loss between backtest, paper, and broker execution.", styles['TD'])
         ]
     ]
     gtm_table = Table(gtm_data, colWidths=[PRINTABLE_WIDTH * 0.5, PRINTABLE_WIDTH * 0.5])

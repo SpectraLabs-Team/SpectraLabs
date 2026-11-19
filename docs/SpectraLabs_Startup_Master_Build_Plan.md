@@ -160,6 +160,11 @@ To ensure institutional stability and long-term founder alignment:
 - **ESOP & Advisory Pool:** 10% unallocated equity reserved for key future engineering hires and academic/industry advisors.
 - **Board Composition:** Founding directors Amogh R Gowda and Pranathi Udaya Kumar, with Dr. Janani T serving as permanent Faculty Observer.
 
+### 2.5 Intellectual Property (IPR) Clarity & NISP 2019 Framework
+Under the **National Innovation and Start-up Policy (NISP 2019)** for students and faculty in Higher Education Institutions and the NITK Surathkal Incubation Policy:
+- **100% Founder IP Ownership:** All intellectual property, algorithms, Rust vector engines, WASM sandbox compilers, and database architectures developed for SpectraLabs remain the **100% exclusive intellectual property of the founding company (SpectraLabs Technologies)**.
+- **Zero University IP Encumbrance:** NITK Surathkal and the CDBE grant board act as incubators and mentors. The startup is fully unencumbered by university liens or patent claims, ensuring frictionless institutional venture capital financing and angel rounds in future phases.
+
 ---
 
 # 3. The Indian Market Reality: Structural Shifts, SEBI F&O Overhaul & Competitor Teardown
@@ -208,6 +213,20 @@ To survive, Indian market participants are rapidly shifting toward:
 2. **The Local 10-Year Parquet Lake (M49):** By maintaining our own optimized, column-compressed Parquet lake locally, backtests run in memory at 10,000,000 bars per second. Users do not wait in cloud queues, and SpectraLabs incurs zero per-backtest cloud compute charges.
 3. **The 1-Click SEBI Regulatory Safe Harbor:** While competitors face increasing regulatory scrutiny for offering unauthorized automated trade execution, SpectraLabs operates safely as a non-discretionary software vendor through its patentable 1-Click confirmation architecture.
 4. **Zero-Royalty Economics:** Competitors that purchase commercial exchange redistribution feeds must pay ₹15L–₹50L annually, forcing them to charge high subscription fees. SpectraLabs routes via free BYOK APIs, operating with > 92% gross profit margins.
+
+### 3.5 The Anti-Finfluencer Positioning (SEBI Circular Alignment)
+In late 2024 and early 2025, SEBI passed strict regulatory circulars barring registered intermediaries (stock brokers, mutual funds, research analysts) from associating with unregistered "finfluencers" and black-box algo platforms that make exaggerated performance claims or promise guaranteed trading returns.
+
+**SpectraLabs is strategically positioned as the "Anti-Finfluencer" Truth Engine:**
+- We do **not** sell stock tips, buy/sell signals, or guaranteed-profit algorithms.
+- We provide the **mathematical verification and audit software** that exposes curve-fitted hype.
+- When an influencer on YouTube claims a "90% win rate strategy," traders upload the backtest to `spectralabs.io/scorecard` to audit the true Deflated Sharpe Ratio (DSR) and Probability of Backtest Overfitting (PBO).
+- This positions SpectraLabs not as a target of SEBI enforcement, but as an **essential consumer protection and algorithmic auditing ally**.
+
+### 3.6 The Multi-Broker Gateway Expansion (AngelOne & Upstox)
+While Phase 1 prioritizes **DhanHQ** (100% free developer API) and **Zerodha Kite Connect**, our broker routing engine (`M46`) uses a modular broker-agnostic trait architecture. 
+- In Phase 2, we seamlessly connect **AngelOne SmartAPI** (which offers free API trading and possesses millions of active Indian option traders) and **Upstox Developer API**.
+- *Strategic Advantage:* De-risks single-broker platform dependency and expands our total addressable Indian active trader audience by 300%.
 
 ---
 
@@ -395,6 +414,12 @@ To eliminate this risk, SpectraLabs implements a **Zero-Knowledge Envelope Encry
 2. In the backend, credentials are encrypted using **AES-256-GCM** with a Key Encryption Key (KEK) managed in an isolated local keyring.
 3. Decryption occurs strictly in-memory during active execution sessions and is never written to disk or logs.
 4. Database dumps and backups stored on Cloudflare R2 contain only ciphertexts. Even with complete database access, an attacker cannot extract usable broker credentials.
+
+### 5.4 B2B Enterprise Multiplier: White-Label Risk Tear-Sheets for RIAs & PMS (M16)
+India has over 5,000 registered entities managing capital across SEBI Registered Investment Advisers (RIAs), Research Analysts (RAs), Smallcase managers, and boutique Portfolio Management Services (PMS). 
+- *The Unmet Institutional Need:* These asset managers struggle to generate mathematically rigorous, SEBI-compliant quarterly risk tear-sheets and factor attribution for their High Net Worth Individual (HNI) clients. Most manually construct reports in Microsoft Excel.
+- *The SpectraLabs Solution:* SpectraLabs provides **1-Click Branded PDF Tear-Sheets (`M16`)** featuring custom firm branding, factor beta decomposition (`M11`), underwater drawdown charts, and regime-conditional Value at Risk (`M7`).
+- *High-Ticket Enterprise Cashflow:* Selling just **5 Annual Institutional Licenses at ₹69,999/year** generates **₹3,49,995 in upfront recurring cashflow**, instantly funding future team hires and institutional compute clusters.
 
 ---
 

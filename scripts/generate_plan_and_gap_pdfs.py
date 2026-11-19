@@ -238,7 +238,7 @@ def get_50_modules_data():
         (38, "M15 Portfolio Lab", 100, "Core", "None", "None"),
         (39, "M42 Portfolios & Baskets", 70, "Core (research)", "None", "Dividend calendar and automated cash-flow projections in basket simulations"),
         (40, "M12 Alpha Workbench", 95, "Core", "None", "Formula and code signal sources from M2 and M39 connected to signal evaluation"),
-        (41, "M14 AI Copilot", 0, "Core", "M16", "Studio chat assistant reading runs, reports and passports (Phase 2)"),
+        (41, "M14 Quant Query Assistant", 0, "Core", "M16", "Studio chatbox querying runs, reports, and metrics (Phase 2)"),
         (42, "M17 Challenges & Sharing", 0, "Core", "None", "Owner sharing decision: private only for launch (Phase 2)"),
         (43, "M43 Events, Macro & News", 50, "Core (India)", "None", "Global Macro Sensitivity Matrix in Studio UI (FRED US yields + GIFT Nifty)"),
         (44, "M44 Advanced Signals", 40, "Later", "None", "Sentiment feed gated after owner thresholds (Phase 2)"),
@@ -413,7 +413,7 @@ def build_master_plan_pdf(filename):
     phases = [
         ("Phase 1 — India Launch Core (Q1 2027)", "Complete M46 BYOK broker adapter, 1-Click execution, 5 pre-built strategy templates (M48), local Parquet cache (M49), 9 AM pre-market briefing card (M18), and Razorpay UPI Autopay (M47)."),
         ("Phase 2 — Growth & Institutional (Q2 2027)", "Launch public Overfitting Scorecard tool (M50), institutional PMS client PDF tear-sheets (M16), nightly EOD formula scanner (M41), and mobile PWA."),
-        ("Phase 3 — Scale & Advanced Quant (Q3 2027)", "Strategy Passport digital twin (M13), AI Copilot (M14), multi-tenant enterprise desks, and international data adapters (M45).")
+        ("Phase 3 — Scale & Advanced Quant (Q3 2027)", "Strategy Passport digital twin (M13), Quant Query Assistant (M14), multi-tenant enterprise desks, and international data adapters (M45).")
     ]
     for p_title, p_desc in phases:
         story.append(Paragraph(f"• <b>{p_title}:</b> {p_desc}", st['bullet']))

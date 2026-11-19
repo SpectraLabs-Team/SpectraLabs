@@ -43,64 +43,66 @@ SpectraLabs is an institutional quantitative analytics, backtesting, and risk en
 
 ### Part 1: Core Platform & Infrastructure (Modules 1–25)
 
-| # | Module | Status | Priority | Depends on | Core Functional Scope & Deliverables |
+| # | Module | Status | Priority | Depends on | Milestone Status & Deliverables |
 |:---:|:---|:---:|:---|:---|:---|
-| **1** | **M20 Platform Ops** | **100%** | Required | None | Production Sentry error tracking, PostgreSQL per-service RBAC, health check endpoints, and ops runbooks. |
-| **2** | **M19 User & Security** | **95%** | Required | None | Argon2id password hashing, JWT session management, account lockout, role-based access control, and CSRF protection. |
-| **3** | **M29 Input & File Security** | **100%** | Required | None | CSV formula injection sanitization, file upload MIME/size quotas, XSS escaping, and automated fuzzing defenses. |
-| **4** | **M30 Account & Access Security** | **100%** | Required | None | Cloudflare Turnstile bot protection, timing-safe auth, TOTP 2FA, and SPF/DKIM email delivery security. |
-| **5** | **M28 Backup & Data Retention** | **100%** | Required | None | Automated Cloudflare R2 encrypted backups, PostgreSQL WAL archiving, point-in-time recovery, and audit retention. |
-| **6** | **M26 Model Correctness Audit** | **100%** | Required (trust) | None | Mathematical invariant verification: zero look-ahead bias, strict fill timing, and no silent parameter defaults. |
-| **7** | **M1 Data Studio** | **100%** | Required | None | Multi-timeframe OHLCV dataset ingestion (CSV/Parquet), schema drift detection, data quality scoring, and holdout slicing. |
-| **8** | **M24 Multi-Asset Instruments** | **100%** | Core | None | Multi-asset modeling (equities, futures, options, swaps), contract specifications, and margin requirement controls. |
-| **9** | **M25 Per-user Persistence** | **100%** | Core | None | Per-user workspace isolation, layout serialization, encrypted state persistence, and strict CSP headers. |
-| **10** | **M3 Backtesting Engine** | **100%** | Required | None | Event-driven streaming simulator with indexed active-order book, 1e-8 fixed-point ledger, and partial fill modeling. |
-| **11** | **M2 Strategy Studio** | **100%** | Core | None | In-browser Monaco code editor, WebAssembly compilation, syntax validation, and fuel-limited execution sandboxing. |
-| **12** | **M5 Experiment Registry** | **100%** | Core | None | Cryptographically hash-chained experiment ledger, run lineage tracking, parameter archiving, and 1-click reproduction. |
-| **13** | **M21 Admin Console** | **100%** | Required | None | System health dashboard, user role management, tenant isolation verification, and audit trail inspection. |
-| **14** | **M22 Learning Center** | **100%** | Core | None | Interactive quantitative education hub, documentation library, algorithmic concepts guide, and keyword search. |
-| **15** | **M23 Guided Onboarding** | **100%** | Core | None | Interactive step-by-step product walkthrough, demo strategy setup, and persistent tour state resume across devices. |
-| **16** | **M18 Dashboard** | **90%** | Core | None | Real-time research workstation with portfolio equity curve, risk summaries, and pinned 9:00 AM Pre-Market Card. |
-| **17** | **M35 Charting & Indicators** | **100%** | Core (research) | None | High-performance WebGL TradingView charts, 25+ technical indicators (RSI, MACD, Bollinger), and zero look-ahead overlays. |
-| **18** | **M36 Drawing & Templates** | **100%** | Core (research) | None | Chart annotations (trendlines, Fibonacci retracements, levels), text notes, multi-symbol comparison, and saved layouts. |
-| **19** | **M34 Fundamentals Data** | **85%** | Core (research) | None | Point-in-time balance sheet, income statement, and cash flow ingestion, SIC industry classification, and corporate filings. |
-| **20** | **M4 Optimization & Validation** | **100%** | Required (trust) | None | Bailey & López de Prado Deflated Sharpe Ratio (DSR), PBO via CSCV, MinTRL, and walk-forward parameter stability surfaces. |
-| **21** | **M6 Survival Lab** | **100%** | Core | None | 9-test stress testing engine: fee spikes, liquidity dry-ups, regime shocks, trade reshuffling, and parameter sensitivity verdicts. |
-| **22** | **M16 Reports & Tear-Sheets** | **100%** | Core | None | Institutional PDF report generation, factor beta attribution, drawdown diagnostics, and white-label PMS client tear-sheets. |
-| **23** | **M37 Watchlists & Screener** | **100%** | Core (research) | None | Multi-factor technical and fundamental stock screener, custom formula filtering, dynamic watchlists, and CSV export. |
-| **24** | **M38 Company Research** | **100%** | Core (research) | None | Deep equity fundamental profiles, financial ratios (P/E, EV/EBITDA), peer comparison, and Altman Z-Score solvency models. |
-| **25** | **M32 Untrusted Code Limits** | **100%** | Required | None | WebAssembly runtime sandboxing: 64MB memory limits, fuel-cycle instruction quotas, SSRF egress blocks, and CPU limits. |
+| **1** | **M20 Platform Ops** | **100%** | Required | None | None (Production Sentry DSN verified, DB roles per service, admin runbooks) |
+| **2** | **M19 User & Security** | **95%** | Required | None | Passkeys and SSO deferred by design (`docs/gaps/m19-passkeys-sso-deferral.md`) |
+| **3** | **M29 Input & File Security** | **100%** | Required | None | None (CSV injection escaping, upload quotas, nosniff headers, ingest limits, fuzzing #331–#345) |
+| **4** | **M30 Account & Access Security** | **100%** | Required | None | None (Cloudflare Turnstile CAPTCHA, zero enumeration, admin/broker 2FA, SPF/DKIM/DMARC #325–#332) |
+| **5** | **M28 Backup & Data Retention** | **100%** | Required | None | None (Retention policies, audit purge, integrated with M31 encrypted restore drill in CI) |
+| **6** | **M26 Model Correctness Audit** | **100%** | Required (trust) | None | None (Paper costs, risk controls, limit fallbacks, zero silent defaults #221–#227) |
+| **7** | **M1 Data Studio** | **100%** | Required | None | None (Dataset browser, refresh, workspace check, holdout slice hash #248, `857edc3`) |
+| **8** | **M24 Multi-Asset Instruments** | **100%** | Core | None | None (Futures, options, swaps, bonds, margin controls #255). Indian F&O Greeks in M46 |
+| **9** | **M25 Per-user Persistence** | **100%** | Core | None | None (User state persistence, strict CSP scope across all routes #250) |
+| **10** | **M3 Backtesting Engine** | **100%** | Required | None | None (Streaming bar-by-bar progress for long runs, single currency recorded `230ee9d`) |
+| **11** | **M2 Strategy Studio** | **100%** | Core | None | None (In-browser syntax checks `92a3d7d`; WASM sandbox runtime & fuel limits wired #344, #365) |
+| **12** | **M5 Experiment Registry** | **100%** | Core | None | None (Lineage UI, search runs, side-by-side comparison, fork & reproduce, scheduled hash anchoring `e00cfca`) |
+| **13** | **M21 Admin Console** | **100%** | Required | None | None (Role gates, purge procedures, production verification, `KNOWN_ISSUES.md` updated) |
+| **14** | **M22 Learning Center** | **100%** | Core | None | None (Disambiguated keywords for 100% 1st-place search ranking `ca94a0e`) |
+| **15** | **M23 Guided Onboarding** | **100%** | Core | None | None (Cross-device tour resume automated test verified `87d3da8`; tour step versioning) |
+| **16** | **M18 Dashboard** | **90%** | Core | None | Dashboard complete; adding In-App 9:00 AM Pre-Market Intelligence Card (GIFT Nifty & macro cues) |
+| **17** | **M35 Charting & Indicators** | **100%** | Core (research) | None | None (25 indicators engine, TradingChart overlays/sub-panes, verified zero look-ahead bias #287, #322) |
+| **18** | **M36 Drawing & Templates** | **100%** | Core (research) | None | None (Trendlines, levels, Fibonacci, text notes, rebased symbol comparison, saved layouts in M25 #327) |
+| **19** | **M34 Fundamentals Data** | **85%** | Core (research) | None | Point-in-time store, SEC EDGAR ingest, SIC industry done (#284, #367). Indian corporate filings integration |
+| **20** | **M4 Optimization & Validation** | **100%** | Required (trust) | None | None (Mean-variance Tasks 1–7 all merged #292, #294, #371–#375; holdout run linking, PSR, DSR/PBO parity) |
+| **21** | **M6 Survival Lab** | **100%** | Core | None | None (Survival presets lifecycle, queue reports, scorecard generation #54) |
+| **22** | **M16 Reports & Tear-Sheets** | **100%** | Core | None | None (Tear sheets, PDF exports, 5 MiB size limits, drift metrics #257–#269). Adding PMS client tear-sheets |
+| **23** | **M37 Watchlists & Screener** | **100%** | Core (research) | None | None (Versioned screen storage, worker jobs, full screener UI, technical & fundamental filters, CSV export #346, #347) |
+| **24** | **M38 Company Research** | **100%** | Core (research) | None | None (Profiles, statements, tie-outs, ratios, peers, valuation history, D-2 health scorecard, CSV export #366–#368) |
+| **25** | **M32 Untrusted Code Limits** | **100%** | Required | None | None (SSRF guard, unified client, kill switch, compute quotas, spend caps, WASM sandbox runtime, SafeRegex #338–#365) |
+
 ---
 
 ### Part 2: Quant Analytics & India Launch (Modules 26–50)
 
-| # | Module | Status | Priority | Depends on | Core Functional Scope & Deliverables |
+| # | Module | Status | Priority | Depends on | Milestone Status & Deliverables |
 |:---:|:---|:---:|:---|:---|:---|
-| **26** | **M27 Alerts & Notifications** | **95%** | Required | None | Multi-channel notification dispatcher: in-app notification bell, floating toasts, web push, and Telegram alert bot. |
-| **27** | **M39 Formula Language** | **90%** | Core (research) | None | Domain-Specific Language (DSL) parser, AST compilation to WASM, custom indicator engine, and vector evaluation. |
-| **28** | **M40 Visual Builder & Scanner** | **25%** | Core (research) | M39 | No-code visual rule builder with drag-and-drop conditions, multi-leg blocks, and scheduled nightly scanner daemon. |
-| **29** | **M41 Market & Formula Alerts** | **75%** | Core (research) | None | Real-time formula trigger alerts with deduplication, rate limiting, intraday condition monitors, and EOD scanner. |
-| **30** | **M8 Risk Center** | **100%** | Core | None | Pre-trade portfolio risk checks: position size limits, gross/net leverage, concentration caps, and emergency kill switches. |
-| **31** | **M9 Paper Trading** | **100%** | Core | None | Real-time paper trading engine, simulated order lifecycles (pending, filled, partial), and position reconciliation. |
-| **32** | **M31 Data Protection** | **100%** | Required (launch) | None | Zero-Knowledge Envelope Encryption: AES-256-GCM hardware keyrings for broker secrets, secrets inventory, and log scrubbing. |
-| **33** | **M33 Legal & Compliance** | **35%** | Required (launch) | None | Regulatory terms of service, privacy policy, non-advisory SaaS safe harbor, and 1-Click SEBI execution disclaimers. |
-| **34** | **M7 Regime-Aware Risk** | **100%** | Core | None | 3-state Hidden Markov Model (HMM) regime classifier, statistical jump models, GARCH volatility, and regime-conditional VaR. |
-| **35** | **M11 P&L Attribution** | **100%** | Core | None | Brinson factor attribution: two-stage waterfall bridge, asset/sector selection, fee drag decomposition, and trade stats. |
-| **36** | **M10 Backtest-to-Paper Gap** | **100%** | Core | None | Execution Decay Score: quantifies real-world slippage vs backtest, decomposing drift into timing, spread, fees, and missed fills. |
-| **37** | **M13 Passport / Digital Twin** | **0%** | Core | M5, M10, M19 | Immutable cryptographic strategy passport, digital twin live monitoring, parameter drift tracking, and lifecycle status. |
-| **38** | **M15 Portfolio Lab** | **100%** | Core | None | Portfolio optimization engine: Markowitz Mean-Variance, Hierarchical Risk Parity (HRP), risk budgeting, and rebalancing simulator. |
-| **39** | **M42 Portfolios & Baskets** | **70%** | Core (research) | None | Custom strategy baskets, multi-asset portfolio rebalancing cost models, dividend calendar, and collective risk aggregation. |
-| **40** | **M12 Alpha Workbench** | **95%** | Core | None | Quantitative factor discovery: Information Coefficient (IC), rank IC, decay half-life, signal neutralization, and factor library. |
-| **41** | **M14 AI Copilot** | **0%** | Core | M16 | Evidence-grounded research assistant: queries backtest artifacts, generates strategy scaffolds, and inspects statistical anomalies. |
-| **42** | **M17 Challenges & Sharing** | **0%** | Core | None | Quant research community leaderboards, benchmark dataset challenges, reproducible experiment sharing, and verification. |
-| **43** | **M43 Events, Macro & News** | **50%** | Core (India) | None | Global macro data feed: FRED API integration (US 10Y Treasury, DXY, Brent Crude) combined with overnight GIFT Nifty cues. |
-| **44** | **M44 Advanced Signals** | **40%** | Later | None | Pattern recognition algorithms, statistical arbitrage signal generators, volume profile analysis, and sentiment indicators. |
-| **45** | **M45 Real-time Quotes** | **0%** | Later | DL-2 | Low-latency WebSocket tick-by-tick market depth, L2 order book streaming, and broker quote normalization. |
-| **46** | **M46 Indian Markets & Routing** | **35%** | Core (India) | None | DhanHQ & Zerodha Kite BYOK adapters, Black-Scholes options Greeks, 0.1% STT & half-spread engine, 1-Click SEBI modal. |
-| **47** | **M47 India Monetization & Billing** | **0%** | Required (India) | M19 | Razorpay UPI AutoPay recurring e-mandates (PhonePe/GPay), card billing, automated 18% GST invoicing, and tier gating. |
-| **48** | **M48 Strategy Templates & Cloner** | **20%** | Core (India) | M2, M3 | 5 ready-to-trade Indian market strategy templates (9:20 Straddle, Iron Condor, VIX Spread, IT/Nasdaq, Momentum) + 1-Click Cloner. |
-| **49** | **M49 Indian Parquet Data Lake** | **30%** | Required (India) | M1 | 10-Year 1-min & EOD clean NSE/BSE local Parquet data lake via DuckDB/Arrow, bypassing broker rate-limits at 10M bars/sec. |
-| **50** | **M50 Public Overfitting Scorecard** | **40%** | Growth (India) | M4, M26 | Free public web tool (spectralabs.io/scorecard) computing DSR & PBO in 300ms from CSV/PineScript, generating viral social audit badges. |
+| **26** | **M27 Alerts & Notifications** | **95%** | Required | None | Backend complete; adding Navbar Bell Drawer, Floating Toasts, Web Push, and Telegram bot |
+| **27** | **M39 Formula Language** | **90%** | Core (research) | None | Grammar spec, parser, indicator built-ins, parity tests, WASM runtime done (#285, #365). Custom indicator UI open |
+| **28** | **M40 Visual Builder & Scanner** | **25%** | Core (research) | M39 | Research models in PR #288. Visual rule builder drag-and-drop UI and nightly scanner daemon open |
+| **29** | **M41 Market & Formula Alerts** | **75%** | Core (research) | None | Alerts engine with deduplication, rate limits, price alerts, and M27 email/webhook delivery dispatch done (#289, #370). EOD daemon open |
+| **30** | **M8 Risk Center** | **100%** | Core | None | None (Execution-risk controls, exposure view, decision replay #249; risk limit warnings & alerts dispatched via M27 #370) |
+| **31** | **M9 Paper Trading** | **100%** | Core | None | None (Alpaca paper flow lifecycle verified, owner sign-off recorded `c6ab893`) |
+| **32** | **M31 Data Protection** | **100%** | Required (launch) | None | None (Cloud KMS + local keyring, key recovery drill, secrets inventory, encrypted backups & CI restore, log scrubbing #352–#362) |
+| **33** | **M33 Legal & Compliance** | **35%** | Required (launch) | None | Retention review, terms, privacy done. Formal counsel statutory review & SEBI 1-Click non-advisory disclaimers |
+| **34** | **M7 Regime-Aware Risk** | **100%** | Core | None | None (3-state data-initialized HMM, Statistical Jump Model, regime-conditional VaR, NaN rejection, Monte Carlo kernel #267) |
+| **35** | **M11 P&L Attribution** | **100%** | Core | None | None (Two-stage waterfall bridge, fee/borrow/interest decomposition, backtest & paper panels, CSV export #228–#245) |
+| **36** | **M10 Backtest-to-Paper Gap** | **100%** | Core | None | None (Paper gap completion #240; workspace daily gap warning digest and alert delivery dispatched via M27 email #370) |
+| **37** | **M13 Passport / Digital Twin** | **0%** | Core | M5, M10, M19 | Strategy passport and digital twin run recording (planned for post-core phase) |
+| **38** | **M15 Portfolio Lab** | **100%** | Core | None | None (Fixed, equal, inv-vol, risk-parity, mean-variance weights, rebalancing simulator, stored reports, Studio UI #270–#275, #291, #371–#375) |
+| **39** | **M42 Portfolios & Baskets** | **70%** | Core (research) | None | Baskets, rebalancing costs, and M7/M4 portfolio risk models complete (#286, #371–#375). Dividend calendar open |
+| **40** | **M12 Alpha Workbench** | **95%** | Core | None | Signal evaluation (IC, decay half-life, turnover), signal library with versioning complete (#271, `9fc7740`). M2/M39 sources open |
+| **41** | **M14 AI Copilot** | **0%** | Core | M16 | Studio chat assistant reading runs, reports and passports (planned for post-core phase) |
+| **42** | **M17 Challenges & Sharing** | **0%** | Core | None | Owner sharing decision recorded: private only for launch. Public sharing & challenges deferred |
+| **43** | **M43 Events, Macro & News** | **50%** | Core (India) | None | Research models complete (#279). Unblocked via free FRED API (US yields, crude, DXY) + GIFT Nifty overnight cues |
+| **44** | **M44 Advanced Signals** | **40%** | Later | None | Signal evaluation models and pattern detection research complete (#286). Sentiment feed gated after owner thresholds |
+| **45** | **M45 Real-time Quotes** | **0%** | Later | DL-2 | International streaming deferred. Indian markets served via Kite/Dhan BYOK broker adapter |
+| **46** | **M46 Indian Markets & Routing** | **35%** | Core (India) | None | NSE/BSE tax engine done (#255). Build Zerodha Kite & DhanHQ BYOK adapter with 1-Click execution, F&O Greeks & Options Slippage Engine |
+| **47** | **M47 India Monetization & Billing** | **0%** | Required (India) | M19 | Razorpay UPI Autopay, recurring cards, GST invoices, and tier access gating |
+| **48** | **M48 Strategy Templates & Cloner** | **20%** | Core (India) | M2, M3 | DSL specs ready. Build 5 Indian market templates (NIFTY Straddle, Iron Condor, VIX spreads, IT/Nasdaq pair, Nifty 500 momentum) and 1-click cloner |
+| **49** | **M49 Indian Parquet Data Lake** | **30%** | Required (India) | M1 | spectra-parquet engine ready. Host clean 10-yr 1-min & EOD NSE/BSE cache to eliminate Kite API rate-limits and enable 10M bars/sec backtesting |
+| **50** | **M50 Public Overfitting Scorecard** | **40%** | Growth (India) | M4, M26 | Core math (DSR, PBO, MinTRL) 100% verified. Build public /scorecard viral upload page, PineScript/CSV parser, and shareable scorecard cards |
+
 ---
 
 ## Strategic & Operational Notes

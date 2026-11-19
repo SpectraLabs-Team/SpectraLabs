@@ -336,28 +336,24 @@ def generate_pdf():
     f.append(Paragraph("<b>COMPLETE DOCUMENT ROADMAP (PARTS I, II & III)</b>", styles['SectionH3']))
     toc_data = [
         [
-            Paragraph("<b>PART I: STRATEGY & ECONOMICS</b><br/>"
+            Paragraph("<b>PART I: STRATEGY & ARCHITECTURE</b><br/>"
                       "&bull; 1. Executive Summary & Quant Thesis<br/>"
                       "&bull; 2. Founders, Mentorship & 100% IP<br/>"
                       "&bull; 3. SEBI F&O Shifts & Competitors<br/>"
                       "&bull; 4. 50-Module Architecture Clusters<br/>"
-                      "&bull; 5. SEBI Safe Harbor & BYOK Protocol<br/>"
-                      "&bull; 6. The Zero-Cost Stack Forensic Audit", styles['TD']),
-            Paragraph("<b>PART II: CAPITAL & PRICING</b><br/>"
+                      "&bull; 5. SEBI Safe Harbor & BYOK Protocol", styles['TD']),
+            Paragraph("<b>PART II: CAPITAL & ECONOMICS</b><br/>"
+                      "&bull; 6. The Zero-Cost Stack Forensic Audit<br/>"
                       "&bull; 7. Capital Allocation & Runway Plan<br/>"
                       "&bull; 8. Pricing Strategy & RBI UPI AutoPay<br/>"
                       "&bull; 9. Go-To-Market & Viral Scorecard<br/>"
-                      "&bull; 10. Legal, Compliance & 8-Risk Matrix", styles['TD']),
-            Paragraph("<b>PART III: ENGINEERING & SPRINTS</b><br/>"
-                      "&bull; 11. Crate Map & Directory Layout<br/>"
-                      "&bull; 12. Sprint 1: Broker & Slippage Engine<br/>"
-                      "&bull; 13. Sprint 2 & 3: Scorecard & Scanner<br/>"
-                      "&bull; 14. Phase 1 Commercial Foundations<br/>"
-                      "&bull; 15. CI/CD Verification & DoD<br/>"
-                      "&bull; 16–17. Roadmap & Signature Block", styles['TD'])
+                      "&bull; 10. Legal, Security & Risk Mitigation", styles['TD']),
+            Paragraph("<b>PART III: EXECUTION & COMMITMENTS</b><br/>"
+                      "&bull; 11. 180-Day Execution Roadmap<br/>"
+                      "&bull; 12. Strategic Sign-Off & Founder Commitments", styles['TD'])
         ]
     ]
-    toc_table = Table(toc_data, colWidths=[PRINTABLE_WIDTH * 0.34, PRINTABLE_WIDTH * 0.33, PRINTABLE_WIDTH * 0.33])
+    toc_table = Table(toc_data, colWidths=[PRINTABLE_WIDTH * 0.35, PRINTABLE_WIDTH * 0.35, PRINTABLE_WIDTH * 0.30])
     toc_table.setStyle(TableStyle([
         ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#ffffff')),
         ('BOX', (0,0), (-1,-1), 0.5, colors.HexColor('#cbd5e1')),
@@ -804,199 +800,9 @@ def generate_pdf():
     f.append(PageBreak())
     
     # =========================================================================
-    # PAGE 9: CHAPTER 11 — CRATE MAP & DIRECTORY ARCHITECTURE
+    # PAGE 9: CHAPTER 11 & 12 — ROADMAP & FOUNDER SIGN-OFF
     # =========================================================================
-    f.append(Paragraph("11. Engineering Architecture & Polyglot Crate Map", styles['ChapterBanner']))
-    f.append(Paragraph(
-        "SpectraLabs is engineered as a high-performance polyglot monorepo combining Rust (compiled speed & zero look-ahead bias), "
-        "WebAssembly (untrusted client strategy sandboxing), DuckDB (columnar vector OLAP), and Next.js 14 (reactive trading UI):",
-        styles['Body']
-    ))
-    f.append(Spacer(1, 4))
-    
-    crate_headers = ["Subsystem / Crate", "Tech Stack", "Module Scope", "Core Responsibilities & Guarantees"]
-    crate_rows = [
-        ["crates/spectra-core", "Rust (Safe)", "Core Math", "Fixed-point currency math (zero float drift), base time series, and asset primitives."],
-        ["crates/spectra-engine", "Rust + WASM", "M3, M32, M46", "Vectorized strategy runtime, WASM fuel limits, Indian F&O options Greeks & slippage engine."],
-        ["crates/spectra-backtest", "Rust (Multi-thread)", "M3, M15", "Streaming bar-by-bar simulator, multi-asset order queues, portfolio risk parity & MPT."],
-        ["crates/spectra-parquet", "Rust + Arrow", "M49", "High-throughput columnar Parquet reader/writer, 10-Yr NSE/BSE local data lake."],
-        ["crates/spectra-risk", "Rust (Stats)", "M6, M7, M8", "Regime-aware 3-state HMM jump models, VaR/CVaR, and Monte Carlo survival simulations."],
-        ["crates/spectra-research", "Rust (Math)", "M4, M26", "Bailey & López de Prado DSR, PBO, and MinTRL overfitting kernel."],
-        ["crates/spectra-api", "Rust (Tokio / Axum)", "M19, M27, M46", "Async gateway, DhanHQ & Zerodha Kite BYOK adapters, Telegram bot, and WebSocket server."],
-        ["crates/spectra-db", "PostgreSQL 16", "M25, M28", "Multi-tenant persistence, encrypted WAL backups to Cloudflare R2, and database roles."],
-        ["web/frontend", "Next.js 14 / TS", "UI / UX", "Monaco code editor, TradingView WebGL charting (M35), 1-Click modal, and /scorecard app."]
-    ]
-    crate_table_data = [[Paragraph(h, styles['TH']) for h in crate_headers]]
-    for r in crate_rows:
-        crate_table_data.append([
-            Paragraph(f"<b>{r[0]}</b>", styles['TDBold']),
-            Paragraph(r[1], styles['TDHighlight']),
-            Paragraph(r[2], styles['TD']),
-            Paragraph(r[3], styles['TD'])
-        ])
-    crate_table = Table(crate_table_data, colWidths=[110, 85, 75, 270])
-    crate_table.setStyle(build_clean_table_style(header_bg='#0f172a', row_count=len(crate_table_data), top_pad=5.5, bot_pad=5.5, left_pad=6.5, right_pad=6.5))
-    f.append(crate_table)
-    f.append(Spacer(1, 8))
-    
-    eng_gov_box = (
-        "<b>PHASE-GATED SPRINT ENGINEERING GOVERNANCE:</b><br/>"
-        "&bull; <b>Phase 0 (Sprint 1, 2, 3 - Right Now):</b> Strictly Rs. 0.00 cash burn. Built on local machines using DhanHQ free developer API.<br/>"
-        "&bull; <b>Phase 1 (Post-Disbursement):</b> Activated only when Rs. 1,00,000 CDBE grant is credited. Rs. 38,000 deployed across legal, Hetzner VPS & Parquet lake; Rs. 62,000 preserved."
-    )
-    f.append(build_callout(eng_gov_box, "#0f172a", "#f1f5f9", styles))
-    f.append(PageBreak())
-    
-    # =========================================================================
-    # PAGE 10: CHAPTER 12 — SPRINT 1 TECHNICAL SPECIFICATION
-    # =========================================================================
-    f.append(Paragraph("12. Sprint 1 Technical Specification (M46 & M48)", styles['ChapterBanner']))
-    f.append(Paragraph(
-        "Sprint 1 completes Indian derivatives broker execution readiness, realistic post-2024 SEBI cost modeling, "
-        "and eliminates the blank-editor bounce via 5 pre-built templates:",
-        styles['Body']
-    ))
-    f.append(Spacer(1, 3))
-    
-    f.append(Paragraph("Task 1.1: DhanHQ Free Broker API Client & WebSocket Adapter (M46)", styles['SectionH2']))
-    f.append(Paragraph(
-        "Files: <code>crates/spectra-api/src/broker/dhan.rs</code> & <code>web/frontend/lib/broker/dhan.ts</code><br/>"
-        "Implements async HTTP client for orders and WebSocket for real-time market depth at Rs. 0 monthly API cost:",
-        styles['Body']
-    ))
-    dhan_code = """#[derive(Debug, Serialize, Deserialize)]
-pub struct DhanOrderRequest {
-    pub dhan_client_id: String,
-    pub transaction_type: String, // 'BUY' | 'SELL'
-    pub exchange_segment: String, // 'NSE_FNO' | 'NSE_EQ'
-    pub product_type: String,     // 'INTRADAY' | 'MARGIN'
-    pub order_type: String,       // 'LIMIT' | 'MARKET'
-    pub security_id: String,  pub quantity: i32,  pub price: f64,
-}"""
-    f.append(build_code_table(dhan_code, styles))
-    f.append(Spacer(1, 6))
-    
-    f.append(Paragraph("Task 1.2: Indian Options Slippage & 0.1% STT Calculation Engine (M46)", styles['SectionH2']))
-    f.append(Paragraph(
-        "Files: <code>crates/spectra-engine/src/costs.rs</code> & <code>options.rs</code><br/>"
-        "Models post-November 2024 SEBI tax drag: 0.1% STT on option sales, stamp duty, GST, and bid-ask half-spreads:",
-        styles['Body']
-    ))
-    tax_code = """pub fn calculate_indian_fo_friction(is_buy: bool, qty: i32, premium: f64, spread: f64) -> (f64, f64) {
-    let turnover = qty as f64 * premium;
-    let slippage = (spread / 2.0) * qty as f64;
-    let stt = if !is_buy { turnover * 0.0010 } else { 0.0 }; // 0.1% STT on option sales
-    let stamp_duty = if is_buy { turnover * 0.00003 } else { 0.0 };
-    let statutory_taxes = stt + stamp_duty + (turnover * 0.0005) + 20.0; // flat brokerage + fees
-    (slippage, statutory_taxes)
-}"""
-    f.append(build_code_table(tax_code, styles))
-    f.append(Spacer(1, 6))
-    
-    f.append(Paragraph("Task 1.3 & 1.4: 1-Click SEBI Modal & 5 Pre-Built Strategy Templates (M48)", styles['SectionH2']))
-    f.append(Paragraph(
-        "&bull; <b>1-Click Modal (M46):</b> Displays interactive modal showing Symbol, Strike, Action, Limit Price, Estimated STT, and Slippage. User must click 'Confirm & Transmit Order' to execute.<br/>"
-        "&bull; <b>5 Pre-Built Templates (M48):</b> (1) Nifty 9:20 AM Short Straddle (with 25% SL re-entry); (2) Weekly Iron Condor; (3) India VIX Mean-Reversion Spread; (4) Nifty IT / Nasdaq-100 Co-Integration Pair; (5) Nifty 500 Factor Momentum.",
-        styles['Body']
-    ))
-    f.append(PageBreak())
-    
-    # =========================================================================
-    # PAGE 11: CHAPTER 13 — SPRINT 2 & 3 TECHNICAL SPECIFICATIONS
-    # =========================================================================
-    f.append(Paragraph("13. Sprint 2 & 3 Technical Specifications (M50, M18, M27, M41)", styles['ChapterBanner']))
-    f.append(Paragraph(
-        "Sprint 2 and 3 deliver the zero-CAC viral growth engine, daily retention cards, and automated alerting daemons:",
-        styles['Body']
-    ))
-    f.append(Spacer(1, 4))
-    
-    f.append(Paragraph("Task 2.1 & 2.2: Public Overfitting Scorecard Web App & Social Badges (M50)", styles['SectionH2']))
-    f.append(Paragraph(
-        "Files: <code>web/frontend/app/scorecard/page.tsx</code> & <code>web/frontend/lib/scorecard/badge.ts</code><br/>"
-        "Unauthenticated drag-and-drop web page at spectralabs.io/scorecard. Ingests TradingView/Streak CSVs and runs WASM DSR/PBO kernel in 300ms. "
-        "Generates dynamic social share badges (<i>'89% Overfitting Risk · Audited by SpectraLabs'</i>) driving organic traffic.",
-        styles['Body']
-    ))
-    f.append(Spacer(1, 6))
-    
-    f.append(Paragraph("Task 2.3: Pinned 9:00 AM Pre-Market Intelligence Card (M18 & M43)", styles['SectionH2']))
-    f.append(Paragraph(
-        "Files: <code>web/frontend/components/dashboard/PreMarketCard.tsx</code> & <code>crates/spectra-data/src/macro_feed.rs</code><br/>"
-        "Delivers overnight GIFT Nifty premium/discount (gap-up/down bias) combined with free FRED US Macro indicators (10Y Yields, DXY, Brent Crude) at 9:00 AM IST.",
-        styles['Body']
-    ))
-    f.append(Spacer(1, 6))
-    
-    f.append(Paragraph("Task 3.1 & 3.2: Telegram Bot Alert Dispatcher & Nightly EOD Scanner (M27 & M41)", styles['SectionH2']))
-    f.append(Paragraph(
-        "Files: <code>crates/spectra-api/src/notifications/telegram.rs</code> & <code>crates/spectra-engine/src/scanner.rs</code><br/>"
-        "&bull; <b>Telegram Bot API (M27):</b> Dispatches intraday strategy execution signals and drawdown warnings to user mobile devices at Rs. 0 cost.<br/>"
-        "&bull; <b>Nightly EOD Scanner (M41):</b> Automated daemon runs at 15:45 PM IST across the NSE 500 universe, evaluating custom user formula triggers.",
-        styles['Body']
-    ))
-    f.append(Spacer(1, 6))
-    
-    f.append(Paragraph("Task 4.1 & 4.2: Phase 1 Commercial Foundations (Post-Grant Disbursement)", styles['SectionH2']))
-    f.append(Paragraph(
-        "&bull; <b>Razorpay UPI Autopay Engine (M47):</b> Integrates recurring UPI mandates (PhonePe, GPay) and automated 18% GST invoice generation.<br/>"
-        "&bull; <b>10-Year Indian Parquet Data Lake (M49):</b> Ingests the Rs. 6,500 clean dataset into local NVMe storage, partitioned by year/month/symbol.parquet for 10M bars/sec DuckDB scans.",
-        styles['Body']
-    ))
-    f.append(PageBreak())
-    
-    # =========================================================================
-    # PAGE 12: CHAPTER 14 & 15 — CI/CD VERIFICATION & DEFINITION OF DONE
-    # =========================================================================
-    f.append(Paragraph("14. Automated CI/CD Verification Suite & Quality Guardrails", styles['ChapterBanner']))
-    f.append(Paragraph(
-        "SpectraLabs maintains zero-regression engineering standards. Every commit to main must pass the automated verification suite:",
-        styles['Body']
-    ))
-    f.append(Spacer(1, 3))
-    
-    cicd_code = """# 1. Quick local formatting & clippy check (pre-commit)
-./scripts/ci-local.sh --quick
-
-# 2. Full local verification across all 11 crates
-./scripts/ci-local.sh
-
-# 3. Verify Indian F&O Tax (0.1% STT) & Options Slippage Engine
-cargo test -p spectra-engine costs::tests::test_indian_fo_friction
-
-# 4. Verify Bailey & Lopez de Prado Overfitting Math (DSR & PBO)
-cargo test -p spectra-research dsr::tests::test_deflated_sharpe_ratio
-
-# 5. Verify Untrusted WASM Sandbox Fuel & RAM Quotas
-cargo test -p spectra-engine wasm::tests::test_fuel_exhaustion_kill
-
-# 6. Verify Frontend Type-Check & Component Lint
-cd web/frontend && npm run build"""
-    f.append(build_code_table(cicd_code, styles))
-    f.append(Spacer(1, 8))
-    
-    f.append(Paragraph("15. Definition of Done (DoD) Checklist", styles['ChapterBanner']))
-    f.append(Paragraph(
-        "A sprint task or module is officially marked complete and ready for production deployment only when:",
-        styles['Body']
-    ))
-    f.append(Spacer(1, 3))
-    
-    dod_box = (
-        "&bull; <b>[X]</b> Core Rust backend logic is written with 100% fixed-point math (zero floating-point currency drift).<br/>"
-        "&bull; <b>[X]</b> Unit tests pass in <code>./scripts/ci-local.sh</code> with zero clippy compiler warnings.<br/>"
-        "&bull; <b>[X]</b> Verified zero look-ahead bias across all statistical indicator calculations (M26 audit).<br/>"
-        "&bull; <b>[X]</b> Frontend UI component renders cleanly in Next.js 14 with responsive mobile layout.<br/>"
-        "&bull; <b>[X]</b> All sensitive broker API secrets encrypted using AES-256-GCM via local keyrings (M31).<br/>"
-        "&bull; <b>[X]</b> Relevant documentation and progress score updated in docs/SpectraLabs_Master_Plan.md."
-    )
-    f.append(build_callout(dod_box, "#059669", "#f0fdf4", styles))
-    f.append(PageBreak())
-    
-    # =========================================================================
-    # PAGE 13: CHAPTER 16 & 17 — ROADMAP & FOUNDER SIGN-OFF
-    # =========================================================================
-    f.append(Paragraph("16. 180-Day Execution Roadmap & Milestone Schedule", styles['ChapterBanner']))
+    f.append(Paragraph("11. 180-Day Execution Roadmap & Milestone Schedule", styles['ChapterBanner']))
     f.append(Paragraph(
         "Structured execution timeline from incubation setup to commercial self-sufficiency:",
         styles['Body']
@@ -1026,7 +832,7 @@ cd web/frontend && npm run build"""
     f.append(m_table)
     f.append(Spacer(1, 14))
     
-    f.append(Paragraph("17. Strategic Sign-Off & Founder Commitments", styles['ChapterBanner']))
+    f.append(Paragraph("12. Strategic Sign-Off & Founder Commitments", styles['ChapterBanner']))
     f.append(Paragraph(
         "This document constitutes the official, binding strategic build plan and operational playbook for <b>SpectraLabs</b>. "
         "Every engineering sprint and financial commitment strictly adheres to the capital preservation covenants, "

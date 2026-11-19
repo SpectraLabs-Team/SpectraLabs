@@ -870,6 +870,12 @@ def generate_pdf():
     shutil.copyfile(output_pdf, dl_pdf)
     print(f"Successfully generated {output_pdf} ({os.path.getsize(output_pdf)} bytes)")
     print(f"Synced to {dl_pdf}")
+    
+    # Sync to user reference directory in /Users/amoghrgowda/Documents/SL/Roadmaps
+    sl_roadmap = "/Users/amoghrgowda/Documents/SL/Roadmaps/Startup Master Build Plan.pdf"
+    if os.path.exists(os.path.dirname(sl_roadmap)):
+        shutil.copyfile(output_pdf, sl_roadmap)
+        print(f"Synced to {sl_roadmap}")
 
 if __name__ == '__main__':
     generate_pdf()

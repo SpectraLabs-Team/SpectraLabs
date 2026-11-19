@@ -698,4 +698,14 @@ if __name__ == "__main__":
     shutil.copy(plan_root, plan_dl)
     shutil.copy(gaps_root, gaps_dl)
     
+    # Sync to user reference directories in /Users/amoghrgowda/Documents/SL
+    sl_progress = "/Users/amoghrgowda/Documents/SL/Progress/Progress.pdf"
+    sl_gaps = "/Users/amoghrgowda/Documents/SL/Gaps/Gaps.pdf"
+    if os.path.exists(os.path.dirname(sl_progress)):
+        shutil.copy(plan_root, sl_progress)
+        print(f"Synced to {sl_progress}")
+    if os.path.exists(os.path.dirname(sl_gaps)):
+        shutil.copy(gaps_root, sl_gaps)
+        print(f"Synced to {sl_gaps}")
+    
     print("SUCCESS: Perfectly balanced 4-page PDFs generated and synced to Downloads!")

@@ -64,6 +64,8 @@ def clean_inline_markdown(text):
         return ""
     # Replace Rupee symbol with Rs. to prevent ReportLab tofu black box
     text = text.replace("₹", "Rs. ")
+    # Replace tree characters with clean ASCII
+    text = text.replace("├──", "|--").replace("└──", "`--").replace("│", "|").replace("─", "-")
     # Replace XML special characters
     text = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     # Restore tags we support
@@ -174,7 +176,7 @@ def parse_markdown_to_flowables(md_path, doc_title):
                 in_code_block = False
                 if not in_mermaid and code_lines:
                     # Render code block in background box
-                    code_text = "\n".join(code_lines).replace("₹", "Rs. ")
+                    code_text = "\n".join(code_lines).replace("₹", "Rs. ").replace("├──", "|--").replace("└──", "`--").replace("│", "|").replace("─", "-")
                     # If very long, slice or use Preformatted
                     pre = Preformatted(code_text, code_style)
                     code_table = Table([[pre]], colWidths=[PRINTABLE_WIDTH])
@@ -361,21 +363,6 @@ def main():
         )
         shutil.copyfile(build_plan_pdf_root, build_plan_pdf_dl)
         print(f"Synced to {build_plan_pdf_dl}")
-
-    # 2. Startup Master Build Plan PDF (20+ Pages)
-    startup_plan_md = os.path.join(repo_root, "docs", "SpectraLabs_Startup_Master_Build_Plan.md")
-    startup_plan_pdf_root = os.path.join(repo_root, "SpectraLabs_Startup_Master_Build_Plan.pdf")
-    startup_plan_pdf_dl = os.path.join(downloads_dir, "SpectraLabs - Startup Master Build Plan.pdf")
-
-    if os.path.exists(startup_plan_md):
-        build_pdf(
-            startup_plan_md,
-            startup_plan_pdf_root,
-            "SpectraLabs — Master Startup Build Plan & Operational Playbook",
-            "SpectraLabs — Master Startup Build Plan & Operational Playbook"
-        )
-        shutil.copyfile(startup_plan_pdf_root, startup_plan_pdf_dl)
-        print(f"Synced to {startup_plan_pdf_dl}")
 
 if __name__ == '__main__':
     main()

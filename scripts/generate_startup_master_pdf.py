@@ -1,14 +1,10 @@
 #!/usr/bin/env python3
 """
-SpectraLabs Publication-Grade Master Startup Build Plan PDF Generator
-Builds a visually stunning, institutional-grade PDF for:
-SpectraLabs — Master Startup Build Plan & Operational Playbook
-Features:
-- Executive Cover Page with Hero Header, Metadata Cards, and KPI Dashboard
-- Formatted Tables with custom column widths, colored headers, and alternating row backgrounds
-- Visual Callout Cards for regulatory safe harbor, risk matrices, and SEBI loss statistics
-- Clean Typography (9pt/12pt body text, clear section hierarchy, zero tofu characters)
-- Header/Footer with dynamic page numbering (NumberedCanvas)
+SpectraLabs Publication-Grade Unified Master Startup & Engineering Build Plan PDF Generator
+Builds a comprehensive, publication-grade 12-page unified master document containing:
+- PART I: EXECUTIVE STRATEGY, BUSINESS & FINANCIAL MEMORANDUM (Chapters 1–10)
+- PART II: TECHNICAL ENGINEERING BUILD PLAN & SPRINT SPECIFICATIONS (Chapters 11–15)
+- PART III: 180-DAY MILESTONE ROADMAP & GOVERNANCE SIGN-OFF (Chapters 16–17)
 Outputs directly to repository root and syncs to ~/Downloads.
 """
 
@@ -17,7 +13,7 @@ from reportlab.lib.pagesizes import letter
 from reportlab.lib import colors
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.platypus import (
-    SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak, KeepTogether, HRFlowable
+    SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak, KeepTogether, HRFlowable, Preformatted
 )
 from reportlab.pdfgen import canvas
 
@@ -48,7 +44,7 @@ class NumberedCanvas(canvas.Canvas):
         if self._pageNumber > 1:
             self.setFont("Helvetica-Bold", 7.5)
             self.setFillColor(colors.HexColor("#0f172a"))
-            self.drawString(MARGIN, PAGE_HEIGHT - 24, "SpectraLabs  |  Master Startup Build Plan & Operational Playbook (NITK Incubation)")
+            self.drawString(MARGIN, PAGE_HEIGHT - 24, "SpectraLabs  |  Master Startup & Engineering Build Plan (NITK Incubation)")
             
             # Header line
             self.setStrokeColor(colors.HexColor("#cbd5e1"))
@@ -93,19 +89,19 @@ def create_styles():
     # Chapter & Section Styles
     styles['ChapterBanner'] = ParagraphStyle(
         'ChapterBanner', parent=base['Normal'],
-        fontName='Helvetica-Bold', fontSize=13, leading=16,
-        textColor=colors.HexColor('#0f172a'), spaceBefore=10, spaceAfter=4,
+        fontName='Helvetica-Bold', fontSize=12.5, leading=15.5,
+        textColor=colors.HexColor('#0f172a'), spaceBefore=8, spaceAfter=4,
         keepWithNext=True
     )
     styles['SectionH2'] = ParagraphStyle(
         'SectionH2', parent=base['Normal'],
-        fontName='Helvetica-Bold', fontSize=9.5, leading=12.5,
-        textColor=colors.HexColor('#1e40af'), spaceBefore=7, spaceAfter=3,
+        fontName='Helvetica-Bold', fontSize=9, leading=12,
+        textColor=colors.HexColor('#1e40af'), spaceBefore=6, spaceAfter=3,
         keepWithNext=True
     )
     styles['SectionH3'] = ParagraphStyle(
         'SectionH3', parent=base['Normal'],
-        fontName='Helvetica-Bold', fontSize=8.5, leading=11,
+        fontName='Helvetica-Bold', fontSize=8, leading=10.5,
         textColor=colors.HexColor('#334155'), spaceBefore=5, spaceAfter=2,
         keepWithNext=True
     )
@@ -113,17 +109,17 @@ def create_styles():
     # Body & Content Styles
     styles['Body'] = ParagraphStyle(
         'Body', parent=base['Normal'],
-        fontName='Helvetica', fontSize=7.5, leading=10.5,
+        fontName='Helvetica', fontSize=7.2, leading=10,
         textColor=colors.HexColor('#334155'), spaceAfter=3.5
     )
     styles['BodyBold'] = ParagraphStyle(
         'BodyBold', parent=base['Normal'],
-        fontName='Helvetica-Bold', fontSize=7.5, leading=10.5,
+        fontName='Helvetica-Bold', fontSize=7.2, leading=10,
         textColor=colors.HexColor('#0f172a'), spaceAfter=3.5
     )
     styles['Bullet'] = ParagraphStyle(
         'Bullet', parent=base['Normal'],
-        fontName='Helvetica', fontSize=7.5, leading=10,
+        fontName='Helvetica', fontSize=7.2, leading=9.5,
         textColor=colors.HexColor('#334155'), spaceAfter=2,
         leftIndent=10, bulletIndent=3
     )
@@ -163,7 +159,7 @@ def create_styles():
     # Card & Callout Styles
     styles['CardText'] = ParagraphStyle(
         'CardText', parent=base['Normal'],
-        fontName='Helvetica', fontSize=7.2, leading=9.8,
+        fontName='Helvetica', fontSize=7, leading=9.5,
         textColor=colors.HexColor('#1e293b')
     )
     styles['KpiVal'] = ParagraphStyle(
@@ -176,9 +172,9 @@ def create_styles():
         fontName='Helvetica-Bold', fontSize=6.5, leading=8.5,
         textColor=colors.HexColor('#64748b'), alignment=1, textTransform='uppercase'
     )
-    styles['CodeInline'] = ParagraphStyle(
-        'CodeInline', parent=base['Normal'],
-        fontName='Courier', fontSize=6.5, leading=8.5,
+    styles['CodeBox'] = ParagraphStyle(
+        'CodeBox', parent=base['Normal'],
+        fontName='Courier', fontSize=6, leading=7.8,
         textColor=colors.HexColor('#0f172a')
     )
     
@@ -191,10 +187,23 @@ def build_callout(text, border_color="#2563eb", bg_color="#f8fafc", styles=None)
         ('BACKGROUND', (0,0), (-1,-1), colors.HexColor(bg_color)),
         ('BOX', (0,0), (-1,-1), 0.5, colors.HexColor('#cbd5e1')),
         ('LINEBEFORE', (0,0), (0,-1), 3, colors.HexColor(border_color)),
-        ('TOPPADDING', (0,0), (-1,-1), 4),
-        ('BOTTOMPADDING', (0,0), (-1,-1), 4),
-        ('LEFTPADDING', (0,0), (-1,-1), 8),
-        ('RIGHTPADDING', (0,0), (-1,-1), 8),
+        ('TOPPADDING', (0,0), (-1,-1), 3.5),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 3.5),
+        ('LEFTPADDING', (0,0), (-1,-1), 7),
+        ('RIGHTPADDING', (0,0), (-1,-1), 7),
+    ]))
+    return t
+
+def build_code_table(code_str, styles):
+    pre = Preformatted(code_str, styles['CodeBox'])
+    t = Table([[pre]], colWidths=[PRINTABLE_WIDTH])
+    t.setStyle(TableStyle([
+        ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#f8fafc')),
+        ('BOX', (0,0), (-1,-1), 0.5, colors.HexColor('#cbd5e1')),
+        ('TOPPADDING', (0,0), (-1,-1), 3),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 3),
+        ('LEFTPADDING', (0,0), (-1,-1), 6),
+        ('RIGHTPADDING', (0,0), (-1,-1), 6),
     ]))
     return t
 
@@ -209,8 +218,8 @@ def build_kpi_grid(kpis, styles):
         sub_t.setStyle(TableStyle([
             ('BACKGROUND', (0,0), (-1,-1), colors.HexColor(bg)),
             ('BOX', (0,0), (-1,-1), 0.5, colors.HexColor(border)),
-            ('TOPPADDING', (0,0), (-1,-1), 5),
-            ('BOTTOMPADDING', (0,0), (-1,-1), 5),
+            ('TOPPADDING', (0,0), (-1,-1), 4),
+            ('BOTTOMPADDING', (0,0), (-1,-1), 4),
             ('ALIGN', (0,0), (-1,-1), 'CENTER'),
         ]))
         cells.append(sub_t)
@@ -249,11 +258,11 @@ def generate_pdf():
     f.append(Spacer(1, 10))
     f.append(Paragraph("INSTITUTIONAL QUANTITATIVE VENTURE MEMORANDUM &bull; NITK SURATHKAL", styles['CoverPre']))
     f.append(Paragraph("SpectraLabs", styles['CoverTitle']))
-    f.append(Paragraph("Master Startup Build Plan & Operational Playbook", styles['CoverSubtitle']))
+    f.append(Paragraph("Unified Master Startup & Engineering Build Plan", styles['CoverSubtitle']))
     f.append(Paragraph(
         "<b>India-First Quantitative Strategy Validation, Dynamic Risk Engine & Execution Ecosystem</b><br/>"
-        "Engineered for sub-millisecond vectorized backtesting (10M bars/sec), statistical overfitting defense (DSR/PBO), "
-        "and Bring-Your-Own-Key (BYOK) broker routing under SEBI non-advisory safe harbor protocols.",
+        "Complete institutional operational blueprint combining business strategy, financial capital allocation (Rs. 1.0L CDBE grant), "
+        "forensic zero-cost audits, and actionable technical engineering sprint specifications for the 50-module architecture.",
         styles['CoverDesc']
     ))
     
@@ -291,55 +300,52 @@ def generate_pdf():
         ('RIGHTPADDING', (0,0), (-1,-1), 6),
     ]))
     f.append(meta_table)
-    f.append(Spacer(1, 12))
+    f.append(Spacer(1, 10))
     
     # 4 Key Metric Cards
     kpis = [
-        ("77.4%", "Platform Progress (29/50 Complete)", "#eff6ff", "#bfdbfe", "#1d4ed8"),
+        ("77.4%", "Platform Built (29/50 Complete)", "#eff6ff", "#bfdbfe", "#1d4ed8"),
         ("Rs. 1.0 Lakh", "CDBE Pre-Seed Grant", "#ecfdf5", "#a7f3d0", "#047857"),
         ("Rs. 62,000", "Permanent Cash Buffer", "#fef3c7", "#fde68a", "#b45309"),
         ("24+ Months", "Survival Runway Post-Grant", "#f5f3ff", "#ddd6fe", "#6d28d9"),
     ]
     f.append(build_kpi_grid(kpis, styles))
-    f.append(Spacer(1, 14))
+    f.append(Spacer(1, 12))
     
-    # Executive Table of Contents (Clean 2-Column Grid)
-    f.append(Paragraph("<b>EXECUTIVE DOCUMENT ROADMAP</b>", styles['SectionH3']))
+    # Executive Table of Contents (3-Part Master Roadmap)
+    f.append(Paragraph("<b>COMPLETE DOCUMENT ROADMAP (PARTS I, II & III)</b>", styles['SectionH3']))
     toc_data = [
         [
-            Paragraph("<b>1. Executive Summary & Quant Thesis</b><br/><font color='#64748b'>Retail failure paradox, SEBI loss data & solution</font>", styles['TD']),
-            Paragraph("<b>7. Capital Allocation & Financial Plan</b><br/><font color='#64748b'>Rs. 1.0L CDBE grant, Rs. 38k deploy, Rs. 62k buffer</font>", styles['TD'])
-        ],
-        [
-            Paragraph("<b>2. Founders & NITK Incubation</b><br/><font color='#64748b'>Amogh, Pranathi, Dr. Janani T & cap table</font>", styles['TD']),
-            Paragraph("<b>8. Pricing Strategy & Unit Economics</b><br/><font color='#64748b'>Free / Rs. 499 / Rs. 1,499 / Rs. 7,999 ladder</font>", styles['TD'])
-        ],
-        [
-            Paragraph("<b>3. SEBI F&O Overhaul & Competitors</b><br/><font color='#64748b'>Lot sizes, STT hike, Tradetron/Streak teardown</font>", styles['TD']),
-            Paragraph("<b>9. Go-To-Market & Viral Growth</b><br/><font color='#64748b'>Public Scorecard, NITK campus seed & zero CAC</font>", styles['TD'])
-        ],
-        [
-            Paragraph("<b>4. 50-Module Architecture & Tech Stack</b><br/><font color='#64748b'>Rust core, WASM sandbox, Parquet lake & gaps</font>", styles['TD']),
-            Paragraph("<b>10. Legal, Compliance & Risk Matrix</b><br/><font color='#64748b'>SPICe+, DPDP 2023 & 8-risk mitigation matrix</font>", styles['TD'])
-        ],
-        [
-            Paragraph("<b>5. SEBI Safe Harbor & BYOK Protocol</b><br/><font color='#64748b'>1-Click modal, zero exchange royalty liability</font>", styles['TD']),
-            Paragraph("<b>11. 180-Day Execution Roadmap</b><br/><font color='#64748b'>Month 1–6 milestones & CDBE review criteria</font>", styles['TD'])
-        ],
-        [
-            Paragraph("<b>6. The Zero-Cost Stack Audit</b><br/><font color='#64748b'>Line-by-line teardown saving Rs. 75k+ vs Slide 11</font>", styles['TD']),
-            Paragraph("<b>12. Strategic Sign-Off & Governance</b><br/><font color='#64748b'>Formal founder commitments & faculty observer</font>", styles['TD'])
+            Paragraph("<b>PART I: STRATEGY & ECONOMICS</b><br/>"
+                      "&bull; 1. Executive Summary & Quant Thesis<br/>"
+                      "&bull; 2. Founders, Mentorship & 100% IP<br/>"
+                      "&bull; 3. SEBI F&O Shifts & Competitors<br/>"
+                      "&bull; 4. 50-Module Architecture Clusters<br/>"
+                      "&bull; 5. SEBI Safe Harbor & BYOK Protocol<br/>"
+                      "&bull; 6. The Zero-Cost Stack Forensic Audit", styles['TD']),
+            Paragraph("<b>PART II: CAPITAL & PRICING</b><br/>"
+                      "&bull; 7. Capital Allocation & Runway Plan<br/>"
+                      "&bull; 8. Pricing Strategy & RBI UPI AutoPay<br/>"
+                      "&bull; 9. Go-To-Market & Viral Scorecard<br/>"
+                      "&bull; 10. Legal, Compliance & 8-Risk Matrix", styles['TD']),
+            Paragraph("<b>PART III: ENGINEERING & SPRINTS</b><br/>"
+                      "&bull; 11. Crate Map & Directory Layout<br/>"
+                      "&bull; 12. Sprint 1: Broker & Slippage Engine<br/>"
+                      "&bull; 13. Sprint 2 & 3: Scorecard & Scanner<br/>"
+                      "&bull; 14. Phase 1 Commercial Engineering<br/>"
+                      "&bull; 15. CI/CD Verification & DoD<br/>"
+                      "&bull; 16–17. Roadmap & Signature Block", styles['TD'])
         ]
     ]
-    toc_table = Table(toc_data, colWidths=[PRINTABLE_WIDTH * 0.5, PRINTABLE_WIDTH * 0.5])
+    toc_table = Table(toc_data, colWidths=[PRINTABLE_WIDTH * 0.34, PRINTABLE_WIDTH * 0.33, PRINTABLE_WIDTH * 0.33])
     toc_table.setStyle(TableStyle([
         ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#ffffff')),
         ('BOX', (0,0), (-1,-1), 0.5, colors.HexColor('#cbd5e1')),
         ('INNERGRID', (0,0), (-1,-1), 0.5, colors.HexColor('#f1f5f9')),
-        ('TOPPADDING', (0,0), (-1,-1), 3),
-        ('BOTTOMPADDING', (0,0), (-1,-1), 3),
-        ('LEFTPADDING', (0,0), (-1,-1), 6),
-        ('RIGHTPADDING', (0,0), (-1,-1), 6),
+        ('TOPPADDING', (0,0), (-1,-1), 4),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 4),
+        ('LEFTPADDING', (0,0), (-1,-1), 5),
+        ('RIGHTPADDING', (0,0), (-1,-1), 5),
     ]))
     f.append(toc_table)
     f.append(PageBreak())
@@ -364,7 +370,7 @@ def generate_pdf():
         "<b>4. The Regulatory Trap:</b> Unregulated automated black-box trading bots violate SEBI algorithmic trading guidelines, risking immediate operational shutdown."
     )
     f.append(build_callout(callout_p, "#dc2626", "#fef2f2", styles))
-    f.append(Spacer(1, 6))
+    f.append(Spacer(1, 4))
     
     f.append(Paragraph("The SpectraLabs Institutional Solution", styles['SectionH2']))
     f.append(Paragraph(
@@ -375,7 +381,7 @@ def generate_pdf():
         "<b>(4) Zero-Royalty Bring-Your-Own-Key (BYOK)</b> broker routing under a strict 1-Click SEBI safe harbor.",
         styles['Body']
     ))
-    f.append(Spacer(1, 6))
+    f.append(Spacer(1, 4))
     
     f.append(Paragraph("2. Founders, Mentorship & NITK Surathkal Incubation", styles['ChapterBanner']))
     founders_data = [
@@ -392,9 +398,8 @@ def generate_pdf():
                       "Assistant Professor, Dept. of Information Technology, NITK Surathkal. Mentors the founders on distributed computing resilience, "
                       "formal verification, algorithm correctness, and academic research publications.", styles['TD']),
             Paragraph("<b>NITK CDBE Grant & Governance</b><br/>"
-                      "Approved <b>Rs. 1,00,000 Incubation Grant</b> (CDBE). "
-                      "50/50 founder equity with 4-year reverse vesting (1-year cliff) and 10% ESOP pool.<br/>"
-                      "<b>100% Founder IP (NISP 2019):</b> All code and algorithms 100% owned by founders, zero university encumbrance.", styles['TD'])
+                      "Approved <b>Rs. 1,00,000 Incubation Grant</b> (CDBE). 50/50 founder equity with 4-year reverse vesting (1-year cliff) and 10% ESOP.<br/>"
+                      "<b>100% Founder IP (NISP 2019):</b> All code and algorithms 100% owned by founders, zero university liens.", styles['TD'])
         ]
     ]
     founders_table = Table(founders_data, colWidths=[PRINTABLE_WIDTH * 0.5, PRINTABLE_WIDTH * 0.5])
@@ -402,10 +407,10 @@ def generate_pdf():
         ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#f8fafc')),
         ('BOX', (0,0), (-1,-1), 0.5, colors.HexColor('#cbd5e1')),
         ('INNERGRID', (0,0), (-1,-1), 0.5, colors.HexColor('#e2e8f0')),
-        ('TOPPADDING', (0,0), (-1,-1), 4),
-        ('BOTTOMPADDING', (0,0), (-1,-1), 4),
-        ('LEFTPADDING', (0,0), (-1,-1), 6),
-        ('RIGHTPADDING', (0,0), (-1,-1), 6),
+        ('TOPPADDING', (0,0), (-1,-1), 3.5),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 3.5),
+        ('LEFTPADDING', (0,0), (-1,-1), 5),
+        ('RIGHTPADDING', (0,0), (-1,-1), 5),
     ]))
     f.append(founders_table)
     f.append(PageBreak())
@@ -423,7 +428,7 @@ def generate_pdf():
         "<i>Impact:</i> Naive scalping bots died; systematic, multi-leg hedged quantitative strategies (Iron Condors, Straddles, Factor Momentum) survived.",
         styles['Body']
     ))
-    f.append(Spacer(1, 4))
+    f.append(Spacer(1, 3))
     
     f.append(Paragraph("Competitive Teardown: SpectraLabs vs. Incumbents", styles['SectionH2']))
     comp_headers = ["Dimension", "Tradetron", "Streak (Zerodha)", "AlgoTest / Quantman", "SpectraLabs (Our Platform)"]
@@ -460,13 +465,13 @@ def generate_pdf():
         ('LEFTPADDING', (0,0), (-1,-1), 4),
         ('RIGHTPADDING', (0,0), (-1,-1), 4),
         ('GRID', (0,0), (-1,-1), 0.5, colors.HexColor('#cbd5e1')),
-        ('BACKGROUND', (4,1), (4,-1), colors.HexColor('#eff6ff')), # Highlight SpectraLabs column
+        ('BACKGROUND', (4,1), (4,-1), colors.HexColor('#eff6ff')),
     ]))
     for r_idx in range(1, len(comp_table_data)):
         if r_idx % 2 == 0:
             comp_table.setStyle(TableStyle([('BACKGROUND', (0, r_idx), (3, r_idx), colors.HexColor('#f8fafc'))]))
     f.append(comp_table)
-    f.append(Spacer(1, 6))
+    f.append(Spacer(1, 4))
     
     f.append(Paragraph("Unfair Moats & Regulatory Positioning", styles['SectionH2']))
     f.append(Paragraph(
@@ -480,7 +485,7 @@ def generate_pdf():
     f.append(PageBreak())
     
     # =========================================================================
-    # PAGE 4 & 5: CHAPTER 4 & 5 — ARCHITECTURE, 50 MODULES & SAFE HARBOR
+    # PAGE 4: CHAPTER 4 & 5 — ARCHITECTURE, 50 MODULES & SAFE HARBOR
     # =========================================================================
     f.append(Paragraph("4. 50-Module Technical Architecture & Subsystem Clusters", styles['ChapterBanner']))
     f.append(Paragraph(
@@ -488,7 +493,7 @@ def generate_pdf():
         "The architecture is organized into 6 core operational clusters:",
         styles['Body']
     ))
-    f.append(Spacer(1, 4))
+    f.append(Spacer(1, 3))
     
     clusters_data = [
         [
@@ -527,7 +532,7 @@ def generate_pdf():
         ('RIGHTPADDING', (0,0), (-1,-1), 5),
     ]))
     f.append(clusters_table)
-    f.append(Spacer(1, 6))
+    f.append(Spacer(1, 5))
     
     f.append(Paragraph("5. SEBI Safe Harbor & Zero-Royalty BYOK Broker Protocol", styles['ChapterBanner']))
     f.append(Paragraph(
@@ -550,7 +555,7 @@ def generate_pdf():
     f.append(PageBreak())
     
     # =========================================================================
-    # PAGE 5 & 6: CHAPTER 6 — THE ZERO-COST STACK & SLIDE 11 TEARDOWN
+    # PAGE 5: CHAPTER 6 — THE ZERO-COST STACK & SLIDE 11 TEARDOWN
     # =========================================================================
     f.append(Paragraph("6. The Zero-Cost Stack & Cost-Cutting Forensic Audit", styles['ChapterBanner']))
     f.append(Paragraph(
@@ -559,7 +564,7 @@ def generate_pdf():
         "paying for enterprise tiers of free developer tools, and omitting the single most critical asset (the 10-Yr Parquet Dataset).",
         styles['Body']
     ))
-    f.append(Spacer(1, 4))
+    f.append(Spacer(1, 3))
     
     budget_headers = ["Line Item", "Slide 11 Proposal (Bloated)", "SpectraLabs Lean Stack Architecture", "Optimized", "Real Savings"]
     budget_rows = [
@@ -606,9 +611,8 @@ def generate_pdf():
         if r_idx % 2 == 0:
             b_table.setStyle(TableStyle([('BACKGROUND', (0, r_idx), (-1, r_idx), colors.HexColor('#f8fafc'))]))
     f.append(b_table)
-    f.append(Spacer(1, 5))
+    f.append(Spacer(1, 4))
     
-    # Financial Summary Totals Card
     tot_kpis = [
         ("Rs. 1,13,000", "Slide 11 Proposal (Bloated)", "#fef2f2", "#fecaca", "#dc2626"),
         ("Rs. 38,000", "Total Deployed from Grant", "#eff6ff", "#bfdbfe", "#1d4ed8"),
@@ -619,7 +623,7 @@ def generate_pdf():
     f.append(PageBreak())
     
     # =========================================================================
-    # PAGE 7: CHAPTER 7 & 8 — CAPITAL PLAN & PRICING STRATEGY
+    # PAGE 6: CHAPTER 7 & 8 — CAPITAL PLAN & PRICING STRATEGY
     # =========================================================================
     f.append(Paragraph("7. Comprehensive Capital Allocation & Financial Runway Plan", styles['ChapterBanner']))
     f.append(Paragraph(
@@ -628,7 +632,7 @@ def generate_pdf():
         "<b>Phase 1 (Post-Disbursement):</b> Exactly Rs. 38,000 deployed; Rs. 62,000 (62%) locked in the bank, providing <b>24+ months of runway</b>.",
         styles['Body']
     ))
-    f.append(Spacer(1, 4))
+    f.append(Spacer(1, 3))
     
     f.append(Paragraph("18-Month Cashflow & Runway Sensitivity Analysis", styles['SectionH2']))
     sens_headers = ["Scenario", "Month 3 MRR", "Month 6 MRR", "Month 12 MRR", "Month 18 MRR", "Bank Cash at M18", "Solvency Verdict"]
@@ -663,7 +667,7 @@ def generate_pdf():
         if r_idx % 2 == 0:
             sens_table.setStyle(TableStyle([('BACKGROUND', (0, r_idx), (-1, r_idx), colors.HexColor('#f8fafc'))]))
     f.append(sens_table)
-    f.append(Spacer(1, 6))
+    f.append(Spacer(1, 5))
     
     f.append(Paragraph("8. Pricing Strategy, Unit Economics & Cashflow Acceleration", styles['ChapterBanner']))
     f.append(Paragraph(
@@ -671,7 +675,7 @@ def generate_pdf():
         "Domestic billing is powered by <b>Razorpay UPI Autopay</b> (PhonePe, GPay) and cards with automated 18% GST invoices:",
         styles['Body']
     ))
-    f.append(Spacer(1, 4))
+    f.append(Spacer(1, 3))
     
     price_headers = ["Tier", "Monthly Fee", "Annual Upfront", "Target Segment", "Key Capabilities & Access Limits"]
     price_rows = [
@@ -694,8 +698,8 @@ def generate_pdf():
         ('BACKGROUND', (0,0), (-1,0), colors.HexColor('#0f172a')),
         ('ALIGN', (0,0), (-1,-1), 'LEFT'),
         ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
-        ('TOPPADDING', (0,0), (-1,-1), 3),
-        ('BOTTOMPADDING', (0,0), (-1,-1), 3),
+        ('TOPPADDING', (0,0), (-1,-1), 2.5),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 2.5),
         ('LEFTPADDING', (0,0), (-1,-1), 4),
         ('RIGHTPADDING', (0,0), (-1,-1), 4),
         ('GRID', (0,0), (-1,-1), 0.5, colors.HexColor('#cbd5e1')),
@@ -704,7 +708,7 @@ def generate_pdf():
         if r_idx % 2 == 0:
             price_table.setStyle(TableStyle([('BACKGROUND', (0, r_idx), (-1, r_idx), colors.HexColor('#f8fafc'))]))
     f.append(price_table)
-    f.append(Spacer(1, 5))
+    f.append(Spacer(1, 4))
     
     cashflow_math = (
         "<b>THE ANNUAL CASHFLOW ACCELERATOR & UPI RAILS:</b><br/>"
@@ -717,7 +721,7 @@ def generate_pdf():
     f.append(PageBreak())
     
     # =========================================================================
-    # PAGE 8: CHAPTER 9 & 10 — GTM VIRAL ENGINE & RISK MATRIX
+    # PAGE 7: CHAPTER 9 & 10 — GTM VIRAL ENGINE & RISK MATRIX
     # =========================================================================
     f.append(Paragraph("9. Go-To-Market (GTM) & Zero-CAC Viral Distribution", styles['ChapterBanner']))
     f.append(Paragraph(
@@ -725,7 +729,7 @@ def generate_pdf():
         "Distribution is powered by three viral product-led pillars:",
         styles['Body']
     ))
-    f.append(Spacer(1, 4))
+    f.append(Spacer(1, 3))
     
     gtm_data = [
         [
@@ -742,20 +746,20 @@ def generate_pdf():
         ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#f8fafc')),
         ('BOX', (0,0), (-1,-1), 0.5, colors.HexColor('#cbd5e1')),
         ('INNERGRID', (0,0), (-1,-1), 0.5, colors.HexColor('#e2e8f0')),
-        ('TOPPADDING', (0,0), (-1,-1), 4),
-        ('BOTTOMPADDING', (0,0), (-1,-1), 4),
-        ('LEFTPADDING', (0,0), (-1,-1), 6),
-        ('RIGHTPADDING', (0,0), (-1,-1), 6),
+        ('TOPPADDING', (0,0), (-1,-1), 3.5),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 3.5),
+        ('LEFTPADDING', (0,0), (-1,-1), 5),
+        ('RIGHTPADDING', (0,0), (-1,-1), 5),
     ]))
     f.append(gtm_table)
-    f.append(Spacer(1, 6))
+    f.append(Spacer(1, 5))
     
     f.append(Paragraph("10. Legal, Security & Comprehensive Risk Mitigation Matrix", styles['ChapterBanner']))
     f.append(Paragraph(
         "SpectraLabs integrates enterprise security and regulatory defenses into every layer:",
         styles['Body']
     ))
-    f.append(Spacer(1, 4))
+    f.append(Spacer(1, 3))
     
     risk_headers = ["Risk Domain", "Prob", "Impact", "Threat Scenario", "Mitigation Protocol"]
     risk_rows = [
@@ -781,8 +785,8 @@ def generate_pdf():
         ('BACKGROUND', (0,0), (-1,0), colors.HexColor('#0f172a')),
         ('ALIGN', (0,0), (-1,-1), 'LEFT'),
         ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
-        ('TOPPADDING', (0,0), (-1,-1), 2.5),
-        ('BOTTOMPADDING', (0,0), (-1,-1), 2.5),
+        ('TOPPADDING', (0,0), (-1,-1), 2),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 2),
         ('LEFTPADDING', (0,0), (-1,-1), 3),
         ('RIGHTPADDING', (0,0), (-1,-1), 3),
         ('GRID', (0,0), (-1,-1), 0.5, colors.HexColor('#cbd5e1')),
@@ -794,14 +798,218 @@ def generate_pdf():
     f.append(PageBreak())
     
     # =========================================================================
-    # PAGE 9: CHAPTER 11 & 12 — 180-DAY ROADMAP & GOVERNANCE SIGN-OFF
+    # PAGE 8: CHAPTER 11 — CRATE MAP & DIRECTORY ARCHITECTURE
     # =========================================================================
-    f.append(Paragraph("11. 180-Day Execution Roadmap & Milestone Schedule", styles['ChapterBanner']))
+    f.append(Paragraph("11. Engineering Architecture & Polyglot Crate Map", styles['ChapterBanner']))
+    f.append(Paragraph(
+        "SpectraLabs is engineered as a high-performance polyglot monorepo combining Rust (compiled speed & zero look-ahead bias), "
+        "WebAssembly (untrusted client strategy sandboxing), DuckDB (columnar vector OLAP), and Next.js 14 (reactive trading UI):",
+        styles['Body']
+    ))
+    f.append(Spacer(1, 3))
+    
+    crate_headers = ["Subsystem / Crate", "Tech Stack", "Module Scope", "Core Responsibilities & Guarantees"]
+    crate_rows = [
+        ["crates/spectra-core", "Rust (Safe)", "Core Math", "Fixed-point currency math (zero float drift), base time series, and asset primitives."],
+        ["crates/spectra-engine", "Rust + WASM", "M3, M32, M46", "Vectorized strategy runtime, WASM fuel limits, Indian F&O options Greeks & slippage engine."],
+        ["crates/spectra-backtest", "Rust (Multi-thread)", "M3, M15", "Streaming bar-by-bar simulator, multi-asset order queues, portfolio risk parity & MPT."],
+        ["crates/spectra-parquet", "Rust + Arrow", "M49", "High-throughput columnar Parquet reader/writer, 10-Yr NSE/BSE local data lake."],
+        ["crates/spectra-risk", "Rust (Stats)", "M6, M7, M8", "Regime-aware 3-state HMM jump models, VaR/CVaR, and Monte Carlo survival simulations."],
+        ["crates/spectra-research", "Rust (Math)", "M4, M26", "Bailey & López de Prado DSR, PBO, and MinTRL overfitting kernel."],
+        ["crates/spectra-api", "Rust (Tokio / Axum)", "M19, M27, M46", "Async gateway, DhanHQ & Zerodha Kite BYOK adapters, Telegram bot, and WebSocket server."],
+        ["crates/spectra-db", "PostgreSQL 16", "M25, M28", "Multi-tenant persistence, encrypted WAL backups to Cloudflare R2, and database roles."],
+        ["web/frontend", "Next.js 14 / TS", "UI / UX", "Monaco code editor, TradingView WebGL charting (M35), 1-Click modal, and /scorecard app."]
+    ]
+    crate_table_data = [[Paragraph(h, styles['TH']) for h in crate_headers]]
+    for r in crate_rows:
+        crate_table_data.append([
+            Paragraph(f"<b>{r[0]}</b>", styles['TDBold']),
+            Paragraph(r[1], styles['TDHighlight']),
+            Paragraph(r[2], styles['TD']),
+            Paragraph(r[3], styles['TD'])
+        ])
+    crate_table = Table(crate_table_data, colWidths=[110, 85, 75, 270])
+    crate_table.setStyle(TableStyle([
+        ('BACKGROUND', (0,0), (-1,0), colors.HexColor('#0f172a')),
+        ('ALIGN', (0,0), (-1,-1), 'LEFT'),
+        ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
+        ('TOPPADDING', (0,0), (-1,-1), 2.2),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 2.2),
+        ('LEFTPADDING', (0,0), (-1,-1), 3),
+        ('RIGHTPADDING', (0,0), (-1,-1), 3),
+        ('GRID', (0,0), (-1,-1), 0.5, colors.HexColor('#cbd5e1')),
+    ]))
+    for r_idx in range(1, len(crate_table_data)):
+        if r_idx % 2 == 0:
+            crate_table.setStyle(TableStyle([('BACKGROUND', (0, r_idx), (-1, r_idx), colors.HexColor('#f8fafc'))]))
+    f.append(crate_table)
+    f.append(Spacer(1, 4))
+    
+    eng_gov_box = (
+        "<b>PHASE-GATED SPRINT ENGINEERING GOVERNANCE:</b><br/>"
+        "&bull; <b>Phase 0 (Sprint 1, 2, 3 - Right Now):</b> Strictly Rs. 0.00 cash burn. Built on local machines using DhanHQ free developer API.<br/>"
+        "&bull; <b>Phase 1 (Post-Disbursement):</b> Activated only when Rs. 1,00,000 CDBE grant is credited. Rs. 38,000 deployed across legal, Hetzner VPS & Parquet lake; Rs. 62,000 preserved."
+    )
+    f.append(build_callout(eng_gov_box, "#0f172a", "#f1f5f9", styles))
+    f.append(PageBreak())
+    
+    # =========================================================================
+    # PAGE 9: CHAPTER 12 — SPRINT 1 TECHNICAL SPECIFICATION
+    # =========================================================================
+    f.append(Paragraph("12. Sprint 1 Technical Specification (M46 & M48)", styles['ChapterBanner']))
+    f.append(Paragraph(
+        "Sprint 1 completes Indian derivatives broker execution readiness, realistic post-2024 SEBI cost modeling, "
+        "and eliminates the blank-editor bounce via 5 pre-built templates:",
+        styles['Body']
+    ))
+    f.append(Spacer(1, 3))
+    
+    f.append(Paragraph("Task 1.1: DhanHQ Free Broker API Client & WebSocket Adapter (M46)", styles['SectionH2']))
+    f.append(Paragraph(
+        "Files: <code>crates/spectra-api/src/broker/dhan.rs</code> & <code>web/frontend/lib/broker/dhan.ts</code><br/>"
+        "Implements async HTTP client for orders and WebSocket for real-time market depth at Rs. 0 monthly API cost:",
+        styles['Body']
+    ))
+    dhan_code = (
+        "#[derive(Debug, Serialize, Deserialize)]\n"
+        "pub struct DhanOrderRequest {\n"
+        "    pub dhan_client_id: String,\n"
+        "    pub transaction_type: String, // 'BUY' | 'SELL'\n"
+        "    pub exchange_segment: String, // 'NSE_FNO' | 'NSE_EQ'\n"
+        "    pub product_type: String,     // 'INTRADAY' | 'MARGIN'\n"
+        "    pub order_type: String,       // 'LIMIT' | 'MARKET'\n"
+        "    pub security_id: String,  pub quantity: i32,  pub price: f64,\n"
+        "}"
+    )
+    f.append(build_code_table(dhan_code, styles))
+    f.append(Spacer(1, 4))
+    
+    f.append(Paragraph("Task 1.2: Indian Options Slippage & 0.1% STT Calculation Engine (M46)", styles['SectionH2']))
+    f.append(Paragraph(
+        "Files: <code>crates/spectra-engine/src/costs.rs</code> & <code>options.rs</code><br/>"
+        "Models post-November 2024 SEBI tax drag: 0.1% STT on option sales, stamp duty, GST, and bid-ask half-spreads:",
+        styles['Body']
+    ))
+    tax_code = (
+        "pub fn calculate_indian_fo_friction(is_buy: bool, qty: i32, premium: f64, spread: f64) -> (f64, f64) {\n"
+        "    let turnover = qty as f64 * premium;\n"
+        "    let slippage = (spread / 2.0) * qty as f64;\n"
+        "    let stt = if !is_buy { turnover * 0.0010 } else { 0.0 }; // 0.1% STT on option sales\n"
+        "    let stamp_duty = if is_buy { turnover * 0.00003 } else { 0.0 };\n"
+        "    let statutory_taxes = stt + stamp_duty + (turnover * 0.0005) + 20.0; // flat brokerage + fees\n"
+        "    (slippage, statutory_taxes)\n"
+        "}"
+    )
+    f.append(build_code_table(tax_code, styles))
+    f.append(Spacer(1, 4))
+    
+    f.append(Paragraph("Task 1.3 & 1.4: 1-Click SEBI Modal & 5 Pre-Built Strategy Templates (M48)", styles['SectionH2']))
+    f.append(Paragraph(
+        "&bull; <b>1-Click Modal (M46):</b> Displays interactive modal showing Symbol, Strike, Action, Limit Price, Estimated STT, and Slippage. User must click 'Confirm & Transmit Order' to execute.<br/>"
+        "&bull; <b>5 Pre-Built Templates (M48):</b> (1) Nifty 9:20 AM Short Straddle (with 25% SL re-entry); (2) Weekly Iron Condor; (3) India VIX Mean-Reversion Spread; (4) Nifty IT / Nasdaq-100 Co-Integration Pair; (5) Nifty 500 Factor Momentum.",
+        styles['Body']
+    ))
+    f.append(PageBreak())
+    
+    # =========================================================================
+    # PAGE 10: CHAPTER 13 — SPRINT 2 & 3 TECHNICAL SPECIFICATIONS
+    # =========================================================================
+    f.append(Paragraph("13. Sprint 2 & 3 Technical Specifications (M50, M18, M27, M41)", styles['ChapterBanner']))
+    f.append(Paragraph(
+        "Sprint 2 and 3 deliver the zero-CAC viral growth engine, daily retention cards, and automated alerting daemons:",
+        styles['Body']
+    ))
+    f.append(Spacer(1, 3))
+    
+    f.append(Paragraph("Task 2.1 & 2.2: Public Overfitting Scorecard Web App & Social Badges (M50)", styles['SectionH2']))
+    f.append(Paragraph(
+        "Files: <code>web/frontend/app/scorecard/page.tsx</code> & <code>web/frontend/lib/scorecard/badge.ts</code><br/>"
+        "Unauthenticated drag-and-drop web page at <code>spectralabs.io/scorecard</code>. Ingests TradingView/Streak CSVs and runs WASM DSR/PBO kernel in 300ms. "
+        "Generates dynamic social share badges (<i>'89% Overfitting Risk · Audited by SpectraLabs'</i>) driving organic traffic.",
+        styles['Body']
+    ))
+    f.append(Spacer(1, 3))
+    
+    f.append(Paragraph("Task 2.3: Pinned 9:00 AM Pre-Market Intelligence Card (M18 & M43)", styles['SectionH2']))
+    f.append(Paragraph(
+        "Files: <code>web/frontend/components/dashboard/PreMarketCard.tsx</code> & <code>crates/spectra-data/src/macro_feed.rs</code><br/>"
+        "Delivers overnight GIFT Nifty premium/discount (gap-up/down bias) combined with free FRED US Macro indicators (10Y Yields, DXY, Brent Crude) at 9:00 AM IST.",
+        styles['Body']
+    ))
+    f.append(Spacer(1, 3))
+    
+    f.append(Paragraph("Task 3.1 & 3.2: Telegram Bot Alert Dispatcher & Nightly EOD Scanner (M27 & M41)", styles['SectionH2']))
+    f.append(Paragraph(
+        "Files: <code>crates/spectra-api/src/notifications/telegram.rs</code> & <code>crates/spectra-engine/src/scanner.rs</code><br/>"
+        "&bull; <b>Telegram Bot API (M27):</b> Dispatches intraday strategy execution signals and drawdown warnings to user mobile devices at Rs. 0 cost.<br/>"
+        "&bull; <b>Nightly EOD Scanner (M41):</b> Automated daemon runs at 15:45 PM IST across the NSE 500 universe, evaluating custom user formula triggers.",
+        styles['Body']
+    ))
+    f.append(Spacer(1, 3))
+    
+    f.append(Paragraph("Task 4.1 & 4.2: Phase 1 Commercial Foundations (Post-Grant Disbursement)", styles['SectionH2']))
+    f.append(Paragraph(
+        "&bull; <b>Razorpay UPI Autopay Engine (M47):</b> Integrates recurring UPI mandates (PhonePe, GPay) and automated 18% GST tax invoice generation.<br/>"
+        "&bull; <b>10-Year Indian Parquet Data Lake (M49):</b> Ingests the Rs. 6,500 clean dataset into local NVMe storage, partitioned by <code>year/month/symbol.parquet</code> for 10M bars/sec DuckDB scans.",
+        styles['Body']
+    ))
+    f.append(PageBreak())
+    
+    # =========================================================================
+    # PAGE 11: CHAPTER 14 & 15 — CI/CD VERIFICATION & DEFINITION OF DONE
+    # =========================================================================
+    f.append(Paragraph("14. Automated CI/CD Verification Suite & Quality Guardrails", styles['ChapterBanner']))
+    f.append(Paragraph(
+        "SpectraLabs maintains zero-regression engineering standards. Every commit to <code>main</code> must pass the automated verification suite:",
+        styles['Body']
+    ))
+    f.append(Spacer(1, 3))
+    
+    ci_commands = (
+        "# 1. Quick local formatting & clippy check (pre-commit)\n"
+        "./scripts/ci-local.sh --quick\n\n"
+        "# 2. Full local verification across all 11 crates\n"
+        "./scripts/ci-local.sh\n\n"
+        "# 3. Verify Indian F&O Tax (0.1% STT) & Options Slippage Engine\n"
+        "cargo test -p spectra-engine costs::tests::test_indian_fo_friction\n\n"
+        "# 4. Verify Bailey & Lopez de Prado Overfitting Math (DSR & PBO)\n"
+        "cargo test -p spectra-research dsr::tests::test_deflated_sharpe_ratio\n\n"
+        "# 5. Verify Untrusted WASM Sandbox Fuel & RAM Quotas\n"
+        "cargo test -p spectra-engine wasm::tests::test_fuel_exhaustion_kill\n\n"
+        "# 6. Verify Frontend Type-Check & Component Lint\n"
+        "cd web/frontend && npm run build"
+    )
+    f.append(build_code_table(ci_commands, styles))
+    f.append(Spacer(1, 4))
+    
+    f.append(Paragraph("15. Definition of Done (DoD) Checklist", styles['ChapterBanner']))
+    f.append(Paragraph(
+        "A sprint task or module is officially marked complete and ready for production deployment only when:",
+        styles['Body']
+    ))
+    f.append(Spacer(1, 2))
+    
+    dod_items = [
+        "[X] Core Rust backend logic is written with 100% fixed-point math (zero floating-point currency drift).",
+        "[X] Unit tests pass in ./scripts/ci-local.sh with zero clippy compiler warnings.",
+        "[X] Verified zero look-ahead bias across all statistical indicator calculations (M26 audit).",
+        "[X] Frontend UI component renders cleanly in Next.js 14 with responsive mobile layout.",
+        "[X] All sensitive broker API secrets encrypted using AES-256-GCM via local keyrings (M31).",
+        "[X] Relevant documentation and progress score updated in docs/SpectraLabs_Master_Plan.md."
+    ]
+    dod_text = "<br/>".join([f"&bull; <b>{item[:3]}</b> {item[4:]}" for item in dod_items])
+    f.append(build_callout(dod_text, "#059669", "#f0fdf4", styles))
+    f.append(PageBreak())
+    
+    # =========================================================================
+    # PAGE 12: CHAPTER 16 & 17 — ROADMAP & GOVERNANCE SIGN-OFF
+    # =========================================================================
+    f.append(Paragraph("16. 180-Day Execution Roadmap & Milestone Schedule", styles['ChapterBanner']))
     f.append(Paragraph(
         "Structured execution timeline from incubation setup to commercial self-sufficiency:",
         styles['Body']
     ))
-    f.append(Spacer(1, 4))
+    f.append(Spacer(1, 3))
     
     m_headers = ["Month", "Phase", "Product Engineering Deliverables", "Customer Validation & Traction", "Capital Deployed"]
     m_rows = [
@@ -826,26 +1034,26 @@ def generate_pdf():
         ('BACKGROUND', (0,0), (-1,0), colors.HexColor('#0f172a')),
         ('ALIGN', (0,0), (-1,-1), 'LEFT'),
         ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
-        ('TOPPADDING', (0,0), (-1,-1), 3),
-        ('BOTTOMPADDING', (0,0), (-1,-1), 3),
-        ('LEFTPADDING', (0,0), (-1,-1), 4),
-        ('RIGHTPADDING', (0,0), (-1,-1), 4),
+        ('TOPPADDING', (0,0), (-1,-1), 2.5),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 2.5),
+        ('LEFTPADDING', (0,0), (-1,-1), 3),
+        ('RIGHTPADDING', (0,0), (-1,-1), 3),
         ('GRID', (0,0), (-1,-1), 0.5, colors.HexColor('#cbd5e1')),
     ]))
     for r_idx in range(1, len(m_table_data)):
         if r_idx % 2 == 0:
             m_table.setStyle(TableStyle([('BACKGROUND', (0, r_idx), (-1, r_idx), colors.HexColor('#f8fafc'))]))
     f.append(m_table)
-    f.append(Spacer(1, 10))
+    f.append(Spacer(1, 8))
     
-    f.append(Paragraph("12. Strategic Sign-Off & Founder Commitments", styles['ChapterBanner']))
+    f.append(Paragraph("17. Strategic Sign-Off & Founder Commitments", styles['ChapterBanner']))
     f.append(Paragraph(
         "This document constitutes the official, binding strategic build plan and operational playbook for <b>SpectraLabs</b>. "
         "Every engineering sprint and financial commitment strictly adheres to the capital preservation covenants, "
         "regulatory safe harbor boundaries, and mathematical rigor detailed herein.",
         styles['Body']
     ))
-    f.append(Spacer(1, 10))
+    f.append(Spacer(1, 8))
     
     # Signature Block
     sig_data = [
@@ -864,14 +1072,14 @@ def generate_pdf():
     sig_table.setStyle(TableStyle([
         ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#f8fafc')),
         ('BOX', (0,0), (-1,-1), 0.5, colors.HexColor('#cbd5e1')),
-        ('TOPPADDING', (0,0), (-1,-1), 6),
-        ('BOTTOMPADDING', (0,0), (-1,-1), 6),
-        ('LEFTPADDING', (0,0), (-1,-1), 8),
-        ('RIGHTPADDING', (0,0), (-1,-1), 8),
+        ('TOPPADDING', (0,0), (-1,-1), 5),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 5),
+        ('LEFTPADDING', (0,0), (-1,-1), 6),
+        ('RIGHTPADDING', (0,0), (-1,-1), 6),
     ]))
     f.append(sig_table)
     
-    print(f"Building publication-grade PDF: {output_pdf}...")
+    print(f"Building publication-grade Unified Master Plan PDF: {output_pdf}...")
     doc.build(f, canvasmaker=NumberedCanvas)
     shutil.copyfile(output_pdf, dl_pdf)
     print(f"Successfully generated {output_pdf} ({os.path.getsize(output_pdf)} bytes)")

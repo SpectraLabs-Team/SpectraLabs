@@ -63,6 +63,7 @@ pub mod instruments_api;
 pub mod jobs_api;
 pub mod kill_switch;
 pub mod lifecycle_api;
+pub mod macro_cues_api;
 pub mod notify;
 pub mod observability;
 pub mod openapi;
@@ -1188,6 +1189,10 @@ fn company_routes() -> Router<AppState> {
         .route("/api/v1/company/valuation-history", only(get(company_api::valuation_history)))
 }
 
+fn macro_routes() -> Router<AppState> {
+    Router::new().route("/api/v1/macro/premarket-cues", only(get(macro_cues_api::get_premarket_cues)))
+}
+
 fn fundamentals_routes() -> Router<AppState> {
     Router::new()
         .route("/api/v1/fundamentals", only(get(fundamentals_api::facts)))
@@ -1345,6 +1350,7 @@ pub fn router(cfg: ApiConfig, db: Option<PgPool>) -> Router {
         .merge(chart_routes())
         .merge(fundamentals_routes())
         .merge(company_routes())
+        .merge(macro_routes())
         .merge(screens_routes())
         .merge(admin_routes())
         .merge(alerts_protected_routes())

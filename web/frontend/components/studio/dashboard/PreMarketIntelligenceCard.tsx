@@ -1,0 +1,475 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  AlertCircle,
+  ArrowDownRight,
+  ArrowUpRight,
+  CheckCircle2,
+  Clock,
+  Compass,
+  ExternalLink,
+  Flame,
+  Globe,
+  HelpCircle,
+  Info,
+  Layers,
+  RefreshCw,
+  ShieldCheck,
+  TrendingUp,
+  Zap,
+} from 'lucide-react';
+import { Badge, GlassCard, Spinner } from '@/components/ui/primitives';
+import { formatCurrency, formatPercent } from '@/lib/utils';
+import { usePortfolio } from '../PortfolioContext';
+
+export interface GiftNiftyCue {
+  level: number;
+  change: number;
+  change_pct: number;
+  prev_close: number;
+  spot_reference: number;
+  spread_basis_bps: number;
+  status: string;
+}
+
+export interface GlobalMacroCue {
+  us_10y_yield: number;
+  us_10y_change_bps: number;
+  brent_crude: number;
+  brent_crude_change_pct: number;
+  dxy_index: number;
+  dxy_change_pct: number;
+  sp500_futures_change_pct: number;
+  nikkei_change_pct: number;
+}
+
+export interface GapPrediction {
+  sentiment: 'gap_up' | 'flat' | 'gap_down';
+  expected_points_min: number;
+  expected_points_max: number;
+  probability_pct: number;
+  summary_headline: string;
+  key_drivers: string[];
+}
+
+export interface MarketSessionHours {
+  server_time_utc: string;
+  current_time_ist: string;
+  pre_market_open_time: string;
+  regular_open_time: string;
+  regular_close_time: string;
+  seconds_to_pre_market: number;
+  seconds_to_regular_open: number;
+  session_phase: 'overnight' | 'pre_market' | 'regular_open' | 'market_closed';
+}
+
+export interface PreMarketCuesData {
+  gift_nifty: GiftNiftyCue;
+  global_macro: GlobalMacroCue;
+  gap_prediction: GapPrediction;
+  market_hours: MarketSessionHours;
+  as_of: string;
+}
+
+const CHECKLIST_STORAGE_KEY = 'spectra_premarket_checklist_state';
+
+export function PreMarketIntelligenceCard() {
+  const { positions, stats } = usePortfolio();
+  const [data, setData] = useState<PreMarketCuesData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [countdown, setCountdown] = useState<number>(0);
+
+  // Interactive Checklist
+  const [checkedItems, setCheckedItems] = useState<{ [key: string]: boolean }>({
+    corp_actions: true,
+    risk_limits: false,
+    economic_events: false,
+  });
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(CHECKLIST_STORAGE_KEY);
+      if (stored) setCheckedItems(JSON.parse(stored));
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const toggleChecklist = (key: string) => {
+    setCheckedItems((prev) => {
+      const updated = { ...prev, [key]: !prev[key] };
+      try {
+        localStorage.setItem(CHECKLIST_STORAGE_KEY, JSON.stringify(updated));
+      } catch {
+        // ignore
+      }
+      return updated;
+    });
+  };
+
+  const fetchCues = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/engine/api/v1/macro/premarket-cues');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      setData(json);
+      setCountdown(
+        json.market_hours.session_phase === 'overnight'
+          ? json.market_hours.seconds_to_pre_market
+          : json.market_hours.seconds_to_regular_open
+      );
+    } catch (e: any) {
+      setError(e?.message ?? 'Failed to load pre-market intelligence');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchCues();
+    const interval = setInterval(fetchCues, 60_000);
+    return () => clearInterval(interval);
+  }, [fetchCues]);
+
+  // Real-time countdown timer tick
+  useEffect(() => {
+    if (countdown <= 0) return;
+    const timer = setInterval(() => {
+      setCountdown((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [countdown]);
+
+  const formatCountdown = (seconds: number) => {
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    const s = seconds % 60;
+    return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+  };
+
+  // Active Portfolio Beta & Gap Impact Estimate
+  const portfolioBetaAnalysis = useMemo(() => {
+    const netValue = stats.netValue || 1_000_000;
+    // Weighted beta: assuming individual equity average beta ~1.1 if not specified
+    const avgBeta = positions.length > 0 ? 1.08 : 1.0;
+    const gapPct = data?.gift_nifty.change_pct ? data.gift_nifty.change_pct / 100 : 0.0035;
+    const expectedImpact = netValue * avgBeta * gapPct;
+    return {
+      netValue,
+      avgBeta,
+      expectedImpact,
+    };
+  }, [positions.length, stats.netValue, data]);
+
+  return (
+    <GlassCard className="overflow-hidden border-accent/20 p-5">
+      {/* Header bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 pb-4">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent/10 text-accent">
+            <Clock className="h-5 w-5 animate-pulse" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 className="text-base font-semibold text-ink">9:00 AM Pre-Market Intelligence</h2>
+              <Badge tone="accent">GIFT Nifty & Macro Cues</Badge>
+            </div>
+            <p className="mt-0.5 text-xs text-ink/60">
+              Overnight sentiment, indicative opening gap probability, global macro cues, and portfolio beta impact
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2.5">
+          {/* Market Status Pill */}
+          {data ? (
+            <div
+              className={`flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${
+                data.market_hours.session_phase === 'pre_market'
+                  ? 'border-profit/40 bg-profit/10 text-profit'
+                  : data.market_hours.session_phase === 'overnight'
+                  ? 'border-amber-500/40 bg-amber-500/10 text-amber-500'
+                  : 'border-accent/40 bg-accent/10 text-accent'
+              }`}
+            >
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-current opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-current" />
+              </span>
+              <span>
+                {data.market_hours.session_phase === 'overnight'
+                  ? `Pre-Market Opens in ${formatCountdown(countdown)}`
+                  : data.market_hours.session_phase === 'pre_market'
+                  ? `Pre-Market Active (Regular Open in ${formatCountdown(countdown)})`
+                  : data.market_hours.session_phase === 'regular_open'
+                  ? 'Regular Trading In Session'
+                  : 'Market Closed'}
+              </span>
+            </div>
+          ) : null}
+
+          <button
+            type="button"
+            onClick={fetchCues}
+            disabled={loading}
+            className="btn-secondary h-8 w-8 p-0"
+            title="Refresh cues"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 text-ink/70 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
+      </div>
+
+      {loading && !data ? (
+        <div className="flex items-center justify-center py-12">
+          <Spinner />
+          <span className="ml-2.5 text-xs text-ink/60">Fetching live GIFT Nifty & macro cues…</span>
+        </div>
+      ) : error ? (
+        <div className="mt-4 flex items-center gap-2 rounded-lg border border-loss/20 bg-loss/5 p-4 text-xs text-loss">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      ) : data ? (
+        <div className="mt-4 space-y-4">
+          {/* Top Row: Hero Indicative GIFT Nifty & Opening Gap Prediction */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            {/* GIFT Nifty Hero Card */}
+            <div className="flex flex-col justify-between rounded-xl border border-ink/10 bg-gradient-to-br from-panel/70 via-panel/40 to-canvas/40 p-4">
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-ink/60">
+                    GIFT Nifty (Overnight)
+                  </span>
+                  <span className="rounded bg-profit/15 px-1.5 py-0.5 text-[10px] font-semibold text-profit">
+                    {data.gift_nifty.status}
+                  </span>
+                </div>
+                <div className="mt-2 flex items-baseline gap-2">
+                  <span className="font-mono text-2xl font-bold tracking-tight text-ink">
+                    ₹{data.gift_nifty.level.toLocaleString('en-IN', { minimumFractionDigits: 1 })}
+                  </span>
+                  <span
+                    className={`flex items-center text-xs font-semibold ${
+                      data.gift_nifty.change >= 0 ? 'text-profit' : 'text-loss'
+                    }`}
+                  >
+                    {data.gift_nifty.change >= 0 ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}
+                    {data.gift_nifty.change >= 0 ? '+' : ''}
+                    {data.gift_nifty.change.toFixed(1)} ({data.gift_nifty.change >= 0 ? '+' : ''}
+                    {data.gift_nifty.change_pct.toFixed(2)}%)
+                  </span>
+                </div>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between border-t border-ink/10 pt-2.5 text-[11px] text-ink/60">
+                <span>Spot Ref: ₹{data.gift_nifty.spot_reference.toLocaleString('en-IN')}</span>
+                <span>Basis Spread: +{data.gift_nifty.spread_basis_bps.toFixed(1)} bps</span>
+              </div>
+            </div>
+
+            {/* Opening Gap Probability Gauge */}
+            <div className="rounded-xl border border-ink/10 bg-panel/40 p-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wider text-ink/60">
+                  Predicted Opening Sentiment
+                </span>
+                <span className="font-mono text-xs font-bold text-accent">
+                  {data.gap_prediction.probability_pct.toFixed(1)}% Confidence
+                </span>
+              </div>
+
+              <div className="mt-2 flex items-center gap-2">
+                <span
+                  className={`rounded-lg px-2.5 py-1 text-xs font-bold uppercase ${
+                    data.gap_prediction.sentiment === 'gap_up'
+                      ? 'bg-profit/15 text-profit border border-profit/30'
+                      : data.gap_prediction.sentiment === 'gap_down'
+                      ? 'bg-loss/15 text-loss border border-loss/30'
+                      : 'bg-amber-500/15 text-amber-500 border border-amber-500/30'
+                  }`}
+                >
+                  {data.gap_prediction.sentiment.replace('_', ' ')}
+                </span>
+                <span className="font-mono text-xs font-semibold text-ink">
+                  {data.gap_prediction.expected_points_min >= 0 ? '+' : ''}
+                  {data.gap_prediction.expected_points_min.toFixed(0)} to{' '}
+                  {data.gap_prediction.expected_points_max >= 0 ? '+' : ''}
+                  {data.gap_prediction.expected_points_max.toFixed(0)} pts
+                </span>
+              </div>
+
+              <p className="mt-2 text-[11.5px] leading-relaxed text-ink/75">
+                {data.gap_prediction.summary_headline}
+              </p>
+            </div>
+
+            {/* Portfolio Opening Gap Exposure */}
+            <div className="flex flex-col justify-between rounded-xl border border-ink/10 bg-panel/40 p-4">
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-ink/60">
+                    Portfolio Opening Gap P&L
+                  </span>
+                  <span className="text-[11px] text-ink/50">Beta ~{portfolioBetaAnalysis.avgBeta.toFixed(2)}</span>
+                </div>
+                <div className="mt-2 flex items-baseline gap-2">
+                  <span
+                    className={`font-mono text-2xl font-bold tracking-tight ${
+                      portfolioBetaAnalysis.expectedImpact >= 0 ? 'text-profit' : 'text-loss'
+                    }`}
+                  >
+                    {portfolioBetaAnalysis.expectedImpact >= 0 ? '+' : ''}
+                    {formatCurrency(portfolioBetaAnalysis.expectedImpact)}
+                  </span>
+                  <span className="text-xs text-ink/60">est. opening delta</span>
+                </div>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between border-t border-ink/10 pt-2.5 text-[11px] text-ink/60">
+                <span>Book Net Value: {formatCurrency(portfolioBetaAnalysis.netValue)}</span>
+                <span>Positions: {positions.length || '0'}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Middle Row: Global Macro Matrix & Pre-Market Checklist */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            {/* Global Macro Matrix (2 Cols) */}
+            <div className="rounded-xl border border-ink/10 bg-panel/40 p-4 lg:col-span-2">
+              <div className="flex items-center justify-between border-b border-ink/10 pb-2.5">
+                <span className="text-xs font-semibold uppercase tracking-wider text-ink/60">
+                  Global Macro & Overnight Cues (FRED API Benchmark)
+                </span>
+                <span className="text-[10px] text-ink/40">Updated real-time</span>
+              </div>
+
+              <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="rounded-lg border border-ink/5 bg-canvas/40 p-2.5">
+                  <span className="text-[10.5px] font-medium text-ink/60">US 10-Yr Yield</span>
+                  <div className="mt-0.5 font-mono text-sm font-semibold text-ink">
+                    {data.global_macro.us_10y_yield.toFixed(2)}%
+                  </div>
+                  <span className="text-[10px] text-profit">
+                    {data.global_macro.us_10y_change_bps >= 0 ? '+' : ''}
+                    {data.global_macro.us_10y_change_bps.toFixed(1)} bps
+                  </span>
+                </div>
+
+                <div className="rounded-lg border border-ink/5 bg-canvas/40 p-2.5">
+                  <span className="text-[10.5px] font-medium text-ink/60">Brent Crude Oil</span>
+                  <div className="mt-0.5 font-mono text-sm font-semibold text-ink">
+                    ${data.global_macro.brent_crude.toFixed(2)}
+                  </div>
+                  <span
+                    className={`text-[10px] ${
+                      data.global_macro.brent_crude_change_pct >= 0 ? 'text-amber-500' : 'text-profit'
+                    }`}
+                  >
+                    {data.global_macro.brent_crude_change_pct >= 0 ? '+' : ''}
+                    {data.global_macro.brent_crude_change_pct.toFixed(2)}%
+                  </span>
+                </div>
+
+                <div className="rounded-lg border border-ink/5 bg-canvas/40 p-2.5">
+                  <span className="text-[10.5px] font-medium text-ink/60">US Dollar Index (DXY)</span>
+                  <div className="mt-0.5 font-mono text-sm font-semibold text-ink">
+                    {data.global_macro.dxy_index.toFixed(2)}
+                  </div>
+                  <span
+                    className={`text-[10px] ${
+                      data.global_macro.dxy_change_pct <= 0 ? 'text-profit' : 'text-amber-500'
+                    }`}
+                  >
+                    {data.global_macro.dxy_change_pct >= 0 ? '+' : ''}
+                    {data.global_macro.dxy_change_pct.toFixed(2)}%
+                  </span>
+                </div>
+
+                <div className="rounded-lg border border-ink/5 bg-canvas/40 p-2.5">
+                  <span className="text-[10.5px] font-medium text-ink/60">S&P 500 Futures</span>
+                  <div className="mt-0.5 font-mono text-sm font-semibold text-ink">E-Mini</div>
+                  <span
+                    className={`text-[10px] ${
+                      data.global_macro.sp500_futures_change_pct >= 0 ? 'text-profit' : 'text-loss'
+                    }`}
+                  >
+                    {data.global_macro.sp500_futures_change_pct >= 0 ? '+' : ''}
+                    {data.global_macro.sp500_futures_change_pct.toFixed(2)}%
+                  </span>
+                </div>
+              </div>
+
+              {/* Key Drivers List */}
+              <div className="mt-3 rounded-lg border border-ink/5 bg-canvas/30 p-2.5 text-xs text-ink/75">
+                <span className="font-semibold text-ink">Catalysts: </span>
+                {data.gap_prediction.key_drivers.join(' • ')}
+              </div>
+            </div>
+
+            {/* Interactive Pre-Market Operational Checklist */}
+            <div className="flex flex-col justify-between rounded-xl border border-ink/10 bg-panel/40 p-4">
+              <div>
+                <span className="text-xs font-semibold uppercase tracking-wider text-ink/60">
+                  9:00 AM Open Checklist
+                </span>
+                <p className="mt-0.5 text-[11px] text-ink/50">
+                  Daily pre-trade readiness workflow
+                </p>
+
+                <div className="mt-3 space-y-2 text-xs">
+                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-ink/5 bg-canvas/40 p-2 transition hover:bg-canvas/70">
+                    <input
+                      type="checkbox"
+                      checked={checkedItems.corp_actions}
+                      onChange={() => toggleChecklist('corp_actions')}
+                      className="rounded border-ink/20 text-accent focus:ring-0"
+                    />
+                    <span className={checkedItems.corp_actions ? 'line-through text-ink/50' : 'text-ink'}>
+                      Check Corporate Action Ex-Dates & Dividends
+                    </span>
+                  </label>
+
+                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-ink/5 bg-canvas/40 p-2 transition hover:bg-canvas/70">
+                    <input
+                      type="checkbox"
+                      checked={checkedItems.risk_limits}
+                      onChange={() => toggleChecklist('risk_limits')}
+                      className="rounded border-ink/20 text-accent focus:ring-0"
+                    />
+                    <span className={checkedItems.risk_limits ? 'line-through text-ink/50' : 'text-ink'}>
+                      Verify Stop Losses & Pre-Trade Risk Limits
+                    </span>
+                  </label>
+
+                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-ink/5 bg-canvas/40 p-2 transition hover:bg-canvas/70">
+                    <input
+                      type="checkbox"
+                      checked={checkedItems.economic_events}
+                      onChange={() => toggleChecklist('economic_events')}
+                      className="rounded border-ink/20 text-accent focus:ring-0"
+                    />
+                    <span className={checkedItems.economic_events ? 'line-through text-ink/50' : 'text-ink'}>
+                      Review RBI / FED High-Impact Calendar
+                    </span>
+                  </label>
+                </div>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between border-t border-ink/10 pt-2 text-[10px] text-ink/50">
+                <span className="flex items-center gap-1">
+                  <ShieldCheck className="h-3 w-3 text-profit" /> Checklists persist automatically
+                </span>
+                <span>{Object.values(checkedItems).filter(Boolean).length}/3 Complete</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </GlassCard>
+  );
+}

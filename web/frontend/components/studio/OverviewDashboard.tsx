@@ -65,6 +65,7 @@ import {
 import { ago, cash, pct, ratio, signedPct, tone } from './backtests/format';
 import { StatusBadge } from './backtests/RunList';
 import { usePortfolio } from './PortfolioContext';
+import { PreMarketIntelligenceCard } from './dashboard/PreMarketIntelligenceCard';
 import { RiskSourceNote } from './RiskSourceNote';
 import type { StudioTab } from './StudioShell';
 
@@ -1289,6 +1290,8 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
           .filter((w) => w.visible)
           .map((w) => {
             switch (w.id) {
+              case 'pre_market_cues':
+                return <PreMarketIntelligenceCard key="pre_market_cues" />;
               case 'summary_kpis':
                 return renderSummaryKpis();
               case 'risk_gauges':

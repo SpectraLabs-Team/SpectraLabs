@@ -1,4 +1,5 @@
 export type WidgetId =
+  | 'pre_market_cues'
   | 'summary_kpis'
   | 'risk_gauges'
   | 'recent_runs'
@@ -14,6 +15,12 @@ export interface WidgetLayoutItem {
 }
 
 export const DEFAULT_LAYOUT: WidgetLayoutItem[] = [
+  {
+    id: 'pre_market_cues',
+    title: '9:00 AM Pre-Market Intelligence Card',
+    description: 'GIFT Nifty overnight cues, opening gap probability, global macro cues, and portfolio beta exposure.',
+    visible: true,
+  },
   {
     id: 'summary_kpis',
     title: 'Workspace KPIs & Capital Posture',

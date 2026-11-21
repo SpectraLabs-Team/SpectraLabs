@@ -51,6 +51,7 @@ pub mod config;
 pub mod corporate_actions_api;
 pub mod dataset_prices;
 pub mod datasets_api;
+pub mod dividend_cashflows;
 pub mod engine;
 pub mod fundamentals;
 pub mod fundamentals_api;
@@ -63,6 +64,7 @@ pub mod instruments_api;
 pub mod jobs_api;
 pub mod kill_switch;
 pub mod lifecycle_api;
+pub mod macro_api;
 pub mod macro_cues_api;
 pub mod notify;
 pub mod observability;
@@ -1162,6 +1164,11 @@ fn portfolio_routes() -> Router<AppState> {
             "/api/v1/portfolios/{id}/runs",
             only(get(portfolio_runs_api::list_portfolio_runs).post(portfolio_runs_api::run_portfolio)),
         )
+        .route("/api/v1/portfolios/{id}/dividends", only(get(dividend_cashflows::get_portfolio_dividends)))
+        .route(
+            "/api/v1/portfolios/{id}/simulate-cashflows",
+            only(post(dividend_cashflows::simulate_portfolio_cashflows)),
+        )
         .route("/api/v1/portfolio-runs/{id}", only(get(portfolio_runs_api::get_portfolio_run)))
         .route("/api/v1/portfolio-runs/{id}/report", only(get(portfolio_runs_api::portfolio_run_report)))
 }
@@ -1204,10 +1211,6 @@ fn company_routes() -> Router<AppState> {
         .route("/api/v1/company/profile", only(get(company_api::profile)))
         .route("/api/v1/company/peers", only(get(company_api::peers)))
         .route("/api/v1/company/valuation-history", only(get(company_api::valuation_history)))
-}
-
-fn macro_routes() -> Router<AppState> {
-    Router::new().route("/api/v1/macro/premarket-cues", only(get(macro_cues_api::get_premarket_cues)))
 }
 
 fn fundamentals_routes() -> Router<AppState> {
@@ -1326,6 +1329,15 @@ fn admin_routes() -> Router<AppState> {
     Router::new()
         .route("/api/v1/admin/kill-switch", only(get(admin_get_kill_switch).post(admin_post_kill_switch)))
         .route("/api/v1/admin/alerts/failed", only(get(alerts_api::get_admin_failed_deliveries)))
+}
+
+fn macro_routes() -> Router<AppState> {
+    Router::new()
+        .route("/api/v1/macro/premarket-cues", only(get(macro_cues_api::get_premarket_cues)))
+        .route("/api/v1/macro/series", only(get(macro_api::get_macro_series)))
+        .route("/api/v1/macro/sensitivity-matrix", only(post(macro_api::post_sensitivity_matrix)))
+        .route("/api/v1/macro/fred/sync", only(post(macro_api::post_sync_fred)))
+        .route("/api/v1/macro/regime", only(get(macro_api::get_macro_regime)))
 }
 
 /// The application. `db` is checked by `/ready`; pass `None` where there is

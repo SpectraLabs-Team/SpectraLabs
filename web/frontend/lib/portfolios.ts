@@ -237,3 +237,112 @@ export function weightTotal(holdings: HoldingInput[]): { total: number; ok: bool
   const total = holdings.reduce((s, h) => s + (Number.isFinite(h.weight) ? (h.weight as number) : 0), 0);
   return { total, ok: Math.abs(total - 1) <= 1e-6 };
 }
+
+export interface DividendCalendarEvent {
+  id: string;
+  symbol: string;
+  ex_date: string;
+  ex_date_str: string;
+  dividend_per_share: number;
+  portfolio_weight: number;
+  allocated_capital: number;
+  estimated_shares: number;
+  gross_payout: number;
+  tds_withheld: number;
+  net_payout: number;
+}
+
+export interface PortfolioDividendCalendar {
+  portfolio_id: string;
+  portfolio_name: string;
+  portfolio_capital: number;
+  tds_rate: number;
+  events: DividendCalendarEvent[];
+  total_gross_dividends: number;
+  total_tds_withheld: number;
+  total_net_dividends: number;
+  next_30_days_inflow: number;
+  next_90_days_inflow: number;
+  estimated_annual_yield_pct: number;
+}
+
+export interface SimulateCashflowsRequest {
+  initial_capital?: number;
+  simulation_months?: number;
+  reinvest_dividends?: boolean;
+  reinvest_fee_bps?: number;
+  annual_dividend_growth_rate?: number;
+  tds_rate?: number;
+  benchmark_annual_return?: number;
+  estimated_annual_yield?: number;
+  set_id?: string;
+}
+
+export interface CashflowPeriodPoint {
+  period: number;
+  month_label: string;
+  gross_dividend: number;
+  tds_withheld: number;
+  net_dividend: number;
+  reinvested_cash: number;
+  cumulative_gross_dividends: number;
+  cumulative_net_dividends: number;
+  cash_balance: number;
+  portfolio_equity: number;
+  benchmark_equity: number;
+  cash_drag_bps: number;
+}
+
+export interface CashflowSimulationResult {
+  portfolio_id: string;
+  portfolio_name: string;
+  initial_capital: number;
+  simulation_months: number;
+  reinvest_dividends: boolean;
+  tds_rate: number;
+  benchmark_annual_return: number;
+  annual_dividend_yield: number;
+  total_gross_dividends: number;
+  total_tds_withheld: number;
+  total_net_dividends: number;
+  final_cash_balance: number;
+  final_portfolio_equity: number;
+  final_benchmark_equity: number;
+  final_cash_drag_bps: number;
+  drip_wealth_delta: number;
+  periods: CashflowPeriodPoint[];
+}
+
+/** Fetch dividend calendar and payouts for a saved portfolio (M42). */
+export async function getPortfolioDividends(
+  portfolioId: string,
+  options?: {
+    set_id?: string;
+    from?: string;
+    to?: string;
+    portfolio_capital?: number;
+    tds_rate?: number;
+  },
+): Promise<PortfolioDividendCalendar> {
+  const query = new URLSearchParams();
+  if (options?.set_id) query.set('set_id', options.set_id);
+  if (options?.from) query.set('from', options.from);
+  if (options?.to) query.set('to', options.to);
+  if (options?.portfolio_capital !== undefined) query.set('portfolio_capital', String(options.portfolio_capital));
+  if (options?.tds_rate !== undefined) query.set('tds_rate', String(options.tds_rate));
+
+  const qs = query.toString();
+  return request<PortfolioDividendCalendar>(`/api/v1/portfolios/${seg(portfolioId)}/dividends${qs ? `?${qs}` : ''}`);
+}
+
+/** Simulate multi-period forward cash flows for a portfolio basket (M42). */
+export async function simulatePortfolioCashflows(
+  portfolioId: string,
+  req: SimulateCashflowsRequest,
+): Promise<CashflowSimulationResult> {
+  return request<CashflowSimulationResult>(`/api/v1/portfolios/${seg(portfolioId)}/simulate-cashflows`, {
+    method: 'POST',
+    body: JSON.stringify(req),
+  });
+}
+

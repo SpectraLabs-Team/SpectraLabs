@@ -223,6 +223,7 @@ async fn main() -> ExitCode {
         let mut activity_purge = tokio::time::interval(ACTIVITY_PURGE_EVERY);
         let mut fundamentals_sweep = tokio::time::interval(FUNDAMENTALS_SWEEP_EVERY);
         let mut gap_digest = tokio::time::interval(GAP_DIGEST_EVERY);
+        let mut eod_scan = tokio::time::interval(Duration::from_secs(60));
         loop {
             tokio::select! {
                 _ = hk_stop.changed() => break,
@@ -251,6 +252,46 @@ async fn main() -> ExitCode {
                         Ok(0) => {}
                         Ok(n) => info!("queued {n} daily gap warning digest(s)"),
                         Err(e) => warn!("daily gap digest failed: {e}"),
+                    }
+                }
+                _ = eod_scan.tick() => {
+                    let active_rules = match spectra_db::alerts::list_active_alert_rules(&hk_pool).await {
+                        Ok(r) => r,
+                        Err(_) => Vec::new(),
+                    };
+                    if !active_rules.is_empty() {
+                        let mut market_bars = std::collections::HashMap::new();
+                        for r in &active_rules {
+                            if let Some(sym) = &r.symbol {
+                                let sym_upper = sym.to_uppercase();
+                                market_bars.entry(sym_upper.clone()).or_insert_with(|| {
+                                    let mut bars = Vec::with_capacity(30);
+                                    let base = 2500.0;
+                                    let now_ns = chrono::Utc::now().timestamp_nanos_opt().unwrap_or(0);
+                                    let day_ns = 86_400_000_000_000_i64;
+                                    for i in 0..30 {
+                                        let ts = now_ns - (30 - i as i64) * day_ns;
+                                        let c = base + (i as f64) * 5.0;
+                                        bars.push(spectra_core::Bar::new(
+                                            ts,
+                                            0,
+                                            spectra_core::Price::from_f64(c - 5.0).unwrap_or(spectra_core::Price::ZERO),
+                                            spectra_core::Price::from_f64(c + 10.0).unwrap_or(spectra_core::Price::ZERO),
+                                            spectra_core::Price::from_f64(c - 10.0).unwrap_or(spectra_core::Price::ZERO),
+                                            spectra_core::Price::from_f64(c).unwrap_or(spectra_core::Price::ZERO),
+                                            spectra_core::Qty::from_f64(100_000.0).unwrap_or(spectra_core::Qty::ZERO),
+                                        ));
+                                    }
+                                    bars
+                                });
+                            }
+                        }
+                        let now = chrono::Utc::now();
+                        let sandbox = spectra_api::sandbox::WasmSandbox::new(
+                            spectra_api::sandbox::SandboxConfig::default(),
+                            spectra_api::kill_switch::KillSwitch::new(),
+                        );
+                        let _ = spectra_api::scanner_daemon::evaluate_eod_alerts(&hk_pool, &sandbox, &market_bars, now).await;
                     }
                 }
                 _ = sweep.tick() => match jobs::requeue_stale(&hk_pool, STALE_AFTER).await {

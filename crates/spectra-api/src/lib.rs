@@ -82,6 +82,7 @@ pub mod registry_api;
 pub mod reports_api;
 pub mod risk_center_api;
 pub mod sandbox;
+pub mod scanner_daemon;
 pub mod screens_api;
 pub mod sessions_api;
 pub mod ssrf;
@@ -209,6 +210,7 @@ struct AppState {
     pub outbound: outbound::OutboundClient,
     pub quotas: quotas::QuotaTracker,
     pub screen_store: screens_api::ScreenStore,
+    pub sandbox: sandbox::WasmSandbox,
 }
 
 /// A decoded dataset kept for charts, by its checksum.
@@ -1051,6 +1053,21 @@ fn alerts_protected_routes() -> Router<AppState> {
             only(get(alerts_api::get_preferences).put(alerts_api::update_preferences)),
         )
         .route(
+            "/api/v1/alerts/rules",
+            only(get(alerts_api::list_alert_rules).post(alerts_api::create_alert_rule)),
+        )
+        .route(
+            "/api/v1/alerts/rules/{id}",
+            only(
+                get(alerts_api::get_alert_rule)
+                    .put(alerts_api::update_alert_rule)
+                    .delete(alerts_api::delete_alert_rule),
+            ),
+        )
+        .route("/api/v1/alerts/rules/dry-run", only(post(alerts_api::dry_run_rule_endpoint)))
+        .route("/api/v1/alerts/rules/{id}/dry-run", only(post(alerts_api::dry_run_saved_rule_endpoint)))
+        .route("/api/v1/alerts/rules/scan-now", only(post(alerts_api::trigger_scanner_now)))
+        .route(
             "/api/v1/me/alerts/preferences",
             only(get(alerts_api::get_preferences).put(alerts_api::update_preferences)),
         )
@@ -1327,10 +1344,11 @@ pub fn router(cfg: ApiConfig, db: Option<PgPool>) -> Router {
         db,
         mirrored: Arc::new(Mutex::new(HashSet::new())),
         charted: Arc::new(Mutex::new(Vec::new())),
-        kill_switch,
+        kill_switch: kill_switch.clone(),
         outbound,
         quotas,
         screen_store,
+        sandbox: sandbox::WasmSandbox::new(sandbox::SandboxConfig::default(), kill_switch),
     };
     let signed = engine_routes("/api/v1")
         .merge(engine_routes("/api"))

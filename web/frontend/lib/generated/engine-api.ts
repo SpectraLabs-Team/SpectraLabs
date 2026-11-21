@@ -6594,7 +6594,7 @@ export interface components {
         UpsertProviderConfigRequest: {
             /** @description Provider configuration name (e.g. "Alpaca Paper Equities"). */
             name: string;
-            /** @description Provider kind ("fake", "alpaca"). */
+            /** @description Provider kind ("fake", "alpaca", "binance", "yahoo"). */
             provider: string;
             /**
              * Format: uuid

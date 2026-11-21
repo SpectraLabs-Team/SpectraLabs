@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Database, Layers } from 'lucide-react';
+import { Database, Layers, Zap } from 'lucide-react';
 import { listDatasetSummaries, type DatasetSummary, type IngestResult } from '@/lib/datasets';
 import { loadAllSampleDatasets, SAMPLE_DATASETS } from '@/lib/sampleData';
 import { useToast } from '@/components/ui/StudioToast';
 import { GlassCard } from '@/components/ui/primitives';
 import { DatasetDetail } from './data/DatasetDetail';
 import { DatasetList } from './data/DatasetList';
+import { ProvidersManager } from './data/ProvidersManager';
 import { UploadWizard } from './data/UploadWizard';
 import { InstrumentsManager } from './instruments/InstrumentsManager';
 
@@ -33,8 +34,9 @@ export function DataLab() {
     const d = params.get('dataset');
     return d && UUID.test(d) ? d : null;
   });
-  const [subTab, setSubTab] = useState<'datasets' | 'instruments'>(() => {
-    return params.get('view') === 'instruments' ? 'instruments' : 'datasets';
+  const [subTab, setSubTab] = useState<'datasets' | 'instruments' | 'providers'>(() => {
+    const v = params.get('view');
+    return v === 'instruments' ? 'instruments' : v === 'providers' ? 'providers' : 'datasets';
   });
   const detailRef = useRef<HTMLDivElement>(null);
 
@@ -136,10 +138,24 @@ export function DataLab() {
           <Layers className="h-4 w-4 text-emerald-400" />
           Multi-Asset Instruments & Contracts
         </button>
+        <button
+          type="button"
+          onClick={() => setSubTab('providers')}
+          className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-medium transition ${
+            subTab === 'providers'
+              ? 'bg-accent text-white shadow-sm'
+              : 'bg-panel/40 text-ink/70 hover:bg-panel hover:text-ink'
+          }`}
+        >
+          <Zap className="h-4 w-4 text-amber-400" />
+          Market Feeds & Connectors
+        </button>
       </div>
 
       {subTab === 'instruments' ? (
         <InstrumentsManager />
+      ) : subTab === 'providers' ? (
+        <ProvidersManager canEdit={canEdit} onDatasetCreated={load} />
       ) : (
         <>
           {uploading && (

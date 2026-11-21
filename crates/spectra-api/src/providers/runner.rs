@@ -16,8 +16,10 @@ use spectra_db::artifacts::ArtifactBackend;
 use spectra_db::jobs::Job;
 
 use super::alpaca::AlpacaConnector;
+use super::binance::BinanceConnector;
 use super::fake::FakeConnector;
-use super::vault::resolve_alpaca_credentials;
+use super::vault::{resolve_alpaca_credentials, resolve_binance_credentials};
+use super::yahoo::YahooConnector;
 use super::{BarResolution, FetchBarsRequest, MarketDataConnector, ProviderError};
 
 /// Job kind identifier for provider-driven dataset refreshes.
@@ -30,6 +32,10 @@ pub enum Connector {
     Fake(FakeConnector),
     /// Alpaca Market Data API connector.
     Alpaca(AlpacaConnector),
+    /// Binance Spot and USDⓈ-M Futures connector.
+    Binance(BinanceConnector),
+    /// Yahoo Finance public chart connector.
+    Yahoo(YahooConnector),
 }
 
 impl Connector {
@@ -41,6 +47,8 @@ impl Connector {
         match self {
             Self::Fake(c) => c.fetch_bars(req).await,
             Self::Alpaca(c) => c.fetch_bars(req).await,
+            Self::Binance(c) => c.fetch_bars(req).await,
+            Self::Yahoo(c) => c.fetch_bars(req).await,
         }
     }
 }
@@ -250,6 +258,31 @@ pub async fn run_refresh(
             let feed = provider_cfg.settings.get("feed").and_then(JsonValue::as_str).unwrap_or("iex");
 
             Connector::Alpaca(AlpacaConnector::new(base_url, key_id, secret_key, feed))
+        }
+        "binance" => {
+            let (api_key, api_secret) = resolve_binance_credentials(
+                &env.pool,
+                job.workspace_id,
+                provider_cfg.secret_id,
+                &provider_cfg.settings,
+            )
+            .await;
+
+            let base_url = provider_cfg.settings.get("base_url").and_then(JsonValue::as_str).unwrap_or("");
+            let market = provider_cfg.settings.get("market").and_then(JsonValue::as_str).unwrap_or("spot");
+
+            Connector::Binance(BinanceConnector::new(base_url, api_key, api_secret, market))
+        }
+        "yahoo" => {
+            let base_url = provider_cfg
+                .settings
+                .get("base_url")
+                .and_then(JsonValue::as_str)
+                .unwrap_or(super::yahoo::YAHOO_FINANCE_URL);
+            let user_agent =
+                provider_cfg.settings.get("user_agent").and_then(JsonValue::as_str).unwrap_or("");
+
+            Connector::Yahoo(YahooConnector::new(base_url, user_agent))
         }
         unknown => {
             return RefreshOutcome::Failed {

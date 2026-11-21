@@ -18774,7 +18774,7 @@
           },
           "provider": {
             "type": "string",
-            "description": "Provider kind (\"fake\", \"alpaca\")."
+            "description": "Provider kind (\"fake\", \"alpaca\", \"binance\", \"yahoo\")."
           },
           "secret_id": {
             "type": [

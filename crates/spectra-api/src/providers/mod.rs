@@ -8,9 +8,11 @@ use std::fmt;
 use spectra_core::Bar;
 
 pub mod alpaca;
+pub mod binance;
 pub mod fake;
 pub mod runner;
 pub mod vault;
+pub mod yahoo;
 
 pub use runner::{
     run_refresh, sweep_due_refresh_schedules, RefreshEnv, RefreshOutcome, PROVIDER_REFRESH_JOB_KIND,

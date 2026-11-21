@@ -454,6 +454,59 @@ pub async fn resolve_alpaca_credentials(
     Err("No Alpaca credentials found in settings, vault, or environment (set ALPACA_API_KEY_ID or configure vault secret)".to_string())
 }
 
+/// Resolves Binance credentials for a workspace (optional for public market data).
+///
+/// Priority:
+/// 1. Direct `api_key` and `api_secret` in provider settings.
+/// 2. Vault encrypted secret (kind: "binance").
+/// 3. Environment variables `BINANCE_API_KEY` and `BINANCE_API_SECRET`.
+/// 4. Defaults to empty strings for public unauthenticated access.
+pub async fn resolve_binance_credentials(
+    pool: &PgPool,
+    workspace_id: Uuid,
+    secret_id: Option<Uuid>,
+    settings: &JsonValue,
+) -> (String, String) {
+    // 1. Check settings
+    if let (Some(k), Some(s)) = (
+        settings.get("api_key").and_then(JsonValue::as_str),
+        settings.get("api_secret").and_then(JsonValue::as_str),
+    ) {
+        if !k.is_empty() {
+            return (k.to_string(), s.to_string());
+        }
+    }
+
+    // 2. Check vault via secrets helper
+    if let Ok(plaintext) = resolve_vault_secret(pool, workspace_id, secret_id, "binance").await {
+        if let Ok(json) = serde_json::from_slice::<JsonValue>(&plaintext) {
+            let key = json
+                .get("apiKey")
+                .or_else(|| json.get("api_key"))
+                .and_then(JsonValue::as_str)
+                .unwrap_or_default();
+            let secret = json
+                .get("apiSecret")
+                .or_else(|| json.get("api_secret"))
+                .and_then(JsonValue::as_str)
+                .unwrap_or_default();
+            if !key.is_empty() {
+                return (key.to_string(), secret.to_string());
+            }
+        }
+    }
+
+    // 3. Fallback to environment variables
+    if let (Ok(k), Ok(s)) = (std::env::var("BINANCE_API_KEY"), std::env::var("BINANCE_API_SECRET")) {
+        if !k.trim().is_empty() {
+            return (k.trim().to_string(), s.trim().to_string());
+        }
+    }
+
+    // 4. Default to unauthenticated public access
+    (String::new(), String::new())
+}
+
 /// Resolves a webhook signing secret for a workspace via the secrets helper (M31 Step 2).
 ///
 /// Priority:

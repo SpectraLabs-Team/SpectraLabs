@@ -70,6 +70,37 @@ export async function deleteInstrument(symbol: string): Promise<{ deleted: boole
 /** Pre-packaged multi-asset contracts for instant 1-click seeding. */
 export const SAMPLE_CONTRACTS: CreateInstrumentPayload[] = [
   {
+    symbol: 'BTCUSDT',
+    type: 'future',
+    underlying: 'BTC',
+    currency: 'USD',
+    multiplier: 1,
+    tick_size: '0.10',
+  },
+  {
+    symbol: 'RELIANCE.NS',
+    type: 'equity',
+    currency: 'INR',
+    multiplier: 1,
+    tick_size: '0.05',
+  },
+  {
+    symbol: 'EURUSD=X',
+    type: 'equity',
+    currency: 'USD',
+    multiplier: 1,
+    tick_size: '0.0001',
+  },
+  {
+    symbol: 'GC=F',
+    type: 'future',
+    underlying: 'GOLD',
+    currency: 'USD',
+    multiplier: 100,
+    tick_size: '0.10',
+    expiry: '2026-12-28',
+  },
+  {
     symbol: 'ESZ6',
     type: 'future',
     underlying: 'SPX',
@@ -124,17 +155,30 @@ export const SAMPLE_CONTRACTS: CreateInstrumentPayload[] = [
 
 /** Returns the real-time institutional exchange or regulatory feed source for an instrument. */
 export function getInstrumentDataSource(item: InstrumentItem): string {
+  const sym = item.symbol.toUpperCase().trim();
+  if (sym.endsWith('USDT') || sym.endsWith('BUSD') || sym.endsWith('USDC') || sym.startsWith('BTC') || sym.startsWith('ETH') || sym.startsWith('SOL')) {
+    return 'Binance / Coinbase (24/7)';
+  }
+  if (sym.endsWith('.NS') || sym.endsWith('.BO')) {
+    return 'NSE / BSE (Yahoo)';
+  }
+  if (sym.endsWith('=X')) {
+    return 'FX Interbank (Yahoo)';
+  }
+  if (sym.endsWith('=F')) {
+    return 'CME / ICE Futures (Yahoo)';
+  }
   switch (item.type) {
     case 'future':
-      return item.symbol.startsWith('ES') || item.symbol.startsWith('NQ') ? 'CME Globex' : 'CME / ICE';
+      return sym.startsWith('ES') || sym.startsWith('NQ') ? 'CME Globex' : 'CME / ICE';
     case 'option':
-      return 'CBOE OPRA';
+      return 'CBOE OPRA / Yahoo';
     case 'bond':
       return 'GovPX / TRACE';
     case 'swap':
       return 'OTC / ISDA Fix';
     case 'equity':
     default:
-      return 'Primary Exchange (SIP)';
+      return 'Primary Exchange (SIP / Yahoo)';
   }
 }

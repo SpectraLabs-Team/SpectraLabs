@@ -29,6 +29,12 @@ pub enum AlertKind {
     GapBreach,
     /// The daily digest of a workspace's gap warnings (M10 Task 2).
     GapDigest,
+    /// A scheduled EOD formula scanner alert (M41).
+    FormulaAlert,
+    /// An automated screener entry alert (M41).
+    ScreenAlert,
+    /// A price threshold or percentage move alert (M41).
+    PriceAlert,
 }
 
 impl AlertKind {
@@ -42,6 +48,9 @@ impl AlertKind {
             Self::RiskLimitWarning => "risk_limit_warning",
             Self::GapBreach => "gap_breach",
             Self::GapDigest => "gap_digest",
+            Self::FormulaAlert => "formula_alert",
+            Self::ScreenAlert => "screen_alert",
+            Self::PriceAlert => "price_alert",
         }
     }
 }
@@ -1232,6 +1241,228 @@ pub async fn delete_webpush_subscription(
         .await?
         .rows_affected();
     Ok(affected > 0)
+}
+
+/// A saved market, screen, or formula alert rule (M41).
+#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow, PartialEq)]
+pub struct AlertRule {
+    pub id: Uuid,
+    pub user_id: Uuid,
+    pub workspace_id: Option<Uuid>,
+    pub name: String,
+    pub condition_type: String,
+    pub symbol: Option<String>,
+    pub formula: Option<String>,
+    pub screen_id: Option<Uuid>,
+    pub target_price: Option<f64>,
+    pub baseline_price: Option<f64>,
+    pub pct_threshold: Option<f64>,
+    pub frequency: String,
+    pub min_interval_seconds: i64,
+    pub active: bool,
+    pub last_triggered_at: Option<DateTime<Utc>>,
+    pub trigger_count: i32,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+/// Request to create a new alert rule.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct NewAlertRule {
+    pub user_id: Uuid,
+    pub workspace_id: Option<Uuid>,
+    pub name: String,
+    pub condition_type: String,
+    pub symbol: Option<String>,
+    pub formula: Option<String>,
+    pub screen_id: Option<Uuid>,
+    pub target_price: Option<f64>,
+    pub baseline_price: Option<f64>,
+    pub pct_threshold: Option<f64>,
+    pub frequency: Option<String>,
+    pub min_interval_seconds: Option<i64>,
+}
+
+/// Inserts a new alert rule.
+pub async fn create_alert_rule(pool: &PgPool, rule: &NewAlertRule) -> Result<AlertRule, Error> {
+    let id = crate::new_id();
+    let frequency = rule.frequency.as_deref().unwrap_or("repeating");
+    let min_interval = rule.min_interval_seconds.unwrap_or(86400);
+
+    let row = sqlx::query_as::<_, AlertRule>(
+        r"
+        INSERT INTO alert_rules (
+            id, user_id, workspace_id, name, condition_type, symbol, formula,
+            screen_id, target_price, baseline_price, pct_threshold, frequency,
+            min_interval_seconds, active
+        )
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, true)
+        RETURNING
+            id, user_id, workspace_id, name, condition_type, symbol, formula,
+            screen_id, target_price, baseline_price, pct_threshold, frequency,
+            min_interval_seconds, active, last_triggered_at, trigger_count,
+            created_at, updated_at
+        ",
+    )
+    .bind(id)
+    .bind(rule.user_id)
+    .bind(rule.workspace_id)
+    .bind(&rule.name)
+    .bind(&rule.condition_type)
+    .bind(rule.symbol.as_deref())
+    .bind(rule.formula.as_deref())
+    .bind(rule.screen_id)
+    .bind(rule.target_price)
+    .bind(rule.baseline_price)
+    .bind(rule.pct_threshold)
+    .bind(frequency)
+    .bind(min_interval)
+    .fetch_one(pool)
+    .await?;
+
+    Ok(row)
+}
+
+/// Fetches a single alert rule by ID for a user.
+pub async fn get_alert_rule(pool: &PgPool, id: Uuid, user_id: Uuid) -> Result<Option<AlertRule>, Error> {
+    let row = sqlx::query_as::<_, AlertRule>(
+        r"
+        SELECT id, user_id, workspace_id, name, condition_type, symbol, formula,
+               screen_id, target_price, baseline_price, pct_threshold, frequency,
+               min_interval_seconds, active, last_triggered_at, trigger_count,
+               created_at, updated_at
+        FROM alert_rules
+        WHERE id = $1 AND user_id = $2
+        ",
+    )
+    .bind(id)
+    .bind(user_id)
+    .fetch_optional(pool)
+    .await?;
+
+    Ok(row)
+}
+
+/// Lists all alert rules for a user, optionally filtered by workspace and active status.
+pub async fn list_alert_rules(
+    pool: &PgPool,
+    user_id: Uuid,
+    workspace_id: Option<Uuid>,
+    active_only: bool,
+) -> Result<Vec<AlertRule>, Error> {
+    let rows = sqlx::query_as::<_, AlertRule>(
+        r"
+        SELECT id, user_id, workspace_id, name, condition_type, symbol, formula,
+               screen_id, target_price, baseline_price, pct_threshold, frequency,
+               min_interval_seconds, active, last_triggered_at, trigger_count,
+               created_at, updated_at
+        FROM alert_rules
+        WHERE user_id = $1
+          AND ($2::uuid IS NULL OR workspace_id = $2)
+          AND (NOT $3 OR active = true)
+        ORDER BY created_at DESC
+        ",
+    )
+    .bind(user_id)
+    .bind(workspace_id)
+    .bind(active_only)
+    .fetch_all(pool)
+    .await?;
+
+    Ok(rows)
+}
+
+/// Updates an alert rule's active state or name.
+pub async fn update_alert_rule(
+    pool: &PgPool,
+    id: Uuid,
+    user_id: Uuid,
+    active: Option<bool>,
+    name: Option<&str>,
+) -> Result<Option<AlertRule>, Error> {
+    let row = sqlx::query_as::<_, AlertRule>(
+        r"
+        UPDATE alert_rules
+        SET active = COALESCE($3, active),
+            name = COALESCE($4, name),
+            updated_at = now()
+        WHERE id = $1 AND user_id = $2
+        RETURNING
+            id, user_id, workspace_id, name, condition_type, symbol, formula,
+            screen_id, target_price, baseline_price, pct_threshold, frequency,
+            min_interval_seconds, active, last_triggered_at, trigger_count,
+            created_at, updated_at
+        ",
+    )
+    .bind(id)
+    .bind(user_id)
+    .bind(active)
+    .bind(name)
+    .fetch_optional(pool)
+    .await?;
+
+    Ok(row)
+}
+
+/// Deletes an alert rule.
+pub async fn delete_alert_rule(pool: &PgPool, id: Uuid, user_id: Uuid) -> Result<bool, Error> {
+    let res = sqlx::query(
+        r"
+        DELETE FROM alert_rules
+        WHERE id = $1 AND user_id = $2
+        ",
+    )
+    .bind(id)
+    .bind(user_id)
+    .execute(pool)
+    .await?;
+
+    Ok(res.rows_affected() > 0)
+}
+
+/// Lists all active alert rules across the entire platform for scanner daemons.
+pub async fn list_active_alert_rules(pool: &PgPool) -> Result<Vec<AlertRule>, Error> {
+    let rows = sqlx::query_as::<_, AlertRule>(
+        r"
+        SELECT id, user_id, workspace_id, name, condition_type, symbol, formula,
+               screen_id, target_price, baseline_price, pct_threshold, frequency,
+               min_interval_seconds, active, last_triggered_at, trigger_count,
+               created_at, updated_at
+        FROM alert_rules
+        WHERE active = true
+        ORDER BY id
+        ",
+    )
+    .fetch_all(pool)
+    .await?;
+
+    Ok(rows)
+}
+
+/// Records that an alert rule was triggered, incrementing trigger_count and updating active state.
+pub async fn record_rule_trigger(
+    pool: &PgPool,
+    id: Uuid,
+    triggered_at: DateTime<Utc>,
+    once_only: bool,
+) -> Result<(), Error> {
+    sqlx::query(
+        r"
+        UPDATE alert_rules
+        SET last_triggered_at = $2,
+            trigger_count = trigger_count + 1,
+            active = CASE WHEN $3 THEN false ELSE active END,
+            updated_at = now()
+        WHERE id = $1
+        ",
+    )
+    .bind(id)
+    .bind(triggered_at)
+    .bind(once_only)
+    .execute(pool)
+    .await?;
+
+    Ok(())
 }
 
 #[cfg(test)]

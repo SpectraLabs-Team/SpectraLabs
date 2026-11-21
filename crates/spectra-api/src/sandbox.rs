@@ -309,6 +309,12 @@ impl WasmSandbox {
         Self { config, kill_switch }
     }
 
+    /// Whether the administrative kill switch currently disables user formula execution.
+    #[must_use]
+    pub fn is_kill_switch_active(&self) -> bool {
+        self.kill_switch.user_code_disabled()
+    }
+
     /// Validates and executes untrusted code over inputs with time budget and fuel limits.
     pub async fn execute_formula<F, T>(&self, bytecode: &[u8], formula_compute: F) -> Result<T, SandboxError>
     where

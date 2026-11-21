@@ -663,8 +663,8 @@ test('engine routes: computations need editor, reads need viewer, nothing is unl
     const methods = Array.isArray(r.method) ? r.method : [r.method];
     for (const method of methods) {
       const role = engineRoutes.minimumRole(r, method);
-      // Per-user state / sandbox routes allow viewer; the engine itself enforces viewer_read_only
-      if (method !== 'GET' && !path.startsWith('api/v1/me/')) {
+      // Per-user state / sandbox / alerts routes allow viewer; the engine itself enforces viewer_read_only
+      if (method !== 'GET' && !path.startsWith('api/v1/me/') && !path.startsWith('api/v1/alerts/')) {
         assert.ok(authz.hasRole(role, 'editor'), `${path}: ${method} changes data, so it needs editor`);
       }
     }
@@ -2332,7 +2332,7 @@ test('permissions: viewer = read only, editor = create and run, owner = members,
   for (const [p, r] of Object.entries(engineRoutes.ENGINE_ROUTES)) {
     const methods = Array.isArray(r.method) ? r.method : [r.method];
     for (const method of methods) {
-      if (method !== 'GET' && !r.public && !p.startsWith('api/v1/me/')) {
+      if (method !== 'GET' && !r.public && !p.startsWith('api/v1/me/') && !p.startsWith('api/v1/alerts/')) {
         assert.ok(rank[engineRoutes.minimumRole(r, method)] >= rank.editor, `engine ${method} ${p}`);
       }
     }

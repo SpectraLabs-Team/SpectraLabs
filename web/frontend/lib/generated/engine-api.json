@@ -6072,6 +6072,97 @@
         }
       }
     },
+    "/api/v1/portfolios/{id}/dividends": {
+      "get": {
+        "tags": [
+          "portfolios"
+        ],
+        "summary": "Handler for `GET /api/v1/portfolios/{id}/dividends`.",
+        "operationId": "get_portfolio_dividends",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Portfolio ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "set_id",
+            "in": "query",
+            "description": "Corporate action set ID filter",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "From date",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "To date",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "portfolio_capital",
+            "in": "query",
+            "description": "Portfolio capital for calculating cash inflows",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "tds_rate",
+            "in": "query",
+            "description": "TDS withholding rate (default 0.10)",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Portfolio dividend calendar and expected inflows",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortfolioDividendCalendarView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Portfolio not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDoc"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/portfolios/{id}/runs": {
       "get": {
         "tags": [
@@ -6216,6 +6307,57 @@
           },
           "422": {
             "description": "Invalid dates, rule, cash or cost config (`details.errors`), or a holding with no bars; a refused run is stored as `failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDoc"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portfolios/{id}/simulate-cashflows": {
+      "post": {
+        "tags": [
+          "portfolios"
+        ],
+        "summary": "Handler for `POST /api/v1/portfolios/{id}/simulate-cashflows`.",
+        "operationId": "simulate_portfolio_cashflows",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulateCashflowsBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Multi-period cash-flow forward simulation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashflowSimulationView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Viewers cannot simulate portfolios (code `viewer_read_only`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDoc"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Portfolio not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -9785,6 +9927,171 @@
         },
         "additionalProperties": false
       },
+      "CashflowPeriodPoint": {
+        "type": "object",
+        "description": "One period (month) simulation slice.",
+        "required": [
+          "period",
+          "month_label",
+          "gross_dividend",
+          "tds_withheld",
+          "net_dividend",
+          "reinvested_cash",
+          "cumulative_gross_dividends",
+          "cumulative_net_dividends",
+          "cash_balance",
+          "portfolio_equity",
+          "benchmark_equity",
+          "cash_drag_bps"
+        ],
+        "properties": {
+          "benchmark_equity": {
+            "type": "number",
+            "format": "double"
+          },
+          "cash_balance": {
+            "type": "number",
+            "format": "double"
+          },
+          "cash_drag_bps": {
+            "type": "number",
+            "format": "double",
+            "description": "Cash drag in basis points relative to fully invested benchmark."
+          },
+          "cumulative_gross_dividends": {
+            "type": "number",
+            "format": "double"
+          },
+          "cumulative_net_dividends": {
+            "type": "number",
+            "format": "double"
+          },
+          "gross_dividend": {
+            "type": "number",
+            "format": "double"
+          },
+          "month_label": {
+            "type": "string"
+          },
+          "net_dividend": {
+            "type": "number",
+            "format": "double"
+          },
+          "period": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "portfolio_equity": {
+            "type": "number",
+            "format": "double"
+          },
+          "reinvested_cash": {
+            "type": "number",
+            "format": "double"
+          },
+          "tds_withheld": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "CashflowSimulationView": {
+        "type": "object",
+        "description": "Response view for cash-flow simulation.",
+        "required": [
+          "portfolio_id",
+          "portfolio_name",
+          "initial_capital",
+          "simulation_months",
+          "reinvest_dividends",
+          "tds_rate",
+          "benchmark_annual_return",
+          "annual_dividend_yield",
+          "total_gross_dividends",
+          "total_tds_withheld",
+          "total_net_dividends",
+          "final_cash_balance",
+          "final_portfolio_equity",
+          "final_benchmark_equity",
+          "final_cash_drag_bps",
+          "drip_wealth_delta",
+          "periods"
+        ],
+        "properties": {
+          "annual_dividend_yield": {
+            "type": "number",
+            "format": "double"
+          },
+          "benchmark_annual_return": {
+            "type": "number",
+            "format": "double"
+          },
+          "drip_wealth_delta": {
+            "type": "number",
+            "format": "double",
+            "description": "Extra wealth gained (or loss saved) by reinvesting vs holding cash."
+          },
+          "final_benchmark_equity": {
+            "type": "number",
+            "format": "double"
+          },
+          "final_cash_balance": {
+            "type": "number",
+            "format": "double"
+          },
+          "final_cash_drag_bps": {
+            "type": "number",
+            "format": "double",
+            "description": "Total cash drag in bps at simulation end."
+          },
+          "final_portfolio_equity": {
+            "type": "number",
+            "format": "double"
+          },
+          "initial_capital": {
+            "type": "number",
+            "format": "double"
+          },
+          "periods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CashflowPeriodPoint"
+            }
+          },
+          "portfolio_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "portfolio_name": {
+            "type": "string"
+          },
+          "reinvest_dividends": {
+            "type": "boolean"
+          },
+          "simulation_months": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "tds_rate": {
+            "type": "number",
+            "format": "double"
+          },
+          "total_gross_dividends": {
+            "type": "number",
+            "format": "double"
+          },
+          "total_net_dividends": {
+            "type": "number",
+            "format": "double"
+          },
+          "total_tds_withheld": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "ChunkView": {
         "type": "object",
         "description": "After a chunk.",
@@ -11539,6 +11846,75 @@
         },
         "additionalProperties": false
       },
+      "DividendCalendarEvent": {
+        "type": "object",
+        "description": "A single dividend event in the portfolio calendar.",
+        "required": [
+          "id",
+          "symbol",
+          "ex_date",
+          "ex_date_str",
+          "dividend_per_share",
+          "portfolio_weight",
+          "allocated_capital",
+          "estimated_shares",
+          "gross_payout",
+          "tds_withheld",
+          "net_payout"
+        ],
+        "properties": {
+          "allocated_capital": {
+            "type": "number",
+            "format": "double",
+            "description": "Capital allocated to this holding (`portfolio_capital * portfolio_weight`)."
+          },
+          "dividend_per_share": {
+            "type": "number",
+            "format": "double",
+            "description": "Dividend per share in currency (Γé╣)."
+          },
+          "estimated_shares": {
+            "type": "number",
+            "format": "double",
+            "description": "Estimated shares held (derived from allocated capital / estimated share price)."
+          },
+          "ex_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ex_date_str": {
+            "type": "string",
+            "description": "Formatted date `YYYY-MM-DD`."
+          },
+          "gross_payout": {
+            "type": "number",
+            "format": "double",
+            "description": "Estimated gross dividend payout (`estimated_shares * dividend_per_share`)."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "net_payout": {
+            "type": "number",
+            "format": "double",
+            "description": "Net cash payout received (`gross_payout - tds_withheld`)."
+          },
+          "portfolio_weight": {
+            "type": "number",
+            "format": "double",
+            "description": "Target portfolio weight (fraction, e.g. 0.25)."
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "tds_withheld": {
+            "type": "number",
+            "format": "double",
+            "description": "Indian TDS withheld (e.g. 10% under Sec 194)."
+          }
+        }
+      },
       "DrawingView": {
         "type": "object",
         "description": "A stored drawing view returned to the client.",
@@ -13040,7 +13416,7 @@
           },
           "version_id": {
             "type": "string",
-            "description": "Content-addressed version (`fund_v_…`) of the accepted records."
+            "description": "Content-addressed version (`fund_v_ΓÇª`) of the accepted records."
           }
         }
       },
@@ -13373,7 +13749,7 @@
           "gamma": {
             "type": "number",
             "format": "double",
-            "description": "d²Price/dSpot²."
+            "description": "d┬▓Price/dSpot┬▓."
           },
           "model_status": {
             "type": "string",
@@ -13982,6 +14358,77 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "PortfolioDividendCalendarView": {
+        "type": "object",
+        "description": "Portfolio dividend calendar view response.",
+        "required": [
+          "portfolio_id",
+          "portfolio_name",
+          "portfolio_capital",
+          "tds_rate",
+          "events",
+          "total_gross_dividends",
+          "total_tds_withheld",
+          "total_net_dividends",
+          "next_30_days_inflow",
+          "next_90_days_inflow",
+          "estimated_annual_yield_pct"
+        ],
+        "properties": {
+          "estimated_annual_yield_pct": {
+            "type": "number",
+            "format": "double",
+            "description": "Annualized dividend yield percentage (e.g. 2.45%)."
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DividendCalendarEvent"
+            },
+            "description": "Upcoming and historical dividend events for portfolio symbols."
+          },
+          "next_30_days_inflow": {
+            "type": "number",
+            "format": "double",
+            "description": "Expected net inflow in the next 30 days."
+          },
+          "next_90_days_inflow": {
+            "type": "number",
+            "format": "double",
+            "description": "Expected net inflow in the next 90 days."
+          },
+          "portfolio_capital": {
+            "type": "number",
+            "format": "double"
+          },
+          "portfolio_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "portfolio_name": {
+            "type": "string"
+          },
+          "tds_rate": {
+            "type": "number",
+            "format": "double"
+          },
+          "total_gross_dividends": {
+            "type": "number",
+            "format": "double",
+            "description": "Total expected gross dividends over the calendar range."
+          },
+          "total_net_dividends": {
+            "type": "number",
+            "format": "double",
+            "description": "Total net cash payout receivable."
+          },
+          "total_tds_withheld": {
+            "type": "number",
+            "format": "double",
+            "description": "Total estimated TDS withheld."
           }
         }
       },
@@ -17070,6 +17517,84 @@
           "workspace_id": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "SimulateCashflowsBody": {
+        "type": "object",
+        "description": "Request body for `POST /api/v1/portfolios/{id}/simulate-cashflows`.",
+        "properties": {
+          "annual_dividend_growth_rate": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Expected annual dividend growth rate (e.g. 0.05 for 5% p.a.). Defaults to 0.0."
+          },
+          "benchmark_annual_return": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Benchmark portfolio annual return rate (e.g. 0.12 for 12% p.a.). Defaults to 0.10."
+          },
+          "estimated_annual_yield": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Estimated annual dividend yield of basket (e.g. 0.025 for 2.5% p.a.). If omitted, computed from corporate actions or default 0.02."
+          },
+          "initial_capital": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Initial capital (Γé╣), defaults to 1,000,000.0."
+          },
+          "reinvest_dividends": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether dividends are automatically reinvested into basket holdings. Defaults to true."
+          },
+          "reinvest_fee_bps": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Transaction fee on dividend reinvestment in basis points (e.g. 5 bps = 0.0005). Defaults to 5.0."
+          },
+          "set_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Optional corporate action set ID to use for baseline yield."
+          },
+          "simulation_months": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Simulation duration in months (e.g. 12, 24, 36). Defaults to 12.",
+            "minimum": 0
+          },
+          "tds_rate": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "TDS withholding rate. Defaults to 0.10 (10%)."
           }
         }
       },

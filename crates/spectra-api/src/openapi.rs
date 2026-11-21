@@ -336,6 +336,10 @@ pub struct StressRequest {
         crate::chart_drawings_api::create_template,
         crate::chart_drawings_api::get_template,
         crate::chart_drawings_api::delete_template,
+        crate::macro_api::get_macro_series,
+        crate::macro_api::post_sensitivity_matrix,
+        crate::macro_api::post_sync_fred,
+        crate::macro_api::get_macro_regime,
     ),
     components(schemas(
         ErrorDoc,
@@ -584,6 +588,12 @@ pub struct StressRequest {
         crate::chart_drawings_api::CreateTemplatePayload,
         crate::chart_drawings_api::CompareSymbolSeries,
         crate::chart_drawings_api::CompareResponse,
+        crate::macro_api::MacroSeriesItem,
+        crate::macro_api::MacroSeriesResponse,
+        crate::macro_api::SymbolMacroSensitivity,
+        crate::macro_api::MacroSensitivityMatrixResponse,
+        crate::macro_api::SensitivityMatrixRequest,
+        crate::macro_api::MacroSyncResponse,
     )),
     tags(
         (name = "system", description = "System observability, probes and metrics"),

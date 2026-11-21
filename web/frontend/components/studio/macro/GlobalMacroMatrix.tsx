@@ -1,0 +1,407 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowDownRight,
+  ArrowUpRight,
+  CheckCircle2,
+  DollarSign,
+  Droplet,
+  Filter,
+  Flame,
+  Globe,
+  Info,
+  Layers,
+  Percent,
+  RefreshCw,
+  Search,
+  Sliders,
+  TrendingDown,
+  TrendingUp,
+  X,
+} from 'lucide-react';
+import { Badge, GlassCard, Spinner } from '@/components/ui/primitives';
+import {
+  getMacroSensitivityMatrix,
+  MacroSensitivityMatrixResponse,
+  SymbolMacroSensitivity,
+} from '@/lib/macro';
+
+interface GlobalMacroMatrixProps {
+  isOpen?: boolean;
+  onClose?: () => void;
+  embedded?: boolean;
+}
+
+export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: GlobalMacroMatrixProps) {
+  const [data, setData] = useState<MacroSensitivityMatrixResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [selectedSector, setSelectedSector] = useState<string>('all');
+
+  // Scenario Simulator delta overrides
+  const [simCrudeDeltaPct, setSimCrudeDeltaPct] = useState<number>(-0.8);
+  const [simYieldDeltaBps, setSimYieldDeltaBps] = useState<number>(-3.0);
+  const [simDxyDeltaPct, setSimDxyDeltaPct] = useState<number>(-0.15);
+
+  const fetchData = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const res = await getMacroSensitivityMatrix();
+      setData(res);
+    } catch (e: any) {
+      setError(e?.message ?? 'Failed to load macro sensitivity matrix');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isOpen || embedded) {
+      fetchData();
+    }
+  }, [isOpen, embedded, fetchData]);
+
+  // Unique sectors
+  const sectors = useMemo(() => {
+    if (!data) return [];
+    const set = new Set(data.sensitivities.map((s) => s.sector));
+    return ['all', ...Array.from(set)];
+  }, [data]);
+
+  // Filtered rows
+  const filteredRows = useMemo(() => {
+    if (!data) return [];
+    return data.sensitivities.filter((row) => {
+      const matchSearch =
+        row.symbol.toLowerCase().includes(search.toLowerCase()) ||
+        row.sector.toLowerCase().includes(search.toLowerCase());
+      const matchSector = selectedSector === 'all' || row.sector === selectedSector;
+      return matchSearch && matchSector;
+    });
+  }, [data, search, selectedSector]);
+
+  // Recalculate scenario simulation impact on active rows
+  const simulatedImpactRows = useMemo(() => {
+    return filteredRows.map((row) => {
+      const simImpactBps =
+        row.beta_crude * (simCrudeDeltaPct / 100) * 10000 +
+        row.beta_yield * (simYieldDeltaBps / 10000) * 10000 +
+        row.beta_dxy * (simDxyDeltaPct / 100) * 10000;
+      return {
+        ...row,
+        simImpactBps: Math.round(simImpactBps * 10) / 10,
+      };
+    });
+  }, [filteredRows, simCrudeDeltaPct, simYieldDeltaBps, simDxyDeltaPct]);
+
+  if (!isOpen && !embedded) return null;
+
+  const content = (
+    <div className="flex flex-col gap-4 text-xs">
+      {/* Header & Prevailing Regime Banner */}
+      <div className="rounded-xl border border-sky-500/20 bg-gradient-to-r from-sky-950/30 via-slate-900/40 to-canvas/60 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-500/10 text-sky-400 border border-sky-500/20">
+              <Globe className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="font-semibold text-sm text-ink flex items-center gap-2">
+                <span>{data?.regime_classification ?? 'Loading Macro Regime...'}</span>
+                <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10.5px] font-medium text-emerald-400">
+                  {data?.fii_capital_bias ?? 'Evaluating'}
+                </span>
+              </h3>
+              <p className="text-[11px] text-ink-muted mt-0.5 max-w-2xl">
+                {data?.regime_description ?? 'Evaluating global macroeconomic drivers from Federal Reserve FRED observations.'}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="flex flex-col text-right">
+              <span className="text-[10px] text-ink-muted">Brent Spot</span>
+              <span className="font-mono text-xs font-bold text-ink">
+                ${data?.crude_oil_price.toFixed(2) ?? '74.20'}
+              </span>
+            </div>
+            <div className="flex flex-col text-right">
+              <span className="text-[10px] text-ink-muted">US 10Y Yield</span>
+              <span className="font-mono text-xs font-bold text-ink">
+                {data?.us_10y_yield.toFixed(2) ?? '4.41'}%
+              </span>
+            </div>
+            <div className="flex flex-col text-right">
+              <span className="text-[10px] text-ink-muted">DXY Dollar</span>
+              <span className="font-mono text-xs font-bold text-ink">
+                {data?.dxy_index.toFixed(2) ?? '104.10'}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Scenario Simulator Card */}
+      <div className="rounded-lg border border-ink/10 bg-canvas/40 p-3.5 flex flex-col gap-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1.5 font-medium text-ink">
+            <Sliders className="h-3.5 w-3.5 text-accent" />
+            <span>Interactive Macro Shock Simulator</span>
+            <span className="text-[10.5px] text-ink-muted">(Stress-test portfolio against macro shifts)</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setSimCrudeDeltaPct(-0.8);
+              setSimYieldDeltaBps(-3.0);
+              setSimDxyDeltaPct(-0.15);
+            }}
+            className="text-[10.5px] text-accent hover:underline"
+          >
+            Reset to Current
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-[11px]">
+          {/* Crude slider */}
+          <div className="flex flex-col gap-1">
+            <div className="flex justify-between">
+              <span className="text-ink-muted flex items-center gap-1">
+                <Droplet className="h-3 w-3 text-amber-400" />
+                <span>Brent Crude Shift:</span>
+              </span>
+              <span className="font-mono font-bold text-ink">
+                {simCrudeDeltaPct >= 0 ? `+${simCrudeDeltaPct.toFixed(1)}%` : `${simCrudeDeltaPct.toFixed(1)}%`}
+              </span>
+            </div>
+            <input
+              type="range"
+              min="-15"
+              max="15"
+              step="0.5"
+              value={simCrudeDeltaPct}
+              onChange={(e) => setSimCrudeDeltaPct(parseFloat(e.target.value))}
+              className="accent-amber-400 h-1.5 cursor-pointer bg-ink/10 rounded-lg"
+            />
+          </div>
+
+          {/* US 10Y slider */}
+          <div className="flex flex-col gap-1">
+            <div className="flex justify-between">
+              <span className="text-ink-muted flex items-center gap-1">
+                <Percent className="h-3 w-3 text-sky-400" />
+                <span>US 10Y Yield Shift:</span>
+              </span>
+              <span className="font-mono font-bold text-ink">
+                {simYieldDeltaBps >= 0 ? `+${simYieldDeltaBps.toFixed(0)} bps` : `${simYieldDeltaBps.toFixed(0)} bps`}
+              </span>
+            </div>
+            <input
+              type="range"
+              min="-50"
+              max="50"
+              step="1"
+              value={simYieldDeltaBps}
+              onChange={(e) => setSimYieldDeltaBps(parseFloat(e.target.value))}
+              className="accent-sky-400 h-1.5 cursor-pointer bg-ink/10 rounded-lg"
+            />
+          </div>
+
+          {/* DXY slider */}
+          <div className="flex flex-col gap-1">
+            <div className="flex justify-between">
+              <span className="text-ink-muted flex items-center gap-1">
+                <DollarSign className="h-3 w-3 text-emerald-400" />
+                <span>DXY Dollar Shift:</span>
+              </span>
+              <span className="font-mono font-bold text-ink">
+                {simDxyDeltaPct >= 0 ? `+${simDxyDeltaPct.toFixed(1)}%` : `${simDxyDeltaPct.toFixed(1)}%`}
+              </span>
+            </div>
+            <input
+              type="range"
+              min="-5"
+              max="5"
+              step="0.1"
+              value={simDxyDeltaPct}
+              onChange={(e) => setSimDxyDeltaPct(parseFloat(e.target.value))}
+              className="accent-emerald-400 h-1.5 cursor-pointer bg-ink/10 rounded-lg"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Filter and Search Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {sectors.map((sec) => (
+            <button
+              key={sec}
+              type="button"
+              onClick={() => setSelectedSector(sec)}
+              className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
+                selectedSector === sec
+                  ? 'bg-accent/20 text-accent border border-accent/30'
+                  : 'bg-canvas/50 text-ink-muted hover:text-ink border border-ink/5'
+              }`}
+            >
+              {sec === 'all' ? 'All Sectors' : sec}
+            </button>
+          ))}
+        </div>
+        <div className="relative">
+          <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-ink-muted" />
+          <input
+            type="text"
+            placeholder="Search ticker or sector..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="h-7.5 w-48 rounded-lg border border-ink/10 bg-canvas/60 pl-8 pr-2.5 text-[11.5px] text-ink placeholder:text-ink-muted focus:border-accent/40 focus:outline-none"
+          />
+        </div>
+      </div>
+
+      {/* Sensitivity Heatmap Table */}
+      <div className="overflow-x-auto rounded-lg border border-ink/10 bg-canvas/30">
+        <table className="w-full text-left border-collapse">
+          <thead>
+            <tr className="border-b border-ink/10 bg-canvas/70 text-[10.5px] uppercase font-semibold text-ink-muted">
+              <th className="py-2.5 px-3">Symbol</th>
+              <th className="py-2.5 px-3">Sector</th>
+              <th className="py-2.5 px-3 text-right">β Crude</th>
+              <th className="py-2.5 px-3 text-right">β US 10Y</th>
+              <th className="py-2.5 px-3 text-right">β DXY</th>
+              <th className="py-2.5 px-3 text-right">Simulated Shock Impact</th>
+              <th className="py-2.5 px-3 text-center">Sensitivity Tier</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-ink/5">
+            {loading ? (
+              <tr>
+                <td colSpan={7} className="py-8 text-center text-ink-muted">
+                  <div className="flex items-center justify-center gap-2">
+                    <Spinner className="h-4 w-4" />
+                    <span>Calculating rolling factor sensitivities...</span>
+                  </div>
+                </td>
+              </tr>
+            ) : simulatedImpactRows.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="py-8 text-center text-ink-muted">
+                  No matching instruments found.
+                </td>
+              </tr>
+            ) : (
+              simulatedImpactRows.map((row) => {
+                const isPositiveSim = row.simImpactBps > 0;
+                const isNegativeSim = row.simImpactBps < 0;
+
+                return (
+                  <tr key={row.symbol} className="hover:bg-ink/[0.02] transition-colors">
+                    <td className="py-2 px-3 font-semibold text-ink">{row.symbol}</td>
+                    <td className="py-2 px-3 text-ink-muted text-[11px]">{row.sector}</td>
+                    <td className="py-2 px-3 text-right font-mono">
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[10.5px] ${
+                          row.beta_crude > 0.3
+                            ? 'bg-emerald-500/10 text-emerald-400 font-bold'
+                            : row.beta_crude < -0.3
+                            ? 'bg-rose-500/10 text-rose-400 font-bold'
+                            : 'text-ink-muted'
+                        }`}
+                      >
+                        {row.beta_crude > 0 ? `+${row.beta_crude.toFixed(2)}` : row.beta_crude.toFixed(2)}
+                      </span>
+                    </td>
+                    <td className="py-2 px-3 text-right font-mono">
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[10.5px] ${
+                          row.beta_yield > 0.3
+                            ? 'bg-emerald-500/10 text-emerald-400 font-bold'
+                            : row.beta_yield < -0.3
+                            ? 'bg-rose-500/10 text-rose-400 font-bold'
+                            : 'text-ink-muted'
+                        }`}
+                      >
+                        {row.beta_yield > 0 ? `+${row.beta_yield.toFixed(2)}` : row.beta_yield.toFixed(2)}
+                      </span>
+                    </td>
+                    <td className="py-2 px-3 text-right font-mono">
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[10.5px] ${
+                          row.beta_dxy > 0.3
+                            ? 'bg-emerald-500/10 text-emerald-400 font-bold'
+                            : row.beta_dxy < -0.3
+                            ? 'bg-rose-500/10 text-rose-400 font-bold'
+                            : 'text-ink-muted'
+                        }`}
+                      >
+                        {row.beta_dxy > 0 ? `+${row.beta_dxy.toFixed(2)}` : row.beta_dxy.toFixed(2)}
+                      </span>
+                    </td>
+                    <td className="py-2 px-3 text-right font-mono font-bold">
+                      <span
+                        className={
+                          isPositiveSim
+                            ? 'text-emerald-400'
+                            : isNegativeSim
+                            ? 'text-rose-400'
+                            : 'text-ink-muted'
+                        }
+                      >
+                        {isPositiveSim ? `+${row.simImpactBps.toFixed(1)} bps` : `${row.simImpactBps.toFixed(1)} bps`}
+                      </span>
+                    </td>
+                    <td className="py-2 px-3 text-center">
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                          row.regime_sensitivity === 'High Sensitivity'
+                            ? 'border border-amber-500/20 bg-amber-500/10 text-amber-400'
+                            : row.regime_sensitivity === 'Moderate'
+                            ? 'border border-sky-500/20 bg-sky-500/10 text-sky-400'
+                            : 'border border-ink/10 bg-canvas/60 text-ink-muted'
+                        }`}
+                      >
+                        {row.regime_sensitivity}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+
+  if (embedded) {
+    return <GlassCard className="p-4">{content}</GlassCard>;
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="relative max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-ink/10 bg-surface p-6 shadow-2xl">
+        <div className="flex items-center justify-between pb-3 border-b border-ink/10 mb-4">
+          <div className="flex items-center gap-2">
+            <Layers className="h-5 w-5 text-accent" />
+            <h2 className="text-base font-semibold text-ink">Global Macro Sensitivity Matrix</h2>
+          </div>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg p-1 text-ink-muted hover:bg-ink/10 hover:text-ink transition-colors"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          )}
+        </div>
+        {content}
+      </div>
+    </div>
+  );
+}

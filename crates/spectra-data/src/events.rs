@@ -50,6 +50,22 @@ pub struct MacroRelease {
     pub prior: Option<f64>,
 }
 
+/// A time-stamped observation of a macroeconomic series (e.g. FRED DGS10, DCOILBRENTEU, DTWEXBGS).
+#[derive(Debug, Clone, PartialEq)]
+pub struct MacroObservation {
+    pub series_id: String,
+    pub date: String,
+    pub value: f64,
+    pub release_ts_ns: i64,
+}
+
+impl MacroObservation {
+    /// True if the observation was publicly released as of `as_of_ts_ns`.
+    pub fn is_public_as_of(&self, as_of_ts_ns: i64) -> bool {
+        self.release_ts_ns <= as_of_ts_ns
+    }
+}
+
 /// A syndicated financial headline with source attribution and publication timestamp.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NewsItem {
@@ -65,12 +81,18 @@ pub struct NewsItem {
 pub struct EventStore {
     earnings: Vec<EarningsEvent>,
     macro_releases: Vec<MacroRelease>,
+    macro_observations: Vec<MacroObservation>,
     news: Vec<NewsItem>,
 }
 
 impl EventStore {
     pub fn new() -> Self {
-        Self { earnings: Vec::new(), macro_releases: Vec::new(), news: Vec::new() }
+        Self {
+            earnings: Vec::new(),
+            macro_releases: Vec::new(),
+            macro_observations: Vec::new(),
+            news: Vec::new(),
+        }
     }
 
     pub fn add_earnings(&mut self, event: EarningsEvent) {
@@ -79,6 +101,10 @@ impl EventStore {
 
     pub fn add_macro_release(&mut self, release: MacroRelease) {
         self.macro_releases.push(release);
+    }
+
+    pub fn add_macro_observation(&mut self, observation: MacroObservation) {
+        self.macro_observations.push(observation);
     }
 
     pub fn add_news(&mut self, item: NewsItem) {
@@ -112,12 +138,54 @@ impl EventStore {
             .collect()
     }
 
+    /// Retrieve point-in-time public macroeconomic observations (e.g. from FRED).
+    pub fn get_macro_observations(&self, series_id: &str, as_of_ts_ns: i64) -> Vec<&MacroObservation> {
+        self.macro_observations
+            .iter()
+            .filter(|o| o.series_id.eq_ignore_ascii_case(series_id) && o.is_public_as_of(as_of_ts_ns))
+            .collect()
+    }
+
+    /// Retrieve the most recent public observation for a series as of `as_of_ts_ns`.
+    pub fn get_latest_macro_observation(
+        &self,
+        series_id: &str,
+        as_of_ts_ns: i64,
+    ) -> Option<&MacroObservation> {
+        self.get_macro_observations(series_id, as_of_ts_ns).into_iter().max_by_key(|o| o.release_ts_ns)
+    }
+
     /// Retrieve news items published on or before `as_of_ts_ns`.
     pub fn get_news_as_of(&self, symbol: &str, as_of_ts_ns: i64) -> Vec<&NewsItem> {
         self.news
             .iter()
             .filter(|n| n.symbol.eq_ignore_ascii_case(symbol) && n.published_ts_ns <= as_of_ts_ns)
             .collect()
+    }
+}
+
+/// Computes simple univariate OLS regression beta: cov(r, m) / var(m).
+/// Used by macro factor sensitivity regressions.
+pub fn calculate_factor_beta(asset_returns: &[f64], factor_deltas: &[f64]) -> f64 {
+    if asset_returns.len() < 2 || asset_returns.len() != factor_deltas.len() {
+        return 0.0;
+    }
+    let n = asset_returns.len() as f64;
+    let mean_y: f64 = asset_returns.iter().sum::<f64>() / n;
+    let mean_x: f64 = factor_deltas.iter().sum::<f64>() / n;
+
+    let mut cov = 0.0;
+    let mut var_x = 0.0;
+    for (&y, &x) in asset_returns.iter().zip(factor_deltas.iter()) {
+        let dx = x - mean_x;
+        let dy = y - mean_y;
+        cov += dx * dy;
+        var_x += dx * dx;
+    }
+    if var_x.abs() < 1e-12 {
+        0.0
+    } else {
+        cov / var_x
     }
 }
 
@@ -190,5 +258,45 @@ mod tests {
         assert!(store.has_earnings_between("TSLA", 4000, 6000));
         // No earnings between [1000, 3000]
         assert!(!store.has_earnings_between("TSLA", 1000, 3000));
+    }
+
+    #[test]
+    fn test_macro_observation_point_in_time_and_latest() {
+        let mut store = EventStore::new();
+        store.add_macro_observation(MacroObservation {
+            series_id: "DGS10".into(),
+            date: "2024-05-01".into(),
+            value: 4.52,
+            release_ts_ns: 1000,
+        });
+        store.add_macro_observation(MacroObservation {
+            series_id: "DGS10".into(),
+            date: "2024-05-02".into(),
+            value: 4.58,
+            release_ts_ns: 2000,
+        });
+
+        // Query before second observation released:
+        let obs_1500 = store.get_macro_observations("DGS10", 1500);
+        assert_eq!(obs_1500.len(), 1);
+        assert_eq!(obs_1500[0].value, 4.52);
+
+        // Query latest as of 2500:
+        let latest = store.get_latest_macro_observation("DGS10", 2500).unwrap();
+        assert_eq!(latest.value, 4.58);
+        assert_eq!(latest.date, "2024-05-02");
+    }
+
+    #[test]
+    fn test_calculate_factor_beta() {
+        // Perfect positive sensitivity beta = 1.5
+        let factor = vec![0.01, -0.02, 0.03, -0.01, 0.02];
+        let asset: Vec<f64> = factor.iter().map(|&f| f * 1.5 + 0.001).collect();
+        let beta = calculate_factor_beta(&asset, &factor);
+        assert!((beta - 1.5).abs() < 1e-4);
+
+        // Invariant returns or insufficient points yield zero beta
+        assert_eq!(calculate_factor_beta(&[0.01], &[0.01]), 0.0);
+        assert_eq!(calculate_factor_beta(&[0.01, 0.01], &[0.0, 0.0]), 0.0);
     }
 }

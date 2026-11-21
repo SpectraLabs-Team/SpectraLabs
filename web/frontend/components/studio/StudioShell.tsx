@@ -21,6 +21,8 @@ import { NotificationProvider } from '@/components/alerts/NotificationContext';
 import { NotificationBell } from '@/components/alerts/NotificationBell';
 import { NotificationDrawer } from '@/components/alerts/NotificationDrawer';
 import { NotificationToastsContainer } from '@/components/alerts/NotificationToastsContainer';
+import { MacroIndicatorsBar } from './macro/MacroIndicatorsBar';
+import { GlobalMacroMatrix } from './macro/GlobalMacroMatrix';
 
 export type StudioTab = 'overview' | 'alpha' | 'risk' | 'risk-center' | 'paper' | 'screener' | 'research' | 'portfolio' | 'data' | 'strategies' | 'backtests' | 'optimization' | 'benchmark' | 'registry' | 'settings';
 
@@ -242,6 +244,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
   const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [macroMatrixOpen, setMacroMatrixOpen] = useState(false);
   const current = TABS.find((t) => t.id === tab)!;
 
   useEffect(() => {
@@ -325,6 +328,8 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
           </div>
         </header>
 
+        <MacroIndicatorsBar onOpenMatrix={() => setMacroMatrixOpen(true)} />
+
         <SignOutConfirmModal
           isOpen={showSignOutConfirm}
           onClose={() => setShowSignOutConfirm(false)}
@@ -349,6 +354,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
       </div>
       <NotificationDrawer />
       <NotificationToastsContainer />
+      <GlobalMacroMatrix isOpen={macroMatrixOpen} onClose={() => setMacroMatrixOpen(false)} />
     </NotificationProvider>
   );
 }

@@ -3893,6 +3893,140 @@
         }
       }
     },
+    "/api/v1/macro/fred/sync": {
+      "post": {
+        "tags": [
+          "macro"
+        ],
+        "summary": "Ingest latest observations from FRED API into point-in-time EventStore.",
+        "operationId": "post_sync_fred",
+        "responses": {
+          "200": {
+            "description": "FRED sync status and observation count",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MacroSyncResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDoc"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/macro/regime": {
+      "get": {
+        "tags": [
+          "macro"
+        ],
+        "summary": "Get current prevailing macroeconomic regime.",
+        "operationId": "get_macro_regime",
+        "responses": {
+          "200": {
+            "description": "Prevailing macro regime details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MacroSensitivityMatrixResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDoc"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/macro/sensitivity-matrix": {
+      "post": {
+        "tags": [
+          "macro"
+        ],
+        "summary": "Compute macro factor sensitivity beta matrix and regime classification.",
+        "operationId": "post_sensitivity_matrix",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SensitivityMatrixRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Sensitivity matrix and regime classification",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MacroSensitivityMatrixResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDoc"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/macro/series": {
+      "get": {
+        "tags": [
+          "macro"
+        ],
+        "summary": "Retrieve current macroeconomic indicators (US 10Y, 2Y, Brent, DXY, CPI) with sparklines.",
+        "operationId": "get_macro_series",
+        "responses": {
+          "200": {
+            "description": "Current macroeconomic series snapshot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MacroSeriesResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDoc"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/runs": {
       "get": {
         "tags": [
@@ -13040,7 +13174,7 @@
           },
           "version_id": {
             "type": "string",
-            "description": "Content-addressed version (`fund_v_…`) of the accepted records."
+            "description": "Content-addressed version (`fund_v_ΓÇª`) of the accepted records."
           }
         }
       },
@@ -13074,6 +13208,152 @@
             "type": "string"
           },
           "status": {
+            "type": "string"
+          }
+        }
+      },
+      "MacroSensitivityMatrixResponse": {
+        "type": "object",
+        "description": "Macro sensitivity matrix and prevailing macroeconomic regime classification.",
+        "required": [
+          "regime_classification",
+          "regime_description",
+          "fii_capital_bias",
+          "crude_oil_price",
+          "us_10y_yield",
+          "dxy_index",
+          "sensitivities",
+          "as_of"
+        ],
+        "properties": {
+          "as_of": {
+            "type": "string"
+          },
+          "crude_oil_price": {
+            "type": "number",
+            "format": "double"
+          },
+          "dxy_index": {
+            "type": "number",
+            "format": "double"
+          },
+          "fii_capital_bias": {
+            "type": "string"
+          },
+          "regime_classification": {
+            "type": "string"
+          },
+          "regime_description": {
+            "type": "string"
+          },
+          "sensitivities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SymbolMacroSensitivity"
+            }
+          },
+          "us_10y_yield": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "MacroSeriesItem": {
+        "type": "object",
+        "description": "A single macroeconomic time-series indicator with sparkline and deltas.",
+        "required": [
+          "series_id",
+          "name",
+          "current_value",
+          "change_pct",
+          "change_bps",
+          "frequency",
+          "unit",
+          "last_updated",
+          "sparkline",
+          "publisher"
+        ],
+        "properties": {
+          "change_bps": {
+            "type": "number",
+            "format": "double"
+          },
+          "change_pct": {
+            "type": "number",
+            "format": "double"
+          },
+          "current_value": {
+            "type": "number",
+            "format": "double"
+          },
+          "frequency": {
+            "type": "string"
+          },
+          "last_updated": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "publisher": {
+            "type": "string"
+          },
+          "series_id": {
+            "type": "string"
+          },
+          "sparkline": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "unit": {
+            "type": "string"
+          }
+        }
+      },
+      "MacroSeriesResponse": {
+        "type": "object",
+        "description": "Snapshot response containing all major macroeconomic series.",
+        "required": [
+          "as_of",
+          "series"
+        ],
+        "properties": {
+          "as_of": {
+            "type": "string"
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MacroSeriesItem"
+            }
+          }
+        }
+      },
+      "MacroSyncResponse": {
+        "type": "object",
+        "description": "Sync response reporting observations ingested from FRED API.",
+        "required": [
+          "status",
+          "series_synced",
+          "observations_ingested",
+          "timestamp"
+        ],
+        "properties": {
+          "observations_ingested": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "series_synced": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "status": {
+            "type": "string"
+          },
+          "timestamp": {
             "type": "string"
           }
         }
@@ -13373,7 +13653,7 @@
           "gamma": {
             "type": "number",
             "format": "double",
-            "description": "d²Price/dSpot²."
+            "description": "d┬▓Price/dSpot┬▓."
           },
           "model_status": {
             "type": "string",
@@ -16742,6 +17022,21 @@
         },
         "additionalProperties": false
       },
+      "SensitivityMatrixRequest": {
+        "type": "object",
+        "description": "Request body for sensitivity matrix computation.",
+        "properties": {
+          "symbols": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "SentryStatus": {
         "type": "object",
         "description": "Sentry delivery status.",
@@ -17847,6 +18142,46 @@
           "old_symbol": {
             "type": "string",
             "description": "Previous symbol."
+          }
+        }
+      },
+      "SymbolMacroSensitivity": {
+        "type": "object",
+        "description": "Factor sensitivity metrics for a single equity symbol or asset.",
+        "required": [
+          "symbol",
+          "sector",
+          "beta_crude",
+          "beta_yield",
+          "beta_dxy",
+          "net_regime_impact",
+          "regime_sensitivity"
+        ],
+        "properties": {
+          "beta_crude": {
+            "type": "number",
+            "format": "double"
+          },
+          "beta_dxy": {
+            "type": "number",
+            "format": "double"
+          },
+          "beta_yield": {
+            "type": "number",
+            "format": "double"
+          },
+          "net_regime_impact": {
+            "type": "number",
+            "format": "double"
+          },
+          "regime_sensitivity": {
+            "type": "string"
+          },
+          "sector": {
+            "type": "string"
+          },
+          "symbol": {
+            "type": "string"
           }
         }
       },

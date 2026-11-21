@@ -1025,6 +1025,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/macro/fred/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ingest latest observations from FRED API into point-in-time EventStore. */
+        post: operations["post_sync_fred"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/macro/regime": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get current prevailing macroeconomic regime. */
+        get: operations["get_macro_regime"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/macro/sensitivity-matrix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Compute macro factor sensitivity beta matrix and regime classification. */
+        post: operations["post_sensitivity_matrix"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/macro/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve current macroeconomic indicators (US 10Y, 2Y, Brent, DXY, CPI) with sparklines. */
+        get: operations["get_macro_series"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/runs": {
         parameters: {
             query?: never;
@@ -4387,7 +4455,7 @@ export interface components {
             quarantined: number;
             source: string;
             symbol: string;
-            /** @description Content-addressed version (`fund_v_…`) of the accepted records. */
+            /** @description Content-addressed version (`fund_v_ΓÇª`) of the accepted records. */
             version_id: string;
         };
         /** @description Response view for M42 sentiment score. */
@@ -4400,6 +4468,48 @@ export interface components {
             sentiment_score: number;
             signal_name: string;
             status: string;
+        };
+        /** @description Macro sensitivity matrix and prevailing macroeconomic regime classification. */
+        MacroSensitivityMatrixResponse: {
+            as_of: string;
+            /** Format: double */
+            crude_oil_price: number;
+            /** Format: double */
+            dxy_index: number;
+            fii_capital_bias: string;
+            regime_classification: string;
+            regime_description: string;
+            sensitivities: components["schemas"]["SymbolMacroSensitivity"][];
+            /** Format: double */
+            us_10y_yield: number;
+        };
+        /** @description A single macroeconomic time-series indicator with sparkline and deltas. */
+        MacroSeriesItem: {
+            /** Format: double */
+            change_bps: number;
+            /** Format: double */
+            change_pct: number;
+            /** Format: double */
+            current_value: number;
+            frequency: string;
+            last_updated: string;
+            name: string;
+            publisher: string;
+            series_id: string;
+            sparkline: number[];
+            unit: string;
+        };
+        /** @description Snapshot response containing all major macroeconomic series. */
+        MacroSeriesResponse: {
+            as_of: string;
+            series: components["schemas"]["MacroSeriesItem"][];
+        };
+        /** @description Sync response reporting observations ingested from FRED API. */
+        MacroSyncResponse: {
+            observations_ingested: number;
+            series_synced: number;
+            status: string;
+            timestamp: string;
         };
         /** @description A monthly return point for the heatmap and dashboard. */
         MonthlyReturn: {
@@ -4540,7 +4650,7 @@ export interface components {
             delta: number;
             /**
              * Format: double
-             * @description d²Price/dSpot².
+             * @description d┬▓Price/dSpot┬▓.
              */
             gamma: number;
             /** @description The model's review status: it awaits the M26 correctness audit. */
@@ -5809,6 +5919,10 @@ export interface components {
             name: string;
             notes?: string | null;
         };
+        /** @description Request body for sensitivity matrix computation. */
+        SensitivityMatrixRequest: {
+            symbols?: string[] | null;
+        };
         /** @description Sentry delivery status. */
         SentryStatus: {
             dsn_configured: boolean;
@@ -6215,6 +6329,20 @@ export interface components {
             notes: string;
             /** @description Previous symbol. */
             old_symbol: string;
+        };
+        /** @description Factor sensitivity metrics for a single equity symbol or asset. */
+        SymbolMacroSensitivity: {
+            /** Format: double */
+            beta_crude: number;
+            /** Format: double */
+            beta_dxy: number;
+            /** Format: double */
+            beta_yield: number;
+            /** Format: double */
+            net_regime_impact: number;
+            regime_sensitivity: string;
+            sector: string;
+            symbol: string;
         };
         /** @description Quality checks for one symbol. */
         SymbolStats: {
@@ -9753,6 +9881,126 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDoc"];
+                };
+            };
+        };
+    };
+    post_sync_fred: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description FRED sync status and observation count */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MacroSyncResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDoc"];
+                };
+            };
+        };
+    };
+    get_macro_regime: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Prevailing macro regime details */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MacroSensitivityMatrixResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDoc"];
+                };
+            };
+        };
+    };
+    post_sensitivity_matrix: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SensitivityMatrixRequest"];
+            };
+        };
+        responses: {
+            /** @description Sensitivity matrix and regime classification */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MacroSensitivityMatrixResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDoc"];
+                };
+            };
+        };
+    };
+    get_macro_series: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current macroeconomic series snapshot */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MacroSeriesResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

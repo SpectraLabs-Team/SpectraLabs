@@ -63,6 +63,7 @@ pub mod instruments_api;
 pub mod jobs_api;
 pub mod kill_switch;
 pub mod lifecycle_api;
+pub mod macro_api;
 pub mod notify;
 pub mod observability;
 pub mod openapi;
@@ -1323,6 +1324,14 @@ fn admin_routes() -> Router<AppState> {
         .route("/api/v1/admin/alerts/failed", only(get(alerts_api::get_admin_failed_deliveries)))
 }
 
+fn macro_routes() -> Router<AppState> {
+    Router::new()
+        .route("/api/v1/macro/series", only(get(macro_api::get_macro_series)))
+        .route("/api/v1/macro/sensitivity-matrix", only(post(macro_api::post_sensitivity_matrix)))
+        .route("/api/v1/macro/fred/sync", only(post(macro_api::post_sync_fred)))
+        .route("/api/v1/macro/regime", only(get(macro_api::get_macro_regime)))
+}
+
 /// The application. `db` is checked by `/ready`; pass `None` where there is
 /// no database (unit tests), and `/ready` reports 503.
 pub fn router(cfg: ApiConfig, db: Option<PgPool>) -> Router {
@@ -1366,6 +1375,7 @@ pub fn router(cfg: ApiConfig, db: Option<PgPool>) -> Router {
         .merge(screens_routes())
         .merge(admin_routes())
         .merge(alerts_protected_routes())
+        .merge(macro_routes())
         .route_layer(middleware::from_fn_with_state(st.clone(), require_signature));
     Router::new()
         .merge(upload_routes())

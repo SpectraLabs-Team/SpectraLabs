@@ -28,7 +28,9 @@ pub use dataset::{
     SymbolTable,
 };
 pub use datastore::{hash_holdout_slice, verify_holdout_slice_hash, DataStore};
-pub use events::{EarningsEvent, EventStore, MacroRelease, NewsItem};
+pub use events::{
+    calculate_factor_beta, EarningsEvent, EventStore, MacroObservation, MacroRelease, NewsItem,
+};
 pub use fundamentals::{
     FundamentalRecord, FundamentalsProvider, ListingStatus, MockFundamentalsProvider,
     PointInTimeFundamentalsStore, QuarantinedFundamental, SymbolMaster, SymbolMetadata,

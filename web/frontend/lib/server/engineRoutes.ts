@@ -230,6 +230,10 @@ export const ENGINE_ROUTES: Record<string, EngineRoute> = {
   'api/v1/alerts/rules/dry-run': { method: 'POST', minRole: 'viewer', timeoutMs: 20_000 },
   'api/v1/alerts/rules/{id}/dry-run': { method: 'POST', minRole: 'viewer', timeoutMs: 20_000 },
   'api/v1/alerts/rules/scan-now': { method: 'POST', minRole: 'viewer', timeoutMs: 30_000 },
+  'api/v1/macro/series': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
+  'api/v1/macro/sensitivity-matrix': { method: 'POST', minRole: 'viewer', timeoutMs: 20_000 },
+  'api/v1/macro/fred/sync': { method: 'POST', minRole: 'viewer', timeoutMs: 30_000 },
+  'api/v1/macro/regime': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
 };
 
 export const ENGINE_UPLOAD_ROUTE = { path: 'api/v1/uploads', minRole: 'editor' as WorkspaceRole, timeoutMs: 300_000 };

@@ -1821,6 +1821,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portfolios/{id}/dividends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Handler for `GET /api/v1/portfolios/{id}/dividends`. */
+        get: operations["get_portfolio_dividends"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/portfolios/{id}/runs": {
         parameters: {
             query?: never;
@@ -1833,6 +1850,23 @@ export interface paths {
         put?: never;
         /** Run a saved portfolio through the rebalancing simulator on a dataset version. */
         post: operations["run_portfolio"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolios/{id}/simulate-cashflows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Handler for `POST /api/v1/portfolios/{id}/simulate-cashflows`. */
+        post: operations["simulate_portfolio_cashflows"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3171,6 +3205,75 @@ export interface components {
             /** @description Common IANA timezones. */
             timezones: string[];
         };
+        /** @description One period (month) simulation slice. */
+        CashflowPeriodPoint: {
+            /** Format: double */
+            benchmark_equity: number;
+            /** Format: double */
+            cash_balance: number;
+            /**
+             * Format: double
+             * @description Cash drag in basis points relative to fully invested benchmark.
+             */
+            cash_drag_bps: number;
+            /** Format: double */
+            cumulative_gross_dividends: number;
+            /** Format: double */
+            cumulative_net_dividends: number;
+            /** Format: double */
+            gross_dividend: number;
+            month_label: string;
+            /** Format: double */
+            net_dividend: number;
+            /** Format: int32 */
+            period: number;
+            /** Format: double */
+            portfolio_equity: number;
+            /** Format: double */
+            reinvested_cash: number;
+            /** Format: double */
+            tds_withheld: number;
+        };
+        /** @description Response view for cash-flow simulation. */
+        CashflowSimulationView: {
+            /** Format: double */
+            annual_dividend_yield: number;
+            /** Format: double */
+            benchmark_annual_return: number;
+            /**
+             * Format: double
+             * @description Extra wealth gained (or loss saved) by reinvesting vs holding cash.
+             */
+            drip_wealth_delta: number;
+            /** Format: double */
+            final_benchmark_equity: number;
+            /** Format: double */
+            final_cash_balance: number;
+            /**
+             * Format: double
+             * @description Total cash drag in bps at simulation end.
+             */
+            final_cash_drag_bps: number;
+            /** Format: double */
+            final_portfolio_equity: number;
+            /** Format: double */
+            initial_capital: number;
+            periods: components["schemas"]["CashflowPeriodPoint"][];
+            /** Format: uuid */
+            portfolio_id: string;
+            portfolio_name: string;
+            reinvest_dividends: boolean;
+            /** Format: int32 */
+            simulation_months: number;
+            /** Format: double */
+            tds_rate: number;
+            /** Format: double */
+            total_gross_dividends: number;
+            /** Format: double */
+            total_net_dividends: number;
+            /** Format: double */
+            total_tds_withheld: number;
+        };
         /** @description After a chunk. */
         ChunkView: {
             /**
@@ -3893,6 +3996,51 @@ export interface components {
             corporate_action_set_id: string;
             /** @description Target dataset name (defaults to source dataset name if omitted or null). */
             target_dataset_name?: string | null;
+        };
+        /** @description A single dividend event in the portfolio calendar. */
+        DividendCalendarEvent: {
+            /**
+             * Format: double
+             * @description Capital allocated to this holding (`portfolio_capital * portfolio_weight`).
+             */
+            allocated_capital: number;
+            /**
+             * Format: double
+             * @description Dividend per share in currency (₹).
+             */
+            dividend_per_share: number;
+            /**
+             * Format: double
+             * @description Estimated shares held (derived from allocated capital / estimated share price).
+             */
+            estimated_shares: number;
+            /** Format: date-time */
+            ex_date: string;
+            /** @description Formatted date `YYYY-MM-DD`. */
+            ex_date_str: string;
+            /**
+             * Format: double
+             * @description Estimated gross dividend payout (`estimated_shares * dividend_per_share`).
+             */
+            gross_payout: number;
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: double
+             * @description Net cash payout received (`gross_payout - tds_withheld`).
+             */
+            net_payout: number;
+            /**
+             * Format: double
+             * @description Target portfolio weight (fraction, e.g. 0.25).
+             */
+            portfolio_weight: number;
+            symbol: string;
+            /**
+             * Format: double
+             * @description Indian TDS withheld (e.g. 10% under Sec 194).
+             */
+            tds_withheld: number;
         };
         /** @description A stored drawing view returned to the client. */
         DrawingView: {
@@ -4891,6 +5039,48 @@ export interface components {
             peak_equity: number;
             /** Format: date-time */
             updated_at: string;
+        };
+        /** @description Portfolio dividend calendar view response. */
+        PortfolioDividendCalendarView: {
+            /**
+             * Format: double
+             * @description Annualized dividend yield percentage (e.g. 2.45%).
+             */
+            estimated_annual_yield_pct: number;
+            /** @description Upcoming and historical dividend events for portfolio symbols. */
+            events: components["schemas"]["DividendCalendarEvent"][];
+            /**
+             * Format: double
+             * @description Expected net inflow in the next 30 days.
+             */
+            next_30_days_inflow: number;
+            /**
+             * Format: double
+             * @description Expected net inflow in the next 90 days.
+             */
+            next_90_days_inflow: number;
+            /** Format: double */
+            portfolio_capital: number;
+            /** Format: uuid */
+            portfolio_id: string;
+            portfolio_name: string;
+            /** Format: double */
+            tds_rate: number;
+            /**
+             * Format: double
+             * @description Total expected gross dividends over the calendar range.
+             */
+            total_gross_dividends: number;
+            /**
+             * Format: double
+             * @description Total net cash payout receivable.
+             */
+            total_net_dividends: number;
+            /**
+             * Format: double
+             * @description Total estimated TDS withheld.
+             */
+            total_tds_withheld: number;
         };
         PortfolioPositionView: {
             /** Format: double */
@@ -6051,6 +6241,51 @@ export interface components {
             top_quantile_turnover: number;
             /** Format: uuid */
             workspace_id: string;
+        };
+        /** @description Request body for `POST /api/v1/portfolios/{id}/simulate-cashflows`. */
+        SimulateCashflowsBody: {
+            /**
+             * Format: double
+             * @description Expected annual dividend growth rate (e.g. 0.05 for 5% p.a.). Defaults to 0.0.
+             */
+            annual_dividend_growth_rate?: number | null;
+            /**
+             * Format: double
+             * @description Benchmark portfolio annual return rate (e.g. 0.12 for 12% p.a.). Defaults to 0.10.
+             */
+            benchmark_annual_return?: number | null;
+            /**
+             * Format: double
+             * @description Estimated annual dividend yield of basket (e.g. 0.025 for 2.5% p.a.). If omitted, computed from corporate actions or default 0.02.
+             */
+            estimated_annual_yield?: number | null;
+            /**
+             * Format: double
+             * @description Initial capital (₹), defaults to 1,000,000.0.
+             */
+            initial_capital?: number | null;
+            /** @description Whether dividends are automatically reinvested into basket holdings. Defaults to true. */
+            reinvest_dividends?: boolean | null;
+            /**
+             * Format: double
+             * @description Transaction fee on dividend reinvestment in basis points (e.g. 5 bps = 0.0005). Defaults to 5.0.
+             */
+            reinvest_fee_bps?: number | null;
+            /**
+             * Format: uuid
+             * @description Optional corporate action set ID to use for baseline yield.
+             */
+            set_id?: string | null;
+            /**
+             * Format: int32
+             * @description Simulation duration in months (e.g. 12, 24, 36). Defaults to 12.
+             */
+            simulation_months?: number | null;
+            /**
+             * Format: double
+             * @description TDS withholding rate. Defaults to 0.10 (10%).
+             */
+            tds_rate?: number | null;
         };
         StartSurvival: {
             config?: unknown;
@@ -11765,6 +12000,49 @@ export interface operations {
             };
         };
     };
+    get_portfolio_dividends: {
+        parameters: {
+            query?: {
+                /** @description Corporate action set ID filter */
+                set_id?: string;
+                /** @description From date */
+                from?: string;
+                /** @description To date */
+                to?: string;
+                /** @description Portfolio capital for calculating cash inflows */
+                portfolio_capital?: number;
+                /** @description TDS withholding rate (default 0.10) */
+                tds_rate?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Portfolio ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Portfolio dividend calendar and expected inflows */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortfolioDividendCalendarView"];
+                };
+            };
+            /** @description Portfolio not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDoc"];
+                };
+            };
+        };
+    };
     list_portfolio_runs: {
         parameters: {
             query?: {
@@ -11863,6 +12141,48 @@ export interface operations {
             };
             /** @description Invalid dates, rule, cash or cost config (`details.errors`), or a holding with no bars; a refused run is stored as `failed` */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDoc"];
+                };
+            };
+        };
+    };
+    simulate_portfolio_cashflows: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulateCashflowsBody"];
+            };
+        };
+        responses: {
+            /** @description Multi-period cash-flow forward simulation result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashflowSimulationView"];
+                };
+            };
+            /** @description Viewers cannot simulate portfolios (code `viewer_read_only`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDoc"];
+                };
+            };
+            /** @description Portfolio not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

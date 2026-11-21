@@ -30,6 +30,8 @@ import {
   type RunPortfolioRequest,
 } from '@/lib/portfolios';
 import { ErrorNote, GlassCard, Spinner } from '@/components/ui/primitives';
+import { DividendCalendarWidget } from './portfolio/DividendCalendarWidget';
+import { CashFlowProjectionChart } from './portfolio/CashFlowProjectionChart';
 import { EquityChart } from './backtests/Charts';
 import { Field, NumberInput } from './backtests/Fields';
 import { cash, pct } from './backtests/format';
@@ -501,6 +503,13 @@ function PortfolioDetail({ portfolioId, canEdit, onEdit, onDeleted }: { portfoli
 
       {(starting || runError || selectedRun) && (
         <RunResult key={selectedRun ?? 'new'} runId={selectedRun} startedRun={run} starting={starting} startError={runError} canEdit={canEdit} />
+      )}
+
+      {portfolio && (
+        <div className="space-y-4 pt-2">
+          <DividendCalendarWidget portfolioId={portfolio.id} portfolioName={portfolio.name} />
+          <CashFlowProjectionChart portfolioId={portfolio.id} portfolioName={portfolio.name} />
+        </div>
       )}
     </div>
   );

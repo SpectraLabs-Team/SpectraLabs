@@ -202,3 +202,43 @@ pub async fn list_actions_by_set(
         })
         .collect())
 }
+
+/// Lists dividend corporate actions matching `symbols` in `workspace_id`.
+/// If `symbols` is empty, dividends for all symbols in the workspace (and optional `set_id`) are returned.
+///
+/// # Errors
+/// Any database error.
+pub async fn list_dividends_for_symbols(
+    pool: &PgPool,
+    workspace_id: Uuid,
+    symbols: &[String],
+    set_id: Option<Uuid>,
+    from_date: Option<DateTime<Utc>>,
+    to_date: Option<DateTime<Utc>>,
+) -> Result<Vec<CorporateActionRow>, Error> {
+    type Row = (Uuid, String, DateTime<Utc>, String, i32, i32, String, DateTime<Utc>);
+    let rows: Vec<Row> =
+        sqlx::query_as(include_str!("../queries/corporate_actions_dividends_for_symbols.sql"))
+            .bind(workspace_id)
+            .bind(symbols)
+            .bind(set_id)
+            .bind(from_date)
+            .bind(to_date)
+            .fetch_all(pool)
+            .await?;
+    Ok(rows
+        .into_iter()
+        .map(|(id, symbol, ex_date, action_kind, split_from, split_to, dividend_amount, created_at)| {
+            CorporateActionRow {
+                id,
+                symbol,
+                ex_date,
+                action_kind,
+                split_from,
+                split_to,
+                dividend_amount,
+                created_at,
+            }
+        })
+        .collect())
+}

@@ -214,7 +214,9 @@ describe('risk parity', () => {
       'api/v1/portfolio-runs/{id}/report',
       'api/v1/portfolios',
       'api/v1/portfolios/{id}',
+      'api/v1/portfolios/{id}/dividends',
       'api/v1/portfolios/{id}/runs',
+      'api/v1/portfolios/{id}/simulate-cashflows',
     ]);
     assert.equal(routes.minimumRole(routes.ENGINE_ROUTES['api/v1/portfolios'], 'POST'), 'editor');
     assert.equal(routes.minimumRole(routes.ENGINE_ROUTES['api/v1/portfolios/{id}'], 'PUT'), 'editor');
@@ -256,6 +258,19 @@ describe('mean variance', () => {
     );
     assert.deepEqual(seen[0].body, body);
   });
+
+  it('queries dividends and simulates forward cashflows (M42)', async () => {
+    const seen = capture({ portfolio_id: ID });
+    await p.getPortfolioDividends(ID, { portfolio_capital: 1000000, tds_rate: 0.1 });
+    await p.simulatePortfolioCashflows(ID, { initial_capital: 1000000, simulation_months: 12, reinvest_dividends: true });
+    assert.equal(seen[0].method, 'GET');
+    assert.ok(seen[0].url.includes(`/api/engine/api/v1/portfolios/${ID}/dividends`));
+    assert.ok(seen[0].url.includes('portfolio_capital=1000000'));
+    assert.ok(seen[0].url.includes('tds_rate=0.1'));
+    assert.equal(seen[1].method, 'POST');
+    assert.equal(seen[1].url, `/api/engine/api/v1/portfolios/${ID}/simulate-cashflows`);
+    assert.equal(seen[1].body.reinvest_dividends, true);
+  });
 });
 
 describe('route policy', () => {
@@ -268,6 +283,8 @@ describe('route policy', () => {
     [`api/v1/portfolios/${ID}`, 'api/v1/portfolios/{id}', 'DELETE', 'editor'],
     [`api/v1/portfolios/${ID}/runs`, 'api/v1/portfolios/{id}/runs', 'GET', 'viewer'],
     [`api/v1/portfolios/${ID}/runs`, 'api/v1/portfolios/{id}/runs', 'POST', 'editor'],
+    [`api/v1/portfolios/${ID}/dividends`, 'api/v1/portfolios/{id}/dividends', 'GET', 'viewer'],
+    [`api/v1/portfolios/${ID}/simulate-cashflows`, 'api/v1/portfolios/{id}/simulate-cashflows', 'POST', 'editor'],
     [`api/v1/portfolio-runs/${RUN}`, 'api/v1/portfolio-runs/{id}', 'GET', 'viewer'],
     [`api/v1/portfolio-runs/${RUN}/report`, 'api/v1/portfolio-runs/{id}/report', 'GET', 'editor'],
   ];
@@ -302,5 +319,7 @@ describe('Studio wiring', () => {
     assert.match(workspace, /param === 'saved' \? 'saved' : 'positions'/);
     assert.match(workspace, /view === 'saved' \? <PortfolioLab \/> : <PortfolioStudio \/>/);
     assert.match(workspace, /\?tab=portfolio\$\{v === 'saved' \? '&view=saved' : ''\}/);
+    assert.match(lab, /<DividendCalendarWidget/);
+    assert.match(lab, /<CashFlowProjectionChart/);
   });
 });

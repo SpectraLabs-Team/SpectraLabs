@@ -68,6 +68,8 @@ jobs:
       CARGO_INCREMENTAL: '0'
     steps:
       - uses: actions/checkout@v7
+      - name: Free disk space
+        run: sudo rm -rf /usr/local/lib/android /opt/hostedtoolcache || true
       - uses: dtolnay/rust-toolchain@1.99.0
       - name: Test (debug, overflow checks on)
         run: cargo test --workspace
@@ -260,6 +262,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+      - name: Free disk space
+        run: sudo rm -rf /usr/local/lib/android /opt/hostedtoolcache || true
       - name: Validate Compose configuration
         env:
           POSTGRES_PASSWORD: ci-only-password

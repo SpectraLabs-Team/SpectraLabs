@@ -1055,6 +1055,20 @@ fn alerts_protected_routes() -> Router<AppState> {
         )
         .route("/api/v1/alerts/history", only(get(alerts_api::get_history)))
         .route("/api/v1/me/alerts/history", only(get(alerts_api::get_history)))
+        .route("/api/v1/alerts/inbox", only(get(alerts_api::get_inbox).post(alerts_api::mark_all_inbox_read)))
+        .route("/api/v1/me/alerts/inbox", only(get(alerts_api::get_inbox)))
+        .route("/api/v1/alerts/inbox/unread-count", only(get(alerts_api::get_inbox_unread_count)))
+        .route("/api/v1/alerts/inbox/read-all", only(post(alerts_api::mark_all_inbox_read)))
+        .route("/api/v1/alerts/inbox/{id}/read", only(post(alerts_api::mark_inbox_read)))
+        .route("/api/v1/alerts/telegram/pair", only(post(alerts_api::pair_telegram)))
+        .route("/api/v1/alerts/telegram/status", only(get(alerts_api::get_telegram_status)))
+        .route("/api/v1/alerts/telegram/disconnect", only(post(alerts_api::disconnect_telegram)))
+        .route("/api/v1/alerts/telegram/test", only(post(alerts_api::test_telegram)))
+        .route("/api/v1/alerts/webpush/vapid-key", only(get(alerts_api::get_webpush_vapid_key)))
+        .route(
+            "/api/v1/alerts/webpush/subscribe",
+            only(post(alerts_api::subscribe_webpush).delete(alerts_api::unsubscribe_webpush)),
+        )
         .route(
             "/api/v1/alerts/webhooks",
             only(get(webhook_api::list_webhooks).post(webhook_api::create_webhook)),
@@ -1065,10 +1079,12 @@ fn alerts_protected_routes() -> Router<AppState> {
 }
 
 fn alerts_public_routes() -> Router<AppState> {
-    Router::new().route(
-        "/api/v1/alerts/unsubscribe",
-        only(get(alerts_api::unsubscribe_get).post(alerts_api::unsubscribe_post)),
-    )
+    Router::new()
+        .route(
+            "/api/v1/alerts/unsubscribe",
+            only(get(alerts_api::unsubscribe_get).post(alerts_api::unsubscribe_post)),
+        )
+        .route("/api/v1/alerts/telegram/webhook", only(post(alerts_api::telegram_bot_webhook)))
 }
 
 /// Module 9: Paper Trading.

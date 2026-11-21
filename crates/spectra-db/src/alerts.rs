@@ -52,6 +52,9 @@ impl AlertKind {
 pub enum Channel {
     Email,
     Webhook,
+    InApp,
+    Telegram,
+    WebPush,
 }
 
 impl Channel {
@@ -59,6 +62,9 @@ impl Channel {
         match self {
             Self::Email => "email",
             Self::Webhook => "webhook",
+            Self::InApp => "in_app",
+            Self::Telegram => "telegram",
+            Self::WebPush => "web_push",
         }
     }
 }
@@ -109,13 +115,14 @@ pub struct DeliveryRow {
     pub claimed_by: Option<String>,
     pub claimed_at: Option<DateTime<Utc>>,
     pub sent_at: Option<DateTime<Utc>>,
+    pub read_at: Option<DateTime<Utc>>,
     pub last_error: Option<String>,
     pub created_at: DateTime<Utc>,
 }
 
 const DELIVERY_COLUMNS: &str =
     "id, event_id, user_id, channel, status, attempts, next_attempt_at, claimed_by, \
-                                claimed_at, sent_at, last_error, created_at";
+     claimed_at, sent_at, read_at, last_error, created_at";
 
 fn clip(text: &str, max_chars: usize) -> String {
     match text.char_indices().nth(max_chars) {
@@ -149,8 +156,11 @@ pub async fn enqueue_at(
     let Some(id) = id else { return Ok(None) };
     let channels: Vec<&str> = channels.iter().map(|c| c.as_str()).collect();
     sqlx::query(
-        "INSERT INTO alert_deliveries (event_id, user_id, channel, next_attempt_at) \
-         SELECT $1, $2, c, $4 FROM unnest($3::text[]) AS c ON CONFLICT DO NOTHING",
+        "INSERT INTO alert_deliveries (event_id, user_id, channel, next_attempt_at, status, sent_at) \
+         SELECT $1, $2, c, $4, \
+                CASE WHEN c = 'in_app' THEN 'sent' ELSE 'queued' END, \
+                CASE WHEN c = 'in_app' THEN now() ELSE NULL END \
+         FROM unnest($3::text[]) AS c ON CONFLICT DO NOTHING",
     )
     .bind(id)
     .bind(alert.user_id)
@@ -251,6 +261,10 @@ pub struct AlertPreferences {
     pub user_id: Uuid,
     pub email_enabled: bool,
     pub webhook_enabled: bool,
+    pub in_app_enabled: bool,
+    pub telegram_enabled: bool,
+    pub web_push_enabled: bool,
+    pub telegram_chat_id: Option<String>,
     pub unsubscribe_token: String,
     pub digest_enabled: bool,
     pub quiet_hours_enabled: bool,
@@ -266,7 +280,7 @@ pub async fn get_preferences(pool: &PgPool, user_id: Uuid) -> Result<AlertPrefer
         "INSERT INTO user_alert_preferences (user_id) \
          VALUES ($1) \
          ON CONFLICT (user_id) DO UPDATE SET updated_at = user_alert_preferences.updated_at \
-         RETURNING user_id, email_enabled, webhook_enabled, unsubscribe_token, \
+         RETURNING user_id, email_enabled, webhook_enabled, in_app_enabled, telegram_enabled, web_push_enabled, telegram_chat_id, unsubscribe_token, \
                    digest_enabled, quiet_hours_enabled, quiet_hours_start, quiet_hours_end, timezone, updated_at",
     )
     .bind(user_id)
@@ -289,7 +303,7 @@ pub async fn set_channel_enabled(
                 "INSERT INTO user_alert_preferences (user_id, email_enabled) \
                  VALUES ($1, $2) \
                  ON CONFLICT (user_id) DO UPDATE SET email_enabled = $2, updated_at = now() \
-                 RETURNING user_id, email_enabled, webhook_enabled, unsubscribe_token, \
+                 RETURNING user_id, email_enabled, webhook_enabled, in_app_enabled, telegram_enabled, web_push_enabled, telegram_chat_id, unsubscribe_token, \
                            digest_enabled, quiet_hours_enabled, quiet_hours_start, quiet_hours_end, timezone, updated_at",
             )
             .bind(user_id)
@@ -302,7 +316,46 @@ pub async fn set_channel_enabled(
                 "INSERT INTO user_alert_preferences (user_id, webhook_enabled) \
                  VALUES ($1, $2) \
                  ON CONFLICT (user_id) DO UPDATE SET webhook_enabled = $2, updated_at = now() \
-                 RETURNING user_id, email_enabled, webhook_enabled, unsubscribe_token, \
+                 RETURNING user_id, email_enabled, webhook_enabled, in_app_enabled, telegram_enabled, web_push_enabled, telegram_chat_id, unsubscribe_token, \
+                           digest_enabled, quiet_hours_enabled, quiet_hours_start, quiet_hours_end, timezone, updated_at",
+            )
+            .bind(user_id)
+            .bind(enabled)
+            .fetch_one(&mut *tx)
+            .await?
+        }
+        Channel::InApp => {
+            sqlx::query_as(
+                "INSERT INTO user_alert_preferences (user_id, in_app_enabled) \
+                 VALUES ($1, $2) \
+                 ON CONFLICT (user_id) DO UPDATE SET in_app_enabled = $2, updated_at = now() \
+                 RETURNING user_id, email_enabled, webhook_enabled, in_app_enabled, telegram_enabled, web_push_enabled, telegram_chat_id, unsubscribe_token, \
+                           digest_enabled, quiet_hours_enabled, quiet_hours_start, quiet_hours_end, timezone, updated_at",
+            )
+            .bind(user_id)
+            .bind(enabled)
+            .fetch_one(&mut *tx)
+            .await?
+        }
+        Channel::Telegram => {
+            sqlx::query_as(
+                "INSERT INTO user_alert_preferences (user_id, telegram_enabled) \
+                 VALUES ($1, $2) \
+                 ON CONFLICT (user_id) DO UPDATE SET telegram_enabled = $2, updated_at = now() \
+                 RETURNING user_id, email_enabled, webhook_enabled, in_app_enabled, telegram_enabled, web_push_enabled, telegram_chat_id, unsubscribe_token, \
+                           digest_enabled, quiet_hours_enabled, quiet_hours_start, quiet_hours_end, timezone, updated_at",
+            )
+            .bind(user_id)
+            .bind(enabled)
+            .fetch_one(&mut *tx)
+            .await?
+        }
+        Channel::WebPush => {
+            sqlx::query_as(
+                "INSERT INTO user_alert_preferences (user_id, web_push_enabled) \
+                 VALUES ($1, $2) \
+                 ON CONFLICT (user_id) DO UPDATE SET web_push_enabled = $2, updated_at = now() \
+                 RETURNING user_id, email_enabled, webhook_enabled, in_app_enabled, telegram_enabled, web_push_enabled, telegram_chat_id, unsubscribe_token, \
                            digest_enabled, quiet_hours_enabled, quiet_hours_start, quiet_hours_end, timezone, updated_at",
             )
             .bind(user_id)
@@ -331,6 +384,9 @@ pub async fn update_preferences(
     user_id: Uuid,
     email_enabled: Option<bool>,
     webhook_enabled: Option<bool>,
+    in_app_enabled: Option<bool>,
+    telegram_enabled: Option<bool>,
+    web_push_enabled: Option<bool>,
     digest_enabled: Option<bool>,
     quiet_hours_enabled: Option<bool>,
     quiet_hours_start: Option<&str>,
@@ -340,27 +396,33 @@ pub async fn update_preferences(
     let mut tx = pool.begin().await?;
     let row: AlertPreferences = sqlx::query_as(
         "INSERT INTO user_alert_preferences (
-            user_id, email_enabled, webhook_enabled, digest_enabled,
+            user_id, email_enabled, webhook_enabled, in_app_enabled, telegram_enabled, web_push_enabled, digest_enabled,
             quiet_hours_enabled, quiet_hours_start, quiet_hours_end, timezone, updated_at
          ) VALUES (
-            $1, COALESCE($2, false), COALESCE($3, false), COALESCE($4, true),
-            COALESCE($5, false), COALESCE($6, '22:00'), COALESCE($7, '08:00'), COALESCE($8, 'UTC'), now()
+            $1, COALESCE($2, false), COALESCE($3, false), COALESCE($4, true), COALESCE($5, false), COALESCE($6, false), COALESCE($7, true),
+            COALESCE($8, false), COALESCE($9, '22:00'), COALESCE($10, '08:00'), COALESCE($11, 'UTC'), now()
          )
          ON CONFLICT (user_id) DO UPDATE SET
             email_enabled = COALESCE($2, user_alert_preferences.email_enabled),
             webhook_enabled = COALESCE($3, user_alert_preferences.webhook_enabled),
-            digest_enabled = COALESCE($4, user_alert_preferences.digest_enabled),
-            quiet_hours_enabled = COALESCE($5, user_alert_preferences.quiet_hours_enabled),
-            quiet_hours_start = COALESCE($6, user_alert_preferences.quiet_hours_start),
-            quiet_hours_end = COALESCE($7, user_alert_preferences.quiet_hours_end),
-            timezone = COALESCE($8, user_alert_preferences.timezone),
+            in_app_enabled = COALESCE($4, user_alert_preferences.in_app_enabled),
+            telegram_enabled = COALESCE($5, user_alert_preferences.telegram_enabled),
+            web_push_enabled = COALESCE($6, user_alert_preferences.web_push_enabled),
+            digest_enabled = COALESCE($7, user_alert_preferences.digest_enabled),
+            quiet_hours_enabled = COALESCE($8, user_alert_preferences.quiet_hours_enabled),
+            quiet_hours_start = COALESCE($9, user_alert_preferences.quiet_hours_start),
+            quiet_hours_end = COALESCE($10, user_alert_preferences.quiet_hours_end),
+            timezone = COALESCE($11, user_alert_preferences.timezone),
             updated_at = now()
-         RETURNING user_id, email_enabled, webhook_enabled, unsubscribe_token,
+         RETURNING user_id, email_enabled, webhook_enabled, in_app_enabled, telegram_enabled, web_push_enabled, telegram_chat_id, unsubscribe_token,
                    digest_enabled, quiet_hours_enabled, quiet_hours_start, quiet_hours_end, timezone, updated_at",
     )
     .bind(user_id)
     .bind(email_enabled)
     .bind(webhook_enabled)
+    .bind(in_app_enabled)
+    .bind(telegram_enabled)
+    .bind(web_push_enabled)
     .bind(digest_enabled)
     .bind(quiet_hours_enabled)
     .bind(quiet_hours_start)
@@ -385,6 +447,22 @@ pub async fn update_preferences(
         .execute(&mut *tx)
         .await?;
     }
+    if telegram_enabled == Some(false) {
+        sqlx::query(
+            "DELETE FROM alert_deliveries WHERE user_id = $1 AND channel = 'telegram' AND status = 'queued'",
+        )
+        .bind(user_id)
+        .execute(&mut *tx)
+        .await?;
+    }
+    if web_push_enabled == Some(false) {
+        sqlx::query(
+            "DELETE FROM alert_deliveries WHERE user_id = $1 AND channel = 'web_push' AND status = 'queued'",
+        )
+        .bind(user_id)
+        .execute(&mut *tx)
+        .await?;
+    }
 
     tx.commit().await?;
     Ok(row)
@@ -392,20 +470,30 @@ pub async fn update_preferences(
 
 /// Returns the channels the user has explicitly enabled. Empty if the user has not opted in.
 pub async fn enabled_channels(pool: &PgPool, user_id: Uuid) -> Result<Vec<Channel>, Error> {
-    let row: Option<(bool, bool)> = sqlx::query_as(
-        "SELECT email_enabled, webhook_enabled FROM user_alert_preferences WHERE user_id = $1",
+    let row: Option<(bool, bool, bool, bool, bool, Option<String>)> = sqlx::query_as(
+        "SELECT email_enabled, webhook_enabled, in_app_enabled, telegram_enabled, web_push_enabled, telegram_chat_id \
+         FROM user_alert_preferences WHERE user_id = $1",
     )
     .bind(user_id)
     .fetch_optional(pool)
     .await?;
 
     let mut channels = Vec::new();
-    if let Some((email, webhook)) = row {
+    if let Some((email, webhook, in_app, telegram, web_push, chat_id)) = row {
         if email {
             channels.push(Channel::Email);
         }
         if webhook {
             channels.push(Channel::Webhook);
+        }
+        if in_app {
+            channels.push(Channel::InApp);
+        }
+        if telegram && chat_id.is_some() {
+            channels.push(Channel::Telegram);
+        }
+        if web_push {
+            channels.push(Channel::WebPush);
         }
     }
     Ok(channels)
@@ -435,6 +523,39 @@ pub async fn unsubscribe_by_token(
             sqlx::query_scalar(
                 "UPDATE user_alert_preferences \
                  SET webhook_enabled = false, updated_at = now() \
+                 WHERE unsubscribe_token = $1 \
+                 RETURNING user_id",
+            )
+            .bind(token)
+            .fetch_optional(&mut *tx)
+            .await?
+        }
+        Channel::InApp => {
+            sqlx::query_scalar(
+                "UPDATE user_alert_preferences \
+                 SET in_app_enabled = false, updated_at = now() \
+                 WHERE unsubscribe_token = $1 \
+                 RETURNING user_id",
+            )
+            .bind(token)
+            .fetch_optional(&mut *tx)
+            .await?
+        }
+        Channel::Telegram => {
+            sqlx::query_scalar(
+                "UPDATE user_alert_preferences \
+                 SET telegram_enabled = false, updated_at = now() \
+                 WHERE unsubscribe_token = $1 \
+                 RETURNING user_id",
+            )
+            .bind(token)
+            .fetch_optional(&mut *tx)
+            .await?
+        }
+        Channel::WebPush => {
+            sqlx::query_scalar(
+                "UPDATE user_alert_preferences \
+                 SET web_push_enabled = false, updated_at = now() \
                  WHERE unsubscribe_token = $1 \
                  RETURNING user_id",
             )
@@ -817,6 +938,302 @@ pub async fn get_failed_deliveries(
     Ok((items, total))
 }
 
+/// An in-app notification presented in the notification drawer / navbar bell.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, FromRow)]
+pub struct InboxNotification {
+    pub delivery_id: Uuid,
+    pub event_id: Uuid,
+    pub kind: String,
+    pub title: String,
+    pub body: String,
+    pub payload: JsonValue,
+    pub read_at: Option<DateTime<Utc>>,
+    pub created_at: DateTime<Utc>,
+}
+
+/// Retrieves the user's in-app notifications.
+pub async fn get_inbox_notifications(
+    pool: &PgPool,
+    user_id: Uuid,
+    unread_only: bool,
+    kind: Option<&str>,
+    limit: i64,
+    offset: i64,
+) -> Result<(Vec<InboxNotification>, i64), Error> {
+    let limit = limit.clamp(1, 100);
+    let offset = offset.max(0);
+
+    let total: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM alert_deliveries d \
+         JOIN alert_events e ON d.event_id = e.id \
+         WHERE d.user_id = $1 \
+           AND d.channel = 'in_app' \
+           AND ($2 = false OR d.read_at IS NULL) \
+           AND ($3::text IS NULL OR e.kind = $3)",
+    )
+    .bind(user_id)
+    .bind(unread_only)
+    .bind(kind)
+    .fetch_one(pool)
+    .await?;
+
+    let items: Vec<InboxNotification> = sqlx::query_as(
+        "SELECT d.id AS delivery_id, d.event_id, e.kind, e.title, e.body, e.payload, d.read_at, d.created_at \
+         FROM alert_deliveries d \
+         JOIN alert_events e ON d.event_id = e.id \
+         WHERE d.user_id = $1 \
+           AND d.channel = 'in_app' \
+           AND ($2 = false OR d.read_at IS NULL) \
+           AND ($3::text IS NULL OR e.kind = $3) \
+         ORDER BY d.created_at DESC \
+         LIMIT $4 OFFSET $5",
+    )
+    .bind(user_id)
+    .bind(unread_only)
+    .bind(kind)
+    .bind(limit)
+    .bind(offset)
+    .fetch_all(pool)
+    .await?;
+
+    Ok((items, total))
+}
+
+/// Marks a single in-app notification as read.
+pub async fn mark_notification_read(pool: &PgPool, user_id: Uuid, delivery_id: Uuid) -> Result<bool, Error> {
+    let affected = sqlx::query(
+        "UPDATE alert_deliveries SET read_at = now() \
+         WHERE id = $1 AND user_id = $2 AND channel = 'in_app' AND read_at IS NULL",
+    )
+    .bind(delivery_id)
+    .bind(user_id)
+    .execute(pool)
+    .await?
+    .rows_affected();
+    Ok(affected > 0)
+}
+
+/// Marks all unread in-app notifications as read for a user.
+pub async fn mark_all_notifications_read(pool: &PgPool, user_id: Uuid) -> Result<u64, Error> {
+    let affected = sqlx::query(
+        "UPDATE alert_deliveries SET read_at = now() \
+         WHERE user_id = $1 AND channel = 'in_app' AND read_at IS NULL",
+    )
+    .bind(user_id)
+    .execute(pool)
+    .await?
+    .rows_affected();
+    Ok(affected)
+}
+
+/// Returns the number of unread in-app notifications for the user.
+pub async fn count_unread_notifications(pool: &PgPool, user_id: Uuid) -> Result<i64, Error> {
+    let count: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM alert_deliveries \
+         WHERE user_id = $1 AND channel = 'in_app' AND read_at IS NULL",
+    )
+    .bind(user_id)
+    .fetch_one(pool)
+    .await?;
+    Ok(count)
+}
+
+/// A Telegram pairing token and connection state.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, FromRow)]
+pub struct TelegramPairing {
+    pub id: Uuid,
+    pub user_id: Uuid,
+    pub pairing_token: String,
+    pub telegram_chat_id: Option<String>,
+    pub telegram_username: Option<String>,
+    pub confirmed_at: Option<DateTime<Utc>>,
+    pub expires_at: DateTime<Utc>,
+    pub created_at: DateTime<Utc>,
+}
+
+/// Generates a unique 16-hex pairing token for the user, valid for the requested minutes.
+pub async fn create_telegram_pairing_token(
+    pool: &PgPool,
+    user_id: Uuid,
+    expires_in_minutes: i64,
+) -> Result<String, Error> {
+    let raw = crate::new_id().to_string().replace('-', "");
+    let token = raw[..16].to_string();
+    let expires_at = Utc::now() + chrono::Duration::minutes(expires_in_minutes.max(5));
+
+    sqlx::query(
+        "INSERT INTO user_telegram_pairings (user_id, pairing_token, expires_at) \
+         VALUES ($1, $2, $3)",
+    )
+    .bind(user_id)
+    .bind(&token)
+    .bind(expires_at)
+    .execute(pool)
+    .await?;
+
+    Ok(token)
+}
+
+/// Confirms pairing when the user starts the Telegram bot with `/start <token>`.
+pub async fn confirm_telegram_pairing(
+    pool: &PgPool,
+    pairing_token: &str,
+    chat_id: &str,
+    username: Option<&str>,
+) -> Result<Option<Uuid>, Error> {
+    let mut tx = pool.begin().await?;
+
+    let row: Option<(Uuid, Uuid)> = sqlx::query_as(
+        "UPDATE user_telegram_pairings \
+         SET telegram_chat_id = $1, telegram_username = $2, confirmed_at = now() \
+         WHERE pairing_token = $3 AND expires_at > now() AND confirmed_at IS NULL \
+         RETURNING id, user_id",
+    )
+    .bind(chat_id)
+    .bind(username)
+    .bind(pairing_token)
+    .fetch_optional(&mut *tx)
+    .await?;
+
+    let Some((_, user_id)) = row else {
+        return Ok(None);
+    };
+
+    sqlx::query(
+        "INSERT INTO user_alert_preferences (user_id, telegram_enabled, telegram_chat_id) \
+         VALUES ($1, true, $2) \
+         ON CONFLICT (user_id) DO UPDATE \
+         SET telegram_enabled = true, telegram_chat_id = $2, updated_at = now()",
+    )
+    .bind(user_id)
+    .bind(chat_id)
+    .execute(&mut *tx)
+    .await?;
+
+    tx.commit().await?;
+    Ok(Some(user_id))
+}
+
+/// Fetches the latest confirmed Telegram pairing for a user.
+pub async fn get_telegram_pairing(pool: &PgPool, user_id: Uuid) -> Result<Option<TelegramPairing>, Error> {
+    sqlx::query_as(
+        "SELECT id, user_id, pairing_token, telegram_chat_id, telegram_username, \
+                confirmed_at, expires_at, created_at \
+         FROM user_telegram_pairings \
+         WHERE user_id = $1 AND confirmed_at IS NOT NULL \
+         ORDER BY confirmed_at DESC LIMIT 1",
+    )
+    .bind(user_id)
+    .fetch_optional(pool)
+    .await
+}
+
+/// Disconnects Telegram for a user.
+pub async fn disconnect_telegram(pool: &PgPool, user_id: Uuid) -> Result<bool, Error> {
+    let mut tx = pool.begin().await?;
+    sqlx::query(
+        "UPDATE user_alert_preferences \
+         SET telegram_enabled = false, telegram_chat_id = NULL, updated_at = now() \
+         WHERE user_id = $1",
+    )
+    .bind(user_id)
+    .execute(&mut *tx)
+    .await?;
+
+    sqlx::query(
+        "DELETE FROM alert_deliveries \
+         WHERE user_id = $1 AND channel = 'telegram' AND status = 'queued'",
+    )
+    .bind(user_id)
+    .execute(&mut *tx)
+    .await?;
+
+    tx.commit().await?;
+    Ok(true)
+}
+
+/// A stored Web Push subscription.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, FromRow)]
+pub struct WebPushSubscription {
+    pub id: Uuid,
+    pub user_id: Uuid,
+    pub endpoint: String,
+    pub p256dh: String,
+    pub auth: String,
+    pub user_agent: Option<String>,
+    pub created_at: DateTime<Utc>,
+}
+
+/// Stores or updates a user's browser Web Push subscription.
+pub async fn save_webpush_subscription(
+    pool: &PgPool,
+    user_id: Uuid,
+    endpoint: &str,
+    p256dh: &str,
+    auth: &str,
+    user_agent: Option<&str>,
+) -> Result<WebPushSubscription, Error> {
+    let mut tx = pool.begin().await?;
+
+    let sub: WebPushSubscription = sqlx::query_as(
+        "INSERT INTO user_webpush_subscriptions (user_id, endpoint, p256dh, auth, user_agent) \
+         VALUES ($1, $2, $3, $4, $5) \
+         ON CONFLICT (endpoint) DO UPDATE \
+         SET user_id = $1, p256dh = $3, auth = $4, user_agent = $5, created_at = now() \
+         RETURNING id, user_id, endpoint, p256dh, auth, user_agent, created_at",
+    )
+    .bind(user_id)
+    .bind(endpoint)
+    .bind(p256dh)
+    .bind(auth)
+    .bind(user_agent)
+    .fetch_one(&mut *tx)
+    .await?;
+
+    sqlx::query(
+        "INSERT INTO user_alert_preferences (user_id, web_push_enabled) \
+         VALUES ($1, true) \
+         ON CONFLICT (user_id) DO UPDATE SET web_push_enabled = true, updated_at = now()",
+    )
+    .bind(user_id)
+    .execute(&mut *tx)
+    .await?;
+
+    tx.commit().await?;
+    Ok(sub)
+}
+
+/// Fetches all active Web Push subscriptions for a user.
+pub async fn get_webpush_subscriptions(
+    pool: &PgPool,
+    user_id: Uuid,
+) -> Result<Vec<WebPushSubscription>, Error> {
+    sqlx::query_as(
+        "SELECT id, user_id, endpoint, p256dh, auth, user_agent, created_at \
+         FROM user_webpush_subscriptions \
+         WHERE user_id = $1 \
+         ORDER BY created_at DESC",
+    )
+    .bind(user_id)
+    .fetch_all(pool)
+    .await
+}
+
+/// Removes a specific Web Push subscription endpoint.
+pub async fn delete_webpush_subscription(
+    pool: &PgPool,
+    user_id: Uuid,
+    endpoint: &str,
+) -> Result<bool, Error> {
+    let affected = sqlx::query("DELETE FROM user_webpush_subscriptions WHERE user_id = $1 AND endpoint = $2")
+        .bind(user_id)
+        .bind(endpoint)
+        .execute(pool)
+        .await?
+        .rows_affected();
+    Ok(affected > 0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -835,6 +1252,10 @@ mod tests {
             user_id: crate::new_id(),
             email_enabled: true,
             webhook_enabled: false,
+            in_app_enabled: true,
+            telegram_enabled: false,
+            web_push_enabled: false,
+            telegram_chat_id: None,
             unsubscribe_token: "test".to_string(),
             digest_enabled: true,
             quiet_hours_enabled: true,
@@ -863,6 +1284,10 @@ mod tests {
             user_id: crate::new_id(),
             email_enabled: true,
             webhook_enabled: false,
+            in_app_enabled: true,
+            telegram_enabled: false,
+            web_push_enabled: false,
+            telegram_chat_id: None,
             unsubscribe_token: "test".to_string(),
             digest_enabled: true,
             quiet_hours_enabled: true,

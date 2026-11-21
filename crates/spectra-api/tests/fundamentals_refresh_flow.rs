@@ -18,6 +18,7 @@ use serde_json::{json, Value};
 use spectra_api::auth::{canonical, sign};
 use spectra_api::fundamentals::{
     run_refresh, sweep_due_schedules, EdgarConfig, RefreshOutcome, FUNDAMENTALS_REFRESH_JOB_KIND,
+    MIN_REQUEST_GAP,
 };
 use spectra_api::{router, ApiConfig, Secret};
 use spectra_data::edgar::known_at_ns;
@@ -393,7 +394,12 @@ async fn concurrent_refresh_jobs_respect_sec_rate_limit_spacing() {
     assert_eq!(status2, 202);
     let job_id2 = Uuid::parse_str(queued2["job_id"].as_str().unwrap()).unwrap();
 
-    // Clear request times recorded during setup/mock startup if any
+    // Warm up the mock connection and limiter to eliminate cold-start TCP handshake latency divergence
+    let warmup_client = spectra_api::fundamentals::EdgarClient::new(edgar.clone()).unwrap();
+    let _ = warmup_client.ticker_map().await;
+    tokio::time::sleep(MIN_REQUEST_GAP).await;
+
+    // Clear request times recorded during setup/warmup
     mock.request_times.lock().unwrap().clear();
 
     // Run both jobs concurrently

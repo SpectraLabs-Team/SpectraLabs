@@ -13210,7 +13210,7 @@
           },
           "version_id": {
             "type": "string",
-            "description": "Content-addressed version (`fund_v_ΓÇª`) of the accepted records."
+            "description": "Content-addressed version (`fund_v_…`) of the accepted records."
           }
         }
       },
@@ -13593,7 +13593,7 @@
           "gamma": {
             "type": "number",
             "format": "double",
-            "description": "d┬▓Price/dSpot┬▓."
+            "description": "d²Price/dSpot²."
           },
           "model_status": {
             "type": "string",

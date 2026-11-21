@@ -4506,7 +4506,7 @@ export interface components {
             quarantined: number;
             source: string;
             symbol: string;
-            /** @description Content-addressed version (`fund_v_ΓÇª`) of the accepted records. */
+            /** @description Content-addressed version (`fund_v_…`) of the accepted records. */
             version_id: string;
         };
         /** @description Response view for M42 sentiment score. */
@@ -4684,7 +4684,7 @@ export interface components {
             delta: number;
             /**
              * Format: double
-             * @description d┬▓Price/dSpot┬▓.
+             * @description d²Price/dSpot².
              */
             gamma: number;
             /** @description The model's review status: it awaits the M26 correctness audit. */

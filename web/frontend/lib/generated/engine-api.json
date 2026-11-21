@@ -3893,6 +3893,27 @@
         }
       }
     },
+    "/api/v1/macro/premarket-cues": {
+      "get": {
+        "tags": [
+          "macro"
+        ],
+        "summary": "Handler for `GET /api/v1/macro/premarket-cues`.",
+        "operationId": "get_premarket_cues",
+        "responses": {
+          "200": {
+            "description": "9:00 AM Pre-Market Intelligence snapshot with GIFT Nifty and macro cues",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreMarketCuesView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/runs": {
       "get": {
         "tags": [
@@ -11930,6 +11951,50 @@
           }
         }
       },
+      "GapPrediction": {
+        "type": "object",
+        "description": "Dynamic opening gap prediction and sentiment analysis.",
+        "required": [
+          "sentiment",
+          "expected_points_min",
+          "expected_points_max",
+          "probability_pct",
+          "summary_headline",
+          "key_drivers"
+        ],
+        "properties": {
+          "expected_points_max": {
+            "type": "number",
+            "format": "double",
+            "description": "Maximum expected gap points on Nifty 50."
+          },
+          "expected_points_min": {
+            "type": "number",
+            "format": "double",
+            "description": "Minimum expected gap points on Nifty 50."
+          },
+          "key_drivers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Key market drivers impacting the opening call."
+          },
+          "probability_pct": {
+            "type": "number",
+            "format": "double",
+            "description": "Statistical confidence / probability score (0.0 to 100.0)."
+          },
+          "sentiment": {
+            "type": "string",
+            "description": "Directional sentiment: \"gap_up\", \"flat\", or \"gap_down\"."
+          },
+          "summary_headline": {
+            "type": "string",
+            "description": "Concise human-readable market rationale summary."
+          }
+        }
+      },
       "GapReportDetailView": {
         "type": "object",
         "description": "Detailed view of a gap report including attribution and trade matches.",
@@ -12208,6 +12273,111 @@
               "null"
             ],
             "format": "double"
+          }
+        }
+      },
+      "GiftNiftyCue": {
+        "type": "object",
+        "description": "GIFT Nifty overnight indicative cue.",
+        "required": [
+          "level",
+          "change",
+          "change_pct",
+          "prev_close",
+          "spot_reference",
+          "spread_basis_bps",
+          "status"
+        ],
+        "properties": {
+          "change": {
+            "type": "number",
+            "format": "double",
+            "description": "Absolute points change vs previous close (e.g. +85.0)."
+          },
+          "change_pct": {
+            "type": "number",
+            "format": "double",
+            "description": "Percentage change (e.g. +0.35%)."
+          },
+          "level": {
+            "type": "number",
+            "format": "double",
+            "description": "Indicative index level (e.g. 24,185.0)."
+          },
+          "prev_close": {
+            "type": "number",
+            "format": "double",
+            "description": "Previous trading session close (e.g. 24,100.0)."
+          },
+          "spot_reference": {
+            "type": "number",
+            "format": "double",
+            "description": "Spot Nifty index reference (e.g. 24,140.0)."
+          },
+          "spread_basis_bps": {
+            "type": "number",
+            "format": "double",
+            "description": "Spread / basis in basis points against spot."
+          },
+          "status": {
+            "type": "string",
+            "description": "Trading status indicator (e.g. \"Trading / Active\", \"Settled\")."
+          }
+        }
+      },
+      "GlobalMacroCue": {
+        "type": "object",
+        "description": "Global macroeconomic cues.",
+        "required": [
+          "us_10y_yield",
+          "us_10y_change_bps",
+          "brent_crude",
+          "brent_crude_change_pct",
+          "dxy_index",
+          "dxy_change_pct",
+          "sp500_futures_change_pct",
+          "nikkei_change_pct"
+        ],
+        "properties": {
+          "brent_crude": {
+            "type": "number",
+            "format": "double",
+            "description": "Brent Crude oil spot/futures in USD/bbl (e.g. 73.40)."
+          },
+          "brent_crude_change_pct": {
+            "type": "number",
+            "format": "double",
+            "description": "Brent crude percentage change (e.g. +0.82%)."
+          },
+          "dxy_change_pct": {
+            "type": "number",
+            "format": "double",
+            "description": "DXY percentage change (e.g. -0.15%)."
+          },
+          "dxy_index": {
+            "type": "number",
+            "format": "double",
+            "description": "US Dollar Index (DXY) level (e.g. 106.20)."
+          },
+          "nikkei_change_pct": {
+            "type": "number",
+            "format": "double",
+            "description": "Nikkei 225 index percentage change (e.g. +0.45%)."
+          },
+          "sp500_futures_change_pct": {
+            "type": "number",
+            "format": "double",
+            "description": "S&P 500 E-mini futures percentage change (e.g. +0.22%)."
+          },
+          "us_10y_change_bps": {
+            "type": "number",
+            "format": "double",
+            "description": "US 10-Year Yield change in basis points (e.g. -3.2 bps)."
+          },
+          "us_10y_yield": {
+            "type": "number",
+            "format": "double",
+            "description": "US 10-Year Treasury Yield percentage (e.g. 4.42%)."
           }
         }
       },
@@ -13040,7 +13210,7 @@
           },
           "version_id": {
             "type": "string",
-            "description": "Content-addressed version (`fund_v_…`) of the accepted records."
+            "description": "Content-addressed version (`fund_v_ΓÇª`) of the accepted records."
           }
         }
       },
@@ -13075,6 +13245,56 @@
           },
           "status": {
             "type": "string"
+          }
+        }
+      },
+      "MarketSessionHours": {
+        "type": "object",
+        "description": "Indian market session timeline and countdown helpers (IST = UTC+5:30).",
+        "required": [
+          "server_time_utc",
+          "current_time_ist",
+          "pre_market_open_time",
+          "regular_open_time",
+          "regular_close_time",
+          "seconds_to_pre_market",
+          "seconds_to_regular_open",
+          "session_phase"
+        ],
+        "properties": {
+          "current_time_ist": {
+            "type": "string",
+            "description": "Current time formatted in IST `YYYY-MM-DD HH:MM:SS IST`."
+          },
+          "pre_market_open_time": {
+            "type": "string",
+            "description": "Scheduled pre-market opening time `09:00:00 IST`."
+          },
+          "regular_close_time": {
+            "type": "string",
+            "description": "Scheduled market closing time `15:30:00 IST`."
+          },
+          "regular_open_time": {
+            "type": "string",
+            "description": "Scheduled regular trading opening time `09:15:00 IST`."
+          },
+          "seconds_to_pre_market": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Seconds remaining until 9:00 AM IST pre-market bell (0 if past)."
+          },
+          "seconds_to_regular_open": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Seconds remaining until 9:15 AM IST regular bell (0 if past)."
+          },
+          "server_time_utc": {
+            "type": "string",
+            "description": "ISO 8601 string of current server time (UTC)."
+          },
+          "session_phase": {
+            "type": "string",
+            "description": "Current session phase: \"overnight\", \"pre_market\", \"regular_open\", or \"market_closed\"."
           }
         }
       },
@@ -13373,7 +13593,7 @@
           "gamma": {
             "type": "number",
             "format": "double",
-            "description": "d²Price/dSpot²."
+            "description": "d┬▓Price/dSpot┬▓."
           },
           "model_status": {
             "type": "string",
@@ -14408,6 +14628,34 @@
               "null"
             ],
             "format": "double"
+          }
+        }
+      },
+      "PreMarketCuesView": {
+        "type": "object",
+        "description": "Comprehensive pre-market intelligence response.",
+        "required": [
+          "gift_nifty",
+          "global_macro",
+          "gap_prediction",
+          "market_hours",
+          "as_of"
+        ],
+        "properties": {
+          "as_of": {
+            "type": "string"
+          },
+          "gap_prediction": {
+            "$ref": "#/components/schemas/GapPrediction"
+          },
+          "gift_nifty": {
+            "$ref": "#/components/schemas/GiftNiftyCue"
+          },
+          "global_macro": {
+            "$ref": "#/components/schemas/GlobalMacroCue"
+          },
+          "market_hours": {
+            "$ref": "#/components/schemas/MarketSessionHours"
           }
         }
       },

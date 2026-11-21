@@ -1025,6 +1025,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/macro/premarket-cues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Handler for `GET /api/v1/macro/premarket-cues`. */
+        get: operations["get_premarket_cues"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/runs": {
         parameters: {
             query?: never;
@@ -3969,6 +3986,30 @@ export interface components {
             /** Format: double */
             threshold: number;
         };
+        /** @description Dynamic opening gap prediction and sentiment analysis. */
+        GapPrediction: {
+            /**
+             * Format: double
+             * @description Maximum expected gap points on Nifty 50.
+             */
+            expected_points_max: number;
+            /**
+             * Format: double
+             * @description Minimum expected gap points on Nifty 50.
+             */
+            expected_points_min: number;
+            /** @description Key market drivers impacting the opening call. */
+            key_drivers: string[];
+            /**
+             * Format: double
+             * @description Statistical confidence / probability score (0.0 to 100.0).
+             */
+            probability_pct: number;
+            /** @description Directional sentiment: "gap_up", "flat", or "gap_down". */
+            sentiment: string;
+            /** @description Concise human-readable market rationale summary. */
+            summary_headline: string;
+        };
         /** @description Detailed view of a gap report including attribution and trade matches. */
         GapReportDetailView: {
             alert_status: string;
@@ -4065,6 +4106,84 @@ export interface components {
             min_mean_ic?: number | null;
             /** Format: double */
             min_t_stat?: number | null;
+        };
+        /** @description GIFT Nifty overnight indicative cue. */
+        GiftNiftyCue: {
+            /**
+             * Format: double
+             * @description Absolute points change vs previous close (e.g. +85.0).
+             */
+            change: number;
+            /**
+             * Format: double
+             * @description Percentage change (e.g. +0.35%).
+             */
+            change_pct: number;
+            /**
+             * Format: double
+             * @description Indicative index level (e.g. 24,185.0).
+             */
+            level: number;
+            /**
+             * Format: double
+             * @description Previous trading session close (e.g. 24,100.0).
+             */
+            prev_close: number;
+            /**
+             * Format: double
+             * @description Spot Nifty index reference (e.g. 24,140.0).
+             */
+            spot_reference: number;
+            /**
+             * Format: double
+             * @description Spread / basis in basis points against spot.
+             */
+            spread_basis_bps: number;
+            /** @description Trading status indicator (e.g. "Trading / Active", "Settled"). */
+            status: string;
+        };
+        /** @description Global macroeconomic cues. */
+        GlobalMacroCue: {
+            /**
+             * Format: double
+             * @description Brent Crude oil spot/futures in USD/bbl (e.g. 73.40).
+             */
+            brent_crude: number;
+            /**
+             * Format: double
+             * @description Brent crude percentage change (e.g. +0.82%).
+             */
+            brent_crude_change_pct: number;
+            /**
+             * Format: double
+             * @description DXY percentage change (e.g. -0.15%).
+             */
+            dxy_change_pct: number;
+            /**
+             * Format: double
+             * @description US Dollar Index (DXY) level (e.g. 106.20).
+             */
+            dxy_index: number;
+            /**
+             * Format: double
+             * @description Nikkei 225 index percentage change (e.g. +0.45%).
+             */
+            nikkei_change_pct: number;
+            /**
+             * Format: double
+             * @description S&P 500 E-mini futures percentage change (e.g. +0.22%).
+             */
+            sp500_futures_change_pct: number;
+            /**
+             * Format: double
+             * @description US 10-Year Yield change in basis points (e.g. -3.2 bps).
+             */
+            us_10y_change_bps: number;
+            /**
+             * Format: double
+             * @description US 10-Year Treasury Yield percentage (e.g. 4.42%).
+             */
+            us_10y_yield: number;
         };
         /** @description A holding with its weight, as stored and returned. */
         HoldingBody: {
@@ -4387,7 +4506,7 @@ export interface components {
             quarantined: number;
             source: string;
             symbol: string;
-            /** @description Content-addressed version (`fund_v_…`) of the accepted records. */
+            /** @description Content-addressed version (`fund_v_ΓÇª`) of the accepted records. */
             version_id: string;
         };
         /** @description Response view for M42 sentiment score. */
@@ -4400,6 +4519,31 @@ export interface components {
             sentiment_score: number;
             signal_name: string;
             status: string;
+        };
+        /** @description Indian market session timeline and countdown helpers (IST = UTC+5:30). */
+        MarketSessionHours: {
+            /** @description Current time formatted in IST `YYYY-MM-DD HH:MM:SS IST`. */
+            current_time_ist: string;
+            /** @description Scheduled pre-market opening time `09:00:00 IST`. */
+            pre_market_open_time: string;
+            /** @description Scheduled market closing time `15:30:00 IST`. */
+            regular_close_time: string;
+            /** @description Scheduled regular trading opening time `09:15:00 IST`. */
+            regular_open_time: string;
+            /**
+             * Format: int64
+             * @description Seconds remaining until 9:00 AM IST pre-market bell (0 if past).
+             */
+            seconds_to_pre_market: number;
+            /**
+             * Format: int64
+             * @description Seconds remaining until 9:15 AM IST regular bell (0 if past).
+             */
+            seconds_to_regular_open: number;
+            /** @description ISO 8601 string of current server time (UTC). */
+            server_time_utc: string;
+            /** @description Current session phase: "overnight", "pre_market", "regular_open", or "market_closed". */
+            session_phase: string;
         };
         /** @description A monthly return point for the heatmap and dashboard. */
         MonthlyReturn: {
@@ -4540,7 +4684,7 @@ export interface components {
             delta: number;
             /**
              * Format: double
-             * @description d²Price/dSpot².
+             * @description d┬▓Price/dSpot┬▓.
              */
             gamma: number;
             /** @description The model's review status: it awaits the M26 correctness audit. */
@@ -4934,6 +5078,14 @@ export interface components {
             qty: number;
             /** Format: double */
             volatility?: number | null;
+        };
+        /** @description Comprehensive pre-market intelligence response. */
+        PreMarketCuesView: {
+            as_of: string;
+            gap_prediction: components["schemas"]["GapPrediction"];
+            gift_nifty: components["schemas"]["GiftNiftyCue"];
+            global_macro: components["schemas"]["GlobalMacroCue"];
+            market_hours: components["schemas"]["MarketSessionHours"];
         };
         PreTradeCheckRequest: {
             /** Format: uuid */
@@ -9758,6 +9910,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorDoc"];
+                };
+            };
+        };
+    };
+    get_premarket_cues: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 9:00 AM Pre-Market Intelligence snapshot with GIFT Nifty and macro cues */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreMarketCuesView"];
                 };
             };
         };

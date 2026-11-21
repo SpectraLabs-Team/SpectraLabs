@@ -357,6 +357,9 @@ async fn test_quiet_hours_at_3am_ist_holds_non_urgent_and_sends_risk_breach() {
         user_id,
         Some(true),
         Some(false),
+        Some(false),
+        Some(false),
+        Some(false),
         Some(true),
         Some(true),
         Some("22:00"),
@@ -452,4 +455,67 @@ async fn test_admin_failed_deliveries_lists_reasons() {
     assert_eq!(my_failed.status, "failed");
     assert_eq!(my_failed.last_error.as_deref(), Some("550 5.1.1 [address] user unknown"));
     assert_eq!(my_failed.kind, "risk_breach");
+}
+
+#[tokio::test]
+async fn test_inapp_inbox_and_unread_flow() {
+    let Some(pool) = pool().await else { return };
+    let _turn = QUEUE.lock().await;
+    let (user_id, ws) = user(&pool).await;
+
+    alerts::set_channel_enabled(&pool, user_id, Channel::InApp, true).await.unwrap();
+
+    let alert = alerts::NewAlert {
+        user_id,
+        workspace_id: Some(ws),
+        kind: AlertKind::RiskBreach,
+        title: "Portfolio VaR Breach".to_string(),
+        body: "99% VaR exceeded maximum threshold".to_string(),
+        payload: json!({ "var": 0.05 }),
+        dedupe_key: format!("test_inapp:{}", spectra_db::new_id()),
+    };
+
+    let event_id = alerts::enqueue(&pool, &alert, &[Channel::InApp]).await.unwrap().unwrap();
+
+    let unread = alerts::count_unread_notifications(&pool, user_id).await.unwrap();
+    assert_eq!(unread, 1);
+
+    let (items, total) = alerts::get_inbox_notifications(&pool, user_id, false, None, 10, 0).await.unwrap();
+    assert_eq!(total, 1);
+    assert_eq!(items[0].event_id, event_id);
+    assert!(items[0].read_at.is_none());
+
+    // Mark as read
+    let marked = alerts::mark_notification_read(&pool, user_id, items[0].delivery_id).await.unwrap();
+    assert!(marked);
+
+    let unread_after = alerts::count_unread_notifications(&pool, user_id).await.unwrap();
+    assert_eq!(unread_after, 0);
+}
+
+#[tokio::test]
+async fn test_telegram_and_webpush_preferences_flow() {
+    let Some(pool) = pool().await else { return };
+    let _turn = QUEUE.lock().await;
+    let (user_id, _) = user(&pool).await;
+
+    let token = alerts::create_telegram_pairing_token(&pool, user_id, 15).await.unwrap();
+    assert!(!token.is_empty());
+
+    let paired =
+        alerts::confirm_telegram_pairing(&pool, &token, "11223344", Some("quantuser")).await.unwrap();
+    assert_eq!(paired, Some(user_id));
+
+    let prefs = alerts::get_preferences(&pool, user_id).await.unwrap();
+    assert!(prefs.telegram_enabled);
+    assert_eq!(prefs.telegram_chat_id.as_deref(), Some("11223344"));
+
+    let endpoint = format!("https://push.example.com/sub/{}", spectra_db::new_id());
+    alerts::save_webpush_subscription(&pool, user_id, &endpoint, "key_p256", "key_auth", None).await.unwrap();
+
+    let prefs_web = alerts::get_preferences(&pool, user_id).await.unwrap();
+    assert!(prefs_web.web_push_enabled);
+
+    let subs = alerts::get_webpush_subscriptions(&pool, user_id).await.unwrap();
+    assert_eq!(subs.len(), 1);
 }

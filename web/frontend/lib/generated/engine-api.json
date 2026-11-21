@@ -11871,7 +11871,7 @@
           "dividend_per_share": {
             "type": "number",
             "format": "double",
-            "description": "Dividend per share in currency (Γé╣)."
+            "description": "Dividend per share in currency (₹)."
           },
           "estimated_shares": {
             "type": "number",
@@ -13416,7 +13416,7 @@
           },
           "version_id": {
             "type": "string",
-            "description": "Content-addressed version (`fund_v_ΓÇª`) of the accepted records."
+            "description": "Content-addressed version (`fund_v_…`) of the accepted records."
           }
         }
       },
@@ -13749,7 +13749,7 @@
           "gamma": {
             "type": "number",
             "format": "double",
-            "description": "d┬▓Price/dSpot┬▓."
+            "description": "d²Price/dSpot²."
           },
           "model_status": {
             "type": "string",
@@ -17554,7 +17554,7 @@
               "null"
             ],
             "format": "double",
-            "description": "Initial capital (Γé╣), defaults to 1,000,000.0."
+            "description": "Initial capital (₹), defaults to 1,000,000.0."
           },
           "reinvest_dividends": {
             "type": [

@@ -3938,7 +3938,7 @@ export interface components {
             allocated_capital: number;
             /**
              * Format: double
-             * @description Dividend per share in currency (Γé╣).
+             * @description Dividend per share in currency (₹).
              */
             dividend_per_share: number;
             /**
@@ -4535,7 +4535,7 @@ export interface components {
             quarantined: number;
             source: string;
             symbol: string;
-            /** @description Content-addressed version (`fund_v_ΓÇª`) of the accepted records. */
+            /** @description Content-addressed version (`fund_v_…`) of the accepted records. */
             version_id: string;
         };
         /** @description Response view for M42 sentiment score. */
@@ -4688,7 +4688,7 @@ export interface components {
             delta: number;
             /**
              * Format: double
-             * @description d┬▓Price/dSpot┬▓.
+             * @description d²Price/dSpot².
              */
             gamma: number;
             /** @description The model's review status: it awaits the M26 correctness audit. */
@@ -6147,7 +6147,7 @@ export interface components {
             estimated_annual_yield?: number | null;
             /**
              * Format: double
-             * @description Initial capital (Γé╣), defaults to 1,000,000.0.
+             * @description Initial capital (₹), defaults to 1,000,000.0.
              */
             initial_capital?: number | null;
             /** @description Whether dividends are automatically reinvested into basket holdings. Defaults to true. */

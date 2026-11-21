@@ -705,3 +705,374 @@ pub(crate) async fn unsubscribe_webpush(
         Err(e) => error_response(500, format!("Failed to delete subscription: {e}")),
     }
 }
+
+#[derive(Debug, Clone, Deserialize, ToSchema)]
+pub struct CreateAlertRuleRequest {
+    pub name: String,
+    pub condition_type: String,
+    pub symbol: Option<String>,
+    pub formula: Option<String>,
+    pub screen_id: Option<Uuid>,
+    pub target_price: Option<f64>,
+    pub baseline_price: Option<f64>,
+    pub pct_threshold: Option<f64>,
+    pub frequency: Option<String>,
+    pub min_interval_seconds: Option<i64>,
+    pub workspace_id: Option<Uuid>,
+}
+
+#[derive(Debug, Clone, Deserialize, ToSchema)]
+pub struct UpdateAlertRuleRequest {
+    pub name: Option<String>,
+    pub active: Option<bool>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct ListAlertRulesQuery {
+    pub workspace_id: Option<Uuid>,
+    pub active_only: Option<bool>,
+}
+
+#[derive(Debug, Clone, Deserialize, ToSchema)]
+pub struct BarPayload {
+    pub ts_ns: i64,
+    pub open: f64,
+    pub high: f64,
+    pub low: f64,
+    pub close: f64,
+    pub volume: f64,
+}
+
+#[derive(Debug, Clone, Deserialize, ToSchema)]
+pub struct DryRunRuleRequest {
+    pub condition_type: String,
+    pub symbol: Option<String>,
+    pub formula: Option<String>,
+    pub target_price: Option<f64>,
+    pub baseline_price: Option<f64>,
+    pub pct_threshold: Option<f64>,
+    pub sample_bars: Option<Vec<BarPayload>>,
+}
+
+/// Helper to generate default 30-day simulated bars for dry-run if none provided.
+fn generate_default_dry_run_bars(_symbol: &str) -> Vec<spectra_core::Bar> {
+    use spectra_core::{Bar, Price, Qty};
+    let mut bars = Vec::with_capacity(30);
+    let base_price = 2500.0;
+    let now_ns = chrono::Utc::now().timestamp_nanos_opt().unwrap_or(0);
+    let day_ns = 86_400_000_000_000_i64;
+
+    for i in 0..30 {
+        let ts = now_ns - (30 - i as i64) * day_ns;
+        let trend = (i as f64) * 6.5 + ((i as f64) * 0.4).sin() * 25.0;
+        let c = base_price + trend;
+        let o = c - 6.0;
+        let h = c + 18.0;
+        let l = c - 12.0;
+        bars.push(Bar::new(
+            ts,
+            0,
+            Price::from_f64(o).unwrap_or(Price::ZERO),
+            Price::from_f64(h).unwrap_or(Price::ZERO),
+            Price::from_f64(l).unwrap_or(Price::ZERO),
+            Price::from_f64(c).unwrap_or(Price::ZERO),
+            Qty::from_f64(150_000.0).unwrap_or(Qty::ZERO),
+        ));
+    }
+    bars
+}
+
+/// POST /api/v1/alerts/rules
+pub(crate) async fn create_alert_rule(
+    State(st): State<AppState>,
+    Extension(id): Extension<Identity>,
+    body: Result<Bytes, BytesRejection>,
+) -> Response {
+    let (pool, _) = match context(&st, &id) {
+        Ok(c) => c,
+        Err(r) => return r,
+    };
+    let Ok(user_id) = Uuid::parse_str(&id.user) else {
+        return error_response(401, "Sign in to create alert rules.");
+    };
+
+    let Ok(bytes) = body else {
+        return error_response(400, "Could not read request body.");
+    };
+    let req: CreateAlertRuleRequest = match serde_json::from_slice(&bytes) {
+        Ok(r) => r,
+        Err(e) => return error_response(422, format!("Invalid alert rule request: {e}")),
+    };
+
+    let name = req.name.trim();
+    if name.is_empty() || name.len() > 120 {
+        return error_response(400, "Alert rule name must be between 1 and 120 characters.");
+    }
+
+    let condition = req.condition_type.trim().to_lowercase();
+    match condition.as_str() {
+        "formula" | "screen" | "price_above" | "price_below" | "percent_move" => {}
+        other => return error_response(400, format!("Unsupported condition type: '{other}'")),
+    }
+
+    if condition == "formula" && req.formula.as_deref().unwrap_or("").trim().is_empty() {
+        return error_response(400, "Formula expression is required for formula alerts.");
+    }
+
+    let new_rule = alerts::NewAlertRule {
+        user_id,
+        workspace_id: req.workspace_id,
+        name: name.to_string(),
+        condition_type: condition,
+        symbol: req.symbol.map(|s| s.trim().to_uppercase()),
+        formula: req.formula.map(|f| f.trim().to_string()),
+        screen_id: req.screen_id,
+        target_price: req.target_price,
+        baseline_price: req.baseline_price,
+        pct_threshold: req.pct_threshold,
+        frequency: req.frequency,
+        min_interval_seconds: req.min_interval_seconds,
+    };
+
+    match alerts::create_alert_rule(&pool, &new_rule).await {
+        Ok(rule) => to_json(201, &rule),
+        Err(e) => error_response(500, format!("Failed to create alert rule: {e}")),
+    }
+}
+
+/// GET /api/v1/alerts/rules
+pub(crate) async fn list_alert_rules(
+    State(st): State<AppState>,
+    Extension(id): Extension<Identity>,
+    Query(q): Query<ListAlertRulesQuery>,
+) -> Response {
+    let (pool, _) = match context(&st, &id) {
+        Ok(c) => c,
+        Err(r) => return r,
+    };
+    let Ok(user_id) = Uuid::parse_str(&id.user) else {
+        return error_response(401, "Sign in to view alert rules.");
+    };
+
+    let active_only = q.active_only.unwrap_or(false);
+    match alerts::list_alert_rules(&pool, user_id, q.workspace_id, active_only).await {
+        Ok(rules) => to_json(200, &json!({ "rules": rules })),
+        Err(e) => error_response(500, format!("Failed to list alert rules: {e}")),
+    }
+}
+
+/// GET /api/v1/alerts/rules/{id}
+pub(crate) async fn get_alert_rule(
+    State(st): State<AppState>,
+    Extension(id): Extension<Identity>,
+    axum::extract::Path(rule_id): axum::extract::Path<Uuid>,
+) -> Response {
+    let (pool, _) = match context(&st, &id) {
+        Ok(c) => c,
+        Err(r) => return r,
+    };
+    let Ok(user_id) = Uuid::parse_str(&id.user) else {
+        return error_response(401, "Sign in to view alert rule.");
+    };
+
+    match alerts::get_alert_rule(&pool, rule_id, user_id).await {
+        Ok(Some(rule)) => to_json(200, &rule),
+        Ok(None) => error_response(404, "Alert rule not found."),
+        Err(e) => error_response(500, format!("Failed to fetch alert rule: {e}")),
+    }
+}
+
+/// PUT /api/v1/alerts/rules/{id}
+pub(crate) async fn update_alert_rule(
+    State(st): State<AppState>,
+    Extension(id): Extension<Identity>,
+    axum::extract::Path(rule_id): axum::extract::Path<Uuid>,
+    body: Result<Bytes, BytesRejection>,
+) -> Response {
+    let (pool, _) = match context(&st, &id) {
+        Ok(c) => c,
+        Err(r) => return r,
+    };
+    let Ok(user_id) = Uuid::parse_str(&id.user) else {
+        return error_response(401, "Sign in to update alert rule.");
+    };
+
+    let Ok(bytes) = body else {
+        return error_response(400, "Could not read request body.");
+    };
+    let req: UpdateAlertRuleRequest = match serde_json::from_slice(&bytes) {
+        Ok(r) => r,
+        Err(e) => return error_response(422, format!("Invalid update request: {e}")),
+    };
+
+    match alerts::update_alert_rule(&pool, rule_id, user_id, req.active, req.name.as_deref()).await {
+        Ok(Some(rule)) => to_json(200, &rule),
+        Ok(None) => error_response(404, "Alert rule not found."),
+        Err(e) => error_response(500, format!("Failed to update alert rule: {e}")),
+    }
+}
+
+/// DELETE /api/v1/alerts/rules/{id}
+pub(crate) async fn delete_alert_rule(
+    State(st): State<AppState>,
+    Extension(id): Extension<Identity>,
+    axum::extract::Path(rule_id): axum::extract::Path<Uuid>,
+) -> Response {
+    let (pool, _) = match context(&st, &id) {
+        Ok(c) => c,
+        Err(r) => return r,
+    };
+    let Ok(user_id) = Uuid::parse_str(&id.user) else {
+        return error_response(401, "Sign in to delete alert rule.");
+    };
+
+    match alerts::delete_alert_rule(&pool, rule_id, user_id).await {
+        Ok(true) => to_json(200, &json!({ "ok": true, "deleted": true })),
+        Ok(false) => error_response(404, "Alert rule not found."),
+        Err(e) => error_response(500, format!("Failed to delete alert rule: {e}")),
+    }
+}
+
+/// POST /api/v1/alerts/rules/dry-run
+pub(crate) async fn dry_run_rule_endpoint(
+    State(st): State<AppState>,
+    Extension(id): Extension<Identity>,
+    body: Result<Bytes, BytesRejection>,
+) -> Response {
+    let Ok(user_id) = Uuid::parse_str(&id.user) else {
+        return error_response(401, "Sign in to run alert dry-run.");
+    };
+
+    let Ok(bytes) = body else {
+        return error_response(400, "Could not read request body.");
+    };
+    let req: DryRunRuleRequest = match serde_json::from_slice(&bytes) {
+        Ok(r) => r,
+        Err(e) => return error_response(422, format!("Invalid dry run request: {e}")),
+    };
+
+    let bars = if let Some(payload_bars) = req.sample_bars {
+        payload_bars
+            .into_iter()
+            .map(|b| {
+                spectra_core::Bar::new(
+                    b.ts_ns,
+                    0,
+                    spectra_core::Price::from_f64(b.open).unwrap_or(spectra_core::Price::ZERO),
+                    spectra_core::Price::from_f64(b.high).unwrap_or(spectra_core::Price::ZERO),
+                    spectra_core::Price::from_f64(b.low).unwrap_or(spectra_core::Price::ZERO),
+                    spectra_core::Price::from_f64(b.close).unwrap_or(spectra_core::Price::ZERO),
+                    spectra_core::Qty::from_f64(b.volume).unwrap_or(spectra_core::Qty::ZERO),
+                )
+            })
+            .collect()
+    } else {
+        generate_default_dry_run_bars(req.symbol.as_deref().unwrap_or("NIFTY"))
+    };
+
+    let rule_model = alerts::NewAlertRule {
+        user_id,
+        workspace_id: None,
+        name: "Dry Run Test".to_string(),
+        condition_type: req.condition_type,
+        symbol: req.symbol,
+        formula: req.formula,
+        screen_id: None,
+        target_price: req.target_price,
+        baseline_price: req.baseline_price,
+        pct_threshold: req.pct_threshold,
+        frequency: None,
+        min_interval_seconds: None,
+    };
+
+    match crate::scanner_daemon::dry_run_rule(&rule_model, &bars, &st.sandbox) {
+        Ok(result) => to_json(200, &result),
+        Err(err) => error_response(400, format!("Dry run failed: {err}")),
+    }
+}
+
+/// POST /api/v1/alerts/rules/{id}/dry-run
+pub(crate) async fn dry_run_saved_rule_endpoint(
+    State(st): State<AppState>,
+    Extension(id): Extension<Identity>,
+    axum::extract::Path(rule_id): axum::extract::Path<Uuid>,
+) -> Response {
+    let (pool, _) = match context(&st, &id) {
+        Ok(c) => c,
+        Err(r) => return r,
+    };
+    let Ok(user_id) = Uuid::parse_str(&id.user) else {
+        return error_response(401, "Sign in to run alert dry-run.");
+    };
+
+    let rule = match alerts::get_alert_rule(&pool, rule_id, user_id).await {
+        Ok(Some(r)) => r,
+        Ok(None) => return error_response(404, "Alert rule not found."),
+        Err(e) => return error_response(500, format!("Failed to fetch rule: {e}")),
+    };
+
+    let bars = generate_default_dry_run_bars(rule.symbol.as_deref().unwrap_or("NIFTY"));
+
+    let rule_model = alerts::NewAlertRule {
+        user_id,
+        workspace_id: rule.workspace_id,
+        name: rule.name,
+        condition_type: rule.condition_type,
+        symbol: rule.symbol,
+        formula: rule.formula,
+        screen_id: rule.screen_id,
+        target_price: rule.target_price,
+        baseline_price: rule.baseline_price,
+        pct_threshold: rule.pct_threshold,
+        frequency: Some(rule.frequency),
+        min_interval_seconds: Some(rule.min_interval_seconds),
+    };
+
+    match crate::scanner_daemon::dry_run_rule(&rule_model, &bars, &st.sandbox) {
+        Ok(result) => to_json(200, &result),
+        Err(err) => error_response(400, format!("Dry run failed: {err}")),
+    }
+}
+
+/// POST /api/v1/alerts/rules/scan-now
+pub(crate) async fn trigger_scanner_now(
+    State(st): State<AppState>,
+    Extension(id): Extension<Identity>,
+) -> Response {
+    let (pool, _) = match context(&st, &id) {
+        Ok(c) => c,
+        Err(r) => return r,
+    };
+    let Ok(_) = Uuid::parse_str(&id.user) else {
+        return error_response(401, "Sign in to trigger scanner.");
+    };
+
+    // Load active rules and prepare market bar map
+    let active_rules = match alerts::list_active_alert_rules(&pool).await {
+        Ok(r) => r,
+        Err(e) => return error_response(500, format!("Failed to load active rules: {e}")),
+    };
+
+    let mut market_bars = std::collections::HashMap::new();
+    for r in &active_rules {
+        if let Some(sym) = &r.symbol {
+            let sym_upper = sym.to_uppercase();
+            market_bars.entry(sym_upper.clone()).or_insert_with(|| generate_default_dry_run_bars(&sym_upper));
+        }
+    }
+
+    let now = chrono::Utc::now();
+    match crate::scanner_daemon::evaluate_eod_alerts(&pool, &st.sandbox, &market_bars, now).await {
+        Ok(triggered) => to_json(
+            200,
+            &json!({
+                "ok": true,
+                "scanned_rules_count": active_rules.len(),
+                "triggered_rules_count": triggered.len(),
+                "triggered_rule_ids": triggered,
+                "timestamp": now,
+            }),
+        ),
+        Err(e) => error_response(500, format!("Failed to execute scanner: {e}")),
+    }
+}

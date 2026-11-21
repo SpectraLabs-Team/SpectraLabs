@@ -84,5 +84,8 @@ debug = 1
 [profile.test]
 debug = 0
 
+[profile.bench]
+debug = 0
+
 [profile.release]
 debug = 1

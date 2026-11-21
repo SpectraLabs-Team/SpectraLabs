@@ -334,9 +334,22 @@ describe('alert preferences', () => {
     assert.ok(engineRoutes.ENGINE_ROUTES['api/v1/alerts/webpush/vapid-key']);
     assert.ok(engineRoutes.ENGINE_ROUTES['api/v1/alerts/webpush/subscribe']);
 
+    // Alert rules endpoints (M41)
+    assert.ok(engineRoutes.ENGINE_ROUTES['api/v1/alerts/rules']);
+    assert.ok(engineRoutes.ENGINE_ROUTES['api/v1/alerts/rules/{id}']);
+    assert.ok(engineRoutes.ENGINE_ROUTES['api/v1/alerts/rules/dry-run']);
+    assert.ok(engineRoutes.ENGINE_ROUTES['api/v1/alerts/rules/{id}/dry-run']);
+    assert.ok(engineRoutes.ENGINE_ROUTES['api/v1/alerts/rules/scan-now']);
+
     // Check parameterized regex routing
     const policyKey = engineRoutes.routePolicyKey('api/v1/alerts/inbox/018f3a2b-4c5d-7e8f-9a0b-1c2d3e4f5a6b/read');
     assert.equal(policyKey, 'api/v1/alerts/inbox/{id}/read');
+
+    const rulePolicyKey = engineRoutes.routePolicyKey('api/v1/alerts/rules/018f3a2b-4c5d-7e8f-9a0b-1c2d3e4f5a6b');
+    assert.equal(rulePolicyKey, 'api/v1/alerts/rules/{id}');
+
+    const dryRunPolicyKey = engineRoutes.routePolicyKey('api/v1/alerts/rules/018f3a2b-4c5d-7e8f-9a0b-1c2d3e4f5a6b/dry-run');
+    assert.equal(dryRunPolicyKey, 'api/v1/alerts/rules/{id}/dry-run');
   });
 });
 

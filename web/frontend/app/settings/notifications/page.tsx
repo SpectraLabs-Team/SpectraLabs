@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState, useCallback, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { AlertHistory } from '@/components/alerts/AlertHistory';
+import { AlertRulesTable } from '@/components/studio/alerts/AlertRulesTable';
 import { isWebPushSupported, registerPushSubscription, unregisterPushSubscription } from '@/lib/webpush';
 import { Bell, MessageSquare, Send, CheckCircle2, AlertCircle, ExternalLink, ShieldCheck, Smartphone, RefreshCw } from 'lucide-react';
 
@@ -20,9 +21,15 @@ function NotificationsContent() {
   const searchParams = useSearchParams();
   const token = searchParams.get('token');
   const unsubscribeParam = searchParams.get('unsubscribe');
-  const initialTab = searchParams.get('tab') === 'history' ? 'history' : searchParams.get('tab') === 'webhooks' ? 'webhooks' : 'preferences';
+  const initialTab = searchParams.get('tab') === 'rules'
+    ? 'rules'
+    : searchParams.get('tab') === 'history'
+    ? 'history'
+    : searchParams.get('tab') === 'webhooks'
+    ? 'webhooks'
+    : 'preferences';
 
-  const [activeTab, setActiveTab] = useState<'preferences' | 'webhooks' | 'history'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'preferences' | 'rules' | 'webhooks' | 'history'>(initialTab);
   const [loading, setLoading] = useState(true);
   const [unsubscribed, setUnsubscribed] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -429,6 +436,17 @@ function NotificationsContent() {
             </button>
             <button
               type="button"
+              onClick={() => setActiveTab('rules')}
+              className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                activeTab === 'rules'
+                  ? 'bg-white/10 text-white border border-white/15'
+                  : 'text-[#94A3B8] hover:text-white'
+              }`}
+            >
+              Alert Rules (M41)
+            </button>
+            <button
+              type="button"
               onClick={() => setActiveTab('webhooks')}
               className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                 activeTab === 'webhooks'
@@ -472,6 +490,8 @@ function NotificationsContent() {
 
         {loading ? (
           <div className="p-8 text-center text-[#94A3B8] text-sm">Loading notification settings...</div>
+        ) : activeTab === 'rules' ? (
+          <AlertRulesTable />
         ) : activeTab === 'history' ? (
           <AlertHistory />
         ) : activeTab === 'webhooks' ? (

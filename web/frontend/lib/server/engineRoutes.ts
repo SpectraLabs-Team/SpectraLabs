@@ -85,6 +85,8 @@ export const ENGINE_ROUTES: Record<string, EngineRoute> = {
   'api/v1/portfolios': { method: ['GET', 'POST'], minRole: 'viewer', methodRoles: { POST: 'editor' }, timeoutMs: 15_000 },
   'api/v1/portfolios/{id}': { method: ['GET', 'PUT', 'DELETE'], minRole: 'viewer', methodRoles: { PUT: 'editor', DELETE: 'editor' }, timeoutMs: 15_000 },
   'api/v1/portfolios/{id}/runs': { method: ['GET', 'POST'], minRole: 'viewer', methodRoles: { POST: 'editor' }, timeoutMs: 120_000 },
+  'api/v1/portfolios/{id}/dividends': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
+  'api/v1/portfolios/{id}/simulate-cashflows': { method: 'POST', minRole: 'editor', timeoutMs: 30_000 },
   'api/v1/portfolio-runs/{id}': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
   'api/v1/portfolio-runs/{id}/report': { method: 'GET', minRole: 'editor', timeoutMs: 30_000 },
   'api/v1/datasets': { method: 'GET', minRole: 'viewer', timeoutMs: 10_000 },
@@ -270,7 +272,7 @@ export function routePolicyKey(path: string): string {
   }
   const backtest = /^api\/v1\/backtests\/[0-9a-f-]{36}(\/cancel|\/series|\/monthly-returns|\/attribution|\/tear-sheet|\/tear-sheet\/export)?$/i.exec(path);
   if (backtest) return `api/v1/backtests/{id}${backtest[1] ?? ''}`;
-  const portfolio = /^api\/v1\/portfolios\/[0-9a-f-]{36}(\/runs)?$/i.exec(path);
+  const portfolio = /^api\/v1\/portfolios\/[0-9a-f-]{36}(\/(?:runs|dividends|simulate-cashflows))?$/i.exec(path);
   if (portfolio) return `api/v1/portfolios/{id}${portfolio[1] ?? ''}`;
   const portfolioRun = /^api\/v1\/portfolio-runs\/[0-9a-f-]{36}(\/report)?$/i.exec(path);
   if (portfolioRun) return `api/v1/portfolio-runs/{id}${portfolioRun[1] ?? ''}`;

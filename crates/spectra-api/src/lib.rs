@@ -51,6 +51,7 @@ pub mod config;
 pub mod corporate_actions_api;
 pub mod dataset_prices;
 pub mod datasets_api;
+pub mod dividend_cashflows;
 pub mod engine;
 pub mod fundamentals;
 pub mod fundamentals_api;
@@ -1143,6 +1144,11 @@ fn portfolio_routes() -> Router<AppState> {
         .route(
             "/api/v1/portfolios/{id}/runs",
             only(get(portfolio_runs_api::list_portfolio_runs).post(portfolio_runs_api::run_portfolio)),
+        )
+        .route("/api/v1/portfolios/{id}/dividends", only(get(dividend_cashflows::get_portfolio_dividends)))
+        .route(
+            "/api/v1/portfolios/{id}/simulate-cashflows",
+            only(post(dividend_cashflows::simulate_portfolio_cashflows)),
         )
         .route("/api/v1/portfolio-runs/{id}", only(get(portfolio_runs_api::get_portfolio_run)))
         .route("/api/v1/portfolio-runs/{id}/report", only(get(portfolio_runs_api::portfolio_run_report)))

@@ -5,7 +5,7 @@ import { describe, it, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { transpileForTest } from './transpile-for-test.mjs';
 
-const t = transpileForTest('alerts', { dirs: ['lib/server/alerts'], files: ['lib/server/email.ts', 'lib/server/db.ts'] });
+const t = transpileForTest('alerts', { dirs: ['lib/server/alerts'], files: ['lib/server/email.ts', 'lib/server/db.ts', 'lib/server/engineRoutes.ts'] });
 after(t.cleanup);
 
 const delivery = t.load('lib/server/alerts/delivery.js');
@@ -13,6 +13,7 @@ const emailAlerts = t.load('lib/server/alerts/email.js');
 const prefs = t.load('lib/server/alerts/preferences.js');
 const suppression = t.load('lib/server/alerts/suppression.js');
 const emailServer = t.load('lib/server/email.js');
+const engineRoutes = t.load('lib/server/engineRoutes.js');
 
 const alert = (id, extra = {}) => ({
   id,
@@ -250,6 +251,92 @@ describe('alert preferences', () => {
     assert.equal(good.ok, true);
     assert.equal(good.userId, 'u1');
     assert.ok(executed[executed.length - 1].text.includes('DELETE FROM alert_deliveries'));
+  });
+
+  it('updates in_app, telegram, and web_push channel preferences (M27 Task 3)', async () => {
+    const executed = [];
+    const q = async (text, params) => {
+      executed.push({ text, params });
+      if (text.includes('INSERT INTO user_alert_preferences (user_id)')) {
+        return [{
+          user_id: 'u1',
+          email_enabled: false,
+          webhook_enabled: false,
+          in_app_enabled: false,
+          telegram_enabled: false,
+          web_push_enabled: false,
+          telegram_chat_id: null,
+          unsubscribe_token: 'tok-1',
+          digest_enabled: true,
+          quiet_hours_enabled: false,
+          quiet_hours_start: '22:00',
+          quiet_hours_end: '08:00',
+          timezone: 'UTC',
+          updated_at: new Date(),
+        }];
+      }
+      if (text.includes('INSERT INTO user_alert_preferences (')) {
+        return [{
+          user_id: 'u1',
+          email_enabled: false,
+          webhook_enabled: false,
+          in_app_enabled: true,
+          telegram_enabled: true,
+          web_push_enabled: false,
+          telegram_chat_id: 'chat-999',
+          unsubscribe_token: 'tok-1',
+          digest_enabled: true,
+          quiet_hours_enabled: false,
+          quiet_hours_start: '22:00',
+          quiet_hours_end: '08:00',
+          timezone: 'UTC',
+          updated_at: new Date(),
+        }];
+      }
+      if (text.includes('DELETE FROM alert_deliveries')) {
+        return [];
+      }
+      return [];
+    };
+
+    const res = await prefs.updatePreferences(q, 'u1', {
+      in_app_enabled: true,
+      telegram_enabled: true,
+      web_push_enabled: false,
+    });
+    assert.equal(res.in_app_enabled, true);
+    assert.equal(res.telegram_enabled, true);
+    assert.equal(res.web_push_enabled, false);
+
+    // Verify channel opt-out deletes queued deliveries
+    const hasWebPushDelete = executed.some((e) => e.text.includes("channel = 'web_push'"));
+    assert.ok(hasWebPushDelete, 'should delete queued web_push deliveries when disabled');
+  });
+
+  it('allows engine proxy routes for in-app, telegram, and webpush alerts (M27 Task 3)', () => {
+    assert.ok(engineRoutes.ENGINE_ROUTES['api/v1/alerts/inbox']);
+    assert.equal(engineRoutes.ENGINE_ROUTES['api/v1/alerts/inbox'].method, 'GET');
+
+    assert.ok(engineRoutes.ENGINE_ROUTES['api/v1/alerts/inbox/unread-count']);
+    assert.equal(engineRoutes.ENGINE_ROUTES['api/v1/alerts/inbox/unread-count'].method, 'GET');
+
+    assert.ok(engineRoutes.ENGINE_ROUTES['api/v1/alerts/inbox/read-all']);
+    assert.equal(engineRoutes.ENGINE_ROUTES['api/v1/alerts/inbox/read-all'].method, 'POST');
+
+    assert.ok(engineRoutes.ENGINE_ROUTES['api/v1/alerts/inbox/{id}/read']);
+    assert.equal(engineRoutes.ENGINE_ROUTES['api/v1/alerts/inbox/{id}/read'].method, 'POST');
+
+    assert.ok(engineRoutes.ENGINE_ROUTES['api/v1/alerts/telegram/pair']);
+    assert.ok(engineRoutes.ENGINE_ROUTES['api/v1/alerts/telegram/status']);
+    assert.ok(engineRoutes.ENGINE_ROUTES['api/v1/alerts/telegram/disconnect']);
+    assert.ok(engineRoutes.ENGINE_ROUTES['api/v1/alerts/telegram/test']);
+
+    assert.ok(engineRoutes.ENGINE_ROUTES['api/v1/alerts/webpush/vapid-key']);
+    assert.ok(engineRoutes.ENGINE_ROUTES['api/v1/alerts/webpush/subscribe']);
+
+    // Check parameterized regex routing
+    const policyKey = engineRoutes.routePolicyKey('api/v1/alerts/inbox/018f3a2b-4c5d-7e8f-9a0b-1c2d3e4f5a6b/read');
+    assert.equal(policyKey, 'api/v1/alerts/inbox/{id}/read');
   });
 });
 

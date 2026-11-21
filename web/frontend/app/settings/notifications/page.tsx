@@ -1,9 +1,11 @@
 'use client';
 
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState, useCallback, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { AlertHistory } from '@/components/alerts/AlertHistory';
+import { isWebPushSupported, registerPushSubscription, unregisterPushSubscription } from '@/lib/webpush';
+import { Bell, MessageSquare, Send, CheckCircle2, AlertCircle, ExternalLink, ShieldCheck, Smartphone, RefreshCw } from 'lucide-react';
 
 interface WebhookItem {
   id: string;
@@ -27,6 +29,9 @@ function NotificationsContent() {
 
   const [emailEnabled, setEmailEnabled] = useState(false);
   const [webhookEnabled, setWebhookEnabled] = useState(false);
+  const [inAppEnabled, setInAppEnabled] = useState(false);
+  const [telegramEnabled, setTelegramEnabled] = useState(false);
+  const [webPushEnabled, setWebPushEnabled] = useState(false);
   const [digestEnabled, setDigestEnabled] = useState(true);
   const [quietHoursEnabled, setQuietHoursEnabled] = useState(false);
   const [quietHoursStart, setQuietHoursStart] = useState('22:00');
@@ -34,6 +39,23 @@ function NotificationsContent() {
   const [timezone, setTimezone] = useState('UTC');
   const [saving, setSaving] = useState(false);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
+
+  // Telegram state
+  const [telegramConnected, setTelegramConnected] = useState(false);
+  const [telegramChatId, setTelegramChatId] = useState<string | null>(null);
+  const [telegramPairingToken, setTelegramPairingToken] = useState<string | null>(null);
+  const [telegramBotUsername, setTelegramBotUsername] = useState<string>('SpectraLabsAlertsBot');
+  const [telegramLoading, setTelegramLoading] = useState(false);
+  const [telegramMessage, setTelegramMessage] = useState<string | null>(null);
+  const [telegramError, setTelegramError] = useState<string | null>(null);
+  const pairingPollRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Web Push state
+  const [webPushSupported, setWebPushSupported] = useState(false);
+  const [webPushPermission, setWebPushPermission] = useState<NotificationPermission>('default');
+  const [webPushLoading, setWebPushLoading] = useState(false);
+  const [webPushMessage, setWebPushMessage] = useState<string | null>(null);
+  const [webPushError, setWebPushError] = useState<string | null>(null);
 
   // Webhooks state
   const [webhooks, setWebhooks] = useState<WebhookItem[]>([]);
@@ -45,6 +67,32 @@ function NotificationsContent() {
   const [newlyCreatedSecret, setNewlyCreatedSecret] = useState<string | null>(null);
   const [testingId, setTestingId] = useState<string | null>(null);
   const [testResults, setTestResults] = useState<Record<string, { ok: boolean; message: string }>>({});
+
+  const loadTelegramStatus = useCallback(async () => {
+    try {
+      const res = await fetch('/api/engine/api/v1/alerts/telegram/status');
+      if (res.ok) {
+        const data = await res.json();
+        setTelegramConnected(Boolean(data.paired));
+        setTelegramChatId(data.chat_id || null);
+        if (data.bot_username) setTelegramBotUsername(data.bot_username);
+        return Boolean(data.paired);
+      }
+    } catch {
+      // offline or unauthenticated
+    }
+    return false;
+  }, []);
+
+  const loadWebPushStatus = useCallback(async () => {
+    if (typeof window !== 'undefined') {
+      const supported = isWebPushSupported();
+      setWebPushSupported(supported);
+      if (supported && 'Notification' in window) {
+        setWebPushPermission(Notification.permission);
+      }
+    }
+  }, []);
 
   async function loadWebhooks() {
     try {
@@ -80,6 +128,9 @@ function NotificationsContent() {
             const data = await res.json();
             setEmailEnabled(Boolean(data.email_enabled));
             setWebhookEnabled(Boolean(data.webhook_enabled));
+            setInAppEnabled(Boolean(data.in_app_enabled));
+            setTelegramEnabled(Boolean(data.telegram_enabled));
+            setWebPushEnabled(Boolean(data.web_push_enabled));
             setDigestEnabled(data.digest_enabled !== undefined ? Boolean(data.digest_enabled) : true);
             setQuietHoursEnabled(Boolean(data.quiet_hours_enabled));
             if (data.quiet_hours_start) setQuietHoursStart(data.quiet_hours_start);
@@ -89,12 +140,139 @@ function NotificationsContent() {
         } catch {
           // Unauthenticated or offline
         }
-        await loadWebhooks();
+        await Promise.all([loadWebhooks(), loadTelegramStatus(), loadWebPushStatus()]);
       }
       setLoading(false);
     }
     init();
-  }, [token, unsubscribeParam]);
+
+    return () => {
+      if (pairingPollRef.current) clearInterval(pairingPollRef.current);
+    };
+  }, [token, unsubscribeParam, loadTelegramStatus, loadWebPushStatus]);
+
+  const handleConnectTelegram = async () => {
+    setTelegramLoading(true);
+    setTelegramError(null);
+    setTelegramMessage(null);
+    try {
+      const res = await fetch('/api/engine/api/v1/alerts/telegram/pair', { method: 'POST' });
+      if (res.ok) {
+        const data = await res.json();
+        setTelegramPairingToken(data.token);
+        if (data.bot_username) setTelegramBotUsername(data.bot_username);
+
+        // Start polling for pairing confirmation
+        if (pairingPollRef.current) clearInterval(pairingPollRef.current);
+        pairingPollRef.current = setInterval(async () => {
+          const paired = await loadTelegramStatus();
+          if (paired) {
+            setTelegramMessage('Telegram account paired successfully!');
+            setTelegramPairingToken(null);
+            setTelegramEnabled(true);
+            if (pairingPollRef.current) clearInterval(pairingPollRef.current);
+          }
+        }, 3000);
+      } else {
+        setTelegramError('Failed to generate Telegram pairing token.');
+      }
+    } catch {
+      setTelegramError('Failed to contact engine for Telegram pairing.');
+    } finally {
+      setTelegramLoading(false);
+    }
+  };
+
+  const handleTestTelegram = async () => {
+    setTelegramLoading(true);
+    setTelegramMessage(null);
+    setTelegramError(null);
+    try {
+      const res = await fetch('/api/engine/api/v1/alerts/telegram/test', { method: 'POST' });
+      if (res.ok) {
+        setTelegramMessage('Test alert sent to your Telegram chat!');
+      } else {
+        const data = await res.json();
+        setTelegramError(data.error || 'Failed to send test alert.');
+      }
+    } catch {
+      setTelegramError('Connection error sending Telegram test alert.');
+    } finally {
+      setTelegramLoading(false);
+    }
+  };
+
+  const handleDisconnectTelegram = async () => {
+    if (!confirm('Disconnect Telegram? You will no longer receive alerts via Telegram.')) return;
+    setTelegramLoading(true);
+    try {
+      const res = await fetch('/api/engine/api/v1/alerts/telegram/disconnect', { method: 'POST' });
+      if (res.ok) {
+        setTelegramConnected(false);
+        setTelegramChatId(null);
+        setTelegramEnabled(false);
+        setTelegramMessage('Telegram account disconnected.');
+      }
+    } catch {
+      setTelegramError('Failed to disconnect Telegram.');
+    } finally {
+      setTelegramLoading(false);
+    }
+  };
+
+  const handleEnableWebPush = async () => {
+    setWebPushLoading(true);
+    setWebPushError(null);
+    setWebPushMessage(null);
+    try {
+      const keyRes = await fetch('/api/engine/api/v1/alerts/webpush/vapid-key');
+      if (!keyRes.ok) throw new Error('Failed to retrieve VAPID public key from engine.');
+      const { public_key: vapidKey } = await keyRes.json();
+
+      const subscription = await registerPushSubscription(vapidKey);
+      if (!subscription) throw new Error('Could not establish push subscription.');
+
+      const subRes = await fetch('/api/engine/api/v1/alerts/webpush/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(subscription),
+      });
+
+      if (subRes.ok) {
+        setWebPushEnabled(true);
+        setWebPushPermission('granted');
+        setWebPushMessage('Web Push notifications enabled for this browser!');
+      } else {
+        throw new Error('Failed to save push subscription with engine.');
+      }
+    } catch (err: unknown) {
+      setWebPushError(err instanceof Error ? err.message : 'Failed to enable Web Push.');
+    } finally {
+      setWebPushLoading(false);
+    }
+  };
+
+  const handleDisableWebPush = async () => {
+    setWebPushLoading(true);
+    setWebPushError(null);
+    setWebPushMessage(null);
+    try {
+      const endpoint = await unregisterPushSubscription();
+      if (endpoint) {
+        await fetch('/api/engine/api/v1/alerts/webpush/subscribe', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ endpoint }),
+        });
+      }
+      setWebPushEnabled(false);
+      setWebPushMessage('Web Push notifications disabled for this browser.');
+    } catch {
+      setWebPushError('Failed to unregister Web Push.');
+    } finally {
+      setWebPushLoading(false);
+    }
+  };
 
   const handleSavePreferences = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -109,6 +287,9 @@ function NotificationsContent() {
         body: JSON.stringify({
           email_enabled: emailEnabled,
           webhook_enabled: webhookEnabled,
+          in_app_enabled: inAppEnabled,
+          telegram_enabled: telegramEnabled,
+          web_push_enabled: webPushEnabled,
           digest_enabled: digestEnabled,
           quiet_hours_enabled: quietHoursEnabled,
           quiet_hours_start: quietHoursStart,
@@ -439,6 +620,206 @@ function NotificationsContent() {
         ) : (
           <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
             <form onSubmit={handleSavePreferences} className="space-y-6">
+              {/* In-App Notifications Channel */}
+              <div className="flex items-start justify-between gap-4 p-4 rounded-xl bg-white/[0.02] border border-white/5">
+                <div className="flex items-start gap-3">
+                  <div className="mt-0.5 rounded-lg bg-[#00F2FE]/10 p-2 text-[#00F2FE] border border-[#00F2FE]/20">
+                    <Bell className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <div className="font-medium text-white text-sm">In-App Notification Drawer & Toasts</div>
+                    <div className="text-xs text-[#94A3B8] mt-0.5">
+                      Receive real-time floating toast alerts while active in Studio, and store all historical alerts in your navbar notification bell drawer.
+                    </div>
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={inAppEnabled}
+                  onChange={(e) => setInAppEnabled(e.target.checked)}
+                  className="h-5 w-5 rounded border-white/20 bg-white/5 text-[#00F2FE] focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
+                />
+              </div>
+
+              {/* Telegram Channel */}
+              <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5 space-y-3">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex items-start gap-3">
+                    <div className="mt-0.5 rounded-lg bg-[#0088cc]/10 p-2 text-[#0088cc] border border-[#0088cc]/20">
+                      <Send className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <div className="font-medium text-white text-sm">Telegram Bot Alerts</div>
+                      <div className="text-xs text-[#94A3B8] mt-0.5">
+                        Deliver critical execution alerts, margin triggers, and risk breaches directly to your private Telegram chat via @{telegramBotUsername}.
+                      </div>
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={telegramEnabled}
+                    onChange={(e) => setTelegramEnabled(e.target.checked)}
+                    className="h-5 w-5 rounded border-white/20 bg-white/5 text-[#00F2FE] focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
+                  />
+                </div>
+
+                {telegramMessage && (
+                  <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs">
+                    {telegramMessage}
+                  </div>
+                )}
+                {telegramError && (
+                  <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs">
+                    {telegramError}
+                  </div>
+                )}
+
+                <div className="pt-2 border-t border-white/5 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-[#94A3B8]">Status:</span>
+                    {telegramConnected ? (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                        <CheckCircle2 className="h-3 w-3" /> Connected {telegramChatId ? `(${telegramChatId})` : ''}
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-500/15 text-slate-400 border border-slate-500/30">
+                        Not paired
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {telegramConnected ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={telegramLoading}
+                          onClick={handleTestTelegram}
+                          className="px-3 py-1.5 rounded-lg bg-white/5 text-xs text-[#00F2FE] border border-[#00F2FE]/20 hover:bg-[#00F2FE]/10 transition-all disabled:opacity-50"
+                        >
+                          {telegramLoading ? 'Sending...' : 'Test Delivery'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={telegramLoading}
+                          onClick={handleDisconnectTelegram}
+                          className="px-3 py-1.5 rounded-lg bg-white/5 text-xs text-rose-400 border border-rose-500/20 hover:bg-rose-500/10 transition-all disabled:opacity-50"
+                        >
+                          Disconnect
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={telegramLoading}
+                        onClick={handleConnectTelegram}
+                        className="px-3 py-1.5 rounded-lg bg-[#0088cc]/20 text-xs text-[#0088cc] border border-[#0088cc]/40 hover:bg-[#0088cc]/30 transition-all font-medium disabled:opacity-50"
+                      >
+                        {telegramLoading ? 'Connecting...' : 'Connect Telegram'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {telegramPairingToken && (
+                  <div className="mt-3 p-3.5 rounded-xl bg-[#0088cc]/10 border border-[#0088cc]/25 space-y-2.5">
+                    <div className="text-xs font-semibold text-white flex items-center justify-between">
+                      <span>Complete Telegram Pairing:</span>
+                      <span className="flex items-center gap-1.5 text-[11px] text-[#0088cc] font-mono">
+                        <RefreshCw className="h-3 w-3 animate-spin" /> Waiting for bot activation...
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#94A3B8]">
+                      Click the link below or send <code className="text-white font-mono bg-black/40 px-1 py-0.5 rounded">/start {telegramPairingToken}</code> to @{telegramBotUsername}.
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <a
+                        href={`https://t.me/${telegramBotUsername}?start=${telegramPairingToken}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0088cc] text-white text-xs font-medium hover:brightness-110 transition"
+                      >
+                        <Send className="h-3.5 w-3.5" />
+                        <span>Open in Telegram</span>
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Web Push Channel */}
+              <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5 space-y-3">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex items-start gap-3">
+                    <div className="mt-0.5 rounded-lg bg-purple-500/10 p-2 text-purple-400 border border-purple-500/20">
+                      <Smartphone className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <div className="font-medium text-white text-sm">Browser Web Push Notifications</div>
+                      <div className="text-xs text-[#94A3B8] mt-0.5">
+                        Receive instant browser push notifications on your desktop or mobile device even when SpectraLabs is closed.
+                      </div>
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={webPushEnabled}
+                    onChange={(e) => setWebPushEnabled(e.target.checked)}
+                    className="h-5 w-5 rounded border-white/20 bg-white/5 text-[#00F2FE] focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
+                  />
+                </div>
+
+                {webPushMessage && (
+                  <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs">
+                    {webPushMessage}
+                  </div>
+                )}
+                {webPushError && (
+                  <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs">
+                    {webPushError}
+                  </div>
+                )}
+
+                <div className="pt-2 border-t border-white/5 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-[#94A3B8]">Browser Support:</span>
+                    {webPushSupported ? (
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                        Supported ({webPushPermission})
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                        Not supported in this browser
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {webPushEnabled ? (
+                      <button
+                        type="button"
+                        disabled={webPushLoading || !webPushSupported}
+                        onClick={handleDisableWebPush}
+                        className="px-3 py-1.5 rounded-lg bg-white/5 text-xs text-rose-400 border border-rose-500/20 hover:bg-rose-500/10 transition-all disabled:opacity-50"
+                      >
+                        {webPushLoading ? 'Updating...' : 'Disable on this device'}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={webPushLoading || !webPushSupported}
+                        onClick={handleEnableWebPush}
+                        className="px-3 py-1.5 rounded-lg bg-purple-500/20 text-xs text-purple-300 border border-purple-500/40 hover:bg-purple-500/30 transition-all font-medium disabled:opacity-50"
+                      >
+                        {webPushLoading ? 'Enabling...' : 'Enable Web Push'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Email Channel */}
               <div className="flex items-start justify-between gap-4 p-4 rounded-xl bg-white/[0.02] border border-white/5">
                 <div>
                   <div className="font-medium text-white text-sm">Email Channel</div>
@@ -454,6 +835,7 @@ function NotificationsContent() {
                 />
               </div>
 
+              {/* Webhook Channel */}
               <div className="flex items-start justify-between gap-4 p-4 rounded-xl bg-white/[0.02] border border-white/5">
                 <div>
                   <div className="font-medium text-white text-sm">Webhook Channel</div>

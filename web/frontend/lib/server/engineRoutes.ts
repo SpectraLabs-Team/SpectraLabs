@@ -215,6 +215,16 @@ export const ENGINE_ROUTES: Record<string, EngineRoute> = {
   'api/v1/me/runs/{id}/hide': { method: 'POST', minRole: 'viewer', timeoutMs: 15_000 },
   'api/v1/me/alerts/preferences': { method: ['GET', 'PUT'], minRole: 'viewer', timeoutMs: 15_000 },
   'api/v1/me/alerts/history': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
+  'api/v1/alerts/inbox': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
+  'api/v1/alerts/inbox/unread-count': { method: 'GET', minRole: 'viewer', timeoutMs: 10_000 },
+  'api/v1/alerts/inbox/read-all': { method: 'POST', minRole: 'viewer', timeoutMs: 15_000 },
+  'api/v1/alerts/inbox/{id}/read': { method: 'POST', minRole: 'viewer', timeoutMs: 15_000 },
+  'api/v1/alerts/telegram/pair': { method: 'POST', minRole: 'viewer', timeoutMs: 15_000 },
+  'api/v1/alerts/telegram/status': { method: 'GET', minRole: 'viewer', timeoutMs: 10_000 },
+  'api/v1/alerts/telegram/disconnect': { method: 'POST', minRole: 'viewer', timeoutMs: 15_000 },
+  'api/v1/alerts/telegram/test': { method: 'POST', minRole: 'viewer', timeoutMs: 15_000 },
+  'api/v1/alerts/webpush/vapid-key': { method: 'GET', minRole: 'viewer', timeoutMs: 10_000 },
+  'api/v1/alerts/webpush/subscribe': { method: ['POST', 'DELETE'], minRole: 'viewer', timeoutMs: 15_000 },
 };
 
 export const ENGINE_UPLOAD_ROUTE = { path: 'api/v1/uploads', minRole: 'editor' as WorkspaceRole, timeoutMs: 300_000 };
@@ -249,6 +259,7 @@ export function routePolicyKey(path: string): string {
   if (/^api\/(?:v1\/)?alpaca\/crypto\/latest\/bars$/i.test(path)) {
     return path.startsWith('api/v1/') ? 'api/v1/alpaca/crypto/latest/bars' : 'api/alpaca/crypto/latest/bars';
   }
+  if (/^api\/v1\/alerts\/inbox\/[0-9a-f-]{36}\/read$/i.test(path)) return 'api/v1/alerts/inbox/{id}/read';
   if (/^api\/v1\/risk\/replay\/[0-9a-f-]{36}$/i.test(path)) return 'api/v1/risk/replay/{id}';
   if (/^api\/v1\/paper\/orders\/[0-9a-f-]{36}$/i.test(path)) return 'api/v1/paper/orders/{id}';
   if (/^api\/v1\/paper\/gap\/reports\/[0-9a-f-]{36}$/i.test(path)) return 'api/v1/paper/gap/reports/{id}';

@@ -8,7 +8,7 @@ import { suppressEmail } from './suppression';
  * (alert_delivery_claim / alert_delivery_finish), so the queue rules live in one place.
  */
 
-export type Channel = 'email' | 'webhook';
+export type Channel = 'email' | 'webhook' | 'in_app' | 'telegram' | 'web_push';
 
 /** The `query` from lib/server/db.ts, or a fake in tests. */
 export type Query = <T extends QueryResultRow = QueryResultRow>(text: string, params?: unknown[]) => Promise<T[]>;

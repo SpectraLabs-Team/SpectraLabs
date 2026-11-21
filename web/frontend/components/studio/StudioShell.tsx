@@ -17,6 +17,10 @@ import { cn, formatCompactCurrency, formatCurrency } from '@/lib/utils';
 import { usePortfolio } from './PortfolioContext';
 import { WorkspaceSwitcher } from './WorkspaceSwitcher';
 import { WorkspaceGuide } from './WorkspaceGuide';
+import { NotificationProvider } from '@/components/alerts/NotificationContext';
+import { NotificationBell } from '@/components/alerts/NotificationBell';
+import { NotificationDrawer } from '@/components/alerts/NotificationDrawer';
+import { NotificationToastsContainer } from '@/components/alerts/NotificationToastsContainer';
 
 export type StudioTab = 'overview' | 'alpha' | 'risk' | 'risk-center' | 'paper' | 'screener' | 'research' | 'portfolio' | 'data' | 'strategies' | 'backtests' | 'optimization' | 'benchmark' | 'registry' | 'settings';
 
@@ -258,8 +262,9 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
     });
 
   return (
-    <div className="relative min-h-screen">
-      <div className="bg-dot-grid pointer-events-none fixed inset-0 opacity-60" />
+    <NotificationProvider>
+      <div className="relative min-h-screen">
+        <div className="bg-dot-grid pointer-events-none fixed inset-0 opacity-60" />
 
       {/* Desktop sidebar */}
       <aside className={cn('fixed inset-y-0 left-0 z-30 hidden border-r border-ink/[0.07] bg-panel/80 backdrop-blur-xl transition-[width] duration-300 lg:block', collapsed ? 'w-[68px]' : 'w-[264px]')}>
@@ -298,6 +303,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
               <span className="num text-ink/90">{formatCompactCurrency(stats.netValue)}</span>· {positions.length} positions · {source}
             </span>
             <StatusPills className="hidden xl:flex" />
+            <NotificationBell />
             <HelpMenu tab={tab} />
             {user && <RolePill user={user} className="hidden sm:flex" />}
             {user?.role === 'admin' && (
@@ -340,6 +346,9 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
           {children}
         </main>
       </div>
-    </div>
+      </div>
+      <NotificationDrawer />
+      <NotificationToastsContainer />
+    </NotificationProvider>
   );
 }

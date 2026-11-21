@@ -34,7 +34,7 @@ const fn default_true() -> bool {
 pub struct UpsertProviderConfigRequest {
     /// Provider configuration name (e.g. "Alpaca Paper Equities").
     pub name: String,
-    /// Provider kind ("fake", "alpaca").
+    /// Provider kind ("fake", "alpaca", "binance", "yahoo").
     pub provider: String,
     /// Optional vault secret id for API credentials.
     pub secret_id: Option<Uuid>,
@@ -239,8 +239,8 @@ pub(crate) async fn upsert_provider_config(
     } else if req.name.chars().count() > crate::text_limits::NAME {
         errors.push(("name".into(), format!("at most {} characters", crate::text_limits::NAME)));
     }
-    if req.provider != "fake" && req.provider != "alpaca" {
-        errors.push(("provider".into(), "provider must be 'fake' or 'alpaca'".into()));
+    if !matches!(req.provider.as_str(), "fake" | "alpaca" | "binance" | "yahoo") {
+        errors.push(("provider".into(), "provider must be 'fake', 'alpaca', 'binance', or 'yahoo'".into()));
     }
     if !errors.is_empty() {
         return invalid_fields(&errors);

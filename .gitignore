@@ -13,7 +13,7 @@ out/
 .pgdata/
 artifacts/
 AGENTS.md
-data/
+/data/
 .DS_Store
 *.DS_Store
 

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Activity,
   Coins,
   FileSpreadsheet,
   Layers,
@@ -46,6 +47,35 @@ export function InstrumentsManager() {
   const [modalOpen, setModalOpen] = useState(false);
   const [seeding, setSeeding] = useState(false);
   const [deletingSymbol, setDeletingSymbol] = useState<string | null>(null);
+  const [testingQuoteSymbol, setTestingQuoteSymbol] = useState<string | null>(null);
+  const [quoteResult, setQuoteResult] = useState<{
+    symbol: string;
+    price: number;
+    change: number;
+    changePct: number;
+    high: number;
+    low: number;
+    volume: number;
+    source: string;
+    timestamp: number;
+  } | null>(null);
+
+  const handleTestQuote = async (sym: string) => {
+    setTestingQuoteSymbol(sym);
+    try {
+      const res = await fetch(`/api/paper/market/quote?symbol=${encodeURIComponent(sym)}`);
+      const data = await res.json();
+      if (data.ok) {
+        setQuoteResult(data);
+      } else {
+        toastError('Live Quote Failed', data.error || 'Failed to fetch quote');
+      }
+    } catch (e) {
+      toastError('Network Error', e instanceof Error ? e.message : 'Could not reach market feed');
+    } finally {
+      setTestingQuoteSymbol(null);
+    }
+  };
 
   // Form State
   const [formType, setFormType] = useState<InstrumentType>('future');
@@ -242,7 +272,7 @@ export function InstrumentsManager() {
                 </span>
               </div>
               <p className="mt-0.5 text-[11px] text-ink/60">
-                Direct streaming via CME Globex, CBOE OPRA, TRACE fixed income & Alpaca paper gateway. {counts.all} active contracts synced.
+                Direct streaming via Binance (Crypto Spot & Perp), Yahoo Finance (Global Equities, FX & Commodities), CBOE OPRA, TRACE & Alpaca. {counts.all} active contracts synced.
               </p>
             </div>
           </div>
@@ -474,19 +504,34 @@ export function InstrumentsManager() {
                       {formatDate(item.expiry || item.maturity)}
                     </td>
                     <td className="py-2.5 pl-3 pr-5 text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(item.symbol)}
-                        disabled={deletingSymbol === item.symbol}
-                        className="rounded p-1 text-ink/40 transition hover:bg-loss/10 hover:text-loss"
-                        title="Delete contract"
-                      >
-                        {deletingSymbol === item.symbol ? (
-                          <Spinner className="h-3.5 w-3.5" />
-                        ) : (
-                          <Trash2 className="h-3.5 w-3.5" />
-                        )}
-                      </button>
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleTestQuote(item.symbol)}
+                          disabled={testingQuoteSymbol === item.symbol}
+                          className="rounded p-1 text-ink/40 transition hover:bg-ink/[0.06] hover:text-ink"
+                          title="Probe live market quote"
+                        >
+                          {testingQuoteSymbol === item.symbol ? (
+                            <Spinner className="h-3.5 w-3.5" />
+                          ) : (
+                            <Activity className="h-3.5 w-3.5 text-accent" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(item.symbol)}
+                          disabled={deletingSymbol === item.symbol}
+                          className="rounded p-1 text-ink/40 transition hover:bg-loss/10 hover:text-loss"
+                          title="Delete contract"
+                        >
+                          {deletingSymbol === item.symbol ? (
+                            <Spinner className="h-3.5 w-3.5" />
+                          ) : (
+                            <Trash2 className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -495,6 +540,55 @@ export function InstrumentsManager() {
           </div>
         )}
       </GlassCard>
+
+      {/* Live Quote Probe Modal */}
+      {quoteResult && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+          <GlassCard className="w-full max-w-md overflow-hidden border border-ink/20 shadow-2xl p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-ink/10 pb-3">
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-base font-bold text-ink">{quoteResult.symbol}</span>
+                <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-mono font-medium text-emerald-600 dark:text-emerald-400">
+                  {quoteResult.source}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setQuoteResult(null)}
+                className="rounded-lg p-1 text-ink/50 hover:bg-panel hover:text-ink"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 font-mono">
+              <div className="rounded-lg bg-panel/60 p-3 border border-ink/5">
+                <span className="text-[11px] text-ink/50 block">Market Price</span>
+                <span className="text-xl font-bold text-ink">${quoteResult.price.toLocaleString()}</span>
+              </div>
+              <div className="rounded-lg bg-panel/60 p-3 border border-ink/5">
+                <span className="text-[11px] text-ink/50 block">24h Change</span>
+                <span className={`text-base font-semibold ${quoteResult.change >= 0 ? 'text-profit' : 'text-loss'}`}>
+                  {quoteResult.change >= 0 ? '+' : ''}
+                  {quoteResult.change.toFixed(2)} ({quoteResult.changePct.toFixed(2)}%)
+                </span>
+              </div>
+              <div className="rounded-lg bg-panel/60 p-3 border border-ink/5">
+                <span className="text-[11px] text-ink/50 block">Day High / Low</span>
+                <span className="text-xs text-ink/80">${quoteResult.high.toLocaleString()} / ${quoteResult.low.toLocaleString()}</span>
+              </div>
+              <div className="rounded-lg bg-panel/60 p-3 border border-ink/5">
+                <span className="text-[11px] text-ink/50 block">24h Volume</span>
+                <span className="text-xs text-ink/80">{quoteResult.volume.toLocaleString()}</span>
+              </div>
+            </div>
+
+            <div className="text-[11px] text-ink/40 font-mono text-right border-t border-ink/5 pt-2">
+              Feed Timestamp: {new Date(quoteResult.timestamp).toLocaleString()}
+            </div>
+          </GlassCard>
+        </div>
+      )}
 
       {/* Add Contract Modal */}
       {modalOpen && (

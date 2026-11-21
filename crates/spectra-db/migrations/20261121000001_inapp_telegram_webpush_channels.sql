@@ -19,7 +19,7 @@ CREATE INDEX IF NOT EXISTS alert_deliveries_inbox_idx
     WHERE channel = 'in_app';
 
 ALTER TABLE user_alert_preferences
-  ADD COLUMN IF NOT EXISTS in_app_enabled boolean NOT NULL DEFAULT true,
+  ADD COLUMN IF NOT EXISTS in_app_enabled boolean NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS telegram_enabled boolean NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS web_push_enabled boolean NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS telegram_chat_id text;

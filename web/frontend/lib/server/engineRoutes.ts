@@ -233,10 +233,6 @@ export const ENGINE_ROUTES: Record<string, EngineRoute> = {
   'api/v1/alerts/rules/dry-run': { method: 'POST', minRole: 'viewer', timeoutMs: 20_000 },
   'api/v1/alerts/rules/{id}/dry-run': { method: 'POST', minRole: 'viewer', timeoutMs: 20_000 },
   'api/v1/alerts/rules/scan-now': { method: 'POST', minRole: 'viewer', timeoutMs: 30_000 },
-  'api/v1/alerts/webhooks': { method: ['GET', 'POST'], minRole: 'viewer', methodRoles: { POST: 'editor' }, timeoutMs: 15_000 },
-  'api/v1/alerts/webhooks/{id}': { method: 'DELETE', minRole: 'editor', timeoutMs: 15_000 },
-  'api/v1/alerts/webhooks/{id}/rotate': { method: 'POST', minRole: 'editor', timeoutMs: 15_000 },
-  'api/v1/alerts/webhooks/{id}/test': { method: 'POST', minRole: 'editor', timeoutMs: 20_000 },
   'api/v1/macro/series': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
   'api/v1/macro/sensitivity-matrix': { method: 'POST', minRole: 'editor', timeoutMs: 20_000 },
   'api/v1/macro/fred/sync': { method: 'POST', minRole: 'editor', timeoutMs: 30_000 },
@@ -248,13 +244,6 @@ export const ENGINE_ROUTES: Record<string, EngineRoute> = {
   'api/v1/billing/profile': { method: ['GET', 'POST'], minRole: 'viewer', methodRoles: { POST: 'editor' }, timeoutMs: 15_000 },
   'api/v1/billing/invoices': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
   'api/v1/billing/invoices/{id}': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
-  'api/v1/screens': { method: ['GET', 'POST'], minRole: 'viewer', methodRoles: { POST: 'editor' }, timeoutMs: 20_000 },
-  'api/v1/screens/{id}': { method: ['GET', 'POST'], minRole: 'viewer', methodRoles: { POST: 'editor' }, timeoutMs: 20_000 },
-  'api/v1/screens/{id}/versions': { method: 'GET', minRole: 'viewer', timeoutMs: 20_000 },
-  'api/v1/screens/{id}/versions/{version}': { method: 'GET', minRole: 'viewer', timeoutMs: 20_000 },
-  'api/v1/screens/{id}/run': { method: 'POST', minRole: 'editor', timeoutMs: 60_000 },
-  'api/v1/screens/{id}/runs': { method: 'GET', minRole: 'viewer', timeoutMs: 20_000 },
-  'api/v1/screens/{id}/runs/{runId}': { method: 'GET', minRole: 'viewer', timeoutMs: 20_000 },
 };
 
 export const ENGINE_UPLOAD_ROUTE = { path: 'api/v1/uploads', minRole: 'editor' as WorkspaceRole, timeoutMs: 300_000 };
@@ -292,17 +281,6 @@ export function routePolicyKey(path: string): string {
   if (/^api\/v1\/alerts\/inbox\/[0-9a-f-]{36}\/read$/i.test(path)) return 'api/v1/alerts/inbox/{id}/read';
   if (/^api\/v1\/alerts\/rules\/[0-9a-f-]{36}\/dry-run$/i.test(path)) return 'api/v1/alerts/rules/{id}/dry-run';
   if (/^api\/v1\/alerts\/rules\/[0-9a-f-]{36}$/i.test(path)) return 'api/v1/alerts/rules/{id}';
-  if (/^api\/v1\/alerts\/webhooks\/[0-9a-f-]{36}\/rotate$/i.test(path)) return 'api/v1/alerts/webhooks/{id}/rotate';
-  if (/^api\/v1\/alerts\/webhooks\/[0-9a-f-]{36}\/test$/i.test(path)) return 'api/v1/alerts/webhooks/{id}/test';
-  if (/^api\/v1\/alerts\/webhooks\/[0-9a-f-]{36}$/i.test(path)) return 'api/v1/alerts/webhooks/{id}';
-  if (/^api\/v1\/alerts\/webhooks$/i.test(path)) return 'api/v1/alerts/webhooks';
-  if (/^api\/v1\/screens\/[0-9a-f-]{36}\/versions\/[1-9][0-9]{0,8}$/i.test(path)) return 'api/v1/screens/{id}/versions/{version}';
-  if (/^api\/v1\/screens\/[0-9a-f-]{36}\/versions$/i.test(path)) return 'api/v1/screens/{id}/versions';
-  if (/^api\/v1\/screens\/[0-9a-f-]{36}\/run$/i.test(path)) return 'api/v1/screens/{id}/run';
-  if (/^api\/v1\/screens\/[0-9a-f-]{36}\/runs\/[0-9a-f-]{36}$/i.test(path)) return 'api/v1/screens/{id}/runs/{runId}';
-  if (/^api\/v1\/screens\/[0-9a-f-]{36}\/runs$/i.test(path)) return 'api/v1/screens/{id}/runs';
-  if (/^api\/v1\/screens\/[0-9a-f-]{36}$/i.test(path)) return 'api/v1/screens/{id}';
-  if (/^api\/v1\/screens$/i.test(path)) return 'api/v1/screens';
   if (/^api\/v1\/billing\/invoices\/[0-9a-f-]{36}$/i.test(path)) return 'api/v1/billing/invoices/{id}';
   if (/^api\/v1\/risk\/replay\/[0-9a-f-]{36}$/i.test(path)) return 'api/v1/risk/replay/{id}';
   if (/^api\/v1\/paper\/orders\/[0-9a-f-]{36}$/i.test(path)) return 'api/v1/paper/orders/{id}';

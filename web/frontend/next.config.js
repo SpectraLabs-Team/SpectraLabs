@@ -37,14 +37,6 @@ const nextConfig = {
   async redirects() {
     return legacy.map(([source, tab]) => ({ source, destination: studio(tab), permanent: false }));
   },
-  async rewrites() {
-    return [
-      {
-        source: '/api/v1/:path*',
-        destination: '/api/engine/api/v1/:path*',
-      },
-    ];
-  },
   serverExternalPackages: ['@node-rs/argon2', 'pg'],
   experimental: {
     agentUpgrade: 'security',

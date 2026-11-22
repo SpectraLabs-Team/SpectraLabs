@@ -38,12 +38,7 @@ pub(crate) async fn list_webhooks(
 ) -> Response {
     let (pool, workspace_id) = match context(&st, &id) {
         Ok(c) => c,
-        Err(r) => {
-            if st.db.is_none() {
-                return to_json(200, &json!({ "ok": true, "webhooks": [] }));
-            }
-            return r;
-        }
+        Err(r) => return r,
     };
     let Ok(user_id) = Uuid::parse_str(&id.user) else {
         return error_response(401, "Sign in to manage webhooks.");
@@ -79,12 +74,7 @@ pub(crate) async fn create_webhook(
 ) -> Response {
     let (pool, workspace_id) = match context(&st, &id) {
         Ok(c) => c,
-        Err(r) => {
-            if st.db.is_none() {
-                return to_json(200, &json!({ "ok": true, "webhooks": [] }));
-            }
-            return r;
-        }
+        Err(r) => return r,
     };
     let Ok(user_id) = Uuid::parse_str(&id.user) else {
         return error_response(401, "Sign in to manage webhooks.");
@@ -189,12 +179,7 @@ pub(crate) async fn test_webhook_delivery(
 ) -> Response {
     let (pool, workspace_id) = match context(&st, &id) {
         Ok(c) => c,
-        Err(r) => {
-            if st.db.is_none() {
-                return to_json(200, &json!({ "ok": true, "webhooks": [] }));
-            }
-            return r;
-        }
+        Err(r) => return r,
     };
     let Ok(user_id) = Uuid::parse_str(&id.user) else {
         return error_response(401, "Sign in to manage webhooks.");

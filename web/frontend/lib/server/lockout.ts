@@ -16,12 +16,8 @@ const EMAIL_EVERY_MS = 6 * 60 * 60 * 1000;
 
 /** ms epoch until which the account is locked, or null. */
 export async function lockedUntil(userId: string): Promise<number | null> {
-  try {
-    const [row] = await query<{ locked_until: Date }>('SELECT locked_until FROM users WHERE id = $1 AND locked_until > now()', [userId]);
-    return row ? row.locked_until.getTime() : null;
-  } catch {
-    return null;
-  }
+  const [row] = await query<{ locked_until: Date }>('SELECT locked_until FROM users WHERE id = $1 AND locked_until > now()', [userId]);
+  return row ? row.locked_until.getTime() : null;
 }
 
 export type FailureResult = {
@@ -35,44 +31,38 @@ export type FailureResult = {
 
 /** Count a wrong password for an existing account (atomic; safe under parallel attempts). */
 export async function recordFailedLogin(userId: string): Promise<FailureResult> {
-  try {
-    const [row] = await query<{ failed_login_count: number; locked_until: Date | null; just_locked: boolean }>(
-      `UPDATE users u SET
-         failed_login_count   = f.n,
-         last_failed_login_at = now(),
-         -- Lock at the threshold; otherwise keep a running lock and drop an expired one (so the
-         -- next period counts from 1 and can lock again).
-         locked_until         = CASE WHEN f.n >= $2 THEN now() + $3 * interval '1 millisecond'
-                                     WHEN u.locked_until > now() THEN u.locked_until
-                                     ELSE NULL END
-       FROM (
-         SELECT id,
-                CASE WHEN last_failed_login_at IS NULL
-                       OR last_failed_login_at < now() - interval '${FAILURE_MEMORY}'
-                       OR (locked_until IS NOT NULL AND locked_until <= now())
-                     THEN 1 ELSE failed_login_count + 1 END AS n
-           FROM users WHERE id = $1 FOR UPDATE
-       ) f
-       WHERE u.id = f.id
-       RETURNING u.failed_login_count, u.locked_until, (f.n = $2) AS just_locked`,
-      [userId, LOCK_THRESHOLD, LOCK_DURATION_MS],
-    );
-    if (!row) return { failures: 0, lockedUntil: null, justLocked: false };
-    const until = row.locked_until && row.locked_until.getTime() > Date.now() ? row.locked_until.getTime() : null;
-    return { failures: row.failed_login_count, lockedUntil: until, justLocked: row.just_locked };
-  } catch {
-    return { failures: 0, lockedUntil: null, justLocked: false };
-  }
+  const [row] = await query<{ failed_login_count: number; locked_until: Date | null; just_locked: boolean }>(
+    `UPDATE users u SET
+       failed_login_count   = f.n,
+       last_failed_login_at = now(),
+       -- Lock at the threshold; otherwise keep a running lock and drop an expired one (so the
+       -- next period counts from 1 and can lock again).
+       locked_until         = CASE WHEN f.n >= $2 THEN now() + $3 * interval '1 millisecond'
+                                   WHEN u.locked_until > now() THEN u.locked_until
+                                   ELSE NULL END
+     FROM (
+       SELECT id,
+              CASE WHEN last_failed_login_at IS NULL
+                     OR last_failed_login_at < now() - interval '${FAILURE_MEMORY}'
+                     OR (locked_until IS NOT NULL AND locked_until <= now())
+                   THEN 1 ELSE failed_login_count + 1 END AS n
+         FROM users WHERE id = $1 FOR UPDATE
+     ) f
+     WHERE u.id = f.id
+     RETURNING u.failed_login_count, u.locked_until, (f.n = $2) AS just_locked`,
+    [userId, LOCK_THRESHOLD, LOCK_DURATION_MS],
+  );
+  if (!row) return { failures: 0, lockedUntil: null, justLocked: false };
+  const until = row.locked_until && row.locked_until.getTime() > Date.now() ? row.locked_until.getTime() : null;
+  return { failures: row.failed_login_count, lockedUntil: until, justLocked: row.just_locked };
 }
 
 /** Forget failures and lift any lock (successful sign-in, password reset). */
 export async function clearFailedLogins(userId: string): Promise<void> {
-  try {
-    await query(
-      'UPDATE users SET failed_login_count = 0, last_failed_login_at = NULL, locked_until = NULL WHERE id = $1 AND (failed_login_count <> 0 OR locked_until IS NOT NULL)',
-      [userId],
-    );
-  } catch {}
+  await query(
+    'UPDATE users SET failed_login_count = 0, last_failed_login_at = NULL, locked_until = NULL WHERE id = $1 AND (failed_login_count <> 0 OR locked_until IS NOT NULL)',
+    [userId],
+  );
 }
 
 /** Whether to send a lockout email now (rate-limited per account so an attack can't flood the inbox). */

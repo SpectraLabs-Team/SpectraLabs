@@ -164,6 +164,29 @@ pub(crate) async fn get_subscription(
 ) -> Response {
     let (pool, workspace_id) = match context(&st, &id) {
         Ok(c) => c,
+        Err(_) if st.db.is_none() => {
+            let now = Utc::now();
+            let plans = billing::get_plans_catalog();
+            let features = plans
+                .iter()
+                .find(|p| p.tier == PlanTier::Free)
+                .map(|p| p.features.clone())
+                .unwrap_or_default();
+            return to_json(
+                200,
+                &SubscriptionSummaryResponse {
+                    id: "00000000-0000-4000-8000-000000000001".to_string(),
+                    plan_tier: "free".to_string(),
+                    plan_name: "Starter".to_string(),
+                    billing_interval: "monthly".to_string(),
+                    status: "active".to_string(),
+                    current_period_start: now.to_rfc3339(),
+                    current_period_end: (now + chrono::Duration::days(365)).to_rfc3339(),
+                    cancel_at_period_end: false,
+                    features,
+                },
+            );
+        }
         Err(r) => return r,
     };
     let Ok(user_id) = Uuid::parse_str(&id.user) else {
@@ -335,6 +358,7 @@ pub(crate) async fn get_billing_profile(
 ) -> Response {
     let (pool, _) = match context(&st, &id) {
         Ok(c) => c,
+        Err(_) if st.db.is_none() => return to_json(200, &json!(null)),
         Err(r) => return r,
     };
     let Ok(user_id) = Uuid::parse_str(&id.user) else {
@@ -411,8 +435,21 @@ pub(crate) async fn list_invoices(
     Extension(id): Extension<Identity>,
     Query(q): Query<InvoicesQuery>,
 ) -> Response {
+    let limit = q.limit.unwrap_or(20);
+    let offset = q.offset.unwrap_or(0);
+
     let (pool, _) = match context(&st, &id) {
         Ok(c) => c,
+        Err(_) if st.db.is_none() => {
+            return to_json(
+                200,
+                &json!({
+                    "invoices": [],
+                    "limit": limit,
+                    "offset": offset,
+                }),
+            );
+        }
         Err(r) => return r,
     };
     let Ok(user_id) = Uuid::parse_str(&id.user) else {

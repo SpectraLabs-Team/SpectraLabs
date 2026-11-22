@@ -56,6 +56,27 @@ pub(crate) async fn get_preferences(
 ) -> Response {
     let (pool, _) = match context(&st, &id) {
         Ok(c) => c,
+        Err(_) if st.db.is_none() => {
+            return to_json(
+                200,
+                &json!({
+                    "user_id": id.user,
+                    "email_enabled": true,
+                    "webhook_enabled": false,
+                    "in_app_enabled": true,
+                    "telegram_enabled": false,
+                    "web_push_enabled": false,
+                    "telegram_chat_id": null,
+                    "unsubscribe_token": "dev",
+                    "digest_enabled": false,
+                    "quiet_hours_enabled": false,
+                    "quiet_hours_start": null,
+                    "quiet_hours_end": null,
+                    "timezone": "UTC",
+                    "updated_at": null,
+                }),
+            );
+        }
         Err(r) => return r,
     };
     let Ok(user_id) = Uuid::parse_str(&id.user) else {
@@ -157,6 +178,17 @@ pub(crate) async fn get_history(
 ) -> Response {
     let (pool, _) = match context(&st, &id) {
         Ok(c) => c,
+        Err(_) if st.db.is_none() => {
+            return to_json(
+                200,
+                &json!({
+                    "events": [],
+                    "total": 0,
+                    "limit": q.limit.unwrap_or(50).clamp(1, 100),
+                    "offset": q.offset.unwrap_or(0).max(0),
+                }),
+            );
+        }
         Err(r) => return r,
     };
     let Ok(user_id) = Uuid::parse_str(&id.user) else {
@@ -310,8 +342,23 @@ pub(crate) async fn get_inbox(
     Extension(id): Extension<Identity>,
     Query(q): Query<InboxQuery>,
 ) -> Response {
+    let limit = q.limit.unwrap_or(50);
+    let offset = q.offset.unwrap_or(0);
+
     let (pool, _) = match context(&st, &id) {
         Ok(c) => c,
+        Err(_) if st.db.is_none() => {
+            return to_json(
+                200,
+                &json!({
+                    "notifications": [],
+                    "total": 0,
+                    "unread_count": 0,
+                    "limit": limit.clamp(1, 100),
+                    "offset": offset.max(0),
+                }),
+            );
+        }
         Err(r) => return r,
     };
     let Ok(user_id) = Uuid::parse_str(&id.user) else {
@@ -391,6 +438,7 @@ pub(crate) async fn get_inbox_unread_count(
 ) -> Response {
     let (pool, _) = match context(&st, &id) {
         Ok(c) => c,
+        Err(_) if st.db.is_none() => return to_json(200, &json!({ "unread_count": 0 })),
         Err(r) => return r,
     };
     let Ok(user_id) = Uuid::parse_str(&id.user) else {
@@ -443,6 +491,16 @@ pub(crate) async fn get_telegram_status(
 ) -> Response {
     let (pool, _) = match context(&st, &id) {
         Ok(c) => c,
+        Err(_) if st.db.is_none() => {
+            return to_json(
+                200,
+                &json!({
+                    "enabled": false,
+                    "connected": false,
+                    "pairing": null,
+                }),
+            );
+        }
         Err(r) => return r,
     };
     let Ok(user_id) = Uuid::parse_str(&id.user) else {
@@ -848,6 +906,7 @@ pub(crate) async fn list_alert_rules(
 ) -> Response {
     let (pool, _) = match context(&st, &id) {
         Ok(c) => c,
+        Err(_) if st.db.is_none() => return to_json(200, &json!({ "rules": [] })),
         Err(r) => return r,
     };
     let Ok(user_id) = Uuid::parse_str(&id.user) else {

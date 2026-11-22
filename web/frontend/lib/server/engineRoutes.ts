@@ -217,6 +217,7 @@ export const ENGINE_ROUTES: Record<string, EngineRoute> = {
   'api/v1/me/runs/{id}/hide': { method: 'POST', minRole: 'viewer', timeoutMs: 15_000 },
   'api/v1/me/alerts/preferences': { method: ['GET', 'PUT'], minRole: 'viewer', timeoutMs: 15_000 },
   'api/v1/me/alerts/history': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
+  'api/v1/macro/premarket-cues': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
   'api/v1/alerts/inbox': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
   'api/v1/alerts/inbox/unread-count': { method: 'GET', minRole: 'viewer', timeoutMs: 10_000 },
   'api/v1/alerts/inbox/read-all': { method: 'POST', minRole: 'viewer', timeoutMs: 15_000 },

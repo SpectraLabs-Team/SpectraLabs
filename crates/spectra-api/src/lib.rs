@@ -65,6 +65,7 @@ pub mod jobs_api;
 pub mod kill_switch;
 pub mod lifecycle_api;
 pub mod macro_api;
+pub mod macro_cues_api;
 pub mod notify;
 pub mod observability;
 pub mod openapi;
@@ -1332,6 +1333,7 @@ fn admin_routes() -> Router<AppState> {
 
 fn macro_routes() -> Router<AppState> {
     Router::new()
+        .route("/api/v1/macro/premarket-cues", only(get(macro_cues_api::get_premarket_cues)))
         .route("/api/v1/macro/series", only(get(macro_api::get_macro_series)))
         .route("/api/v1/macro/sensitivity-matrix", only(post(macro_api::post_sensitivity_matrix)))
         .route("/api/v1/macro/fred/sync", only(post(macro_api::post_sync_fred)))
@@ -1378,10 +1380,10 @@ pub fn router(cfg: ApiConfig, db: Option<PgPool>) -> Router {
         .merge(chart_routes())
         .merge(fundamentals_routes())
         .merge(company_routes())
+        .merge(macro_routes())
         .merge(screens_routes())
         .merge(admin_routes())
         .merge(alerts_protected_routes())
-        .merge(macro_routes())
         .route_layer(middleware::from_fn_with_state(st.clone(), require_signature));
     Router::new()
         .merge(upload_routes())

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { BookOpen, Briefcase, Building2, ChevronsLeft, ChevronsRight, Compass, Cpu, Database, FileCode2, FlaskConical, LayoutDashboard, LineChart, Lock, LogOut, Menu, PlugZap, ShieldAlert, ShieldCheck, Sliders, TrendingUp, X } from 'lucide-react';
+import { BookOpen, Briefcase, Building2, ChevronsLeft, ChevronsRight, Compass, Cpu, CreditCard, Database, FileCode2, FlaskConical, LayoutDashboard, LineChart, Lock, LogOut, Menu, PlugZap, ShieldAlert, ShieldCheck, Sliders, TrendingUp, X } from 'lucide-react';
 import { RolePill } from '@/components/landing/Header';
 import { HelpMenu } from '@/components/onboarding/HelpMenu';
 import { useTour } from '@/components/onboarding/OnboardingTour';
@@ -203,6 +203,15 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate }: { tab: Studi
             <BookOpen className="h-4 w-4 shrink-0" />
             {!collapsed && <span className="leading-tight">Learning Center</span>}
           </Link>
+          <Link
+            href="/settings/billing"
+            onClick={onNavigate}
+            title={collapsed ? 'Subscription & Billing' : undefined}
+            className={cn('mt-1.5 flex w-full items-center gap-3 rounded-lg border border-dashed border-ink/[0.09] px-3 py-2 text-left text-[13px] text-ink/60 transition-colors hover:border-accent/30 hover:bg-accent/[0.04] hover:text-ink', collapsed && 'justify-center px-0')}
+          >
+            <CreditCard className="h-4 w-4 shrink-0 text-accent/80" />
+            {!collapsed && <span className="leading-tight">Billing & Plans</span>}
+          </Link>
           <button
             type="button"
             onClick={() => {
@@ -309,6 +318,12 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
             <NotificationBell />
             <HelpMenu tab={tab} />
             {user && <RolePill user={user} className="hidden sm:flex" />}
+            <Link
+              href="/settings/billing"
+              className="hidden items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-ink/65 transition hover:bg-ink/[0.05] hover:text-ink md:inline-flex"
+            >
+              <CreditCard className="h-4 w-4" /> Billing
+            </Link>
             {user?.role === 'admin' && (
               <Link
                 href="/admin"

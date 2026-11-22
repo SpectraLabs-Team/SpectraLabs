@@ -65,9 +65,9 @@ export default function BillingSettingsPage() {
     try {
       setLoading(true);
       const [subRes, profRes, invRes] = await Promise.all([
-        fetch('/api/v1/billing/subscription'),
-        fetch('/api/v1/billing/profile'),
-        fetch('/api/v1/billing/invoices'),
+        fetch('/api/engine/api/v1/billing/subscription'),
+        fetch('/api/engine/api/v1/billing/profile'),
+        fetch('/api/engine/api/v1/billing/invoices'),
       ]);
 
       if (subRes.ok) {
@@ -140,7 +140,7 @@ export default function BillingSettingsPage() {
     try {
       setProfileSaving(true);
       setStatusMessage(null);
-      const res = await fetch('/api/v1/billing/profile', {
+      const res = await fetch('/api/engine/api/v1/billing/profile', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(gstProfile),
@@ -173,7 +173,7 @@ export default function BillingSettingsPage() {
       }
 
       // Create subscription order via backend
-      const res = await fetch('/api/v1/billing/subscription/create', {
+      const res = await fetch('/api/engine/api/v1/billing/subscription/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -234,7 +234,7 @@ export default function BillingSettingsPage() {
     try {
       setActionLoading(true);
       setStatusMessage(null);
-      const res = await fetch('/api/v1/billing/subscription/cancel', {
+      const res = await fetch('/api/engine/api/v1/billing/subscription/cancel', {
         method: 'POST',
       });
 

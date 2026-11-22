@@ -66,15 +66,6 @@ function tokenHash(token: string): Buffer {
   return crypto.createHmac('sha256', authSecret()).update(token).digest();
 }
 
-// In-memory sessions for development or when Postgres is temporarily unreachable
-const gSessions = globalThis as unknown as { __spectra_dev_sessions?: Map<string, Auth> };
-function getDevSessions(): Map<string, Auth> {
-  if (!gSessions.__spectra_dev_sessions) {
-    gSessions.__spectra_dev_sessions = new Map<string, Auth>();
-  }
-  return gSessions.__spectra_dev_sessions;
-}
-
 /**
  * Start a session for an account and return the token for the cookie. Pass `replacing` (the
  * browser's current token, if any) to rotate: the old session is revoked, so a token planted in
@@ -85,60 +76,17 @@ export async function createSession(
   meta: { ip?: string | null; userAgent?: string | null; workspaceId?: string | null; replacing?: string | null; deviceHash?: Buffer | null } = {},
 ): Promise<{ token: string; session: SessionInfo }> {
   if (meta.replacing) await revokeSessionByToken(meta.replacing);
+  const workspaceId = meta.workspaceId ?? (await defaultWorkspaceId(user.id, user.email));
   const token = crypto.randomBytes(32).toString('base64url');
-
-  try {
-    const workspaceId = meta.workspaceId ?? (await defaultWorkspaceId(user.id, user.email));
-    const [row] = await query<SessionRow>(
-      `INSERT INTO sessions (token_hash, user_id, workspace_id, expires_at, ip, user_agent, reauth_at, device_hash)
-       VALUES ($1, $2, $3, now() + $4 * interval '1 millisecond', $5, $6, now(), $7)
-       RETURNING ${SESSION_COLUMNS}`,
-      [tokenHash(token), user.id, workspaceId, SESSION_ABSOLUTE_MS, meta.ip ?? null, meta.userAgent ? meta.userAgent.slice(0, MAX_UA) : null, meta.deviceHash ?? null],
-    );
-    // Housekeeping: rows that ended over a week ago are no use, even for a device list.
-    await query(`DELETE FROM sessions WHERE expires_at < now() - interval '7 days' OR revoked_at < now() - interval '7 days'`).catch(() => {});
-    return { token, session: toSession(row) };
-  } catch (err: any) {
-    if (err?.code === 'ECONNREFUSED' || process.env.NODE_ENV !== 'production') {
-      const now = Date.now();
-      const wsId = meta.workspaceId ?? '00000000-0000-4000-8000-000000000002';
-      const session: SessionInfo = {
-        id: crypto.randomUUID(),
-        userId: user.id,
-        workspaceId: wsId,
-        createdAt: now,
-        lastSeenAt: now,
-        expiresAt: now + SESSION_ABSOLUTE_MS,
-        ip: meta.ip ?? null,
-        userAgent: meta.userAgent ?? null,
-        reauthAt: now,
-      };
-      const devAuth: Auth = {
-        session,
-        user: {
-          id: user.id,
-          email: user.email,
-          name: (user as any).name || user.email.split('@')[0],
-          passwordHash: '',
-          role: (user as any).role || 'admin',
-          status: 'active',
-          createdAt: now,
-          twoFactor: false,
-        },
-        workspace: {
-          id: wsId,
-          name: 'Personal Workspace',
-          slug: 'personal',
-          personal: true,
-          role: 'owner',
-          createdAt: now,
-        },
-      };
-      getDevSessions().set(token, devAuth);
-      return { token, session };
-    }
-    throw err;
-  }
+  const [row] = await query<SessionRow>(
+    `INSERT INTO sessions (token_hash, user_id, workspace_id, expires_at, ip, user_agent, reauth_at, device_hash)
+     VALUES ($1, $2, $3, now() + $4 * interval '1 millisecond', $5, $6, now(), $7)
+     RETURNING ${SESSION_COLUMNS}`,
+    [tokenHash(token), user.id, workspaceId, SESSION_ABSOLUTE_MS, meta.ip ?? null, meta.userAgent ? meta.userAgent.slice(0, MAX_UA) : null, meta.deviceHash ?? null],
+  );
+  // Housekeeping: rows that ended over a week ago are no use, even for a device list.
+  await query(`DELETE FROM sessions WHERE expires_at < now() - interval '7 days' OR revoked_at < now() - interval '7 days'`);
+  return { token, session: toSession(row) };
 }
 
 export type Auth = { session: SessionInfo; user: UserRecord; workspace: Workspace };
@@ -150,66 +98,49 @@ export type Auth = { session: SessionInfo; user: UserRecord; workspace: Workspac
  */
 export async function lookupSession(token: string | undefined | null): Promise<Auth | null> {
   if (!looksLikeSessionToken(token)) return null;
-
-  const devAuth = getDevSessions().get(token);
-  if (devAuth) return devAuth;
-
   let hash: Buffer;
   try {
     hash = tokenHash(token);
   } catch {
     return null; // AUTH_SECRET missing: fail closed
   }
+  const userCols = USER_COLUMNS.split(', ').map((c) => `u.${c} AS u_${c}`).join(', ');
+  const [row] = await query<SessionRow & Record<string, unknown>>(
+    `SELECT ${SESSION_COLUMNS.split(', ').map((c) => `s.${c}`).join(', ')}, ${userCols}
+       FROM sessions s JOIN users u ON u.id = s.user_id
+      WHERE s.token_hash = $1
+        AND s.revoked_at IS NULL
+        AND s.expires_at > now()
+        AND s.last_seen_at > now() - $2 * interval '1 millisecond'
+        AND u.status = 'active'`,
+    [hash, SESSION_IDLE_MS],
+  );
+  if (!row) return null;
 
-  try {
-    const userCols = USER_COLUMNS.split(', ').map((c) => `u.${c} AS u_${c}`).join(', ');
-    const [row] = await query<SessionRow & Record<string, unknown>>(
-      `SELECT ${SESSION_COLUMNS.split(', ').map((c) => `s.${c}`).join(', ')}, ${userCols}
-         FROM sessions s JOIN users u ON u.id = s.user_id
-        WHERE s.token_hash = $1
-          AND s.revoked_at IS NULL
-          AND s.expires_at > now()
-          AND s.last_seen_at > now() - $2 * interval '1 millisecond'
-          AND u.status = 'active'`,
-      [hash, SESSION_IDLE_MS],
-    );
-    if (!row) return null;
+  const user = toUser(Object.fromEntries(USER_COLUMNS.split(', ').map((c) => [c, row[`u_${c}`]])) as UserRow);
+  const session = toSession(row);
 
-    const user = toUser(Object.fromEntries(USER_COLUMNS.split(', ').map((c) => [c, row[`u_${c}`]])) as UserRow);
-    const session = toSession(row);
-
-    // Active workspace, re-checked on every request so a removed member loses access at once.
-    let workspace = session.workspaceId ? await getMembership(user.id, session.workspaceId) : null;
-    if (!workspace) {
-      workspace = await personalWorkspace(user.id, user.email);
-      await query('UPDATE sessions SET workspace_id = $1 WHERE id = $2', [workspace.id, session.id]);
-      session.workspaceId = workspace.id;
-    }
-
-    if (Date.now() - session.lastSeenAt > SESSION_TOUCH_MS) {
-      await query(
-        `UPDATE sessions SET last_seen_at = now() WHERE id = $1 AND last_seen_at < now() - $2 * interval '1 millisecond'`,
-        [session.id, SESSION_TOUCH_MS],
-      );
-    }
-    return { session, user, workspace };
-  } catch (err: any) {
-    if (err?.code === 'ECONNREFUSED' || process.env.NODE_ENV !== 'production') {
-      return devAuth ?? null;
-    }
-    throw err;
+  // Active workspace, re-checked on every request so a removed member loses access at once.
+  let workspace = session.workspaceId ? await getMembership(user.id, session.workspaceId) : null;
+  if (!workspace) {
+    workspace = await personalWorkspace(user.id, user.email);
+    await query('UPDATE sessions SET workspace_id = $1 WHERE id = $2', [workspace.id, session.id]);
+    session.workspaceId = workspace.id;
   }
+
+  if (Date.now() - session.lastSeenAt > SESSION_TOUCH_MS) {
+    await query(
+      `UPDATE sessions SET last_seen_at = now() WHERE id = $1 AND last_seen_at < now() - $2 * interval '1 millisecond'`,
+      [session.id, SESSION_TOUCH_MS],
+    );
+  }
+  return { session, user, workspace };
 }
 
 /** Sign out one browser (by its cookie token). */
 export async function revokeSessionByToken(token: string): Promise<void> {
   if (!looksLikeSessionToken(token)) return;
-  getDevSessions().delete(token);
-  try {
-    await query('UPDATE sessions SET revoked_at = now() WHERE token_hash = $1 AND revoked_at IS NULL', [tokenHash(token)]);
-  } catch (err: any) {
-    if (err?.code !== 'ECONNREFUSED' && process.env.NODE_ENV === 'production') throw err;
-  }
+  await query('UPDATE sessions SET revoked_at = now() WHERE token_hash = $1 AND revoked_at IS NULL', [tokenHash(token)]);
 }
 
 /** Sign out one session of this account (device list). Returns false if it wasn't found or already ended. */

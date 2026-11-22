@@ -129,7 +129,7 @@ fn test_indian_financial_year_formatting() {
 
 #[test]
 fn test_razorpay_webhook_signature_verification() {
-    let secret = "rzp_whsec_secret_key_12345";
+    let secret = "another-secret-key-0123456789";
     let payload = r#"{"entity":"event","event":"subscription.activated","contains":["subscription"],"payload":{"subscription":{"entity":{"id":"sub_00000000000001","status":"active"}}}}"#;
 
     // Compute legitimate HMAC-SHA256 signature

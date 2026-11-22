@@ -14,8 +14,6 @@ type Row = { count: number; retry_ms: number };
 
 const retryAfter = (ms: number) => Math.max(1, Math.ceil(ms / 1000));
 
-const memLimits = new Map<string, { count: number; resetAt: number }>();
-
 /** Count one hit against `key`; refuse once more than `max` hits land within `windowMs`. */
 export async function hit(key: string, max: number, windowMs: number): Promise<Limit> {
   const row = await bump(key, windowMs);
@@ -28,56 +26,35 @@ export async function count(key: string, windowMs: number): Promise<number> {
 }
 
 async function bump(key: string, windowMs: number): Promise<Row> {
-  try {
-    const [row] = await query<Row>(
-      `INSERT INTO rate_limits AS r (key, count, reset_at)
-       VALUES ($1, 1, now() + $2 * interval '1 millisecond')
-       ON CONFLICT (key) DO UPDATE SET
-         count    = CASE WHEN r.reset_at <= now() THEN 1 ELSE r.count + 1 END,
-         reset_at = CASE WHEN r.reset_at <= now() THEN EXCLUDED.reset_at ELSE r.reset_at END
-       RETURNING count, (extract(epoch FROM (reset_at - now())) * 1000)::float8 AS retry_ms`,
-      [key, windowMs],
-    );
-    // Housekeeping now and then: rows whose window ended long ago are dead weight.
-    if (Math.random() < 0.01) {
-      query(`DELETE FROM rate_limits WHERE reset_at < now() - interval '1 hour'`).catch(() => {});
-    }
-    return row;
-  } catch {
-    const now = Date.now();
-    const cur = memLimits.get(key);
-    if (!cur || cur.resetAt <= now) {
-      memLimits.set(key, { count: 1, resetAt: now + windowMs });
-      return { count: 1, retry_ms: windowMs };
-    }
-    cur.count += 1;
-    return { count: cur.count, retry_ms: Math.max(0, cur.resetAt - now) };
+  const [row] = await query<Row>(
+    `INSERT INTO rate_limits AS r (key, count, reset_at)
+     VALUES ($1, 1, now() + $2 * interval '1 millisecond')
+     ON CONFLICT (key) DO UPDATE SET
+       count    = CASE WHEN r.reset_at <= now() THEN 1 ELSE r.count + 1 END,
+       reset_at = CASE WHEN r.reset_at <= now() THEN EXCLUDED.reset_at ELSE r.reset_at END
+     RETURNING count, (extract(epoch FROM (reset_at - now())) * 1000)::float8 AS retry_ms`,
+    [key, windowMs],
+  );
+  // Housekeeping now and then: rows whose window ended long ago are dead weight.
+  if (Math.random() < 0.01) {
+    query(`DELETE FROM rate_limits WHERE reset_at < now() - interval '1 hour'`).catch(() => {});
   }
+  return row;
 }
 
 /** Check without counting (e.g. "is this already over the limit?"). */
 export async function peek(key: string, max: number): Promise<Limit> {
-  try {
-    const [row] = await query<Row>(
-      `SELECT count, (extract(epoch FROM (reset_at - now())) * 1000)::float8 AS retry_ms
-         FROM rate_limits WHERE key = $1 AND reset_at > now()`,
-      [key],
-    );
-    return !row || row.count < max ? { ok: true } : { ok: false, retryAfter: retryAfter(row.retry_ms) };
-  } catch {
-    const now = Date.now();
-    const cur = memLimits.get(key);
-    if (!cur || cur.resetAt <= now) return { ok: true };
-    return cur.count < max ? { ok: true } : { ok: false, retryAfter: retryAfter(cur.resetAt - now) };
-  }
+  const [row] = await query<Row>(
+    `SELECT count, (extract(epoch FROM (reset_at - now())) * 1000)::float8 AS retry_ms
+       FROM rate_limits WHERE key = $1 AND reset_at > now()`,
+    [key],
+  );
+  return !row || row.count < max ? { ok: true } : { ok: false, retryAfter: retryAfter(row.retry_ms) };
 }
 
 /** Clear a key (e.g. failures after a successful sign-in). */
 export async function reset(key: string): Promise<void> {
-  try {
-    await query('DELETE FROM rate_limits WHERE key = $1', [key]);
-  } catch {}
-  memLimits.delete(key);
+  await query('DELETE FROM rate_limits WHERE key = $1', [key]);
 }
 
 /**

@@ -22,17 +22,21 @@ export const deviceHash = (token: string) => crypto.createHmac('sha256', authSec
  */
 export async function recordDevice(userId: string, token: string, meta: { ip?: string | null; userAgent?: string | null } = {}): Promise<{ isNew: boolean; isFirst: boolean; hash: Buffer }> {
   const hash = deviceHash(token);
-  const [row] = await query<{ inserted: boolean; others: number }>(
-    `WITH others AS (SELECT count(*)::int AS n FROM known_devices WHERE user_id = $1 AND device_hash <> $2),
-          up AS (
-            INSERT INTO known_devices (user_id, device_hash, user_agent, ip) VALUES ($1, $2, $3, $4)
-            ON CONFLICT (user_id, device_hash) DO UPDATE SET last_seen_at = now(), user_agent = EXCLUDED.user_agent, ip = EXCLUDED.ip
-            RETURNING (xmax = 0) AS inserted
-          )
-     SELECT up.inserted, others.n AS others FROM up, others`,
-    [userId, hash, meta.userAgent?.slice(0, 512) ?? null, meta.ip ?? null],
-  );
-  return { isNew: row.inserted, isFirst: row.inserted && row.others === 0, hash };
+  try {
+    const [row] = await query<{ inserted: boolean; others: number }>(
+      `WITH others AS (SELECT count(*)::int AS n FROM known_devices WHERE user_id = $1 AND device_hash <> $2),
+            up AS (
+              INSERT INTO known_devices (user_id, device_hash, user_agent, ip) VALUES ($1, $2, $3, $4)
+              ON CONFLICT (user_id, device_hash) DO UPDATE SET last_seen_at = now(), user_agent = EXCLUDED.user_agent, ip = EXCLUDED.ip
+              RETURNING (xmax = 0) AS inserted
+            )
+       SELECT up.inserted, others.n AS others FROM up, others`,
+      [userId, hash, meta.userAgent?.slice(0, 512) ?? null, meta.ip ?? null],
+    );
+    return { isNew: row.inserted, isFirst: row.inserted && row.others === 0, hash };
+  } catch (err) {
+    return { isNew: false, isFirst: false, hash };
+  }
 }
 
 /** Devices this account has signed in from, most recent first. */

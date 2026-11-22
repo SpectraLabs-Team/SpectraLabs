@@ -128,14 +128,21 @@ export async function personalWorkspace(userId: string, email: string): Promise<
  * member (so a sign-in lands where they left off), otherwise their personal workspace.
  */
 export async function defaultWorkspaceId(userId: string, email: string): Promise<string> {
-  const [recent] = await query<{ workspace_id: string }>(
-    `SELECT s.workspace_id FROM sessions s
-       JOIN workspace_members m ON m.workspace_id = s.workspace_id AND m.user_id = s.user_id
-      WHERE s.user_id = $1
-      ORDER BY s.last_seen_at DESC LIMIT 1`,
-    [userId],
-  );
-  return recent?.workspace_id ?? (await personalWorkspace(userId, email)).id;
+  try {
+    const [recent] = await query<{ workspace_id: string }>(
+      `SELECT s.workspace_id FROM sessions s
+         JOIN workspace_members m ON m.workspace_id = s.workspace_id AND m.user_id = s.user_id
+        WHERE s.user_id = $1
+        ORDER BY s.last_seen_at DESC LIMIT 1`,
+      [userId],
+    );
+    return recent?.workspace_id ?? (await personalWorkspace(userId, email)).id;
+  } catch (err: any) {
+    if (err?.code === 'ECONNREFUSED' || process.env.NODE_ENV !== 'production') {
+      return '00000000-0000-4000-8000-000000000002';
+    }
+    throw err;
+  }
 }
 
 /** Point a session at a workspace the user belongs to. Returns the workspace, or null if not a member. */

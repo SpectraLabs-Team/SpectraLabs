@@ -237,6 +237,13 @@ export const ENGINE_ROUTES: Record<string, EngineRoute> = {
   'api/v1/macro/sensitivity-matrix': { method: 'POST', minRole: 'editor', timeoutMs: 20_000 },
   'api/v1/macro/fred/sync': { method: 'POST', minRole: 'editor', timeoutMs: 30_000 },
   'api/v1/macro/regime': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
+  'api/v1/billing/plans': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
+  'api/v1/billing/subscription': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
+  'api/v1/billing/subscription/create': { method: 'POST', minRole: 'editor', timeoutMs: 20_000 },
+  'api/v1/billing/subscription/cancel': { method: 'POST', minRole: 'editor', timeoutMs: 20_000 },
+  'api/v1/billing/profile': { method: ['GET', 'POST'], minRole: 'viewer', methodRoles: { POST: 'editor' }, timeoutMs: 15_000 },
+  'api/v1/billing/invoices': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
+  'api/v1/billing/invoices/{id}': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
 };
 
 export const ENGINE_UPLOAD_ROUTE = { path: 'api/v1/uploads', minRole: 'editor' as WorkspaceRole, timeoutMs: 300_000 };
@@ -274,6 +281,7 @@ export function routePolicyKey(path: string): string {
   if (/^api\/v1\/alerts\/inbox\/[0-9a-f-]{36}\/read$/i.test(path)) return 'api/v1/alerts/inbox/{id}/read';
   if (/^api\/v1\/alerts\/rules\/[0-9a-f-]{36}\/dry-run$/i.test(path)) return 'api/v1/alerts/rules/{id}/dry-run';
   if (/^api\/v1\/alerts\/rules\/[0-9a-f-]{36}$/i.test(path)) return 'api/v1/alerts/rules/{id}';
+  if (/^api\/v1\/billing\/invoices\/[0-9a-f-]{36}$/i.test(path)) return 'api/v1/billing/invoices/{id}';
   if (/^api\/v1\/risk\/replay\/[0-9a-f-]{36}$/i.test(path)) return 'api/v1/risk/replay/{id}';
   if (/^api\/v1\/paper\/orders\/[0-9a-f-]{36}$/i.test(path)) return 'api/v1/paper/orders/{id}';
   if (/^api\/v1\/paper\/gap\/reports\/[0-9a-f-]{36}$/i.test(path)) return 'api/v1/paper/gap/reports/{id}';

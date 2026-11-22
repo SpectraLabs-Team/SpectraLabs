@@ -38,9 +38,10 @@ const {
 describe('M18 Overview Dashboard Specification & State Tests', () => {
 
   describe('Task 5: Overview Layout & Default Widgets', () => {
-    it('contains all 6 core widgets in expected initial ordering', () => {
+    it('contains all core widgets in expected initial ordering', () => {
       const widgetIds = DEFAULT_LAYOUT.map((w) => w.id);
       const expected = [
+        'pre_market_cues',
         'summary_kpis',
         'risk_gauges',
         'recent_runs',
@@ -210,8 +211,8 @@ describe('M18 Overview Dashboard Specification & State Tests', () => {
       const initial = [...DEFAULT_LAYOUT];
       // Move first item down
       const movedDown = moveWidget(initial, 0, 'down');
-      assert.strictEqual(movedDown[0].id, 'risk_gauges');
-      assert.strictEqual(movedDown[1].id, 'summary_kpis');
+      assert.strictEqual(movedDown[0].id, 'summary_kpis');
+      assert.strictEqual(movedDown[1].id, 'pre_market_cues');
 
       // Top item moved up does nothing
       const movedUpOutOfBounds = moveWidget(initial, 0, 'up');

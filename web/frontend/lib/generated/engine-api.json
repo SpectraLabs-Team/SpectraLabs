@@ -11203,6 +11203,101 @@
         },
         "additionalProperties": false
       },
+      "CreateSubscriptionRequest": {
+        "type": "object",
+        "description": "Request to initiate a Razorpay subscription / mandate order.",
+        "required": [
+          "plan_tier"
+        ],
+        "properties": {
+          "billing_interval": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "customer_email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "customer_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "customer_phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "plan_tier": {
+            "type": "string"
+          }
+        }
+      },
+      "CreateSubscriptionResponse": {
+        "type": "object",
+        "description": "Checkout initialization response returned to Next.js / Razorpay SDK.",
+        "required": [
+          "subscription_id",
+          "razorpay_key_id",
+          "plan_tier",
+          "plan_name",
+          "billing_interval",
+          "subtotal_paisa",
+          "estimated_gst_paisa",
+          "estimated_total_paisa",
+          "currency",
+          "customer_name",
+          "customer_email",
+          "customer_phone"
+        ],
+        "properties": {
+          "billing_interval": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "customer_email": {
+            "type": "string"
+          },
+          "customer_name": {
+            "type": "string"
+          },
+          "customer_phone": {
+            "type": "string"
+          },
+          "estimated_gst_paisa": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "estimated_total_paisa": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "plan_name": {
+            "type": "string"
+          },
+          "plan_tier": {
+            "type": "string"
+          },
+          "razorpay_key_id": {
+            "type": "string"
+          },
+          "subscription_id": {
+            "type": "string"
+          },
+          "subtotal_paisa": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "CreateSweepRequest": {
         "type": "object",
         "required": [
@@ -14829,6 +14924,74 @@
           }
         }
       },
+      "PlanItemDoc": {
+        "type": "object",
+        "description": "Public plan catalog item for API documentation and client consumption.",
+        "required": [
+          "id",
+          "tier",
+          "name",
+          "description",
+          "monthly_price_paisa",
+          "yearly_price_paisa",
+          "currency",
+          "features",
+          "recommended"
+        ],
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "monthly_price_paisa": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "recommended": {
+            "type": "boolean"
+          },
+          "tier": {
+            "type": "string"
+          },
+          "yearly_price_paisa": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PlansCatalogResponse": {
+        "type": "object",
+        "description": "Plans response payload.",
+        "required": [
+          "plans",
+          "seller_info"
+        ],
+        "properties": {
+          "plans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanItemDoc"
+            }
+          },
+          "seller_info": {
+            "$ref": "#/components/schemas/SellerInfoDoc"
+          }
+        }
+      },
       "PortfolioBalanceView": {
         "type": "object",
         "required": [
@@ -17717,6 +17880,38 @@
         },
         "additionalProperties": false
       },
+      "SellerInfoDoc": {
+        "type": "object",
+        "description": "Seller entity documentation.",
+        "required": [
+          "legal_name",
+          "gstin",
+          "pan",
+          "state",
+          "state_code",
+          "address"
+        ],
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "gstin": {
+            "type": "string"
+          },
+          "legal_name": {
+            "type": "string"
+          },
+          "pan": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "state_code": {
+            "type": "string"
+          }
+        }
+      },
       "SensitivityMatrixRequest": {
         "type": "object",
         "description": "Request body for sensitivity matrix computation.",
@@ -18626,6 +18821,53 @@
             "format": "int64",
             "description": "Default 1,000,000.",
             "minimum": 0
+          }
+        }
+      },
+      "SubscriptionSummaryResponse": {
+        "type": "object",
+        "description": "Subscription summary response.",
+        "required": [
+          "id",
+          "plan_tier",
+          "plan_name",
+          "billing_interval",
+          "status",
+          "current_period_start",
+          "current_period_end",
+          "cancel_at_period_end",
+          "features"
+        ],
+        "properties": {
+          "billing_interval": {
+            "type": "string"
+          },
+          "cancel_at_period_end": {
+            "type": "boolean"
+          },
+          "current_period_end": {
+            "type": "string"
+          },
+          "current_period_start": {
+            "type": "string"
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "plan_name": {
+            "type": "string"
+          },
+          "plan_tier": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
           }
         }
       },
@@ -19632,6 +19874,52 @@
           }
         }
       },
+      "UpdateBillingProfileRequest": {
+        "type": "object",
+        "description": "Request to update or register a GST billing profile.",
+        "required": [
+          "business_name",
+          "billing_address",
+          "city",
+          "state",
+          "pincode"
+        ],
+        "properties": {
+          "billing_address": {
+            "type": "string"
+          },
+          "business_name": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "gstin": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pan": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pincode": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "state_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "UpdateDataset": {
         "type": "object",
         "description": "`PATCH /api/v1/datasets/{id}` body: what to change.",
@@ -20598,6 +20886,10 @@
     {
       "name": "charts",
       "description": "Chart drawings, symbol comparison, and saved layout templates (M36)"
+    },
+    {
+      "name": "billing",
+      "description": "India monetization, Razorpay subscriptions and GST tax invoices (M47)"
     }
   ]
 }

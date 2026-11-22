@@ -607,6 +607,13 @@ pub struct StressRequest {
         crate::macro_api::MacroSensitivityMatrixResponse,
         crate::macro_api::SensitivityMatrixRequest,
         crate::macro_api::MacroSyncResponse,
+        crate::billing_api::PlanItemDoc,
+        crate::billing_api::PlansCatalogResponse,
+        crate::billing_api::SellerInfoDoc,
+        crate::billing_api::SubscriptionSummaryResponse,
+        crate::billing_api::CreateSubscriptionRequest,
+        crate::billing_api::CreateSubscriptionResponse,
+        crate::billing_api::UpdateBillingProfileRequest,
     )),
     tags(
         (name = "system", description = "System observability, probes and metrics"),
@@ -633,6 +640,7 @@ pub struct StressRequest {
         (name = "fundamentals", description = "Point-in-time company fundamentals from SEC EDGAR (M34)"),
         (name = "company", description = "Company research: statements, tie-outs, ratios, peers, valuation history, health scorecard (M38)"),
         (name = "charts", description = "Chart drawings, symbol comparison, and saved layout templates (M36)"),
+        (name = "billing", description = "India monetization, Razorpay subscriptions and GST tax invoices (M47)"),
     )
 )]
 pub struct ApiDoc;

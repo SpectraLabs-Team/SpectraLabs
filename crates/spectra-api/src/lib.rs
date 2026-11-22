@@ -43,6 +43,7 @@ pub mod alerts_api;
 pub mod alpha_api;
 pub mod auth;
 pub mod backtests_api;
+pub mod billing_api;
 pub mod broker_adapters;
 pub mod broker_api;
 pub mod chart_drawings_api;
@@ -1331,6 +1332,24 @@ fn admin_routes() -> Router<AppState> {
         .route("/api/v1/admin/alerts/failed", only(get(alerts_api::get_admin_failed_deliveries)))
 }
 
+fn billing_protected_routes() -> Router<AppState> {
+    Router::new()
+        .route("/api/v1/billing/plans", only(get(billing_api::get_plans)))
+        .route("/api/v1/billing/subscription", only(get(billing_api::get_subscription)))
+        .route("/api/v1/billing/subscription/create", only(post(billing_api::create_subscription)))
+        .route("/api/v1/billing/subscription/cancel", only(post(billing_api::cancel_subscription)))
+        .route(
+            "/api/v1/billing/profile",
+            only(get(billing_api::get_billing_profile).post(billing_api::update_billing_profile)),
+        )
+        .route("/api/v1/billing/invoices", only(get(billing_api::list_invoices)))
+        .route("/api/v1/billing/invoices/{id}", only(get(billing_api::get_invoice)))
+}
+
+fn billing_public_routes() -> Router<AppState> {
+    Router::new().route("/api/v1/billing/webhook/razorpay", only(post(billing_api::handle_razorpay_webhook)))
+}
+
 fn macro_routes() -> Router<AppState> {
     Router::new()
         .route("/api/v1/macro/premarket-cues", only(get(macro_cues_api::get_premarket_cues)))
@@ -1384,10 +1403,12 @@ pub fn router(cfg: ApiConfig, db: Option<PgPool>) -> Router {
         .merge(screens_routes())
         .merge(admin_routes())
         .merge(alerts_protected_routes())
+        .merge(billing_protected_routes())
         .route_layer(middleware::from_fn_with_state(st.clone(), require_signature));
     Router::new()
         .merge(upload_routes())
         .merge(alerts_public_routes())
+        .merge(billing_public_routes())
         .route("/", only(get(root)))
         .route("/health", only(get(health)))
         .route("/ready", only(get(ready)))

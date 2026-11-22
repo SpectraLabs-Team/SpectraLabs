@@ -1,0 +1,579 @@
+//! M47: India Monetization & Billing API.
+//!
+//! Exposes endpoints for managing Razorpay subscriptions (UPI Autopay & recurring cards),
+//! GST billing profiles, tax invoices with statutory Indian tax components (CGST/SGST vs IGST),
+//! and processing Razorpay webhooks.
+
+use axum::body::Bytes;
+use axum::extract::rejection::BytesRejection;
+use axum::extract::{Path, Query, State};
+use axum::http::HeaderMap;
+use axum::response::Response;
+use axum::Extension;
+use chrono::{Duration, Utc};
+use serde::{Deserialize, Serialize};
+use serde_json::json;
+use spectra_db::billing::{
+    self, BillingInterval, PlanTier, Subscription, SubscriptionStatus, SELLER_ADDRESS, SELLER_GSTIN,
+    SELLER_LEGAL_NAME, SELLER_PAN, SELLER_STATE, SELLER_STATE_CODE,
+};
+use utoipa::ToSchema;
+use uuid::Uuid;
+
+use crate::jobs_api::{context, to_json};
+use crate::{error_response, AppState, Identity};
+
+/// Public plan catalog item for API documentation and client consumption.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct PlanItemDoc {
+    pub id: String,
+    pub tier: String,
+    pub name: String,
+    pub description: String,
+    pub monthly_price_paisa: i64,
+    pub yearly_price_paisa: i64,
+    pub currency: String,
+    pub features: Vec<String>,
+    pub recommended: bool,
+}
+
+/// Plans response payload.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct PlansCatalogResponse {
+    pub plans: Vec<PlanItemDoc>,
+    pub seller_info: SellerInfoDoc,
+}
+
+/// Seller entity documentation.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct SellerInfoDoc {
+    pub legal_name: String,
+    pub gstin: String,
+    pub pan: String,
+    pub state: String,
+    pub state_code: String,
+    pub address: String,
+}
+
+/// Subscription summary response.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct SubscriptionSummaryResponse {
+    pub id: String,
+    pub plan_tier: String,
+    pub plan_name: String,
+    pub billing_interval: String,
+    pub status: String,
+    pub current_period_start: String,
+    pub current_period_end: String,
+    pub cancel_at_period_end: bool,
+    pub features: Vec<String>,
+}
+
+/// Request to initiate a Razorpay subscription / mandate order.
+#[derive(Debug, Clone, Deserialize, ToSchema)]
+pub struct CreateSubscriptionRequest {
+    pub plan_tier: String,
+    pub billing_interval: Option<String>,
+    pub customer_name: Option<String>,
+    pub customer_email: Option<String>,
+    pub customer_phone: Option<String>,
+}
+
+/// Checkout initialization response returned to Next.js / Razorpay SDK.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct CreateSubscriptionResponse {
+    pub subscription_id: String,
+    pub razorpay_key_id: String,
+    pub plan_tier: String,
+    pub plan_name: String,
+    pub billing_interval: String,
+    pub subtotal_paisa: i64,
+    pub estimated_gst_paisa: i64,
+    pub estimated_total_paisa: i64,
+    pub currency: String,
+    pub customer_name: String,
+    pub customer_email: String,
+    pub customer_phone: String,
+}
+
+/// Request to update or register a GST billing profile.
+#[derive(Debug, Clone, Deserialize, ToSchema)]
+pub struct UpdateBillingProfileRequest {
+    pub business_name: String,
+    pub gstin: Option<String>,
+    pub pan: Option<String>,
+    pub billing_address: String,
+    pub city: String,
+    pub state: String,
+    pub state_code: Option<String>,
+    pub pincode: String,
+}
+
+/// Invoices list query params.
+#[derive(Debug, Clone, Deserialize)]
+pub struct InvoicesQuery {
+    pub limit: Option<i64>,
+    pub offset: Option<i64>,
+}
+
+/// Razorpay Webhook request payload.
+#[derive(Debug, Clone, Deserialize)]
+pub struct RazorpayWebhookPayload {
+    pub event: String,
+    #[serde(default)]
+    pub payload: serde_json::Value,
+}
+
+/// GET /api/v1/billing/plans
+pub(crate) async fn get_plans() -> Response {
+    let catalog = billing::get_plans_catalog();
+    let plans = catalog
+        .into_iter()
+        .map(|p| PlanItemDoc {
+            id: p.id,
+            tier: p.tier.as_str().to_string(),
+            name: p.name,
+            description: p.description,
+            monthly_price_paisa: p.monthly_price_paisa,
+            yearly_price_paisa: p.yearly_price_paisa,
+            currency: p.currency,
+            features: p.features,
+            recommended: p.recommended,
+        })
+        .collect();
+    to_json(
+        200,
+        &PlansCatalogResponse {
+            plans,
+            seller_info: SellerInfoDoc {
+                legal_name: SELLER_LEGAL_NAME.to_string(),
+                gstin: SELLER_GSTIN.to_string(),
+                pan: SELLER_PAN.to_string(),
+                state: SELLER_STATE.to_string(),
+                state_code: SELLER_STATE_CODE.to_string(),
+                address: SELLER_ADDRESS.to_string(),
+            },
+        },
+    )
+}
+
+/// GET /api/v1/billing/subscription
+pub(crate) async fn get_subscription(
+    State(st): State<AppState>,
+    Extension(id): Extension<Identity>,
+) -> Response {
+    let (pool, workspace_id) = match context(&st, &id) {
+        Ok(c) => c,
+        Err(r) => return r,
+    };
+    let Ok(user_id) = Uuid::parse_str(&id.user) else {
+        return error_response(401, "Sign in to view subscription status.");
+    };
+
+    let sub = match billing::get_or_create_default_subscription(&pool, user_id, Some(workspace_id)).await {
+        Ok(s) => s,
+        Err(e) => return error_response(500, format!("Failed to load subscription: {e}")),
+    };
+
+    let tier = PlanTier::parse(&sub.plan_tier).unwrap_or(PlanTier::Free);
+    let plans = billing::get_plans_catalog();
+    let features = plans.iter().find(|p| p.tier == tier).map(|p| p.features.clone()).unwrap_or_default();
+
+    to_json(
+        200,
+        &SubscriptionSummaryResponse {
+            id: sub.id.to_string(),
+            plan_tier: sub.plan_tier,
+            plan_name: tier.display_name().to_string(),
+            billing_interval: sub.billing_interval,
+            status: sub.status,
+            current_period_start: sub.current_period_start.to_rfc3339(),
+            current_period_end: sub.current_period_end.to_rfc3339(),
+            cancel_at_period_end: sub.cancel_at_period_end,
+            features,
+        },
+    )
+}
+
+/// POST /api/v1/billing/subscription/create
+pub(crate) async fn create_subscription(
+    State(st): State<AppState>,
+    Extension(id): Extension<Identity>,
+    body: Result<Bytes, BytesRejection>,
+) -> Response {
+    let (pool, workspace_id) = match context(&st, &id) {
+        Ok(c) => c,
+        Err(r) => return r,
+    };
+    let Ok(user_id) = Uuid::parse_str(&id.user) else {
+        return error_response(401, "Sign in to create subscription.");
+    };
+
+    let Ok(bytes) = body else {
+        return error_response(400, "Could not read the request body.");
+    };
+    let req: CreateSubscriptionRequest = match serde_json::from_slice(&bytes) {
+        Ok(r) => r,
+        Err(e) => return error_response(422, format!("Invalid request payload: {e}")),
+    };
+
+    let Some(tier) = PlanTier::parse(&req.plan_tier) else {
+        return error_response(400, "Invalid plan_tier: must be 'pro' or 'institutional'");
+    };
+    if tier == PlanTier::Free {
+        return error_response(400, "Cannot subscribe to free tier via payment gateway.");
+    }
+
+    let interval =
+        req.billing_interval.as_deref().and_then(BillingInterval::parse).unwrap_or(BillingInterval::Monthly);
+
+    let plans = billing::get_plans_catalog();
+    let plan = plans.iter().find(|p| p.tier == tier).cloned().unwrap();
+    let subtotal_paisa = match interval {
+        BillingInterval::Monthly => plan.monthly_price_paisa,
+        BillingInterval::Yearly => plan.yearly_price_paisa,
+    };
+
+    // Check user profile for GST state code, fallback to inter-state default
+    let state_code = match billing::get_gst_profile(&pool, user_id).await {
+        Ok(Some(p)) => p.state_code,
+        _ => "29".to_string(), // default inter-state
+    };
+    let (cgst, sgst, igst, total_paisa) = billing::calculate_gst(subtotal_paisa, &state_code);
+    let gst_paisa = cgst + sgst + igst;
+
+    // Razorpay Key configuration
+    let rzp_key = std::env::var("RAZORPAY_KEY_ID").unwrap_or_else(|_| "rzp_test_spectra_india".to_string());
+    // Create deterministic or external subscription ID
+    let sub_id = format!("sub_rzp_{}_{}", tier.as_str(), &Uuid::now_v7().to_string()[..8]);
+
+    // Record pending subscription in database
+    let now = Utc::now();
+    let period_end = match interval {
+        BillingInterval::Monthly => now + Duration::days(30),
+        BillingInterval::Yearly => now + Duration::days(365),
+    };
+
+    if let Err(e) = billing::upsert_subscription(
+        &pool,
+        user_id,
+        Some(workspace_id),
+        tier,
+        interval,
+        SubscriptionStatus::Created,
+        Some(&sub_id),
+        Some(&plan.id),
+        None,
+        now,
+        period_end,
+    )
+    .await
+    {
+        return error_response(500, format!("Failed to record subscription order: {e}"));
+    }
+
+    to_json(
+        200,
+        &CreateSubscriptionResponse {
+            subscription_id: sub_id,
+            razorpay_key_id: rzp_key,
+            plan_tier: tier.as_str().to_string(),
+            plan_name: tier.display_name().to_string(),
+            billing_interval: interval.as_str().to_string(),
+            subtotal_paisa,
+            estimated_gst_paisa: gst_paisa,
+            estimated_total_paisa: total_paisa,
+            currency: "INR".to_string(),
+            customer_name: req.customer_name.unwrap_or_else(|| "SpectraLabs Trader".to_string()),
+            customer_email: req.customer_email.unwrap_or_else(|| "trader@spectralabs.io".to_string()),
+            customer_phone: req.customer_phone.unwrap_or_else(|| "+919876543210".to_string()),
+        },
+    )
+}
+
+/// POST /api/v1/billing/subscription/cancel
+pub(crate) async fn cancel_subscription(
+    State(st): State<AppState>,
+    Extension(id): Extension<Identity>,
+) -> Response {
+    let (pool, _) = match context(&st, &id) {
+        Ok(c) => c,
+        Err(r) => return r,
+    };
+    let Ok(user_id) = Uuid::parse_str(&id.user) else {
+        return error_response(401, "Sign in to cancel subscription.");
+    };
+
+    let result = sqlx::query(
+        r"
+        UPDATE subscriptions
+        SET cancel_at_period_end = true, updated_at = now()
+        WHERE user_id = $1 AND status = 'active'
+        ",
+    )
+    .bind(user_id)
+    .execute(&pool)
+    .await;
+
+    match result {
+        Ok(r) if r.rows_affected() > 0 => to_json(
+            200,
+            &json!({
+                "status": "success",
+                "message": "Subscription set to cancel at end of current billing period. Full access remains active until then."
+            }),
+        ),
+        Ok(_) => error_response(404, "No active subscription found to cancel."),
+        Err(e) => error_response(500, format!("Failed to cancel subscription: {e}")),
+    }
+}
+
+/// GET /api/v1/billing/profile
+pub(crate) async fn get_billing_profile(
+    State(st): State<AppState>,
+    Extension(id): Extension<Identity>,
+) -> Response {
+    let (pool, _) = match context(&st, &id) {
+        Ok(c) => c,
+        Err(r) => return r,
+    };
+    let Ok(user_id) = Uuid::parse_str(&id.user) else {
+        return error_response(401, "Sign in to view billing profile.");
+    };
+
+    match billing::get_gst_profile(&pool, user_id).await {
+        Ok(Some(p)) => to_json(200, &p),
+        Ok(None) => to_json(200, &json!(null)),
+        Err(e) => error_response(500, format!("Failed to fetch GST profile: {e}")),
+    }
+}
+
+/// POST /api/v1/billing/profile
+pub(crate) async fn update_billing_profile(
+    State(st): State<AppState>,
+    Extension(id): Extension<Identity>,
+    body: Result<Bytes, BytesRejection>,
+) -> Response {
+    let (pool, _) = match context(&st, &id) {
+        Ok(c) => c,
+        Err(r) => return r,
+    };
+    let Ok(user_id) = Uuid::parse_str(&id.user) else {
+        return error_response(401, "Sign in to update billing profile.");
+    };
+
+    let Ok(bytes) = body else {
+        return error_response(400, "Could not read the request body.");
+    };
+    let req: UpdateBillingProfileRequest = match serde_json::from_slice(&bytes) {
+        Ok(r) => r,
+        Err(e) => return error_response(422, format!("Invalid billing profile request: {e}")),
+    };
+
+    let state_code = if let Some(ref gstin) = req.gstin {
+        match billing::validate_gstin(gstin) {
+            Ok(code) => code,
+            Err(e) => return error_response(400, format!("Invalid GSTIN: {e}")),
+        }
+    } else if let Some(code) = req.state_code {
+        if code.len() != 2 || !code.chars().all(|c| c.is_ascii_digit()) {
+            return error_response(400, "State code must be a 2-digit number (e.g. '27' for Maharashtra)");
+        }
+        code
+    } else {
+        "27".to_string() // fallback
+    };
+
+    let profile = match billing::upsert_gst_profile(
+        &pool,
+        user_id,
+        &req.business_name,
+        req.gstin.as_deref(),
+        req.pan.as_deref(),
+        &req.billing_address,
+        &req.city,
+        &req.state,
+        &state_code,
+        &req.pincode,
+    )
+    .await
+    {
+        Ok(p) => p,
+        Err(e) => return error_response(500, format!("Failed to save billing profile: {e}")),
+    };
+
+    to_json(200, &profile)
+}
+
+/// GET /api/v1/billing/invoices
+pub(crate) async fn list_invoices(
+    State(st): State<AppState>,
+    Extension(id): Extension<Identity>,
+    Query(q): Query<InvoicesQuery>,
+) -> Response {
+    let (pool, _) = match context(&st, &id) {
+        Ok(c) => c,
+        Err(r) => return r,
+    };
+    let Ok(user_id) = Uuid::parse_str(&id.user) else {
+        return error_response(401, "Sign in to list invoices.");
+    };
+
+    let limit = q.limit.unwrap_or(20);
+    let offset = q.offset.unwrap_or(0);
+
+    match billing::list_invoices(&pool, user_id, limit, offset).await {
+        Ok(invoices) => to_json(
+            200,
+            &json!({
+                "invoices": invoices,
+                "limit": limit,
+                "offset": offset,
+            }),
+        ),
+        Err(e) => error_response(500, format!("Failed to list invoices: {e}")),
+    }
+}
+
+/// GET /api/v1/billing/invoices/{id}
+pub(crate) async fn get_invoice(
+    State(st): State<AppState>,
+    Extension(id): Extension<Identity>,
+    Path(invoice_id): Path<Uuid>,
+) -> Response {
+    let (pool, _) = match context(&st, &id) {
+        Ok(c) => c,
+        Err(r) => return r,
+    };
+    let Ok(user_id) = Uuid::parse_str(&id.user) else {
+        return error_response(401, "Sign in to view invoice.");
+    };
+
+    match billing::get_invoice_by_id(&pool, invoice_id, user_id).await {
+        Ok(Some(inv)) => to_json(200, &inv),
+        Ok(None) => error_response(404, "Invoice not found."),
+        Err(e) => error_response(500, format!("Failed to retrieve invoice: {e}")),
+    }
+}
+
+/// POST /api/v1/billing/webhook/razorpay
+///
+/// Public webhook receiver that verifies `X-Razorpay-Signature` with HMAC-SHA256
+/// and processes subscription lifecycle events.
+pub(crate) async fn handle_razorpay_webhook(
+    State(st): State<AppState>,
+    headers: HeaderMap,
+    body: Result<Bytes, BytesRejection>,
+) -> Response {
+    let Ok(bytes) = body else {
+        return error_response(400, "Could not read webhook body.");
+    };
+
+    let Some(pool) = st.db.clone() else {
+        return error_response(503, "Database unavailable.");
+    };
+
+    // Verify webhook signature
+    let webhook_secret =
+        std::env::var("RAZORPAY_WEBHOOK_SECRET").unwrap_or_else(|_| "rzp_whsec_spectra".to_string());
+    let sig_header = headers.get("x-razorpay-signature").and_then(|v| v.to_str().ok()).unwrap_or_default();
+
+    let computed = spectra_core::sha256::to_hex(&crate::auth::hmac_sha256(webhook_secret.as_bytes(), &bytes));
+    if !computed.eq_ignore_ascii_case(sig_header) {
+        // Log rejection
+        return error_response(401, "Invalid Razorpay webhook signature.");
+    }
+
+    let payload: RazorpayWebhookPayload = match serde_json::from_slice(&bytes) {
+        Ok(p) => p,
+        Err(e) => return error_response(400, format!("Invalid webhook JSON: {e}")),
+    };
+
+    let now = Utc::now();
+    match payload.event.as_str() {
+        "subscription.authenticated" | "subscription.activated" => {
+            if let Some(sub_id) = payload.payload["subscription"]["entity"]["id"].as_str() {
+                let _ = sqlx::query(
+                    r"
+                    UPDATE subscriptions
+                    SET status = 'active', updated_at = now()
+                    WHERE razorpay_subscription_id = $1
+                    ",
+                )
+                .bind(sub_id)
+                .execute(&pool)
+                .await;
+            }
+        }
+        "subscription.charged" | "payment.captured" => {
+            let sub_id = payload.payload["subscription"]["entity"]["id"].as_str();
+            let payment_id = payload.payload["payment"]["entity"]["id"].as_str();
+
+            if let Some(sub_id) = sub_id {
+                if let Ok(Some(sub)) = sqlx::query_as::<_, Subscription>(
+                    "SELECT * FROM subscriptions WHERE razorpay_subscription_id = $1",
+                )
+                .bind(sub_id)
+                .fetch_optional(&pool)
+                .await
+                {
+                    let tier = PlanTier::parse(&sub.plan_tier).unwrap_or(PlanTier::Pro);
+                    let interval =
+                        BillingInterval::parse(&sub.billing_interval).unwrap_or(BillingInterval::Monthly);
+                    let plans = billing::get_plans_catalog();
+                    let plan = plans.iter().find(|p| p.tier == tier).cloned().unwrap();
+                    let subtotal = match interval {
+                        BillingInterval::Monthly => plan.monthly_price_paisa,
+                        BillingInterval::Yearly => plan.yearly_price_paisa,
+                    };
+
+                    let (cust_name, cust_state, cust_code, cust_gstin) =
+                        match billing::get_gst_profile(&pool, sub.user_id).await {
+                            Ok(Some(p)) => (p.business_name, p.state, p.state_code, p.gstin),
+                            _ => (
+                                "SpectraLabs User".to_string(),
+                                "Maharashtra".to_string(),
+                                "27".to_string(),
+                                None,
+                            ),
+                        };
+
+                    let _ = billing::create_invoice(
+                        &pool,
+                        sub.user_id,
+                        sub.workspace_id,
+                        Some(sub.id),
+                        tier,
+                        interval,
+                        subtotal,
+                        &cust_name,
+                        cust_gstin.as_deref(),
+                        &cust_state,
+                        &cust_code,
+                        payment_id,
+                        Some(sig_header),
+                        now,
+                    )
+                    .await;
+                }
+            }
+        }
+        "subscription.cancelled" => {
+            if let Some(sub_id) = payload.payload["subscription"]["entity"]["id"].as_str() {
+                let _ = sqlx::query(
+                    r"
+                    UPDATE subscriptions
+                    SET status = 'canceled', cancel_at_period_end = true, updated_at = now()
+                    WHERE razorpay_subscription_id = $1
+                    ",
+                )
+                .bind(sub_id)
+                .execute(&pool)
+                .await;
+            }
+        }
+        _ => {}
+    }
+
+    to_json(200, &json!({ "status": "received", "event": payload.event }))
+}

@@ -7,7 +7,7 @@
 **Founders:** Amogh R Gowda (Co-Founder & CEO) & Pranathi Udaya Kumar (Co-Founder & CQO)  
 **Academic & Technical Mentor:** Dr. Janani T (Assistant Professor, Dept. of Information Technology, NITK Surathkal)  
 **Incubation Status:** Approved ₹1,00,000 Grant (Center for Development of Business Excellence - CDBE, NITK)  
-**Repository:** `SpectraLabs-Team/SpectraLabs` | **Base Commit:** `29e8666` | **Modules:** 50 Modules (77.4% Complete)  
+**Repository:** `SpectraLabs-Team/SpectraLabs` | **Base Commit:** `ba95592` | **Modules:** 50 Modules (81.8% Complete)  
 
 ---
 
@@ -29,7 +29,7 @@
    - 3.4 Unfair Technical & Structural Moats
 4. [The 50-Module Technical Architecture & Subsystem Engineering](#4-the-50-module-technical-architecture--subsystem-engineering)
    - 4.1 System Overview & High-Level Architecture Diagram
-   - 4.2 Platform Status Baseline: 50 Modules & 77.4% Recalculated Score
+   - 4.2 Platform Status Baseline: 50 Modules & 81.8% Recalculated Score
    - 4.3 Detailed Subsystem Deep-Dive across 6 Functional Clusters
    - 4.4 Technical Gap Resolution Blueprint for Pre-Launch Modules
 5. [The Regulatory Safe Harbor & Zero-Royalty BYOK Broker Protocol](#5-the-regulatory-safe-harbor--zero-royalty-byok-broker-protocol)
@@ -334,29 +334,29 @@ As of November 23, 2026 (Base Commit `ba95592`), the platform progress stands at
 - **M15 Portfolio Lab (100%):** Modern Portfolio Theory (MPT), Hierarchical Risk Parity (HRP), Equal Risk Contribution (ERC), and Black-Litterman allocation.
 - **M16 Reports & Tear-Sheets (100%):** Institutional-quality PDF tear-sheets with equity curves, underwater drawdown charts, and monthly returns heatmaps.
 - **M26 Model Correctness Audit (100%):** Automated CI unit testing verifying zero look-ahead bias and numerical precision across all statistical models.
-- **M42 Portfolios & Baskets (70%):** Multi-strategy basket rebalancing and cross-asset margin calculations.
+- **M42 Portfolios & Baskets (100%):** Multi-strategy basket rebalancing, dividend calendar, and automated cash-flow projections (Merged via PR #381).
 
-#### Cluster D: Market Data Ingestion & Analytics (60% Ready)
+#### Cluster D: Market Data Ingestion & Analytics (75% Ready)
 - **M24 Multi-Asset Instruments (100%):** First-class modeling of equities, index futures, European options, and cash instruments.
 - **M34 Fundamentals Data (85%):** Point-in-time financial statement ingestion and valuation multiples. Adding Indian MCA corporate filings.
 - **M35 Charting & Indicators (100%):** 25+ institutional technical indicators rendered on high-performance Canvas/WebGL charts without look-ahead bias.
 - **M36 Drawing & Templates (100%):** Persistent chart annotations, Fibonacci retracements, support/resistance levels, and multi-symbol overlays.
 - **M37 Watchlists & Screener (100%):** High-speed multi-factor equity screener filtering NSE 500 stocks across fundamental and technical metrics.
 - **M38 Company Research (100%):** In-depth stock profiles, peer comparisons, DuPont analysis, and Altman Z-score financial distress scoring.
-- **M43 Events, Macro & News (50%):** Ingestion of US Treasury yields, crude oil, and currency indices via free FRED API. Adding GIFT Nifty overnight cues.
+- **M43 Events, Macro & News (100%):** Ingestion of US Treasury yields, crude oil, and currency indices via free FRED API with Factor Sensitivity Matrix (Merged via PR #383).
 - **M44 Advanced Signals (40%):** Volatility surface modeling and skew analysis.
 - **M49 Indian Parquet Data Lake (30%):** Local compressed Apache Parquet repository containing 10 years of 1-minute and tick data for NSE/BSE.
 
-#### Cluster E: Indian Broker Routing, Execution & Monetization (15% Ready - Pre-Launch Focus)
+#### Cluster E: Indian Broker Routing, Execution & Monetization (Launch Core)
 - **M46 Indian Markets & Broker Routing (35%):** DhanHQ-first 100% free developer API integration alongside secondary Zerodha Kite Connect BYOK adapters, real-time Indian options Greeks, options slippage engine, and exact post-2024 SEBI transaction tax calculator (0.1% STT on option sales + half-spread penalties). Strict 1-Click execution modal with Mandatory Parameter Customization Rule.
-- **M47 India Monetization & Billing (0%):** Razorpay UPI Autopay integration, recurring card billing, and automated 18% GST invoice generation.
+- **M47 India Monetization & Billing (100%):** Razorpay UPI Autopay integration, recurring card billing, and automated 18% GST invoice generation (Merged via PR #386 & #387).
 
-#### Cluster F: Growth, In-App Engagement & Viral Distribution (65% Ready)
-- **M18 Dashboard & Pre-Market Briefing (90%):** Core dashboard complete. Adding the pinned 9:00 AM Pre-Market Intelligence Card (GIFT Nifty, macro cues, opening bias).
+#### Cluster F: Growth, In-App Engagement & Viral Distribution (85% Ready)
+- **M18 Dashboard & Pre-Market Briefing (100%):** Core dashboard with pinned 9:00 AM Pre-Market Intelligence Card (GIFT Nifty, macro cues, opening bias) (Merged via PR #382).
 - **M22 Learning Center (100%):** Interactive documentation, quant finance guides, and algorithmic trading tutorials.
 - **M23 Guided Onboarding (100%):** Cross-device interactive user tour guiding new users through their first backtest and overfitting audit.
-- **M27 Alerts & Notifications (95%):** Real-time alert dispatching via Telegram Bot API, transactional email, and web push notifications.
-- **M41 Market & Formula Alerts (75%):** Automated intraday rule evaluation and price trigger alerts.
+- **M27 Alerts & Notifications (100%):** Real-time alert dispatching via Telegram Bot API, transactional email, web push, and navbar bell drawer (Merged via PR #378 & #379).
+- **M41 Market & Formula Alerts (100%):** Scheduled EOD formula scanner daemon and automated screen alert evaluator (Merged via PR #380).
 - **M50 Strategy X-Ray & Tax Leakage Calculator (40%):** Free, viral web tool calculating True Net Realized P&L (post-0.1% STT and half-spread impact) vs. gross backtest claims, plus Bailey & López de Prado DSR/PBO overfitting grades (A through F) with branded viral social badges.
 
 ---

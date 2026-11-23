@@ -56,7 +56,7 @@ class NumberedCanvas(canvas.Canvas):
             self.line(MARGIN, 32, PAGE_WIDTH - MARGIN, 32)
             self.setFont("Helvetica", 7.5)
             self.setFillColor(colors.HexColor("#64748b"))
-            self.drawString(MARGIN, 22, "SpectraLabs-Team/SpectraLabs · Commit 29e8666 on origin/main · Strictly Confidential")
+            self.drawString(MARGIN, 22, "SpectraLabs-Team/SpectraLabs · Commit ba95592 on origin/main · Strictly Confidential")
             page_text = f"Page {self._pageNumber} of {page_count}"
             self.drawRightString(PAGE_WIDTH - MARGIN, 22, page_text)
         self.restoreState()
@@ -305,7 +305,7 @@ def generate_pdf():
         ],
         [
             Paragraph("<b>Codebase:</b> 50 Modules · 4,090/5,000 Pts (81.8% Built)", styles['TD']),
-            Paragraph("<b>Base Commit:</b> 29e8666 on origin/main", styles['TDMuted'])
+            Paragraph("<b>Base Commit:</b> ba95592 on origin/main", styles['TDMuted'])
         ]
     ]
     meta_table = Table(meta_data, colWidths=[PRINTABLE_WIDTH * 0.52, PRINTABLE_WIDTH * 0.48])
@@ -323,7 +323,7 @@ def generate_pdf():
     
     # 4 Key Metric Cards
     kpis = [
-        ("77.4%", "Platform Built (29/50 Complete)", "#eff6ff", "#bfdbfe", "#1d4ed8"),
+        ("81.8%", "Platform Built (35/50 Complete)", "#eff6ff", "#bfdbfe", "#1d4ed8"),
         ("Rs. 1.0 Lakh", "CDBE Pre-Seed Grant", "#ecfdf5", "#a7f3d0", "#047857"),
         ("Rs. 62,000", "Permanent Cash Buffer", "#fef3c7", "#fde68a", "#b45309"),
         ("24+ Months", "Survival Runway Post-Grant", "#f5f3ff", "#ddd6fe", "#6d28d9"),
@@ -517,21 +517,21 @@ def generate_pdf():
                       "M39 Quant DSL Parser, M40 Visual Builder, M48 5 Pre-Built Strategy Templates.", styles['TD'])
         ],
         [
-            Paragraph("<b>Cluster C: Risk Attribution & Portfolio Lab (95% Ready)</b><br/>"
+            Paragraph("<b>Cluster C: Risk Attribution & Portfolio Lab (100% Ready)</b><br/>"
                       "M6 Survival Lab, M7 3-State HMM Jump Model, M8 Risk Center, M9 Paper Engine, M10 Paper Drift Gap, "
-                      "M11 Brinson P&L Attribution, M12 Alpha Workbench, M15 Portfolio Lab (MPT/HRP), M16 PDF Tear-Sheets.", styles['TD']),
-            Paragraph("<b>Cluster D: Market Data & Analytics (60% Ready)</b><br/>"
+                      "M11 Brinson P&L Attribution, M12 Alpha Workbench, M15 Portfolio Lab (MPT/HRP), M16 PDF Tear-Sheets, M42 Dividends & Baskets.", styles['TD']),
+            Paragraph("<b>Cluster D: Market Data & Analytics (75% Ready)</b><br/>"
                       "M24 Multi-Asset Modeling, M34 Fundamentals Ingestion, M35 25+ Indicators, M36 Canvas Drawings, "
-                      "M37 Multi-Factor Screener, M38 Altman Z-Score, M43 FRED Macro Cues, M49 10-Yr Parquet Lake.", styles['TD'])
+                      "M37 Multi-Factor Screener, M38 Altman Z-Score, M43 FRED Macro Cues (100%), M49 10-Yr Parquet Lake.", styles['TD'])
         ],
         [
-            Paragraph("<b>Cluster E: Indian Broker Routing & Execution (Pre-Launch)</b><br/>"
+            Paragraph("<b>Cluster E: Indian Broker Routing & Execution (Launch Core)</b><br/>"
                       "M46 DhanHQ-First Free API & Zerodha Kite Secondary Adapters, Indian Options Greeks, 0.1% STT & Half-Spread Engine.<br/>"
                       "1-Click SEBI Modal with Mandatory Parameter Customization Rule.<br/>"
-                      "M47 Razorpay UPI Autopay & Automated 18% GST Invoicing.", styles['TDHighlight']),
-            Paragraph("<b>Cluster F: Growth & Viral In-App Engagement (65% Ready)</b><br/>"
-                      "M18 9:00 AM Pre-Market Card, M22 Learning Center, M23 Guided Tour, M27 Telegram Alert Dispatcher, "
-                      "M41 Nightly EOD Scanner Daemon, M50 Strategy X-Ray & Tax Leakage Calculator.", styles['TDSuccess'])
+                      "M47 Razorpay UPI Autopay & Automated 18% GST Invoicing (100% Done).", styles['TDHighlight']),
+            Paragraph("<b>Cluster F: Growth & Viral Engagement (85% Ready)</b><br/>"
+                      "M18 9:00 AM Pre-Market Card (100%), M22 Learning Center, M23 Guided Tour, M27 Telegram Alert Dispatcher (100%), "
+                      "M41 Nightly EOD Scanner Daemon (100%), M50 Strategy X-Ray & Tax Leakage Calculator.", styles['TDSuccess'])
         ]
     ]
     clusters_table = Table(clusters_data, colWidths=[PRINTABLE_WIDTH * 0.5, PRINTABLE_WIDTH * 0.5])

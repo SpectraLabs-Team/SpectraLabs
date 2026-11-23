@@ -235,7 +235,7 @@ def build_pdf(filename):
     story.append(Paragraph("Where it stands", st['h2']))
     
     stands_p = (
-        "M48 is at 20% on main (HEAD 29e8666). The underlying strategy storage engine, versioning schema, "
+        "M48 is at 20% on main (HEAD ba95592). The underlying strategy storage engine, versioning schema, "
         "Monaco code editor, DSL parser/evaluator, and backtest runner are 100% complete and verified on main. "
         "The template catalog data model, cloner API endpoints, template library browser UI, and the 5 specific "
         "Indian F&O strategy template implementations were not found on main."

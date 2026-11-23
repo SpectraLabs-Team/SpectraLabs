@@ -222,7 +222,7 @@ def generate_pdf():
 
     f.append(Paragraph("Where It Stands", st['h2']))
     f.append(Paragraph(
-        "M14 is at <b>0% on main</b> (<code>HEAD 29e8666</code>). Its foundational data dependencies—<b>M16 Reports & Tear-Sheets (100%)</b>, "
+        "M14 is at <b>0% on main</b> (<code>HEAD ba95592</code>). Its foundational data dependencies—<b>M16 Reports & Tear-Sheets (100%)</b>, "
         "<b>M5 Experiment Registry (100%)</b>, and <b>M3 Backtesting Engine (100%)</b>—are verified and complete on <code>origin/main</code>.",
         st['body']
     ))

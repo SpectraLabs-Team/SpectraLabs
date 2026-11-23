@@ -1,10 +1,10 @@
 # SpectraLabs — Engineering Build Plan & Implementation Guide
 ## Step-by-Step Technical Execution Blueprint for India-First Quantitative Architecture
 
-**Document Version:** 1.0 (Actionable Engineering Blueprint)  
+**Document Version:** 1.1 (Actionable Engineering Blueprint — Recalculated)  
 **Target Market:** India (NSE / BSE Equities & Derivatives) with Global Macro Sensitivity  
-**Repository:** `SpectraLabs-Team/SpectraLabs` | **Base Commit:** `29e8666`  
-**Current Score:** 3,870 / 5,000 Points (**77.4% Complete**) | **Pre-Launch Focus:** 11 Target Modules  
+**Repository:** `SpectraLabs-Team/SpectraLabs` | **Base Commit:** `ba95592`  
+**Current Score:** 4,090 / 5,000 Points (**81.8% Complete**) | **Pre-Launch Focus:** 8 Target Modules  
 
 ---
 
@@ -294,49 +294,37 @@ pub fn calculate_indian_fo_friction(
 
 ---
 
-### Task 2.3: Pinned 9:00 AM Pre-Market Intelligence Card (M18 & M43)
+### Task 2.3: Pinned 9:00 AM Pre-Market Intelligence Card (M18 & M43) — [x] COMPLETED & MERGED (PR #382 & #383)
 - **Target Files:**
-  - `web/frontend/components/dashboard/PreMarketCard.tsx`
-  - `crates/spectra-data/src/macro_feed.rs`
-- **Goal:** Render an essential daily briefing card pinned to the dashboard at 9:00 AM IST.
-
-#### Data Ingestion Signals:
-- **GIFT Nifty Overnight Premium/Discount:** Indicating opening gap bias (gap-up / gap-down).
-- **US 10-Year Treasury Yield:** Live from free FRED API (`DGS10`).
-- **Crude Oil (Brent):** Indicating INR currency pressure.
-- **US Dollar Index (DXY):** Indicating foreign portfolio investment (FII) flows.
+  - `web/frontend/components/studio/dashboard/PreMarketIntelligenceCard.tsx`
+  - `crates/spectra-api/src/macro_cues_api.rs`
+  - `crates/spectra-api/tests/m18_premarket_cues_test.rs`
+- **Status:** 100% Verified in CI. Renders live GIFT Nifty gap expectation, US 10Y yields (FRED API), Brent crude, and DXY macro cues.
 
 ---
 
-# 5. Sprint 3: Real-Time Alerts & Nightly EOD Scanner Daemon (M27 & M41)
+# 5. Sprint 3: Real-Time Alerts & Nightly EOD Scanner Daemon (M27 & M41) — [x] COMPLETED & MERGED (PR #378, #379, #380)
 
-**Sprint Duration:** 14 Days  
-**Objective:** Complete real-time mobile push dispatch and automated technical scanning across the NSE 500 universe.
-
----
-
-### Task 3.1: Telegram Bot Dispatch Engine (M27)
-- **Target Files:**
-  - `crates/spectra-api/src/notifications/telegram.rs`
-  - `crates/spectra-api/src/notifications/mod.rs`
-- **Goal:** Deliver intraday trade triggers and risk drawdown warnings to users' mobile phones via the official Telegram Bot API at ₹0 cost.
-
-#### Telegram Payload Structure:
-```json
-{
-  "chat_id": "USER_TELEGRAM_CHAT_ID",
-  "parse_mode": "MarkdownV2",
-  "text": "🚨 *SpectraLabs Risk Alert*\nStrategy *NIFTY Straddle* exceeded daily loss threshold \\(\\-1\\.5%\\)\\.\n1\\-Click confirmation required to execute square\\-off\\."
-}
-```
+**Sprint Status:** 100% Complete & Merged on `main`. Real-time mobile push dispatch, in-app navbar notification drawer, toasts, and automated technical scanning across watchlists are active.
 
 ---
 
-### Task 3.2: Nightly EOD Formula Scanner Daemon (M41)
+### Task 3.1: Telegram Bot Dispatch Engine & In-App Drawer (M27) — [x] COMPLETED
 - **Target Files:**
-  - `crates/spectra-engine/src/scanner.rs`
-  - `crates/spectra-cli/src/commands/scan.rs`
-- **Goal:** Execute after NSE market close (15:45 PM IST). Evaluates user custom formulas across all 500 Nifty stocks and stores triggered matches.
+  - `crates/spectra-api/src/alerts_api.rs`
+  - `crates/spectra-db/src/alerts.rs`
+  - `web/frontend/components/alerts/NotificationDrawer.tsx`
+  - `web/frontend/components/alerts/NotificationToastsContainer.tsx`
+- **Status:** 100% Verified in CI. Deliver intraday trade triggers and risk drawdown warnings to users' mobile phones via the official Telegram Bot API at ₹0 cost and in-app bell drawer.
+
+---
+
+### Task 3.2: Nightly EOD Formula Scanner Daemon (M41) — [x] COMPLETED
+- **Target Files:**
+  - `crates/spectra-api/src/scanner_daemon.rs`
+  - `web/frontend/components/studio/alerts/FormulaAlertModal.tsx`
+  - `web/frontend/components/studio/alerts/AlertRulesTable.tsx`
+- **Status:** 100% Verified in CI. Evaluates active formula alerts across target symbols and dispatches triggered alerts to In-App Bell and Telegram.
 
 ---
 
@@ -348,12 +336,13 @@ pub fn calculate_indian_fo_friction(
 
 ---
 
-### Task 4.1: Razorpay UPI Autopay & GST Invoicing Engine (M47)
+### Task 4.1: Razorpay UPI Autopay & GST Invoicing Engine (M47) — [x] COMPLETED & MERGED (PR #386 & #387)
 - **Target Files:**
-  - `crates/spectra-api/src/billing/razorpay.rs`
-  - `web/frontend/app/api/billing/webhook/route.ts`
-  - `web/frontend/components/billing/PricingTable.tsx`
-- **Goal:** Enable recurring UPI Autopay mandates (PhonePe, GPay) and automate 18% GST invoice PDF generation.
+  - `crates/spectra-api/src/billing_api.rs`
+  - `crates/spectra-db/src/billing.rs`
+  - `web/frontend/components/billing/GstInvoiceViewer.tsx`
+  - `web/frontend/app/settings/billing/page.tsx`
+- **Status:** 100% Verified in CI. Recurring UPI Autopay mandates (PhonePe, GPay), recurring card billing, and automated 18% GST tax invoice generation are fully implemented and tested.
 
 ---
 

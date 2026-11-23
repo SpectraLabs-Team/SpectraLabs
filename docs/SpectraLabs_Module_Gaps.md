@@ -1,8 +1,8 @@
 # SpectraLabs Module Gaps & Action Plan (50 Modules) — India Launch
 
-**Status Date:** 23 Nov 2026  
+**Status Date:** 24 Nov 2026  
 **Repository:** SpectraLabs-Team/SpectraLabs  
-**Base Commit:** `ba95592` on `origin/main` (HEAD)  
+**Base Commit:** `8c16619` on `origin/main` (HEAD)  
 **Target Market:** India (NSE / BSE Equities & Derivatives) with Global Macro Transmission  
 
 **Generated PDF Files:**
@@ -45,7 +45,7 @@
 - **M41 Market & Formula Alerts (100%):** Scheduled EOD formula scanner daemon and FormulaAlertModal merged via PR #380.
 - **M42 Portfolios, Baskets & Rebalancing (100%):** Dividend calendar and automated cash-flow projections merged via PR #381.
 - **M43 Events, Macro & News (100%):** Free FRED macro connector, global factor sensitivity matrix, and macro cues merged via PR #383.
-- **M47 India Monetization & Billing (100%):** Razorpay UPI Autopay, recurring cards, GST invoices, and tier access gating merged via PR #386 & #387.
+- **M47 India Monetization & Billing (100%):** Razorpay UPI Autopay, recurring cards, GST invoices, and production session/webhook hardening merged via PR #386, #387 & #391.
 
 *Deferred Post-Launch Modules (< 70%):* M13 Passport (0%), M14 Quant Query Assistant (0%), M17 Public Sharing (0%), M45 Real-time Quotes (0% - international streaming; India served via Kite/Dhan BYOK).
 

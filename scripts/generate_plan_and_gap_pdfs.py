@@ -5,7 +5,7 @@ Generates publication-grade 4-page PDFs for:
 1. SpectraLabs_Master_Plan_50_Modules.pdf (Progress.pdf)
 2. SpectraLabs_Module_Gaps_50_Modules.pdf (Gaps.pdf)
 
-Updated: 23 Nov 2026 (Commit ba95592 on origin/main)
+Updated: 24 Nov 2026 (Commit 8c16619 on origin/main)
 Recalculated Score: 4,090 / 5,000 Points (81.8% Complete)
 35 Modules 100% Closed (+6 modules: M18, M27, M41, M42, M43, M47)
 """
@@ -53,7 +53,7 @@ class NumberedCanvas(canvas.Canvas):
         self.setStrokeColor(colors.HexColor("#e2e8f0"))
         self.setLineWidth(0.5)
         self.line(38, 34, 8.5 * 72 - 38, 34)
-        self.drawString(38, 24, "SpectraLabs-Team/SpectraLabs · Commit ba95592 on origin/main · Confidential")
+        self.drawString(38, 24, "SpectraLabs-Team/SpectraLabs · Commit 8c16619 on origin/main · Confidential")
         page_text = f"Page {self._pageNumber} of {page_count}"
         self.drawRightString(8.5 * 72 - 38, 24, page_text)
         self.restoreState()
@@ -266,7 +266,7 @@ def build_master_plan_pdf(filename):
 
     # ================= PAGE 1: EXECUTIVE DASHBOARD & PILLARS =================
     story.append(Paragraph("SpectraLabs Master Plan", st['title']))
-    story.append(Paragraph("<b>23 Nov 2026</b> &nbsp;·&nbsp; @SpectraLabs &nbsp;·&nbsp; <b>Institutional Roadmap & Architecture (50 Modules) · India Launch</b>", st['subtitle']))
+    story.append(Paragraph("<b>24 Nov 2026</b> &nbsp;·&nbsp; @SpectraLabs &nbsp;·&nbsp; <b>Institutional Roadmap & Architecture (50 Modules) · India Launch</b>", st['subtitle']))
     story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#cbd5e1"), spaceBefore=0, spaceAfter=8))
 
     # Clean KPI Summary Cards (4 Cards in a Table)
@@ -439,7 +439,7 @@ def build_module_gaps_pdf(filename):
 
     # ================= PAGE 1: EXECUTIVE GAP SUMMARY & ACTIVE TABLE =================
     story.append(Paragraph("SpectraLabs Module Gaps & Action Plan", st['title']))
-    story.append(Paragraph("<b>23 Nov 2026</b> &nbsp;·&nbsp; @SpectraLabs &nbsp;·&nbsp; <b>Technical Gap Analysis & Prioritized Execution Roadmap (50 Modules)</b>", st['subtitle']))
+    story.append(Paragraph("<b>24 Nov 2026</b> &nbsp;·&nbsp; @SpectraLabs &nbsp;·&nbsp; <b>Technical Gap Analysis & Prioritized Execution Roadmap (50 Modules)</b>", st['subtitle']))
     story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#cbd5e1"), spaceBefore=0, spaceAfter=8))
 
     # KPI Summary Box
@@ -469,7 +469,7 @@ def build_module_gaps_pdf(filename):
     story.append(Spacer(1, 6))
 
     intro_p = (
-        "<b>Executive Gap Analysis:</b> Thirty-five modules are 100% complete and verified on <code>origin/main</code> (HEAD <code>ba95592</code>). "
+        "<b>Executive Gap Analysis:</b> Thirty-five modules are 100% complete and verified on <code>origin/main</code> (HEAD <code>8c16619</code>). "
         "Six major modules were recently closed via merged PRs: <b>M18</b> (9 AM Pre-Market Card), <b>M27</b> (In-app notifications & Telegram), "
         "<b>M41</b> (EOD formula scanner daemon), <b>M42</b> (Dividend calendar & cashflows), <b>M43</b> (FRED macro connector), and <b>M47</b> (Razorpay billing & GST invoices). "
         "The remaining 8 active gaps focus strictly on <b>India Launch Core</b>: DhanHQ free BYOK adapter, Options slippage, pre-built templates (M48), local Parquet cache (M49), and the viral Overfitting Scorecard (M50)."

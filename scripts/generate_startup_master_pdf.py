@@ -56,7 +56,7 @@ class NumberedCanvas(canvas.Canvas):
             self.line(MARGIN, 32, PAGE_WIDTH - MARGIN, 32)
             self.setFont("Helvetica", 7.5)
             self.setFillColor(colors.HexColor("#64748b"))
-            self.drawString(MARGIN, 22, "SpectraLabs-Team/SpectraLabs · Commit ba95592 on origin/main · Strictly Confidential")
+            self.drawString(MARGIN, 22, "SpectraLabs-Team/SpectraLabs · Commit 8c16619 on origin/main · Strictly Confidential")
             page_text = f"Page {self._pageNumber} of {page_count}"
             self.drawRightString(PAGE_WIDTH - MARGIN, 22, page_text)
         self.restoreState()
@@ -305,7 +305,7 @@ def generate_pdf():
         ],
         [
             Paragraph("<b>Codebase:</b> 50 Modules · 4,090/5,000 Pts (81.8% Built)", styles['TD']),
-            Paragraph("<b>Base Commit:</b> ba95592 on origin/main", styles['TDMuted'])
+            Paragraph("<b>Base Commit:</b> 8c16619 on origin/main", styles['TDMuted'])
         ]
     ]
     meta_table = Table(meta_data, colWidths=[PRINTABLE_WIDTH * 0.52, PRINTABLE_WIDTH * 0.48])

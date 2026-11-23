@@ -9,7 +9,7 @@ Traders and quantitative researchers run dozens or hundreds of backtests, parame
 
 ## Where It Stands
 
-M14 is at **0% on main** (`HEAD ba95592`). Its primary dependencies—**M16 Reports & Tear-Sheets (100%)**, **M5 Experiment Registry (100%)**, and **M3 Backtesting Engine (100%)**—are verified and complete on `main`.
+M14 is at **0% on main** (`HEAD 8c16619`). Its primary dependencies—**M16 Reports & Tear-Sheets (100%)**, **M5 Experiment Registry (100%)**, and **M3 Backtesting Engine (100%)**—are verified and complete on `main`.
 
 | Piece | State | Where / Task |
 | :--- | :--- | :--- |

@@ -3,7 +3,7 @@
 
 **Document Version:** 1.1 (Actionable Engineering Blueprint — Recalculated)  
 **Target Market:** India (NSE / BSE Equities & Derivatives) with Global Macro Sensitivity  
-**Repository:** `SpectraLabs-Team/SpectraLabs` | **Base Commit:** `ba95592`  
+**Repository:** `SpectraLabs-Team/SpectraLabs` | **Base Commit:** `8c16619`  
 **Current Score:** 4,090 / 5,000 Points (**81.8% Complete**) | **Pre-Launch Focus:** 8 Target Modules  
 
 ---

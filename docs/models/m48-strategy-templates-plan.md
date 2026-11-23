@@ -6,7 +6,7 @@ M48 builds on Strategy Studio (M2), the strategy versioning API (`crates/spectra
 
 ## Where it stands
 
-M48 is at 20% on main (`HEAD ba95592`). The underlying strategy storage engine, versioning schema, Monaco code editor, DSL parser/evaluator, and backtest runner are 100% complete and verified on main. The template catalog data model, cloner API endpoints, template library browser UI, and the 5 specific Indian F&O strategy template implementations were not found on main.
+M48 is at 20% on main (`HEAD 8c16619`). The underlying strategy storage engine, versioning schema, Monaco code editor, DSL parser/evaluator, and backtest runner are 100% complete and verified on main. The template catalog data model, cloner API endpoints, template library browser UI, and the 5 specific Indian F&O strategy template implementations were not found on main.
 
 | Piece | State | Where |
 | :--- | :--- | :--- |

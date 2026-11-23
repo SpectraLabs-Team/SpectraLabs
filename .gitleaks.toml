@@ -7,6 +7,7 @@ useDefault = true
 description = "Fake broker keys used by the vault tests (web/frontend/scripts/test-auth.mjs) and test tokens"
 commits = [
   "65b1c0ac5bb8d39210480909dcaa00bccf18a3fc",
+  "305f57121c8f0bda45311c4aa3761b3d27acb78f",
 ]
 regexTarget = "secret"
 regexes = [
@@ -16,6 +17,7 @@ regexes = [
   '''^abcdefghijklmnopqrstuvwxyz0123456789_-ABCDE$''',
   '''^spectra_pat_1234567890123456789012345678901234567890123$''',
   '''^wrong-key-456$''',
+  '''^rzp_whsec_secret_key_12345$''',
 ]
 
 # Spectra API tokens (web/frontend/lib/server/apiTokens.ts). Any match is a real, usable token:

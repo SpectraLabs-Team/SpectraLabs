@@ -35,10 +35,11 @@ const {
 } = require(tempFile);
 
 describe('Dashboard Layout Engine', () => {
-  it('DEFAULT_LAYOUT contains all 6 core widgets with valid metadata', () => {
-    assert.strictEqual(DEFAULT_LAYOUT.length, 6, 'Should have exactly 6 default widgets');
+  it('DEFAULT_LAYOUT contains all core widgets with valid metadata', () => {
+    assert.strictEqual(DEFAULT_LAYOUT.length, 7, 'Should have exactly 7 default widgets');
     const ids = DEFAULT_LAYOUT.map((w) => w.id);
     const expectedIds = [
+      'pre_market_cues',
       'summary_kpis',
       'risk_gauges',
       'recent_runs',
@@ -70,12 +71,12 @@ describe('Dashboard Layout Engine', () => {
 
     const encoded = encodeLayoutForSharing(custom);
     assert.ok(typeof encoded === 'string' && encoded.length > 0);
-    assert.ok(encoded.includes('summary_kpis:1'));
-    assert.ok(encoded.includes('risk_gauges:0'));
+    assert.ok(encoded.includes('summary_kpis:0'));
+    assert.ok(encoded.includes('risk_gauges:1'));
 
     const decoded = decodeLayoutFromSharing(encoded);
     assert.ok(decoded !== null, 'Decoded layout must not be null');
-    assert.strictEqual(decoded.length, 6, 'Decoded layout must retain all 6 widgets');
+    assert.strictEqual(decoded.length, DEFAULT_LAYOUT.length, 'Decoded layout must retain all widgets');
 
     for (let i = 0; i < decoded.length; i++) {
       assert.strictEqual(decoded[i].id, custom[i].id);
@@ -91,7 +92,7 @@ describe('Dashboard Layout Engine', () => {
     const decoded = decodeLayoutFromSharing(partialEncoded);
 
     assert.ok(decoded !== null);
-    assert.strictEqual(decoded.length, 6, 'Missing widgets must be auto-filled from defaults');
+    assert.strictEqual(decoded.length, DEFAULT_LAYOUT.length, 'Missing widgets must be auto-filled from defaults');
 
     // First two should be the specified ones in order
     assert.strictEqual(decoded[0].id, 'recent_runs');
@@ -101,6 +102,7 @@ describe('Dashboard Layout Engine', () => {
 
     // Remaining widgets should exist and default to true
     const remainingIds = decoded.slice(2).map((w) => w.id);
+    assert.ok(remainingIds.includes('pre_market_cues'));
     assert.ok(remainingIds.includes('summary_kpis'));
     assert.ok(remainingIds.includes('risk_gauges'));
     assert.ok(remainingIds.includes('kill_switches'));
@@ -120,7 +122,7 @@ describe('Dashboard Layout Engine', () => {
     const parsedReadOnly = parseLayoutShareParams(new URL(urlReadOnly).search);
     assert.strictEqual(parsedReadOnly.isReadOnly, true);
     assert.ok(parsedReadOnly.layout !== null);
-    assert.strictEqual(parsedReadOnly.layout.length, 6);
+    assert.strictEqual(parsedReadOnly.layout.length, DEFAULT_LAYOUT.length);
 
     const urlEditable = createShareableLayoutUrl('https://spectra.example.com/studio', DEFAULT_LAYOUT, { readOnly: false });
     assert.ok(!urlEditable.includes('&readonly=true'));

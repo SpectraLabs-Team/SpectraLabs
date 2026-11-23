@@ -21,6 +21,7 @@ use uuid::Uuid;
 pub mod activity;
 pub mod alerts;
 pub mod artifacts;
+pub mod billing;
 pub mod chart_drawings;
 pub mod corporate_actions;
 pub mod datasets;

@@ -3676,6 +3676,32 @@ export interface components {
             /** @description Parameters of version 1; missing ones take their defaults. */
             params?: Record<string, never> | null;
         };
+        /** @description Request to initiate a Razorpay subscription / mandate order. */
+        CreateSubscriptionRequest: {
+            billing_interval?: string | null;
+            customer_email?: string | null;
+            customer_name?: string | null;
+            customer_phone?: string | null;
+            plan_tier: string;
+        };
+        /** @description Checkout initialization response returned to Next.js / Razorpay SDK. */
+        CreateSubscriptionResponse: {
+            billing_interval: string;
+            currency: string;
+            customer_email: string;
+            customer_name: string;
+            customer_phone: string;
+            /** Format: int64 */
+            estimated_gst_paisa: number;
+            /** Format: int64 */
+            estimated_total_paisa: number;
+            plan_name: string;
+            plan_tier: string;
+            razorpay_key_id: string;
+            subscription_id: string;
+            /** Format: int64 */
+            subtotal_paisa: number;
+        };
         CreateSweepRequest: {
             /** Format: uuid */
             dataset_version_id: string;
@@ -5172,6 +5198,25 @@ export interface components {
             sic?: string | null;
             symbol: string;
         };
+        /** @description Public plan catalog item for API documentation and client consumption. */
+        PlanItemDoc: {
+            currency: string;
+            description: string;
+            features: string[];
+            id: string;
+            /** Format: int64 */
+            monthly_price_paisa: number;
+            name: string;
+            recommended: boolean;
+            tier: string;
+            /** Format: int64 */
+            yearly_price_paisa: number;
+        };
+        /** @description Plans response payload. */
+        PlansCatalogResponse: {
+            plans: components["schemas"]["PlanItemDoc"][];
+            seller_info: components["schemas"]["SellerInfoDoc"];
+        };
         PortfolioBalanceView: {
             /** Format: double */
             cash: number;
@@ -6261,6 +6306,15 @@ export interface components {
             name: string;
             notes?: string | null;
         };
+        /** @description Seller entity documentation. */
+        SellerInfoDoc: {
+            address: string;
+            gstin: string;
+            legal_name: string;
+            pan: string;
+            state: string;
+            state_code: string;
+        };
         /** @description Request body for sensitivity matrix computation. */
         SensitivityMatrixRequest: {
             symbols?: string[] | null;
@@ -6592,6 +6646,18 @@ export interface components {
              * @description Default 1,000,000.
              */
             simulations?: number | null;
+        };
+        /** @description Subscription summary response. */
+        SubscriptionSummaryResponse: {
+            billing_interval: string;
+            cancel_at_period_end: boolean;
+            current_period_end: string;
+            current_period_start: string;
+            features: string[];
+            id: string;
+            plan_name: string;
+            plan_tier: string;
+            status: string;
         };
         /** @description Suggested header name per field. */
         SuggestedColumns: {
@@ -7010,6 +7076,17 @@ export interface components {
             member_count: number;
             /** @description Name. */
             name: string;
+        };
+        /** @description Request to update or register a GST billing profile. */
+        UpdateBillingProfileRequest: {
+            billing_address: string;
+            business_name: string;
+            city: string;
+            gstin?: string | null;
+            pan?: string | null;
+            pincode: string;
+            state: string;
+            state_code?: string | null;
         };
         /** @description `PATCH /api/v1/datasets/{id}` body: what to change. */
         UpdateDataset: {

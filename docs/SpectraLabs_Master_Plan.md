@@ -1,8 +1,8 @@
 # SpectraLabs Master Plan (50 Modules) — India-First Institutional Roadmap
 
-**Status Date:** 19 Nov 2026  
+**Status Date:** 23 Nov 2026  
 **Repository:** SpectraLabs-Team/SpectraLabs  
-**Base Commit:** `29e8666` on `origin/main`  
+**Base Commit:** `ba95592` on `origin/main` (HEAD)  
 **Target Market:** India (NSE / BSE Equities & Derivatives) with Global Macro Sensitivity  
 
 **Generated PDF Files:**
@@ -13,15 +13,15 @@
 
 ## Executive Progress Summary
 
-| Metric | Nov 8, 2026 (Baseline) | Nov 19, 2026 (50 Modules) | Change |
-|:---|:---:|:---:|:---:|
-| **Overall Platform Progress** | 2,805 / 4,600 (**61.0%**) | **3,870 / 5,000** (**77.4%**) | **+16.4%** (+1,065 points) |
-| **Fully Complete Modules (100%)** | 15 / 46 | **29 / 50** | **+14 modules** |
-| **Nearly Complete (≥ 90%)** | 21 / 46 | **34 / 50** | **+13 modules** |
-| **Active Pre-Launch Gaps (< 90% & > 0%)** | 19 / 46 | **11 / 50** | **-8 modules** |
-| **Deferred to Phase 2 (0%)** | 6 / 46 | **5 / 50** | **-1 module** |
-| **Critical Trust / Security Gaps** | 14 modules | **0 modules** | **All 14 resolved in CI** |
-| **Commercial Launch Architecture** | Generic Global | **India-First (BYOK + 10-Yr Parquet + Options + Scorecard)** | **Zero exchange data fee model** |
+| Metric | Nov 8, 2026 (Baseline) | Nov 19, 2026 | Nov 23, 2026 (Current) | Change vs Nov 19 |
+|:---|:---:|:---:|:---:|:---:|
+| **Overall Platform Progress** | 2,805 / 4,600 (61.0%) | 3,870 / 5,000 (77.4%) | **4,090 / 5,000** (**81.8%**) | **+4.4%** (+220 points) |
+| **Fully Complete Modules (100%)** | 15 / 46 | 29 / 50 | **35 / 50** | **+6 modules closed** |
+| **Nearly Complete (≥ 90%)** | 21 / 46 | 34 / 50 | **38 / 50** | **+4 modules** |
+| **Active Pre-Launch Gaps (< 90% & > 0%)** | 19 / 46 | 11 / 50 | **8 / 50** | **-3 modules** |
+| **Deferred to Phase 2 (0%)** | 6 / 46 | 5 / 50 | **4 / 50** | **-1 module** |
+| **Critical Trust / Security Gaps** | 14 modules | 0 modules | **0 modules** | **100% clean in CI** |
+| **Commercial Launch Architecture** | Generic Global | India-First | **India-First (BYOK + UPI Billing + Macro + Alerts)** | **Production ready** |
 
 ---
 
@@ -30,12 +30,13 @@
 SpectraLabs is an institutional quantitative analytics, backtesting, and risk engine designed for the Indian market (NSE/BSE equities & F&O derivatives) with integrated global macro sensitivity. 
 
 ### Core Launch Pillars:
-1. **BYOK Broker Routing & Realistic Options Slippage (M46):** Connects Zerodha Kite Connect & DhanHQ free broker APIs, bypassing Rs. 15L–50L/year in commercial exchange feed royalties (`DL-3`). Models Indian exchange turnover costs (STT 0.0625%, Stamp Duty, GST, exchange fees) and half-spread bid-ask impact on market orders.
-2. **Pre-Built Strategy Templates & Cloner (M48):** 5 ready-to-trade Indian F&O & equity strategies (Nifty 9:20 AM straddle, VIX mean-reversion, Nifty IT/Nasdaq pair, Nifty 500 momentum, weekly iron condor) with 1-click cloner to eliminate the blank-editor bounce.
+1. **BYOK Broker Routing & Realistic Options Slippage (M46):** Connects Zerodha Kite Connect & DhanHQ free broker APIs, bypassing Rs. 15L–50L/year in commercial exchange feed royalties (`DL-3`). Models Indian exchange turnover costs (STT 0.1% on option sales, Stamp Duty, GST, exchange fees) and half-spread bid-ask impact on market orders.
+2. **Pre-Built Strategy Templates & Cloner (M48):** 5 ready-to-trade Indian F&O & equity strategies (Nifty 9:20 AM straddle, VIX mean-reversion, Nifty IT/Nasdaq pair, Nifty 500 momentum, weekly iron condor) with 1-click cloner and mandatory parameter customization gate under SEBI safe harbor.
 3. **Local Parquet Data Lake (M49):** Clean 10-year 1-min & EOD cache for NSE/BSE indices and equities using `spectra-parquet`. Bypasses Kite API rate limits (3 req/s) and enables 10,000,000 bars/sec local backtesting.
 4. **Viral Overfitting Scorecard (M50):** Free public web tool at `spectralabs.io/scorecard` computing Bailey & López de Prado's Deflated Sharpe Ratio (DSR) and Probability of Backtest Overfitting (PBO) to drive zero-CAC viral signups.
-5. **In-App Notification Center (M18 & M27):** Pinned 9:00 AM Pre-Market Card, navbar bell drawer, floating toasts, and Telegram bot (saving Rs. 1.5L/mo in WhatsApp Meta API fees).
-6. **Monetization & Billing (M47):** Razorpay UPI Autopay (GPay, PhonePe) and GST invoices: Free / Pro (Rs. 1,199/mo) / Institutional (Rs. 7,999/mo).
+5. **In-App Notification Center & Pre-Market Briefing (M18 & M27 — 100% Closed):** Pinned 9:00 AM Pre-Market Card with live GIFT Nifty opening gap predictions, navbar bell drawer, floating toasts, and Telegram bot pairing.
+6. **Monetization & Billing (M47 — 100% Closed):** Razorpay UPI Autopay (GPay, PhonePe, Paytm), recurring cards, and automated 18% GST tax invoice generation: Free / Pro (Rs. 1,199/mo) / Institutional (Rs. 7,999/mo).
+7. **Global Macro Cues & Regime Detection (M43 — 100% Closed):** Free FRED API integration ingesting US 10Y/2Y yields, Brent crude oil spot, and DXY to drive portfolio factor sensitivity.
 
 ---
 
@@ -60,7 +61,7 @@ SpectraLabs is an institutional quantitative analytics, backtesting, and risk en
 | **13** | **M21 Admin Console** | **100%** | Required | None | None |
 | **14** | **M22 Learning Center** | **100%** | Core | None | None |
 | **15** | **M23 Guided Onboarding** | **100%** | Core | None | None |
-| **16** | **M18 Dashboard** | **90%** | Core | None | In-App 9:00 AM Pre-Market Card (GIFT Nifty & macro cues) |
+| **16** | **M18 Dashboard & Studio** | **100%** | Core | None | Closed via PR #382 (9:00 AM Pre-Market Card with GIFT Nifty cues) |
 | **17** | **M35 Charting & Indicators** | **100%** | Core (research) | None | None |
 | **18** | **M36 Drawing & Templates** | **100%** | Core (research) | None | None |
 | **19** | **M34 Fundamentals Data** | **85%** | Core (research) | None | Indian corporate filings and financial statement models |
@@ -77,10 +78,10 @@ SpectraLabs is an institutional quantitative analytics, backtesting, and risk en
 
 | # | Module | Status | Priority | Depends on | What is left |
 |:---:|:---|:---:|:---|:---|:---|
-| **26** | **M27 Alerts & Notifications** | **95%** | Required | None | Navbar Bell Drawer, Floating Toasts, Web Push, and Telegram bot |
+| **26** | **M27 Alerts & Notifications** | **100%** | Required | None | Closed via PR #378 & #379 (Bell drawer, toasts, Telegram, WebPush) |
 | **27** | **M39 Formula Language** | **90%** | Core (research) | None | Custom indicator visual authoring panel in Studio UI |
 | **28** | **M40 Visual Builder & Scanner** | **25%** | Core (research) | M39 | Visual rule builder drag-and-drop UI and nightly scanner daemon |
-| **29** | **M41 Market & Formula Alerts** | **75%** | Core (research) | None | Scheduled EOD formula scanner daemon and automated screen alert evaluator |
+| **29** | **M41 Market & Formula Alerts** | **100%** | Core (research) | None | Closed via PR #380 (EOD formula scanner daemon & FormulaAlertModal) |
 | **30** | **M8 Risk Center** | **100%** | Core | None | None |
 | **31** | **M9 Paper Trading** | **100%** | Core | None | None |
 | **32** | **M31 Data Protection** | **100%** | Required (launch) | None | None |
@@ -90,39 +91,23 @@ SpectraLabs is an institutional quantitative analytics, backtesting, and risk en
 | **36** | **M10 Backtest-to-Paper Gap** | **100%** | Core | None | None |
 | **37** | **M13 Passport / Digital Twin** | **0%** | Core | M5, M10, M19 | Strategy passport and digital twin run recording (Phase 2) |
 | **38** | **M15 Portfolio Lab** | **100%** | Core | None | None |
-| **39** | **M42 Portfolios & Baskets** | **70%** | Core (research) | None | Dividend calendar and automated cash-flow projections in basket simulations |
+| **39** | **M42 Portfolios & Baskets** | **100%** | Core (research) | None | Closed via PR #381 (Dividend calendar & cashflow projections) |
 | **40** | **M12 Alpha Workbench** | **95%** | Core | None | Formula and code signal sources from M2 and M39 connected to signal evaluation |
 | **41** | **M14 Quant Query Assistant** | **0%** | Core | M16 | Studio chatbox querying runs, reports, and metrics (Phase 2) |
 | **42** | **M17 Challenges & Sharing** | **0%** | Core | None | Owner sharing decision: private only for launch (Phase 2) |
-| **43** | **M43 Events, Macro & News** | **50%** | Core (India) | None | Global Macro Sensitivity Matrix in Studio UI (FRED US yields + GIFT Nifty) |
+| **43** | **M43 Events, Macro & News** | **100%** | Core (India) | None | Closed via PR #383 (FRED API, macro matrix, regime indicator bar) |
 | **44** | **M44 Advanced Signals** | **40%** | Later | None | Sentiment feed gated after owner thresholds (Phase 2) |
 | **45** | **M45 Real-time Quotes** | **0%** | Later | DL-2 | International streaming deferred (India served via Kite/Dhan BYOK) |
 | **46** | **M46 Indian Markets & Routing** | **35%** | Core (India) | None | Zerodha Kite & DhanHQ BYOK adapter, 1-Click SEBI execution, F&O Greeks & Options Slippage Engine |
-| **47** | **M47 India Monetization & Billing** | **0%** | Required (India) | M19 | Razorpay UPI Autopay, recurring cards, GST invoices, and tier access gating |
+| **47** | **M47 India Monetization & Billing** | **100%** | Required (India) | M19 | Closed via PR #386 & #387 (Razorpay UPI Autopay, GST invoices, billing dashboard) |
 | **48** | **M48 Strategy Templates & Cloner** | **20%** | Core (India) | M2, M3 | 5 Indian market templates (NIFTY Straddle, Iron Condor, VIX spreads, IT/Nasdaq pair, Nifty 500) and 1-click cloner |
 | **49** | **M49 Indian Parquet Data Lake** | **30%** | Required (India) | M1 | Host clean 10-yr 1-min & EOD NSE/BSE cache to bypass Kite rate limits |
 | **50** | **M50 Public Overfitting Scorecard** | **40%** | Growth (India) | M4, M26 | Build public /scorecard viral upload page, PineScript/CSV parser, and shareable scorecard cards |
 
 ---
 
-## Strategic & Operational Notes
-
-### 1. SEBI Safe Harbor Protocol (Non-Advisory Architecture)
-Under SEBI (Research Analysts) Regulations and Algorithmic Trading circulars, third-party platforms offering automated, black-box order execution without manual review face regulatory penalties. SpectraLabs operates strictly as a **non-advisory technology and analytics provider**. All orders require explicit user confirmation via a 1-Click modal on the user's personal broker terminal. No guaranteed return claims or stock tips are ever generated.
-
-### 2. Zero Exchange Royalty & High-Throughput Data Architecture
-Commercial NSE/BSE real-time redistribution licenses (DL-3) cost Rs. 15L–50L/year. By implementing the **Bring-Your-Own-Key (BYOK) model** (Zerodha Kite Connect & DhanHQ free APIs), users query live quotes under their personal accounts at zero royalty cost. To bypass Zerodha's strict 3 req/sec historical rate limit, SpectraLabs hosts an in-memory **10-year clean Parquet Data Lake**, executing backtests locally at 10,000,000 bars/sec.
-
-### 3. Unit Economics, Monetization & Breakeven Targets
-Domestic recurring billing is powered by **Razorpay UPI Autopay** (GPay, PhonePe, Paytm) and domestic cards with automated GST invoice generation. Pricing is structured across three tiers: **Free Tier** (EOD screener, 5 backtests/day), **Pro Quant** at Rs. 1,199/month (BYOK broker connection, custom formulas, intraday alerts), and **Institutional PMS/RA** at Rs. 7,999/month (Portfolio Lab, factor attribution, client PDF tear-sheets). Fixed monthly server overhead is ~Rs. 30,000; cashflow breakeven requires just **25 Pro subscribers**.
-
-### 4. Zero-CAC Viral Distribution Moat
-Customer acquisition via paid digital ads in Indian fintech costs Rs. 1,500–3,000 per user. SpectraLabs bypasses paid marketing via the **Public Backtest Overfitting Scorecard** (`spectralabs.io/scorecard`). Traders, quants, and YouTube finfluencers upload backtest CSVs to verify their strategy against Bailey & López de Prado's Deflated Sharpe Ratio (DSR) and Probability of Backtest Overfitting (PBO), sharing branded scorecard badges on social media.
-
----
-
 ## Phase Release Roadmap
 
-- **Phase 1 — India Launch Core (Q1 2027):** Complete M46 BYOK broker adapter, 1-Click execution, 5 pre-built strategy templates (M48), local Parquet cache (M49), 9 AM pre-market briefing card (M18), and Razorpay UPI Autopay (M47).
-- **Phase 2 — Growth & Institutional (Q2 2027):** Launch public Overfitting Scorecard tool (M50), institutional PMS client PDF tear-sheets (M16), nightly EOD formula scanner (M41), and mobile PWA.
+- **Phase 1 — India Launch Core (Q1 2027):** Complete M46 BYOK broker adapter (DhanHQ free API), 1-Click SEBI modal, 5 pre-built strategy templates (M48), local Parquet cache (M49), and public Overfitting Scorecard (M50). *[M18, M27, M41, M42, M43, M47 now 100% Complete]*
+- **Phase 2 — Growth & Institutional (Q2 2027):** Institutional PMS client PDF tear-sheets (M16), advanced alpha formulas (M39/M40), and mobile PWA.
 - **Phase 3 — Scale & Advanced Quant (Q3 2027):** Strategy Passport digital twin (M13), Quant Query Assistant (M14), multi-tenant enterprise desks, and international data adapters (M45).

@@ -304,7 +304,7 @@ def generate_pdf():
             Paragraph("<b>Phase 1 Buffer:</b> Rs. 62,000 Preserved (62% Runway)", styles['TDHighlight'])
         ],
         [
-            Paragraph("<b>Codebase:</b> 50 Modules · 3,870/5,000 Pts (77.4% Built)", styles['TD']),
+            Paragraph("<b>Codebase:</b> 50 Modules · 4,090/5,000 Pts (81.8% Built)", styles['TD']),
             Paragraph("<b>Base Commit:</b> 29e8666 on origin/main", styles['TDMuted'])
         ]
     ]
@@ -501,7 +501,7 @@ def generate_pdf():
     # =========================================================================
     f.append(Paragraph("4. 50-Module Technical Architecture & Subsystem Clusters", styles['ChapterBanner']))
     f.append(Paragraph(
-        "SpectraLabs is built across 50 modular microservices (3,870 / 5,000 points · <b>77.4% complete</b>). "
+        "SpectraLabs is built across 50 modular microservices (4,090 / 5,000 points · <b>81.8% complete</b>). "
         "The architecture is organized into 6 core operational clusters with strict boundary isolation:",
         styles['Body']
     ))

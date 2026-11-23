@@ -81,7 +81,7 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
       const res = await fetch('/api/engine/api/v1/paper/gap/digest/dispatch', { method: 'POST' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      setDigestDispatchResult(`Delivered via M27 email: ${data.warning_count} warnings, ${data.breach_count} breaches`);
+      setDigestDispatchResult(`Delivered via email: ${data.warning_count} warnings, ${data.breach_count} breaches`);
       loadDigest();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to dispatch gap digest');
@@ -231,7 +231,7 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
             className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-surface/80 px-2.5 py-1 text-xs font-medium text-ink shadow-xs hover:bg-surface disabled:opacity-50"
           >
             <Mail className="h-3.5 w-3.5" />
-            <span>{digestDispatchResult ? digestDispatchResult : dispatchingDigest ? 'Delivering...' : 'Deliver Digest via M27 Email'}</span>
+            <span>{digestDispatchResult ? digestDispatchResult : dispatchingDigest ? 'Delivering...' : 'Deliver Digest via Email'}</span>
           </button>
         </div>
 

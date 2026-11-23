@@ -306,7 +306,7 @@ export function AlphaWorkbench() {
               <span className="inline-block rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-amber-500">
                 research only, not a prediction
               </span>
-              <span className="text-xs font-semibold uppercase tracking-wider opacity-75">M12 Alpha Workbench</span>
+              <span className="text-xs font-semibold uppercase tracking-wider opacity-75">Alpha Workbench</span>
             </div>
             <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
               Evaluates historical predictive power via Information Coefficients and decay half-life. Past statistical correlation does not predict future market returns.
@@ -365,7 +365,7 @@ export function AlphaWorkbench() {
                   <option value="momentum_5d">5-Day Momentum (momentum_5d)</option>
                   <option value="mean_reversion_5d">5-Day Mean Reversion (mean_reversion_5d)</option>
                   <option value="sma_crossover_10_30">10/30 SMA Crossover (sma_crossover_10_30)</option>
-                  <option value="sentiment">M42 Sentiment Score (sentiment)</option>
+                  <option value="sentiment">Sentiment Score (sentiment)</option>
                   <option value="custom">Custom Signal Name...</option>
                 </select>
               </div>
@@ -434,7 +434,7 @@ export function AlphaWorkbench() {
               </div>
 
               <div className="border-t border-ink/[0.06] pt-3">
-                <p className="font-mono text-[10px] uppercase tracking-wider text-ink/50">Owner Gate Thresholds (M12)</p>
+                <p className="font-mono text-[10px] uppercase tracking-wider text-ink/50">Owner Gate Thresholds</p>
                 <div className="mt-2 grid grid-cols-3 gap-2">
                   <div>
                     <label className="block text-[10px] text-ink/70">Min Mean IC</label>
@@ -488,7 +488,7 @@ export function AlphaWorkbench() {
               </button>
 
               <div className="border-t border-ink/[0.06] pt-3">
-                <p className="font-mono text-[10px] uppercase tracking-wider text-ink/50">Save Signal to Library (M12)</p>
+                <p className="font-mono text-[10px] uppercase tracking-wider text-ink/50">Save Signal to Library</p>
                 <div className="mt-2 space-y-2">
                   <input
                     type="text"

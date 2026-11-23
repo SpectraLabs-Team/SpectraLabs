@@ -486,7 +486,7 @@ function FailuresPanel() {
         <div className="flex items-center justify-between">
           <div>
             <h2 id="failed-alerts-h" className="text-sm font-semibold text-ink">
-              Failed alert deliveries (M27)
+              Failed alert deliveries
             </h2>
             <p className="mt-1 text-[12.5px] text-ink/60">
               Deliveries that stopped after reaching max retry attempts or encountered permanent bounces.

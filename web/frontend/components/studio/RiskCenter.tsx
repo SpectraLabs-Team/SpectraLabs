@@ -255,7 +255,7 @@ export function RiskCenter() {
     setDispatchResult(null);
     try {
       const res = await dispatchRiskAlerts();
-      setDispatchResult(`Delivered ${res.count} alerts via M27 email channel`);
+      setDispatchResult(`Delivered ${res.count} alerts via email channel`);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to dispatch alerts');
     } finally {
@@ -454,7 +454,7 @@ export function RiskCenter() {
                   className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-surface/80 px-2.5 py-1 text-xs font-medium text-amber-700 shadow-xs hover:bg-surface disabled:opacity-50 dark:text-amber-300"
                 >
                   <Mail className="h-3.5 w-3.5" />
-                  <span>{dispatchResult ? dispatchResult : dispatchingAlerts ? 'Delivering...' : 'Deliver via M27 Email'}</span>
+                  <span>{dispatchResult ? dispatchResult : dispatchingAlerts ? 'Delivering...' : 'Deliver via Email'}</span>
                 </button>
               </div>
               <div className="mt-3 grid gap-2.5 sm:grid-cols-2">

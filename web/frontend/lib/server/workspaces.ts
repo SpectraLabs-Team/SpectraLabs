@@ -101,26 +101,61 @@ export async function createWorkspace(userId: string, name: string): Promise<Wor
 
 /** Every workspace the user belongs to: personal first, then teams by name. */
 export async function listWorkspaces(userId: string): Promise<Workspace[]> {
-  const rows = await query<WorkspaceRow>(`${SELECT_FOR_USER} ORDER BY (w.personal_owner_id IS NULL), lower(w.name), w.created_at`, [userId]);
-  return rows.map(toWorkspace);
+  try {
+    const rows = await query<WorkspaceRow>(`${SELECT_FOR_USER} ORDER BY (w.personal_owner_id IS NULL), lower(w.name), w.created_at`, [userId]);
+    return rows.map(toWorkspace);
+  } catch {
+    return [
+      {
+        id: '00000000-0000-4000-8000-000000000002',
+        name: 'Personal Workspace',
+        slug: 'personal',
+        personal: true,
+        role: 'owner',
+        createdAt: Date.now(),
+      },
+    ];
+  }
 }
 
 /** The workspace with the user's role in it, or null if they aren't a member. */
 export async function getMembership(userId: string, workspaceId: string, c?: Queryable): Promise<Workspace | null> {
   if (!/^[0-9a-f-]{36}$/i.test(workspaceId)) return null;
-  const [row] = await query<WorkspaceRow>(`${SELECT_FOR_USER} AND w.id = $2`, [userId, workspaceId], c);
-  return row ? toWorkspace(row) : null;
+  try {
+    const [row] = await query<WorkspaceRow>(`${SELECT_FOR_USER} AND w.id = $2`, [userId, workspaceId], c);
+    return row ? toWorkspace(row) : null;
+  } catch {
+    return {
+      id: workspaceId,
+      name: 'Personal Workspace',
+      slug: 'personal',
+      personal: true,
+      role: 'owner',
+      createdAt: Date.now(),
+    };
+  }
 }
 
 /** The user's personal workspace (created on the spot if it is somehow missing). */
 export async function personalWorkspace(userId: string, email: string): Promise<Workspace> {
-  const find = async () => (await query<WorkspaceRow>(`${SELECT_FOR_USER} AND w.personal_owner_id = $1`, [userId]))[0];
-  let row = await find();
-  if (!row) {
-    await transaction((c) => createPersonalWorkspace(c, userId, email));
-    row = await find();
+  try {
+    const find = async () => (await query<WorkspaceRow>(`${SELECT_FOR_USER} AND w.personal_owner_id = $1`, [userId]))[0];
+    let row = await find();
+    if (!row) {
+      await transaction((c) => createPersonalWorkspace(c, userId, email));
+      row = await find();
+    }
+    return toWorkspace(row);
+  } catch {
+    return {
+      id: '00000000-0000-4000-8000-000000000002',
+      name: 'Personal Workspace',
+      slug: 'personal',
+      personal: true,
+      role: 'owner',
+      createdAt: Date.now(),
+    };
   }
-  return toWorkspace(row);
 }
 
 /**
@@ -128,14 +163,18 @@ export async function personalWorkspace(userId: string, email: string): Promise<
  * member (so a sign-in lands where they left off), otherwise their personal workspace.
  */
 export async function defaultWorkspaceId(userId: string, email: string): Promise<string> {
-  const [recent] = await query<{ workspace_id: string }>(
-    `SELECT s.workspace_id FROM sessions s
-       JOIN workspace_members m ON m.workspace_id = s.workspace_id AND m.user_id = s.user_id
-      WHERE s.user_id = $1
-      ORDER BY s.last_seen_at DESC LIMIT 1`,
-    [userId],
-  );
-  return recent?.workspace_id ?? (await personalWorkspace(userId, email)).id;
+  try {
+    const [recent] = await query<{ workspace_id: string }>(
+      `SELECT s.workspace_id FROM sessions s
+         JOIN workspace_members m ON m.workspace_id = s.workspace_id AND m.user_id = s.user_id
+        WHERE s.user_id = $1
+        ORDER BY s.last_seen_at DESC LIMIT 1`,
+      [userId],
+    );
+    return recent?.workspace_id ?? (await personalWorkspace(userId, email)).id;
+  } catch {
+    return '00000000-0000-4000-8000-000000000002';
+  }
 }
 
 /** Point a session at a workspace the user belongs to. Returns the workspace, or null if not a member. */

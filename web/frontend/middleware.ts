@@ -52,10 +52,12 @@ export function middleware(req: NextRequest) {
   if (mode === 'off') return NextResponse.next();
 
   const nonce = newNonce();
+  const isTradingViewRoute = pathname === '/studio' || pathname.startsWith('/studio/') || pathname === '/screener' || pathname.startsWith('/screener/');
   const csp = buildCsp({
     nonce,
     dev: process.env.NODE_ENV !== 'production',
     https: req.nextUrl.protocol === 'https:' || req.headers.get('x-forwarded-proto') === 'https',
+    tradingview: isTradingViewRoute,
   });
   // Next reads the nonce from the request's CSP header and puts it on its own <script> tags;
   // x-nonce is for our inline scripts (app/layout.tsx).

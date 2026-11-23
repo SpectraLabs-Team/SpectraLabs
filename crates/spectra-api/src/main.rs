@@ -6,21 +6,32 @@ use spectra_api::{serve, shutdown_signal, ApiConfig, Config};
 use spectra_db::PoolConfig;
 
 fn load_dotenv() {
-    let Ok(content) = std::fs::read_to_string(".env") else {
-        return;
-    };
-    for line in content.lines() {
-        let line = line.trim();
-        if line.is_empty() || line.starts_with('#') {
-            continue;
-        }
-        if let Some((k, v)) = line.split_once('=') {
-            let k = k.trim();
-            let v = v.trim();
-            if std::env::var(k).is_err() {
-                std::env::set_var(k, v);
+    if let Ok(content) = std::fs::read_to_string(".env") {
+        for line in content.lines() {
+            let line = line.trim();
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            if let Some((k, v)) = line.split_once('=') {
+                let k = k.trim();
+                let v = v.trim().trim_matches('"').trim_matches('\'');
+                if std::env::var(k).is_err() {
+                    std::env::set_var(k, v);
+                }
             }
         }
+    }
+    if std::env::var("DATABASE_URL").is_err() {
+        std::env::set_var("DATABASE_URL", "postgres://spectra:spectra@127.0.0.1:5432/spectra");
+    }
+    if std::env::var("ENGINE_SECRET").is_err() {
+        std::env::set_var(
+            "ENGINE_SECRET",
+            "tzlGSuGwpkoS6OqI_Ou97Prq5GMUmlY4xn2WoVauut7o_JnC5N0Lv6lXiptYDBS-",
+        );
+    }
+    if std::env::var("SPECTRA_API_ADDR").is_err() {
+        std::env::set_var("SPECTRA_API_ADDR", "127.0.0.1:8001");
     }
 }
 

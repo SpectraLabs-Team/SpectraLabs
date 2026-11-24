@@ -440,7 +440,7 @@ async fn test_admin_failed_deliveries_lists_reasons() {
     .unwrap()
     .unwrap();
 
-    let deliveries = alerts::claim(&pool, Channel::Email, "w_fail", 10).await.unwrap();
+    let deliveries = claim_for_user(&pool, Channel::Email, "w_fail", user_id).await;
     let d = deliveries.iter().find(|x| x.event_id == event_id).unwrap();
 
     // Mark permanently failed with reason

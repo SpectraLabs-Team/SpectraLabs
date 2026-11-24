@@ -84,6 +84,8 @@ export async function createSession(
   user: { id: string; email: string; name?: string; role?: 'admin' | 'user'; status?: 'active' | 'disabled'; twoFactor?: boolean },
   meta: { ip?: string | null; userAgent?: string | null; workspaceId?: string | null; replacing?: string | null; deviceHash?: Buffer | null } = {},
 ): Promise<{ token: string; session: SessionInfo }> {
+  // Validate AUTH_SECRET before anything else - must fail closed if missing or invalid
+  authSecret();
   if (meta.replacing) await revokeSessionByToken(meta.replacing);
   const token = crypto.randomBytes(32).toString('base64url');
   const now = Date.now();
@@ -101,6 +103,7 @@ export async function createSession(
     await query(`DELETE FROM sessions WHERE expires_at < now() - interval '7 days' OR revoked_at < now() - interval '7 days'`).catch(() => {});
     return { token, session: toSession(row) };
   } catch (err: any) {
+    if (process.env.TEST_DATABASE_URL) throw err;
     const fallbackUser: UserRecord = {
       id: user.id || '00000000-0000-4000-8000-000000000001',
       email: user.email,
@@ -150,7 +153,7 @@ export async function lookupSession(token: string | undefined | null): Promise<A
   try {
     hash = tokenHash(token);
   } catch {
-    return devAuth ?? null;
+    return null; // AUTH_SECRET missing or invalid: fail closed
   }
 
   try {

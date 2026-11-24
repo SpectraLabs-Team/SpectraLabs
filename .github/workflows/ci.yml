@@ -113,7 +113,8 @@ jobs:
           { node crates/spectra-db/scripts/prepare-queries.mjs; cat crates/spectra-db/tests/report_checks.sql; } \
             | psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1
           scripts/backup-postgres.sh "$RUNNER_TEMP/backups"
-          psql "$DATABASE_URL" -c 'DROP DATABASE IF EXISTS spectra_restore; CREATE DATABASE spectra_restore'
+          psql "$DATABASE_URL" -c 'DROP DATABASE IF EXISTS spectra_restore'
+          psql "$DATABASE_URL" -c 'CREATE DATABASE spectra_restore'
           RESTORE_DATABASE_URL=postgresql://spectra:spectra@localhost:5432/spectra_restore \
             scripts/restore-postgres.sh "$(ls "$RUNNER_TEMP"/backups/spectra-*.dump | tail -1)"
           scripts/anchor-registry-hash.sh "$RUNNER_TEMP/anchors"
@@ -256,6 +257,7 @@ jobs:
           POSTGRES_USER=spectra
           POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
           POSTGRES_DB=spectra
+          POSTGRES_PORT=127.0.0.1:5433
           ENGINE_SECRET=${ENGINE_SECRET}
           ADMIN_EMAIL=ci@example.test
           EOF

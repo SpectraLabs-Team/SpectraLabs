@@ -54,15 +54,28 @@
 ## Technical Gap Solutions & Execution Specs
 
 ### M46 Indian Markets, BYOK Routing & Options Slippage (35%)
-- **Gap:** Zerodha Kite Connect & DhanHQ BYOK broker adapter, 1-Click SEBI execution modal, NIFTY/BANKNIFTY options Greeks, and Realistic Options Slippage Engine.
-- **Why it matters:** Over 85% of Indian trading turnover is in index options. Buying an exchange redistribution feed costs Rs. 15L–50L/year. BYOK lets users trade through Kite/Dhan with Rs. 0 in royalties, while 1-Click execution keeps SpectraLabs 100% compliant with SEBI regulations as a pure technology provider. Realistic options bid-ask spread simulation prevents curve-fitted fake profits.
-- **Fix:** Build `KiteBrokerClient` and `DhanBrokerClient` in Rust implementing `BrokerClient` trait. Add Black-Scholes Greeks engine (Delta, Gamma, Theta, Vega) and multi-leg payoff chart visualizer. Wire `spectra-engine/src/costs.rs` to model India bid-ask spread impact, STT (0.1% on option sales), Stamp Duty, and exchange turnover fees. Implement 1-Click confirmation modal.
+- **Built & Verified (Done):**
+  - Post-Oct 2024 SEBI tax calculation in `crates/spectra-api/src/broker_adapters/kite.rs`: 0.1% STT on option sales, 0.02% on futures, 18% GST, SEBI turnover fees, state stamp duty (`compute_indian_fo_taxes()`).
+  - Black-Scholes Greeks engine (Delta, Gamma, Theta, Vega) and cash settlement in `crates/spectra-api/src/broker_adapters/options.rs`.
+  - Half-spread bid-ask crossing cost (`spread / 2`) and volume participation slippage in `crates/spectra-engine/src/costs.rs`.
+  - `ZerodhaKiteAdapter` in `crates/spectra-api/src/broker_adapters/kite.rs`.
+- **Open Technical Gap (Pending):**
+  - `DhanBrokerClient` in `crates/spectra-api/src/broker_adapters/dhan.rs`: Async client for DhanHQ free developer REST API (`POST /v2/orders`, `GET /v2/orders/{id}`) and WebSocket depth feed (`wss://api-feed.dhan.co`).
+  - Frontend 1-Click SEBI Human Execution Confirmation modal (`web/frontend/components/broker/ExecutionModal.tsx`) with Mandatory Parameter Customization check.
+- **Why it matters:** Over 85% of Indian trading turnover is in index options. Buying an exchange redistribution feed costs Rs. 15L–50L/year. DhanHQ's free developer API enables zero-friction retail onboarding with Rs. 0 in royalties, while 1-Click execution keeps SpectraLabs 100% compliant with SEBI regulations as a pure technology provider. Realistic options bid-ask spread simulation prevents curve-fitted fake profits.
+- **Fix:** Build `DhanBrokerClient` in Rust implementing `BrokerAdapter` trait. Wire Dhan credentials into vault provider. Implement 1-Click confirmation modal in Next.js frontend with mandatory parameter customization check.
 - **Done when:** A user connects their DhanHQ account, inspects Nifty option chain Greeks with realistic slippage, and executes a 1-click test paper order through Alpaca/Dhan parity harness.
 
 ### M48 Pre-Built Strategy Templates & Clone Library (20%)
-- **Gap:** Out-of-the-box verified strategy templates and 1-click clone workflow into Strategy Studio (M2).
+- **Built & Verified (Done):**
+  - Canonical 5-page engineering specification in `docs/models/m48-strategy-templates-plan.md` and compiled master PDF.
+  - Base strategy persistence, versioning, and execution engine foundation in `crates/spectra-api/src/strategies_api.rs`.
+- **Open Technical Gap (Pending):**
+  - Author the 5 Indian strategy templates in DSL/Rust: (1) NIFTY 9:20 AM Short Straddle with trailing stop-loss, (2) Weekly Expiry Iron Condor, (3) India VIX Mean-Reversion Spreads, (4) Nifty IT vs. US Nasdaq Beta-Neutral Pair, (5) Nifty 500 Momentum + 200 EMA Filter.
+  - Expose `GET /api/v1/strategy-templates` (catalog with category filters) and `POST /api/v1/strategy-templates/{id}/clone` (workspace cloner).
+  - Build the Strategy Studio template gallery and 1-click clone workflow with mandatory parameter customization check.
 - **Why it matters:** 80% of Indian retail traders abandon quant platforms within 2 minutes when faced with a blank code editor. Providing pre-built, tested strategies eliminates the cold-start problem and drives immediate activation.
-- **Fix:** Author 5 battle-tested Indian strategy templates: (1) NIFTY 9:20 AM Short Straddle with trailing stop-loss, (2) India VIX Mean-Reversion Spreads, (3) Nifty IT vs. US Nasdaq Beta-Neutral Pair, (4) Nifty 500 Momentum + 200 EMA Filter, (5) Weekly Expiry Iron Condor. Add 'Clone Strategy' modal in Strategy Studio with mandatory parameter customization check.
+- **Fix:** Implement template definitions in `crates/spectra-api/src/strategy_templates_api.rs`, wire catalog and clone endpoints, and create `StrategyTemplatesGallery.tsx` in Next.js frontend.
 - **Done when:** A new user clicks 'Clone NIFTY Straddle', immediately runs a backtest against historical data in under 2 seconds, and inspects the generated Overfitting Scorecard.
 
 ### M49 Indian Historical Parquet Data Lake & Local Cache (30%)
@@ -72,7 +85,14 @@
 - **Done when:** A multi-year 1-minute backtest across all Nifty 50 constituents executes in under 3 seconds without making a single external broker API call.
 
 ### M50 Public Overfitting Scorecard & Viral Growth Engine (40%)
-- **Gap:** Public unauthenticated web tool (`spectralabs.io/scorecard`) for testing strategy overfitting.
+- **Built & Verified (Done):**
+  - Core quantitative math completed and unit tested in `crates/spectra-research/src/stats.rs`: Deflated Sharpe Ratio (`deflated_sharpe`), Probabilistic Sharpe Ratio (`probabilistic_sharpe`), moments, and `min_track_record_length`.
+  - Internal strategy comparison table implemented in `web/frontend/components/studio/backtests/CompareRuns.tsx`.
+- **Open Technical Gap (Pending):**
+  - Public unauthenticated Next.js route `/scorecard` (`web/frontend/app/scorecard/page.tsx`).
+  - CSV trade log / daily returns file drop zone.
+  - Combinatorially Symmetric Cross-Validation (CSCV) matrix for Probability of Backtest Overfitting (PBO).
+  - High-resolution shareable viral badge generator (SVG/PNG embed card with DSR rating and social sharing).
 - **Why it matters:** Paid user acquisition in Indian fintech costs Rs. 1,500–3,000 per user. Offering a free, scientifically rigorous tool that tests whether a strategy is curve-fitted creates viral, zero-CAC distribution across Twitter/X, LinkedIn, and YouTube.
 - **Fix:** Build public landing page accepting trade logs (CSV, PineScript, Amibroker). Connect existing M4/M26 math (DSR, PBO, MinTRL). Generate high-resolution branded scorecards (*'SpectraLabs Grade: A+ vs F'*) with 1-click social sharing buttons.
 - **Done when:** A visitor uploads a CSV trade log on the public site, receives an instant Overfitting Grade Card, and clicks 'Share to Twitter/X' or 'Sign Up to Optimize'.

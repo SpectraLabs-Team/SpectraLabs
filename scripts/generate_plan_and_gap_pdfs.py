@@ -520,15 +520,15 @@ def build_module_gaps_pdf(filename):
     # ================= PAGES 2 & 3: TECHNICAL GAP SOLUTIONS =================
     details_part1 = [
         ("M46 Indian Markets, BYOK Routing & Options Slippage (35%)", [
-            ("Gap", "Zerodha Kite Connect & DhanHQ BYOK broker adapter, 1-Click SEBI execution modal, NIFTY/BANKNIFTY options Greeks, and Realistic Options Slippage Engine."),
-            ("Why it matters", "Over 85% of Indian trading turnover is in index options. Buying an exchange redistribution feed costs Rs. 15L–50L/year. BYOK lets users trade through Kite/Dhan with Rs. 0 in royalties, while 1-Click execution keeps SpectraLabs 100% compliant with SEBI regulations as a pure technology provider. Realistic options bid-ask spread simulation prevents curve-fitted fake profits."),
-            ("Fix", "Build KiteBrokerClient and DhanBrokerClient in Rust implementing BrokerClient trait. Add Black-Scholes Greeks engine (Delta, Gamma, Theta, Vega) and multi-leg payoff chart visualizer. Wire spectra-engine/src/costs.rs to model India bid-ask spread impact, STT (0.1% on option sales), Stamp Duty, and exchange turnover fees. Implement 1-Click confirmation modal."),
+            ("Status", "<b>Done:</b> Kite adapter, 0.1% STT on options sell, F&O taxes, Greeks engine, half-spread slippage.<br/><b>Open Gap:</b> DhanHQ free dev API adapter & 1-Click SEBI Human Execution modal with parameter customization."),
+            ("Why it matters", "Over 85% of Indian trading turnover is in index options. Buying an exchange redistribution feed costs Rs. 15L–50L/year. DhanHQ's free developer API enables zero-friction retail onboarding with Rs. 0 in royalties, while 1-Click execution keeps SpectraLabs 100% compliant with SEBI regulations as a pure technology provider."),
+            ("Fix", "Build DhanBrokerClient in Rust implementing BrokerAdapter trait. Wire Dhan credentials into vault provider. Implement 1-Click confirmation modal in Next.js frontend with mandatory parameter customization check."),
             ("Done when", "A user connects their DhanHQ account, inspects Nifty option chain Greeks with realistic slippage, and executes a 1-click test paper order through Alpaca/Dhan parity harness.")
         ]),
         ("M48 Pre-Built Strategy Templates & Clone Library (20%)", [
-            ("Gap", "Out-of-the-box verified strategy templates and 1-click clone workflow into Strategy Studio (M2)."),
+            ("Status", "<b>Done:</b> 5-page specification, strategy schemas, and execution DSL foundation in spectra-api.<br/><b>Open Gap:</b> 5 Indian strategy templates in DSL/Rust, /api/v1/strategy-templates catalog & clone API, cloner UI."),
             ("Why it matters", "80% of Indian retail traders abandon quant platforms within 2 minutes when faced with a blank code editor. Providing pre-built, tested strategies eliminates the cold-start problem and drives immediate activation."),
-            ("Fix", "Author 5 battle-tested Indian strategy templates: (1) NIFTY 9:20 AM Short Straddle with trailing stop-loss, (2) India VIX Mean-Reversion Spreads, (3) Nifty IT vs. US Nasdaq Beta-Neutral Pair, (4) Nifty 500 Momentum + 200 EMA Filter, (5) Weekly Expiry Iron Condor. Add 'Clone Strategy' modal in Strategy Studio with mandatory parameter customization check."),
+            ("Fix", "Author 5 battle-tested Indian strategy templates: (1) NIFTY 9:20 AM Short Straddle with trailing stop-loss, (2) Weekly Expiry Iron Condor, (3) India VIX Mean-Reversion Spreads, (4) Nifty IT vs. US Nasdaq Beta-Neutral Pair, (5) Nifty 500 Momentum + 200 EMA Filter. Expose /api/v1/strategy-templates endpoints."),
             ("Done when", "A new user clicks 'Clone NIFTY Straddle', immediately runs a backtest against historical data in under 2 seconds, and inspects the generated Overfitting Scorecard.")
         ]),
         ("M49 Indian Historical Parquet Data Lake & Local Cache (30%)", [
@@ -541,7 +541,7 @@ def build_module_gaps_pdf(filename):
 
     details_part2 = [
         ("M50 Public Overfitting Scorecard & Viral Growth Engine (40%)", [
-            ("Gap", "Public unauthenticated web tool (spectralabs.io/scorecard) for testing strategy overfitting."),
+            ("Status", "<b>Done:</b> DSR (deflated_sharpe), PSR, and moments math in spectra-research::stats, studio compare scorecard.<br/><b>Open Gap:</b> Public unauthenticated /scorecard route in Next.js, CSV drop zone, CSCV matrix for PBO, viral badge generator."),
             ("Why it matters", "Paid user acquisition in Indian fintech costs Rs. 1,500–3,000 per user. Offering a free, scientifically rigorous tool that tests whether a strategy is curve-fitted creates viral, zero-CAC distribution across Twitter/X, LinkedIn, and YouTube."),
             ("Fix", "Build public landing page accepting trade logs (CSV, PineScript, Amibroker). Connect existing M4/M26 math (DSR, PBO, MinTRL). Generate high-resolution branded scorecards ('SpectraLabs Grade: A+ vs F') with 1-click social sharing buttons."),
             ("Done when", "A visitor uploads a CSV trade log on the public site, receives an instant Overfitting Grade Card, and clicks 'Share to Twitter/X' or 'Sign Up to Optimize'.")

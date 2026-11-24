@@ -1421,7 +1421,7 @@ export function StrategyStudio() {
               </span>
             </div>
             <p className="mt-1 text-xs text-ink/60">
-              Control strategy visibility and access. Workspace-internal team sharing is active; public external sharing links remain disabled pending the M32 isolated execution sandbox.
+              Control strategy visibility and access. Workspace-internal team sharing is active; public external sharing links remain disabled pending the isolated execution sandbox.
             </p>
 
             <div className="mt-4 space-y-3">
@@ -1461,11 +1461,11 @@ export function StrategyStudio() {
                 <div className="flex items-center justify-between font-semibold text-ink/60">
                   <span>Public & External Sharing</span>
                   <span className="rounded bg-ink/10 px-1.5 py-0.5 text-[10px] font-bold text-ink/50">
-                    Deferred (M32)
+                    Deferred
                   </span>
                 </div>
                 <p className="mt-1 text-[11px] text-ink/50">
-                  Public unauthenticated links and cross-workspace sharing are disabled pending M32 execution sandbox limits (wall-clock time, memory limits, and no-network isolation).
+                  Public unauthenticated links and cross-workspace sharing are disabled pending execution sandbox limits (wall-clock time, memory limits, and no-network isolation).
                 </p>
               </div>
             </div>

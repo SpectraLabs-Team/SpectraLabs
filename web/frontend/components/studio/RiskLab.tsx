@@ -144,8 +144,17 @@ function generateCalibratedReturns(annualizedVol: number, count: number = 252): 
     const z = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
     const shock = Math.abs(z) * dailyVol;
     currentVol = Math.sqrt(0.05 * dailyVol * dailyVol + 0.08 * shock * shock + 0.87 * currentVol * currentVol);
-    const regimeMult = i > 185 && i < 215 ? 1.9 : 1.0;
-    returns.push(z * currentVol * regimeMult);
+    // Realistic 3-regime series: Bull (0..110), Neutral (110..185, 220..252), Crisis (185..220)
+    let regimeMult = 1.0;
+    let drift = 0.0001;
+    if (i < 110) {
+      regimeMult = 0.75;
+      drift = 0.0006;
+    } else if (i >= 185 && i < 220) {
+      regimeMult = 2.1;
+      drift = -0.0018;
+    }
+    returns.push(drift + z * currentVol * regimeMult);
   }
   return returns;
 }
@@ -192,8 +201,9 @@ export function RiskLab() {
         model: regimeModel,
       });
       setRegimeData(res);
-    } catch (err) {
-      console.error('Failed to detect regimes:', err);
+    } catch (err: any) {
+      console.warn('Regime analysis notice:', err?.message || err);
+      toastError('Regime Detection', err?.message || 'Could not complete regime estimation on current return series.');
     } finally {
       setRegimeLoading(false);
     }

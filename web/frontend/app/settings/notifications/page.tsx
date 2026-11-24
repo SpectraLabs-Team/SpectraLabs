@@ -443,7 +443,7 @@ function NotificationsContent() {
                   : 'text-[#94A3B8] hover:text-white'
               }`}
             >
-              Alert Rules (M41)
+              Alert Rules
             </button>
             <button
               type="button"
@@ -533,7 +533,7 @@ function NotificationsContent() {
             <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 space-y-4">
               <h2 className="text-base font-semibold text-white">Add Webhook Endpoint</h2>
               <p className="text-xs text-[#94A3B8]">
-                Endpoints receive signed POST payloads for risk breaches, backtest completions, and paper fills. All requests route through the M32 SSRF guard (HTTPS required; private and internal IPs are refused).
+                Endpoints receive signed POST payloads for risk breaches, backtest completions, and paper fills. All requests route through the secure SSRF guard (HTTPS required; private and internal IPs are refused).
               </p>
               <form onSubmit={handleCreateWebhook} className="space-y-3">
                 <div>

@@ -593,7 +593,7 @@ function RunForm({ busy, onRun }: { busy: boolean; onRun: (body: RunPortfolioReq
             )}
           </div>
         </Field>
-        <Field label="cost config" hint={costMode === 'paper-default' ? 'M26 paper-default: 5 bps slippage, 1.00 fee per trade.' : undefined}>
+        <Field label="cost config" hint={costMode === 'paper-default' ? 'Paper default: 5 bps slippage, 1.00 fee per trade.' : undefined}>
           <select className="input py-1.5 text-[13px]" value={costMode} onChange={(e) => setCostMode(e.target.value as 'paper-default' | 'custom')}>
             <option value="paper-default">paper-default</option>
             <option value="custom">Custom</option>

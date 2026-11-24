@@ -48,7 +48,7 @@ export function DividendCalendarWidget({ portfolioId, portfolioName }: DividendC
         <div>
           <div className="flex items-center gap-2">
             <h3 className="text-sm font-semibold text-ink">Dividend Calendar & TDS Projection</h3>
-            <Badge tone="accent">M42</Badge>
+            <Badge tone="accent">Corporate Actions</Badge>
           </div>
           <p className="mt-0.5 text-xs text-ink/60">
             Automated corporate action dividend schedule and Sec 194 TDS withholding (10%) for {portfolioName ?? 'Basket'}

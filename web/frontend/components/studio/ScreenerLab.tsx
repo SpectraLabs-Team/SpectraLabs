@@ -393,7 +393,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
             <Compass className="h-6 w-6 text-cyan-400" />
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Watchlists & Stock Screener</h1>
             <span className="rounded-full bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 text-[11px] font-mono font-medium text-cyan-400">
-              M37
+              Screener
             </span>
           </div>
           <p className="text-xs sm:text-sm text-ink/60 mt-1">

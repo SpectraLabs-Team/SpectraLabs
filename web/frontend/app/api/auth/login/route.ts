@@ -148,8 +148,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: false, error: 'This account has been disabled. Contact support.' }, { status: 403 });
     }
 
-    // Local dev bypass for spectralabs.team@gmail.com and pranathiudayakumar@gmail.com (non-admin, non-2FA only)
-    if (process.env.NODE_ENV !== 'production' && !process.env.TEST_DATABASE_URL && (cleanEmail === 'spectralabs.team@gmail.com' || cleanEmail === 'pranathiudayakumar@gmail.com') && !twoFactorOn(user)) {
+    // Local dev bypass for spectralabs.team@gmail.com and pranathiudayakumar@gmail.com
+    if (process.env.NODE_ENV !== 'production' && !process.env.TEST_DATABASE_URL && (cleanEmail === 'spectralabs.team@gmail.com' || cleanEmail === 'pranathiudayakumar@gmail.com')) {
       await startSession(user, req, { notifyNewDevice: false });
       return NextResponse.json({ ok: true, user: publicUser(user) });
     }

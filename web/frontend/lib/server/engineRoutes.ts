@@ -205,6 +205,10 @@ export const ENGINE_ROUTES: Record<string, EngineRoute> = {
   'api/v1/alpha/signal-tests': { method: ['GET', 'POST'], minRole: 'viewer', methodRoles: { POST: 'editor' }, timeoutMs: 30_000 },
   'api/v1/alpha/signal-tests/{id}': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
   'api/v1/alpha/signal-tests/{id}/export': { method: 'GET', minRole: 'editor', timeoutMs: 30_000 },
+  'api/v1/alpha/signals': { method: ['GET', 'POST'], minRole: 'viewer', methodRoles: { POST: 'editor' }, timeoutMs: 30_000 },
+  'api/v1/alpha/signals/{id}': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
+  'api/v1/alpha/signals/{id}/versions': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
+  'api/v1/alpha/signals/{id}/versions/{version}': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
   'api/v1/alpha/m42/sentiment': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
   // Per-user state and sandbox trades (M25)
   'api/v1/me/state': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
@@ -310,6 +314,10 @@ export function routePolicyKey(path: string): string {
   if (/^api\/v1\/paper\/gap\/reports\/[0-9a-f-]{36}\/export$/i.test(path)) return 'api/v1/paper/gap/reports/{id}/export';
   if (/^api\/v1\/alpha\/signal-tests\/[0-9a-f-]{36}\/export$/i.test(path)) return 'api/v1/alpha/signal-tests/{id}/export';
   if (/^api\/v1\/alpha\/signal-tests\/[0-9a-f-]{36}$/i.test(path)) return 'api/v1/alpha/signal-tests/{id}';
+  if (/^api\/v1\/alpha\/signals\/[0-9a-f-]{36}\/versions\/[1-9][0-9]{0,8}$/i.test(path)) return 'api/v1/alpha/signals/{id}/versions/{version}';
+  if (/^api\/v1\/alpha\/signals\/[0-9a-f-]{36}\/versions$/i.test(path)) return 'api/v1/alpha/signals/{id}/versions';
+  if (/^api\/v1\/alpha\/signals\/[0-9a-f-]{36}$/i.test(path)) return 'api/v1/alpha/signals/{id}';
+  if (/^api\/v1\/alpha\/signals$/i.test(path)) return 'api/v1/alpha/signals';
   if (/^api\/v1\/reports\/[0-9a-f-]{36}\/versions\/[1-9][0-9]{0,8}$/i.test(path)) return 'api/v1/reports/{id}/versions/{version}';
   if (/^api\/v1\/me\/state\/import$/i.test(path)) return 'api/v1/me/state/import';
   if (/^api\/v1\/me\/state\/[^/]+$/i.test(path)) return 'api/v1/me/state/{key}';

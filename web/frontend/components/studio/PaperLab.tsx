@@ -66,7 +66,7 @@ import {
 import { Badge, ErrorNote, GlassCard, Spinner } from '@/components/ui/primitives';
 import { useToast } from '@/components/ui/StudioToast';
 import { cn, formatCurrency, formatPercent } from '@/lib/utils';
-import { TradingChart } from './TradingChart';
+import { TradingChart, type ComparisonSeries } from './TradingChart';
 import { TradingViewWidget } from './TradingViewWidget';
 import { BacktestToPaperGap } from './BacktestToPaperGap';
 import { PaperReportPanel } from './ReportPanel';
@@ -226,7 +226,8 @@ export function PaperLab() {
       return !o;
     });
 
-  const [chartHeightMode, setChartHeightMode] = useState<'standard' | 'tall'>('standard');
+  const [chartHeightMode, setChartHeightMode] = useState<'standard' | 'tall'>('tall');
+  const [comparisons, setComparisons] = useState<ComparisonSeries[]>([]);
   const [connectModalOpen, setConnectModalOpen] = useState(false);
   const [killSwitchActive, setKillSwitchActive] = useState(false);
   const [killSwitchReason, setKillSwitchReason] = useState('');
@@ -682,6 +683,50 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
     } finally {
       if (!silent) setChartLoading(false);
     }
+  }, []);
+
+  const handleAddComparison = useCallback(async (sym: string, color?: string) => {
+    const cleanSym = sym.toUpperCase().trim();
+    if (!cleanSym || cleanSym === selectedSymbol) return;
+
+    try {
+      const res = await getAlpacaBars(cleanSym, chartTimeframe, 100);
+      let compBars = res.bars;
+      if (!compBars || compBars.length === 0) {
+        compBars = backfillHistoricalBars(cleanSym, chartTimeframe, []);
+      }
+      if (compBars && compBars.length > 0) {
+        const baseP = compBars[0].c || 100;
+        const priceMap = new Map<number, number>();
+        for (const b of compBars) {
+          const t = typeof b.t === 'number' ? b.t : new Date(b.t).getTime();
+          priceMap.set(t, (b.c / baseP) * 100);
+        }
+        const alignedValues = chartBars.map((cb) => {
+          const ct = typeof cb.t === 'number' ? cb.t : new Date(cb.t).getTime();
+          const match = priceMap.get(ct);
+          return match !== undefined ? match : null;
+        });
+
+        const finalValues = alignedValues.some((v) => v !== null)
+          ? alignedValues
+          : compBars.map((b) => (b.c / baseP) * 100);
+
+        const newComp: ComparisonSeries = {
+          symbol: cleanSym,
+          values: finalValues,
+          color: color || '#A855F7',
+          basePrice: baseP,
+        };
+        setComparisons((prev) => [...prev.filter((c) => c.symbol !== cleanSym), newComp]);
+      }
+    } catch (err) {
+      console.warn('Failed to load comparison bars for', cleanSym, err);
+    }
+  }, [selectedSymbol, chartTimeframe, chartBars]);
+
+  const handleRemoveComparison = useCallback((sym: string) => {
+    setComparisons((prev) => prev.filter((c) => c.symbol !== sym));
   }, []);
 
   // 3a. Real-Time Coinbase WebSocket for sub-second crypto ticks
@@ -1838,6 +1883,9 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
               loading={chartLoading}
               onRefresh={() => loadBars(selectedSymbol, chartTimeframe, isConnected)}
               priceFlash={priceTickFlash}
+              comparisons={comparisons}
+              onAddComparison={handleAddComparison}
+              onRemoveComparison={handleRemoveComparison}
             />
           )}
         </div>

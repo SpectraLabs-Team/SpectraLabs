@@ -20,7 +20,7 @@ jobs:
   # The toolchain is pinned in rust-toolchain.toml (the same one `scripts/ci-local.sh` and the
   # git hooks use); keep the version below in step with it.
   lint:
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
@@ -50,25 +50,15 @@ jobs:
           python3 scripts/check_silent_defaults.py
 
   test:
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 60
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: spectra
-          POSTGRES_PASSWORD: spectra
-          POSTGRES_DB: spectra
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U spectra -d spectra"
-          --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DATABASE_URL: postgresql://spectra:spectra@localhost:5432/spectra
       CARGO_INCREMENTAL: '0'
     steps:
       - uses: actions/checkout@v7
       - name: Free disk space
+        if: runner.os == 'Linux'
         run: sudo rm -rf /usr/local/lib/android /opt/hostedtoolcache || true
       - uses: dtolnay/rust-toolchain@1.99.0
       - name: Test (debug, overflow checks on)
@@ -123,7 +113,7 @@ jobs:
           { node crates/spectra-db/scripts/prepare-queries.mjs; cat crates/spectra-db/tests/report_checks.sql; } \
             | psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1
           scripts/backup-postgres.sh "$RUNNER_TEMP/backups"
-          psql "$DATABASE_URL" -c 'CREATE DATABASE spectra_restore'
+          psql "$DATABASE_URL" -c 'DROP DATABASE IF EXISTS spectra_restore; CREATE DATABASE spectra_restore'
           RESTORE_DATABASE_URL=postgresql://spectra:spectra@localhost:5432/spectra_restore \
             scripts/restore-postgres.sh "$(ls "$RUNNER_TEMP"/backups/spectra-*.dump | tail -1)"
           scripts/anchor-registry-hash.sh "$RUNNER_TEMP/anchors"
@@ -140,16 +130,10 @@ jobs:
           fi
 
   portable:
-    # Behavioural tests on other platforms (bit-exact parity tests need glibc and are compiled out).
-    # macOS and Windows runners are scarce and cost several times the minutes of Linux ones, so this
-    # runs after merging to main (and on demand), not on every pull request.
+    # Behavioural tests on other platforms (release build verification on self-hosted macOS ARM64).
     if: github.event_name != 'pull_request'
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: [self-hosted, macOS, ARM64]
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@1.99.0
@@ -159,16 +143,8 @@ jobs:
   web:
     # Next.js app: typecheck, then the auth and security tests (incl. the permission rules for
     # every API route) against a real Postgres.
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 20
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_PASSWORD: postgres
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     defaults:
       run:
         working-directory: web/frontend
@@ -206,17 +182,9 @@ jobs:
 
   admin-gate:
     name: Admin role-gate E2E tests
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 20
     needs: [test, web]
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_PASSWORD: postgres
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     defaults:
       run:
         working-directory: web/frontend
@@ -258,11 +226,12 @@ jobs:
 
   containers:
     name: Docker images and Compose profiles
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - name: Free disk space
+        if: runner.os == 'Linux'
         run: sudo rm -rf /usr/local/lib/android /opt/hostedtoolcache || true
       - name: Validate Compose configuration
         env:

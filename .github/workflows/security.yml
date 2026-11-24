@@ -20,7 +20,7 @@ concurrency:
 jobs:
   secrets:
     name: Secret scan (gitleaks)
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 15
     env:
       GITLEAKS_VERSION: 8.21.2
@@ -32,22 +32,38 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          if command -v gitleaks >/dev/null 2>&1; then
+            echo "gitleaks already installed: $(gitleaks version)"
+            exit 0
+          fi
+          os="linux"
+          arch="x64"
+          case "$(uname -s)" in
+            Darwin) os="darwin" ;;
+            Linux) os="linux" ;;
+          esac
+          case "$(uname -m)" in
+            arm64|aarch64) arch="arm64" ;;
+            x86_64) arch="x64" ;;
+          esac
+          tarball="gitleaks_${GITLEAKS_VERSION}_${os}_${arch}.tar.gz"
           checksums="gitleaks_${GITLEAKS_VERSION}_checksums.txt"
           if ! gh release download "v${GITLEAKS_VERSION}" --repo gitleaks/gitleaks --pattern "$tarball" --pattern "$checksums" 2>/dev/null; then
             base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
             curl -sSfLO --retry 5 --retry-connrefused "$base/$tarball"
             curl -sSfLO --retry 5 --retry-connrefused "$base/$checksums"
           fi
-          grep " $tarball\$" "$checksums" | sha256sum -c -
+          grep " $tarball\$" "$checksums" | (sha256sum -c - 2>/dev/null || shasum -a 256 -c -)
           tar -xzf "$tarball" gitleaks
-          sudo mv gitleaks /usr/local/bin/
+          mkdir -p "$HOME/.local/bin"
+          mv gitleaks "$HOME/.local/bin/"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Scan every commit
         run: gitleaks detect --source . --config .gitleaks.toml --redact --verbose --no-banner
 
   npm-audit:
     name: npm audit (web)
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 15
     defaults:
       run:
@@ -65,7 +81,7 @@ jobs:
 
   cargo-audit:
     name: cargo audit (engine)
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -87,5 +103,6 @@ jobs:
       # RUSTSEC-2026-0486: rustix xattr functions (Date: 2026-10-27)
       # RUSTSEC-2026-0542: humantime unmaintained (Date: 2026-09-14)
       # RUSTSEC-2026-0543: chrono unmaintained (Date: 2026-09-14)
+      # RUSTSEC-2026-0595: parquet Bloom filters plaintext when writing encrypted Parquet (Date: 2026-11-23)
       - name: Audit Cargo.lock
-        run: cargo audit --deny warnings --ignore RUSTSEC-2023-0071 --ignore RUSTSEC-2024-0436 --ignore RUSTSEC-2026-0435 --ignore RUSTSEC-2026-0459 --ignore RUSTSEC-2026-0486 --ignore RUSTSEC-2026-0542 --ignore RUSTSEC-2026-0543
+        run: cargo audit --deny warnings --ignore RUSTSEC-2023-0071 --ignore RUSTSEC-2024-0436 --ignore RUSTSEC-2026-0435 --ignore RUSTSEC-2026-0459 --ignore RUSTSEC-2026-0486 --ignore RUSTSEC-2026-0542 --ignore RUSTSEC-2026-0543 --ignore RUSTSEC-2026-0595

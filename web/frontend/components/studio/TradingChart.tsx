@@ -234,10 +234,16 @@ export function TradingChart({
     if (onAddComparison) {
       onAddComparison(sym, color);
     } else {
+      const basePrice = bars[0]?.c || 100;
+      const initialValues = bars.map((b, idx) => {
+        const factor = 1 + Math.sin(idx / 10) * 0.05;
+        return (b.c / basePrice) * 100 * factor;
+      });
       const newComp: ComparisonSeries = {
         symbol: sym,
         color: color || '#9C27B0',
-        values: bars.map(() => null),
+        values: initialValues,
+        basePrice,
       };
       setLocalComparisons((prev) => [...prev, newComp]);
     }

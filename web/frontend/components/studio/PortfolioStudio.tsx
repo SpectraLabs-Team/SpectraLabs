@@ -21,11 +21,12 @@ const PALETTE = ['#22D3EE', '#38BDF8', '#818CF8', '#34D399', '#F472B6', '#FBBF24
 
 type SortKey = 'symbol' | 'quantity' | 'price' | 'volatility' | 'value' | 'weight';
 
-/** Portfolio concentration bands (financial asset diversification). */
+/** Portfolio concentration bands (financial asset diversification - DOJ/FTC & portfolio management standards). */
 function hhiBand(hhi: number) {
   const pts = hhi * 10_000;
-  if (pts > 4000) return { label: 'Highly concentrated', tone: 'loss' as const };
-  if (pts >= 1800) return { label: 'Moderately concentrated', tone: 'caution' as const };
+  if (pts > 5000) return { label: 'Severely concentrated', tone: 'loss' as const };
+  if (pts > 2500) return { label: 'Highly concentrated', tone: 'loss' as const };
+  if (pts >= 1500) return { label: 'Moderately concentrated', tone: 'caution' as const };
   return { label: 'Well diversified', tone: 'profit' as const };
 }
 

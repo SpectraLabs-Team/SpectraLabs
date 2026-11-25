@@ -24,19 +24,23 @@ export interface IndicatorPickerModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSelectIndicator: (indicatorId: IndicatorName) => void;
+  onSelectMultipleIndicators?: (indicatorIds: IndicatorName[]) => void;
   activeIndicatorIds?: string[];
 }
 
 type TabFilter = 'all' | 'overlay' | 'subpane';
+type LevelFilter = 'all' | 'Beginner' | 'Intermediate' | 'Advanced';
 
 export function IndicatorPickerModal({
   isOpen,
   onClose,
   onSelectIndicator,
+  onSelectMultipleIndicators,
   activeIndicatorIds = [],
 }: IndicatorPickerModalProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTab, setSelectedTab] = useState<TabFilter>('all');
+  const [selectedLevel, setSelectedLevel] = useState<LevelFilter>('all');
 
   // Close on Escape key
   useEffect(() => {
@@ -53,6 +57,7 @@ export function IndicatorPickerModal({
     if (isOpen) {
       setSearchQuery('');
       setSelectedTab('all');
+      setSelectedLevel('all');
     }
   }, [isOpen]);
 
@@ -64,6 +69,9 @@ export function IndicatorPickerModal({
       if (selectedTab !== 'all' && ind.category !== selectedTab) {
         return false;
       }
+      if (selectedLevel !== 'all' && ind.level !== selectedLevel) {
+        return false;
+      }
       if (!q) return true;
       return (
         ind.id.toLowerCase().includes(q) ||
@@ -72,7 +80,7 @@ export function IndicatorPickerModal({
         ind.description.toLowerCase().includes(q)
       );
     });
-  }, [allIndicators, searchQuery, selectedTab]);
+  }, [allIndicators, searchQuery, selectedTab, selectedLevel]);
 
   const coreIndicators = useMemo(() => {
     return filteredIndicators.filter((ind) => CORE_INDICATOR_IDS.includes(ind.id));
@@ -81,6 +89,22 @@ export function IndicatorPickerModal({
   const otherIndicators = useMemo(() => {
     return filteredIndicators.filter((ind) => !CORE_INDICATOR_IDS.includes(ind.id));
   }, [filteredIndicators]);
+
+  const unaddedInView = useMemo(() => {
+    const activeUpper = new Set(activeIndicatorIds.map((id) => id.toUpperCase()));
+    return filteredIndicators.filter((ind) => !activeUpper.has(ind.id.toUpperCase()));
+  }, [filteredIndicators, activeIndicatorIds]);
+
+  const handleAddAllFiltered = () => {
+    const idsToAdd = unaddedInView.map((ind) => ind.id);
+    if (idsToAdd.length === 0) return;
+    if (onSelectMultipleIndicators) {
+      onSelectMultipleIndicators(idsToAdd);
+    } else {
+      idsToAdd.forEach((id) => onSelectIndicator(id));
+    }
+    onClose();
+  };
 
   if (!isOpen) return null;
 
@@ -115,6 +139,19 @@ export function IndicatorPickerModal({
               >
                 {meta.category === 'overlay' ? 'Price Overlay' : 'Sub-Pane'}
               </span>
+              {meta.level && (
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wider ${
+                    meta.level === 'Beginner'
+                      ? 'border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                      : meta.level === 'Intermediate'
+                      ? 'border border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400'
+                      : 'border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                  }`}
+                >
+                  {meta.level}
+                </span>
+              )}
             </div>
             <p className="mt-1 text-[12px] text-ink/65 leading-relaxed">
               {meta.description}
@@ -197,65 +234,118 @@ export function IndicatorPickerModal({
           </button>
         </div>
 
-        {/* Search & Category Filter Toolbar */}
-        <div className="border-b border-ink/10 bg-ink/[0.02] p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink/40" />
-            <input
-              type="text"
-              autoFocus
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by indicator name, symbol, or description..."
-              className="w-full rounded-xl border border-ink/15 bg-canvas/80 pl-9 pr-8 py-2 text-[13px] text-ink placeholder:text-ink/40 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
-            />
-            {searchQuery && (
+        {/* Search & Filter Toolbar */}
+        <div className="border-b border-ink/10 bg-ink/[0.02] p-4 flex flex-col gap-3">
+          <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink/40" />
+              <input
+                type="text"
+                autoFocus
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search by indicator name, symbol, or description..."
+                className="w-full rounded-xl border border-ink/15 bg-canvas/80 pl-9 pr-8 py-2 text-[13px] text-ink placeholder:text-ink/40 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-ink/40 hover:text-ink"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+
+            {/* Category Tabs */}
+            <div className="flex items-center rounded-xl bg-ink/[0.05] p-1 shrink-0 self-center sm:self-auto">
               <button
                 type="button"
-                onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-ink/40 hover:text-ink"
+                onClick={() => setSelectedTab('all')}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  selectedTab === 'all'
+                    ? 'bg-panel text-accent shadow-sm'
+                    : 'text-ink/60 hover:text-ink'
+                }`}
               >
-                <X className="h-3.5 w-3.5" />
+                All ({allIndicators.length})
               </button>
-            )}
+              <button
+                type="button"
+                onClick={() => setSelectedTab('overlay')}
+                className={`flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  selectedTab === 'overlay'
+                    ? 'bg-panel text-accent shadow-sm'
+                    : 'text-ink/60 hover:text-ink'
+                }`}
+              >
+                <Layers className="h-3.5 w-3.5" />
+                Overlays ({allIndicators.filter((i) => i.category === 'overlay').length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedTab('subpane')}
+                className={`flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  selectedTab === 'subpane'
+                    ? 'bg-panel text-accent shadow-sm'
+                    : 'text-ink/60 hover:text-ink'
+                }`}
+              >
+                <BarChart2 className="h-3.5 w-3.5" />
+                Sub-Panes ({allIndicators.filter((i) => i.category === 'subpane').length})
+              </button>
+            </div>
           </div>
 
-          {/* Category Tabs */}
-          <div className="flex items-center rounded-xl bg-ink/[0.05] p-1 shrink-0 self-center sm:self-auto">
+          {/* Level Filter Pills */}
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-ink/45 mr-1">
+              Proficiency:
+            </span>
             <button
               type="button"
-              onClick={() => setSelectedTab('all')}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                selectedTab === 'all'
-                  ? 'bg-panel text-accent shadow-sm'
-                  : 'text-ink/60 hover:text-ink'
+              onClick={() => setSelectedLevel('all')}
+              className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                selectedLevel === 'all'
+                  ? 'bg-accent text-white shadow-xs'
+                  : 'bg-ink/[0.04] text-ink/60 hover:bg-ink/[0.08] hover:text-ink'
               }`}
             >
-              All ({allIndicators.length})
+              All Levels ({allIndicators.length})
             </button>
             <button
               type="button"
-              onClick={() => setSelectedTab('overlay')}
-              className={`flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                selectedTab === 'overlay'
-                  ? 'bg-panel text-accent shadow-sm'
-                  : 'text-ink/60 hover:text-ink'
+              onClick={() => setSelectedLevel('Beginner')}
+              className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                selectedLevel === 'Beginner'
+                  ? 'bg-emerald-600 text-white shadow-xs'
+                  : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20'
               }`}
             >
-              <Layers className="h-3.5 w-3.5" />
-              Overlays ({allIndicators.filter((i) => i.category === 'overlay').length})
+              Beginner ({allIndicators.filter((i) => i.level === 'Beginner').length})
             </button>
             <button
               type="button"
-              onClick={() => setSelectedTab('subpane')}
-              className={`flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                selectedTab === 'subpane'
-                  ? 'bg-panel text-accent shadow-sm'
-                  : 'text-ink/60 hover:text-ink'
+              onClick={() => setSelectedLevel('Intermediate')}
+              className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                selectedLevel === 'Intermediate'
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : 'bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20'
               }`}
             >
-              <BarChart2 className="h-3.5 w-3.5" />
-              Sub-Panes ({allIndicators.filter((i) => i.category === 'subpane').length})
+              Intermediate ({allIndicators.filter((i) => i.level === 'Intermediate').length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedLevel('Advanced')}
+              className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                selectedLevel === 'Advanced'
+                  ? 'bg-amber-600 text-white shadow-xs'
+                  : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20'
+              }`}
+            >
+              Advanced ({allIndicators.filter((i) => i.level === 'Advanced').length})
             </button>
           </div>
         </div>
@@ -312,9 +402,24 @@ export function IndicatorPickerModal({
 
         {/* Footer */}
         <div className="flex items-center justify-between border-t border-ink/10 bg-ink/[0.02] px-5 py-3 text-[12px] text-ink/60">
-          <span>
-            {activeIndicatorIds.length} active on chart
-          </span>
+          <div className="flex items-center gap-3">
+            <span>
+              {activeIndicatorIds.length} active on chart
+            </span>
+            {unaddedInView.length > 0 && (
+              <button
+                type="button"
+                onClick={handleAddAllFiltered}
+                className="rounded-lg bg-accent/15 border border-accent/30 px-2.5 py-1 text-xs font-semibold text-accent hover:bg-accent/25 transition flex items-center gap-1.5"
+                title="Add all currently displayed indicators to the chart"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>
+                  Add All {selectedLevel !== 'all' ? selectedLevel : ''} ({unaddedInView.length})
+                </span>
+              </button>
+            )}
+          </div>
           <button
             type="button"
             onClick={onClose}

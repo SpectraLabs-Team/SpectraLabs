@@ -347,6 +347,54 @@ export function TradingChart({
     [bars, onAddIndicator]
   );
 
+  const handleSelectMultipleIndicators = useCallback(
+    (indicatorIds: IndicatorName[]) => {
+      const newOverlays: OverlaySeries[] = [];
+      const newSubpanes: SubPaneSeries[] = [];
+
+      indicatorIds.forEach((indicatorId, idx) => {
+        if (onAddIndicator) {
+          onAddIndicator(indicatorId);
+        }
+        const meta = INDICATOR_REGISTRY[indicatorId];
+        if (!meta) return;
+        const instanceId = `${indicatorId}_${Date.now()}_${idx}`;
+        const defaultParams = { ...meta.defaultParams };
+        const computed = computeIndicatorSeries(indicatorId, bars, defaultParams);
+
+        if (meta.category === 'overlay') {
+          newOverlays.push({
+            id: instanceId,
+            indicator: indicatorId,
+            name: `${meta.shortName} (${Object.values(defaultParams).join(', ')})`,
+            color: meta.defaultColor,
+            visible: true,
+            params: defaultParams,
+            values: computed.values,
+            series: computed.series,
+          });
+        } else {
+          newSubpanes.push({
+            id: instanceId,
+            indicator: indicatorId,
+            name: `${meta.shortName} (${Object.values(defaultParams).join(', ')})`,
+            color: meta.defaultColor,
+            visible: true,
+            params: defaultParams,
+            values: computed.values,
+            series: computed.series,
+          });
+        }
+      });
+
+      if (!onAddIndicator) {
+        if (newOverlays.length > 0) setInternalOverlays((prev) => [...prev, ...newOverlays]);
+        if (newSubpanes.length > 0) setInternalSubpanes((prev) => [...prev, ...newSubpanes]);
+      }
+    },
+    [bars, onAddIndicator]
+  );
+
   const handleRemoveIndicator = useCallback(
     (idOrName: string) => {
       if (onRemoveIndicator) {
@@ -2303,6 +2351,7 @@ export function TradingChart({
         isOpen={isPickerOpen}
         onClose={() => setIsPickerOpen(false)}
         onSelectIndicator={handleSelectIndicator}
+        onSelectMultipleIndicators={handleSelectMultipleIndicators}
         activeIndicatorIds={[
           ...effectiveOverlays.map((o) => String(o.indicator)),
           ...effectiveSubpanes.map((s) => String(s.indicator)),

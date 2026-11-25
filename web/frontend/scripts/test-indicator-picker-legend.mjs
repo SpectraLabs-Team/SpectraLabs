@@ -191,4 +191,80 @@ describe('M35 Task 5: computeIndicatorSeries Calculation Accuracy', () => {
     assert.ok(atrRes.values, 'ATR must return values');
     assert.ok(atrRes.values[20] > 0, 'ATR must be strictly positive');
   });
+
+  it('correctly calculates remaining overlays and sub-panes across all 25 indicators', () => {
+    const { computeIndicatorSeries, INDICATOR_REGISTRY } = indMod;
+
+    const mockBars = [];
+    let p = 120;
+    for (let i = 0; i < 70; i++) {
+      p += (i % 2 === 0 ? 1.5 : -1.0);
+      mockBars.push({ o: p - 0.5, h: p + 2, l: p - 2, c: p, v: 2000 + i * 50 });
+    }
+
+    // DEMA
+    const demaRes = computeIndicatorSeries('DEMA', mockBars, { period: 10 });
+    assert.ok(demaRes.values, 'DEMA must return values');
+    assert.ok(typeof demaRes.values[30] === 'number', 'DEMA bar 30 must be a number');
+
+    // TEMA
+    const temaRes = computeIndicatorSeries('TEMA', mockBars, { period: 10 });
+    assert.ok(temaRes.values, 'TEMA must return values');
+    assert.ok(typeof temaRes.values[40] === 'number', 'TEMA bar 40 must be a number');
+
+    // TYPICAL & MEDIAN
+    const typRes = computeIndicatorSeries('TYPICAL', mockBars);
+    assert.strictEqual(typRes.values?.length, mockBars.length);
+    assert.strictEqual(typRes.values[0], (mockBars[0].h + mockBars[0].l + mockBars[0].c) / 3);
+
+    const medRes = computeIndicatorSeries('MEDIAN', mockBars);
+    assert.strictEqual(medRes.values?.length, mockBars.length);
+    assert.strictEqual(medRes.values[0], (mockBars[0].h + mockBars[0].l) / 2);
+
+    // MOM & ROC
+    const momRes = computeIndicatorSeries('MOM', mockBars, { period: 10 });
+    assert.strictEqual(momRes.values[0], null);
+    assert.ok(typeof momRes.values[10] === 'number');
+
+    const rocRes = computeIndicatorSeries('ROC', mockBars, { period: 12 });
+    assert.strictEqual(rocRes.values[0], null);
+    assert.ok(typeof rocRes.values[12] === 'number');
+
+    // WILLR & CMF
+    const willrRes = computeIndicatorSeries('WILLR', mockBars, { period: 14 });
+    assert.ok(typeof willrRes.values[14] === 'number');
+    assert.ok(willrRes.values[14] <= 0 && willrRes.values[14] >= -100);
+
+    const cmfRes = computeIndicatorSeries('CMF', mockBars, { period: 20 });
+    assert.ok(typeof cmfRes.values[20] === 'number');
+
+    // MFI & ADX
+    const mfiRes = computeIndicatorSeries('MFI', mockBars, { period: 14 });
+    assert.ok(typeof mfiRes.values[14] === 'number');
+    assert.ok(mfiRes.values[14] >= 0 && mfiRes.values[14] <= 100);
+
+    const adxRes = computeIndicatorSeries('ADX', mockBars, { period: 14 });
+    assert.ok(adxRes.series?.adx, 'ADX must have adx series');
+    assert.ok(adxRes.series?.plus_di, 'ADX must have plus_di series');
+    assert.ok(adxRes.series?.minus_di, 'ADX must have minus_di series');
+
+    // STDDEV
+    const stdRes = computeIndicatorSeries('STDDEV', mockBars, { period: 20 });
+    assert.ok(typeof stdRes.values[20] === 'number');
+    assert.ok(stdRes.values[20] >= 0);
+  });
+
+  it('verifies exact proficiency tier breakdown (9 Beginner, 14 Intermediate, 2 Advanced)', () => {
+    const { INDICATOR_REGISTRY } = indMod;
+    const m35Indicators = Object.values(INDICATOR_REGISTRY).filter((i) => i.id !== 'STDDEV');
+
+    const beginner = m35Indicators.filter((i) => i.level === 'Beginner');
+    const intermediate = m35Indicators.filter((i) => i.level === 'Intermediate');
+    const advanced = m35Indicators.filter((i) => i.level === 'Advanced');
+
+    assert.strictEqual(beginner.length, 9, 'Must have exactly 9 Beginner indicators');
+    assert.strictEqual(intermediate.length, 14, 'Must have exactly 14 Intermediate indicators');
+    assert.strictEqual(advanced.length, 2, 'Must have exactly 2 Advanced indicators');
+    assert.strictEqual(beginner.length + intermediate.length + advanced.length, 25, 'Total 25 indicators');
+  });
 });

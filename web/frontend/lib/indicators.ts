@@ -47,11 +47,14 @@ export interface ParamField {
   step?: number;
 }
 
+export type IndicatorLevel = 'Beginner' | 'Intermediate' | 'Advanced';
+
 export interface IndicatorMeta {
   id: IndicatorName;
   name: string;
   shortName: string;
   category: IndicatorCategory;
+  level: IndicatorLevel;
   description: string;
   params: ParamField[];
   defaultParams: Record<string, number>;
@@ -84,6 +87,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     name: 'Simple Moving Average',
     shortName: 'SMA',
     category: 'overlay',
+    level: 'Beginner',
     description: 'Unweighted arithmetic mean of closing prices over n bars.',
     params: [{ name: 'period', label: 'Period', type: 'integer', default: 20, min: 1, max: 500, step: 1 }],
     defaultParams: { period: 20 },
@@ -95,6 +99,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     name: 'Exponential Moving Average',
     shortName: 'EMA',
     category: 'overlay',
+    level: 'Beginner',
     description: 'Weighted moving average giving exponentially greater weight to recent bars.',
     params: [{ name: 'period', label: 'Period', type: 'integer', default: 20, min: 1, max: 500, step: 1 }],
     defaultParams: { period: 20 },
@@ -106,6 +111,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     name: 'Weighted Moving Average',
     shortName: 'WMA',
     category: 'overlay',
+    level: 'Intermediate',
     description: 'Linearly weighted moving average with weights increasing toward recent bars.',
     params: [{ name: 'period', label: 'Period', type: 'integer', default: 20, min: 1, max: 500, step: 1 }],
     defaultParams: { period: 20 },
@@ -117,6 +123,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     name: 'Double Exponential Moving Average',
     shortName: 'DEMA',
     category: 'overlay',
+    level: 'Intermediate',
     description: 'Zero-lag combination of single and double smoothed EMA.',
     params: [{ name: 'period', label: 'Period', type: 'integer', default: 20, min: 1, max: 500, step: 1 }],
     defaultParams: { period: 20 },
@@ -128,6 +135,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     name: 'Triple Exponential Moving Average',
     shortName: 'TEMA',
     category: 'overlay',
+    level: 'Intermediate',
     description: 'Ultra-low-lag triple smoothed exponential moving average.',
     params: [{ name: 'period', label: 'Period', type: 'integer', default: 20, min: 1, max: 500, step: 1 }],
     defaultParams: { period: 20 },
@@ -139,6 +147,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     name: 'Bollinger Bands',
     shortName: 'BB',
     category: 'overlay',
+    level: 'Beginner',
     description: 'Volatility envelope around an SMA with upper and lower standard deviation bands.',
     params: [
       { name: 'period', label: 'Period', type: 'integer', default: 20, min: 2, max: 500, step: 1 },
@@ -153,6 +162,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     name: 'Ichimoku Kinko Hyo',
     shortName: 'Ichimoku',
     category: 'overlay',
+    level: 'Advanced',
     description: 'Equilibrium chart indicator combining trend, momentum, and support/resistance cloud.',
     params: [
       { name: 'tenkan', label: 'Conversion (Tenkan)', type: 'integer', default: 9, min: 1, max: 200, step: 1 },
@@ -168,6 +178,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     name: 'Parabolic SAR',
     shortName: 'PSAR',
     category: 'overlay',
+    level: 'Intermediate',
     description: 'Stop-and-reverse trailing indicator showing price acceleration dots.',
     params: [
       { name: 'start', label: 'Start AF', type: 'float', default: 0.02, min: 0.001, max: 1.0, step: 0.01 },
@@ -183,6 +194,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     name: 'Donchian Channels',
     shortName: 'Donchian',
     category: 'overlay',
+    level: 'Beginner',
     description: 'Channel formed by the highest high and lowest low over the lookback period.',
     params: [{ name: 'period', label: 'Period', type: 'integer', default: 20, min: 1, max: 500, step: 1 }],
     defaultParams: { period: 20 },
@@ -194,6 +206,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     name: 'Keltner Channels',
     shortName: 'Keltner',
     category: 'overlay',
+    level: 'Intermediate',
     description: 'Volatility-based channel around an EMA with Average True Range bands.',
     params: [
       { name: 'period', label: 'Period', type: 'integer', default: 20, min: 1, max: 500, step: 1 },
@@ -208,6 +221,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     name: 'Volume-Weighted Average Price',
     shortName: 'VWAP',
     category: 'overlay',
+    level: 'Intermediate',
     description: 'Cumulative volume-weighted price representing the true average traded price.',
     params: [],
     defaultParams: {},
@@ -219,6 +233,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     name: 'Typical Price',
     shortName: 'Typical',
     category: 'overlay',
+    level: 'Beginner',
     description: 'Mean of High, Low, and Close for each bar: (H + L + C) / 3.',
     params: [],
     defaultParams: {},
@@ -230,6 +245,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     name: 'Median Price',
     shortName: 'Median',
     category: 'overlay',
+    level: 'Beginner',
     description: 'Midpoint of High and Low for each bar: (H + L) / 2.',
     params: [],
     defaultParams: {},
@@ -243,6 +259,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     name: 'Relative Strength Index',
     shortName: 'RSI',
     category: 'subpane',
+    level: 'Beginner',
     description: 'Momentum oscillator measuring the speed and change of price movements between 0 and 100.',
     params: [{ name: 'period', label: 'Period', type: 'integer', default: 14, min: 1, max: 500, step: 1 }],
     defaultParams: { period: 14 },
@@ -254,6 +271,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     name: 'Moving Average Convergence Divergence',
     shortName: 'MACD',
     category: 'subpane',
+    level: 'Intermediate',
     description: 'Trend-following momentum indicator showing relationship between two moving averages.',
     params: [
       { name: 'fast', label: 'Fast Period', type: 'integer', default: 12, min: 1, max: 200, step: 1 },
@@ -269,6 +287,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     name: 'Stochastic Oscillator',
     shortName: 'Stoch',
     category: 'subpane',
+    level: 'Intermediate',
     description: 'Location of the close relative to the high-low range over a given period (%K, %D).',
     params: [
       { name: 'k', label: '%K Period', type: 'integer', default: 14, min: 1, max: 200, step: 1 },
@@ -284,6 +303,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     name: 'Average True Range',
     shortName: 'ATR',
     category: 'subpane',
+    level: 'Intermediate',
     description: 'Technical analysis volatility indicator measuring market volatility over n periods.',
     params: [{ name: 'period', label: 'Period', type: 'integer', default: 14, min: 1, max: 200, step: 1 }],
     defaultParams: { period: 14 },
@@ -295,6 +315,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     name: 'Average Directional Index',
     shortName: 'ADX',
     category: 'subpane',
+    level: 'Advanced',
     description: 'Measures trend strength regardless of trend direction, along with +DI and -DI lines.',
     params: [{ name: 'period', label: 'Period', type: 'integer', default: 14, min: 1, max: 200, step: 1 }],
     defaultParams: { period: 14 },
@@ -306,6 +327,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     name: 'On-Balance Volume',
     shortName: 'OBV',
     category: 'subpane',
+    level: 'Intermediate',
     description: 'Cumulative volume indicator using volume flow to predict changes in stock price.',
     params: [],
     defaultParams: {},
@@ -317,6 +339,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     name: 'Commodity Channel Index',
     shortName: 'CCI',
     category: 'subpane',
+    level: 'Intermediate',
     description: 'Versatile indicator that can be used to identify a new trend or warn of extreme conditions.',
     params: [{ name: 'period', label: 'Period', type: 'integer', default: 20, min: 1, max: 200, step: 1 }],
     defaultParams: { period: 20 },
@@ -328,6 +351,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     name: 'Williams %R',
     shortName: 'Williams %R',
     category: 'subpane',
+    level: 'Intermediate',
     description: 'Momentum indicator that moves between 0 and -100 to gauge overbought and oversold levels.',
     params: [{ name: 'period', label: 'Period', type: 'integer', default: 14, min: 1, max: 200, step: 1 }],
     defaultParams: { period: 14 },
@@ -339,6 +363,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     name: 'Chaikin Money Flow',
     shortName: 'CMF',
     category: 'subpane',
+    level: 'Intermediate',
     description: 'Measures the amount of Money Flow Volume over a specific period (typically 20 or 21 days).',
     params: [{ name: 'period', label: 'Period', type: 'integer', default: 20, min: 1, max: 200, step: 1 }],
     defaultParams: { period: 20 },
@@ -350,6 +375,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     name: 'Momentum',
     shortName: 'MOM',
     category: 'subpane',
+    level: 'Beginner',
     description: 'Absolute difference between current price and price n bars ago.',
     params: [{ name: 'period', label: 'Period', type: 'integer', default: 10, min: 1, max: 200, step: 1 }],
     defaultParams: { period: 10 },
@@ -361,6 +387,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     name: 'Rate of Change',
     shortName: 'ROC',
     category: 'subpane',
+    level: 'Beginner',
     description: 'Percentage change between current price and price n bars ago.',
     params: [{ name: 'period', label: 'Period', type: 'integer', default: 12, min: 1, max: 200, step: 1 }],
     defaultParams: { period: 12 },
@@ -372,6 +399,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     name: 'Money Flow Index',
     shortName: 'MFI',
     category: 'subpane',
+    level: 'Intermediate',
     description: 'Volume-weighted RSI that measures the inflow and outflow of money over a specified period.',
     params: [{ name: 'period', label: 'Period', type: 'integer', default: 14, min: 1, max: 200, step: 1 }],
     defaultParams: { period: 14 },
@@ -383,6 +411,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     name: 'Rolling Standard Deviation',
     shortName: 'StdDev',
     category: 'subpane',
+    level: 'Intermediate',
     description: 'Sample standard deviation of closing prices measuring statistical dispersion.',
     params: [{ name: 'period', label: 'Period', type: 'integer', default: 20, min: 2, max: 200, step: 1 }],
     defaultParams: { period: 20 },
@@ -530,6 +559,77 @@ export function computeIndicatorSeries(
           sum += closes[i - period + 1 + j] * (j + 1);
         }
         res[i] = sum / denom;
+      }
+      return { values: res };
+    }
+    case 'DEMA': {
+      const period = p.period || 20;
+      const ema1 = calcEMA(closes, period);
+      const ema1Valid: number[] = [];
+      const ema1Indices: number[] = [];
+      for (let i = 0; i < n; i++) {
+        if (ema1[i] !== null) {
+          ema1Valid.push(ema1[i]!);
+          ema1Indices.push(i);
+        }
+      }
+      if (ema1Valid.length < period) return { values: new Array(n).fill(null) };
+      const ema2Sub = calcEMA(ema1Valid, period);
+      const res: (number | null)[] = new Array(n).fill(null);
+      for (let j = 0; j < ema2Sub.length; j++) {
+        if (ema2Sub[j] !== null) {
+          const origIdx = ema1Indices[j];
+          res[origIdx] = 2.0 * ema1[origIdx]! - ema2Sub[j]!;
+        }
+      }
+      return { values: res };
+    }
+    case 'TEMA': {
+      const period = p.period || 20;
+      const ema1 = calcEMA(closes, period);
+      const ema1Valid: number[] = [];
+      const idx1: number[] = [];
+      for (let i = 0; i < n; i++) {
+        if (ema1[i] !== null) {
+          ema1Valid.push(ema1[i]!);
+          idx1.push(i);
+        }
+      }
+      if (ema1Valid.length < period) return { values: new Array(n).fill(null) };
+      const ema2 = calcEMA(ema1Valid, period);
+      const ema2Valid: number[] = [];
+      const idx2: number[] = [];
+      for (let j = 0; j < ema2.length; j++) {
+        if (ema2[j] !== null) {
+          ema2Valid.push(ema2[j]!);
+          idx2.push(idx1[j]);
+        }
+      }
+      if (ema2Valid.length < period) return { values: new Array(n).fill(null) };
+      const ema3 = calcEMA(ema2Valid, period);
+      const res: (number | null)[] = new Array(n).fill(null);
+      for (let k = 0; k < ema3.length; k++) {
+        if (ema3[k] !== null) {
+          const origIdx = idx2[k];
+          const e1 = ema1[origIdx]!;
+          const e2 = ema2Valid[k];
+          const e3 = ema3[k]!;
+          res[origIdx] = 3.0 * e1 - 3.0 * e2 + e3;
+        }
+      }
+      return { values: res };
+    }
+    case 'TYPICAL': {
+      const res: (number | null)[] = new Array(n);
+      for (let i = 0; i < n; i++) {
+        res[i] = (highs[i] + lows[i] + closes[i]) / 3;
+      }
+      return { values: res };
+    }
+    case 'MEDIAN': {
+      const res: (number | null)[] = new Array(n);
+      for (let i = 0; i < n; i++) {
+        res[i] = (highs[i] + lows[i]) / 2;
       }
       return { values: res };
     }
@@ -835,6 +935,199 @@ export function computeIndicatorSeries(
         }
         md = md / period;
         res[i] = md === 0 ? 0 : (tp[i] - m) / (0.015 * md);
+      }
+      return { values: res };
+    }
+    case 'WILLR': {
+      const period = p.period || 14;
+      const res: (number | null)[] = new Array(n).fill(null);
+      for (let i = period - 1; i < n; i++) {
+        let hi = -Infinity;
+        let lo = Infinity;
+        for (let j = 0; j < period; j++) {
+          if (highs[i - j] > hi) hi = highs[i - j];
+          if (lows[i - j] < lo) lo = lows[i - j];
+        }
+        const den = hi - lo;
+        res[i] = den > 0 ? (-100.0 * (hi - closes[i])) / den : -50.0;
+      }
+      return { values: res };
+    }
+    case 'CMF': {
+      const period = p.period || 20;
+      const mfv: number[] = new Array(n);
+      const vols: number[] = new Array(n);
+      for (let i = 0; i < n; i++) {
+        const spread = highs[i] - lows[i];
+        const v = volumes[i] || 0;
+        const mult = spread > 0 ? ((closes[i] - lows[i]) - (highs[i] - closes[i])) / spread : 0;
+        mfv[i] = mult * v;
+        vols[i] = v;
+      }
+      const res: (number | null)[] = new Array(n).fill(null);
+      for (let i = period - 1; i < n; i++) {
+        let mfvSum = 0;
+        let volSum = 0;
+        for (let j = 0; j < period; j++) {
+          mfvSum += mfv[i - j];
+          volSum += vols[i - j];
+        }
+        res[i] = volSum > 0 ? mfvSum / volSum : 0;
+      }
+      return { values: res };
+    }
+    case 'MOM': {
+      const period = p.period || 10;
+      const res: (number | null)[] = new Array(n).fill(null);
+      for (let i = period; i < n; i++) {
+        res[i] = closes[i] - closes[i - period];
+      }
+      return { values: res };
+    }
+    case 'ROC': {
+      const period = p.period || 12;
+      const res: (number | null)[] = new Array(n).fill(null);
+      for (let i = period; i < n; i++) {
+        const base = closes[i - period];
+        res[i] = base !== 0 ? (100.0 * (closes[i] - base)) / base : 0;
+      }
+      return { values: res };
+    }
+    case 'MFI': {
+      const period = p.period || 14;
+      const res: (number | null)[] = new Array(n).fill(null);
+      if (n <= period) return { values: res };
+      const tp = new Array(n);
+      for (let i = 0; i < n; i++) {
+        tp[i] = (highs[i] + lows[i] + closes[i]) / 3;
+      }
+      const posFlow = new Array(n).fill(0);
+      const negFlow = new Array(n).fill(0);
+      for (let i = 1; i < n; i++) {
+        const rmf = tp[i] * (volumes[i] || 0);
+        if (tp[i] > tp[i - 1]) posFlow[i] = rmf;
+        else if (tp[i] < tp[i - 1]) negFlow[i] = rmf;
+      }
+      for (let i = period; i < n; i++) {
+        let pf = 0;
+        let nf = 0;
+        for (let j = 0; j < period; j++) {
+          pf += posFlow[i - j];
+          nf += negFlow[i - j];
+        }
+        if (nf === 0) {
+          res[i] = 100.0;
+        } else {
+          const mr = pf / nf;
+          res[i] = 100.0 - 100.0 / (1.0 + mr);
+        }
+      }
+      return { values: res };
+    }
+    case 'ADX': {
+      const period = p.period || 14;
+      const adxRes: (number | null)[] = new Array(n).fill(null);
+      const plusDiRes: (number | null)[] = new Array(n).fill(null);
+      const minusDiRes: (number | null)[] = new Array(n).fill(null);
+      if (period === 0 || n < period * 2) {
+        return { series: { adx: adxRes, plus_di: plusDiRes, minus_di: minusDiRes } };
+      }
+
+      const tr: number[] = new Array(n);
+      const plusDm: number[] = new Array(n);
+      const minusDm: number[] = new Array(n);
+
+      tr[0] = highs[0] - lows[0];
+      plusDm[0] = 0;
+      minusDm[0] = 0;
+
+      for (let i = 1; i < n; i++) {
+        const h = highs[i];
+        const l = lows[i];
+        const prevH = highs[i - 1];
+        const prevL = lows[i - 1];
+        const prevC = closes[i - 1];
+
+        const curTr = Math.max(h - l, Math.abs(h - prevC), Math.abs(l - prevC));
+        tr[i] = curTr;
+
+        const upMove = h - prevH;
+        const downMove = prevL - l;
+
+        plusDm[i] = upMove > downMove && upMove > 0 ? upMove : 0;
+        minusDm[i] = downMove > upMove && downMove > 0 ? downMove : 0;
+      }
+
+      let smoothTr = 0;
+      let smoothPdm = 0;
+      let smoothMdm = 0;
+      for (let i = 0; i < period; i++) {
+        smoothTr += tr[i];
+        smoothPdm += plusDm[i];
+        smoothMdm += minusDm[i];
+      }
+
+      const dx: (number | null)[] = new Array(n).fill(null);
+      const calcDi = (pdm: number, mdm: number, atrVal: number) => {
+        if (atrVal === 0) return { pDi: 0, mDi: 0, dxVal: 0 };
+        const pDi = (100.0 * pdm) / atrVal;
+        const mDi = (100.0 * mdm) / atrVal;
+        const sum = pDi + mDi;
+        const diff = Math.abs(pDi - mDi);
+        const dxVal = sum === 0 ? 0 : (100.0 * diff) / sum;
+        return { pDi, mDi, dxVal };
+      };
+
+      const d0 = calcDi(smoothPdm, smoothMdm, smoothTr);
+      plusDiRes[period - 1] = d0.pDi;
+      minusDiRes[period - 1] = d0.mDi;
+      dx[period - 1] = d0.dxVal;
+
+      for (let i = period; i < n; i++) {
+        smoothTr = smoothTr - smoothTr / period + tr[i];
+        smoothPdm = smoothPdm - smoothPdm / period + plusDm[i];
+        smoothMdm = smoothMdm - smoothMdm / period + minusDm[i];
+
+        const di = calcDi(smoothPdm, smoothMdm, smoothTr);
+        plusDiRes[i] = di.pDi;
+        minusDiRes[i] = di.mDi;
+        dx[i] = di.dxVal;
+      }
+
+      const firstAdxIdx = 2 * period - 1;
+      let dxSum = 0;
+      for (let i = period - 1; i < firstAdxIdx; i++) {
+        dxSum += dx[i] ?? 0;
+      }
+      const initialAdx = dxSum / period;
+      adxRes[firstAdxIdx - 1] = initialAdx;
+
+      let prevAdx = initialAdx;
+      for (let i = firstAdxIdx; i < n; i++) {
+        const curDx = dx[i];
+        if (curDx !== null && curDx !== undefined) {
+          const curAdx = (prevAdx * (period - 1) + curDx) / period;
+          adxRes[i] = curAdx;
+          prevAdx = curAdx;
+        }
+      }
+
+      return { series: { adx: adxRes, plus_di: plusDiRes, minus_di: minusDiRes } };
+    }
+    case 'STDDEV': {
+      const period = p.period || 20;
+      const res: (number | null)[] = new Array(n).fill(null);
+      if (period <= 1) return { values: res };
+      const sma = calcSMA(closes, period);
+      for (let i = period - 1; i < n; i++) {
+        const m = sma[i];
+        if (m === null) continue;
+        let variance = 0;
+        for (let j = 0; j < period; j++) {
+          const diff = closes[i - j] - m;
+          variance += diff * diff;
+        }
+        res[i] = Math.sqrt(variance / (period - 1));
       }
       return { values: res };
     }

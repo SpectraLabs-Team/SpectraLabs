@@ -200,6 +200,7 @@ jobs:
     timeout-minutes: 60
     env:
       DOCKER_HOST: unix:///Users/amoghrgowda/.docker/run/docker.sock
+      DOCKER_CONFIG: /Users/amoghrgowda/.docker-ci
     steps:
       - uses: actions/checkout@v7
       - name: Free disk space
@@ -253,14 +254,20 @@ jobs:
             exit 1
           fi
           docker compose --profile proxy --profile monitoring up -d
+          monitoring_ready=false
           for attempt in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:9090/-/ready >/dev/null && curl -fsS http://127.0.0.1:3001/api/health >/dev/null; then
+            if curl -fsS http://127.0.0.1:9090/-/ready >/dev/null && \
+               curl -fsS http://127.0.0.1:3001/api/health >/dev/null && \
+               curl -fsS http://127.0.0.1:9090/api/v1/targets 2>/dev/null | grep -q 'spectra-api'; then
+              monitoring_ready=true
               break
             fi
             sleep 2
           done
-          curl -fsS http://127.0.0.1:3001/api/health >/dev/null
-          curl -fsS http://127.0.0.1:9090/api/v1/targets | grep -q 'spectra-api'
+          if [ "$monitoring_ready" != true ]; then
+            echo "::error::Monitoring targets did not become ready"
+            exit 1
+          fi
           proxy_ready=false
           for attempt in $(seq 1 30); do
             status=$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1/ || true)

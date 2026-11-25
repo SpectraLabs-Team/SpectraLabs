@@ -153,7 +153,7 @@ async function proxy(req: Request, path: string[], method: EngineMethod) {
   } catch (e) {
     const timedOut = e instanceof Error && e.name === 'AbortError';
     return NextResponse.json(
-      { detail: timedOut ? 'The engine took too long to respond.' : 'The Rust engine is not reachable. Start it with `cargo run --release -p spectra-api`.' },
+      { detail: timedOut ? 'The engine took too long to respond.' : 'The simulation engine is currently unreachable.' },
       { status: timedOut ? 504 : 502 },
     );
   } finally {

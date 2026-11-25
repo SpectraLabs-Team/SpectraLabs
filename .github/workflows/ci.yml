@@ -198,6 +198,8 @@ jobs:
     name: Docker images and Compose profiles
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 60
+    env:
+      DOCKER_HOST: unix:///Users/amoghrgowda/.docker/run/docker.sock
     steps:
       - uses: actions/checkout@v7
       - name: Free disk space

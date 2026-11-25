@@ -605,7 +605,7 @@ export function RiskLab() {
                 <p className="relative mt-4 text-sm font-semibold text-ink">{loading ? 'Running simulation…' : 'Ready to simulate'}</p>
                 <p className="relative mt-1 max-w-sm text-[12.5px] leading-5 text-ink/55">
                   Configure parameters on the left and click <span className="font-semibold text-ink/80">&lsquo;Run simulation&rsquo;</span>.
-                  {!online && ' The Rust engine must be running first.'}
+                  {!online && ' The simulation engine must be connected.'}
                 </p>
               </div>
             )}

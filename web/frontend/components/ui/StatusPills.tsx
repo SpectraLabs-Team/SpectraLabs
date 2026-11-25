@@ -16,7 +16,7 @@ export function StatusPills({ className }: { className?: string }) {
         'dark:border-cyan-500/20 dark:bg-[#060b18]/80 dark:text-slate-200 dark:shadow-[0_2px_12px_rgba(0,0,0,0.5)]',
         className,
       )}
-      title={s.status === 'offline' ? 'Start the API: cargo run --release -p spectra-api' : undefined}
+      title={s.status === 'offline' ? 'Simulation engine offline' : undefined}
       aria-live="polite"
     >
       <span className="flex items-center gap-2">

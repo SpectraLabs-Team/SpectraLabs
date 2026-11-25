@@ -434,7 +434,7 @@ export function AlphaWorkbench() {
               </div>
 
               <div className="border-t border-ink/[0.06] pt-3">
-                <p className="font-mono text-[10px] uppercase tracking-wider text-ink/50">Owner Gate Thresholds</p>
+                <p className="font-mono text-[10px] uppercase tracking-wider text-ink/50">Acceptance Criteria</p>
                 <div className="mt-2 grid grid-cols-3 gap-2">
                   <div>
                     <label className="block text-[10px] text-ink/70">Min Mean IC</label>

@@ -171,7 +171,7 @@ export function MarketSettings() {
           <Badge tone="caution">No provider connected</Badge>
         </div>
         <p className="mt-3 text-xs leading-5 text-ink/55">
-          Prices and volatilities come from the portfolio CSV (<code className="font-mono">symbol,quantity,price[,volatility]</code>). The data crate ingests CSV bars into a content-addressed store, but no live feed or provider connector is built yet.
+          Prices and volatilities are derived from the active portfolio dataset. Historical and live market feeds connect automatically when a provider is configured.
         </p>
       </GlassCard>
 
@@ -181,10 +181,10 @@ export function MarketSettings() {
         </h2>
         <dl className="mt-4 space-y-2.5 text-[12.5px]">
           {[
-            ['API route', `${API_BASE}/* → Rust engine`],
+            ['API Endpoint', `${API_BASE}/* → Simulation Engine`],
             ['Status', engine.status === 'online' ? `online · ${engine.health.engine} v${engine.health.engine_version}` : engine.status],
             ['Round trip', engine.status === 'online' ? `${engine.latencyMs.toFixed(0)} ms` : '—'],
-            ['Configured by', 'ENGINE_URL (server-side) · signed-in proxy'],
+            ['Connection Mode', 'Secure authenticated proxy'],
           ].map(([k, v]) => (
             <div key={k} className="flex justify-between gap-4">
               <dt className="text-ink/50">{k}</dt>

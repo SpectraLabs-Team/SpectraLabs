@@ -136,7 +136,7 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate }: { tab: Studi
         {/* Account health */}
         {!collapsed && (
           <div className="rounded-xl border border-ink/[0.07] bg-ink/[0.02] p-3">
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink/40" title="A simulation of your loaded CSV portfolio, kept in this browser. Risk Center limits use paper orders on the server instead.">Portfolio account · this browser</p>
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink/40">Portfolio Account</p>
             <dl className="mt-2.5 space-y-2 text-[12.5px]">
               <div className="flex justify-between gap-2">
                 <dt className="text-ink/55"><MetricLabel metric="cash_balance" className="text-ink/55">Cash balance</MetricLabel></dt>
@@ -162,7 +162,7 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate }: { tab: Studi
                 </div>
               </div>
             </dl>
-            <p className="mt-2.5 text-[10.5px] leading-4 text-ink/40">Equity {formatCompactCurrency(account.equity)} · simulated from your CSV portfolio at its prices. Risk Center limits use server paper orders.</p>
+            <p className="mt-2.5 text-[10.5px] leading-4 text-ink/40">Total portfolio equity: {formatCompactCurrency(account.equity)}.</p>
           </div>
         )}
 
@@ -356,8 +356,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
           <div className="px-4 pt-4 sm:px-6">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-caution/25 bg-caution/[0.06] px-4 py-2.5 text-xs text-amber-800 dark:text-amber-200/90">
               <span className="font-medium">Engine offline.</span>
-              <span className="text-amber-700 dark:text-amber-200/70">Closed-form previews only. Start the API from the repo root:</span>
-              <code className="kbd text-amber-900 dark:text-amber-100">cargo run --release -p spectra-api</code>
+              <span className="text-amber-700 dark:text-amber-200/70">Running in preview mode. High-throughput simulations will resume when the engine connects.</span>
             </div>
           </div>
         )}

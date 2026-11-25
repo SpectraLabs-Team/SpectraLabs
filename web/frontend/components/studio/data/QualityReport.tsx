@@ -153,11 +153,6 @@ export function QualityReport({ report, compact }: { report: Partial<Report>; co
               </tbody>
             </table>
           </div>
-          {report.thresholds && (
-            <p className="mt-1.5 text-[10.5px] text-ink/45">
-              A gap is longer than {report.thresholds.gap_factor ?? 5}× the median interval; an outlier return is beyond {report.thresholds.outlier_z ?? 10} robust σ; a stale run is {report.thresholds.stale_run ?? 5}+ bars with an unchanged price.
-            </p>
-          )}
         </div>
       )}
 

@@ -23,6 +23,7 @@ import { NotificationDrawer } from '@/components/alerts/NotificationDrawer';
 import { NotificationToastsContainer } from '@/components/alerts/NotificationToastsContainer';
 import { MacroIndicatorsBar } from './macro/MacroIndicatorsBar';
 import { GlobalMacroMatrix } from './macro/GlobalMacroMatrix';
+import { Footer } from '@/components/landing/Footer';
 
 export type StudioTab = 'overview' | 'alpha' | 'risk' | 'risk-center' | 'paper' | 'screener' | 'research' | 'portfolio' | 'data' | 'strategies' | 'backtests' | 'optimization' | 'benchmark' | 'registry' | 'settings';
 
@@ -365,6 +366,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
           <WorkspaceGuide tab={tab} />
           {children}
         </main>
+        <Footer />
       </div>
       </div>
       <NotificationDrawer />

@@ -16,6 +16,7 @@ import {
   loadRazorpayCheckoutScript,
 } from '@/lib/billing';
 import { GstInvoiceViewer } from '@/components/billing/GstInvoiceViewer';
+import { Footer } from '@/components/landing/Footer';
 import {
   CreditCard,
   Building2,
@@ -760,6 +761,8 @@ export default function BillingSettingsPage() {
           </div>
         )}
       </main>
+
+      <Footer className="mt-20" />
 
       {/* Invoice Modal Viewer */}
       {selectedInvoice && <GstInvoiceViewer invoice={selectedInvoice} onClose={() => setSelectedInvoice(null)} />}

@@ -1,10 +1,11 @@
 import { Logo } from '@/components/ui/primitives';
 import { NavLink } from './NavLink';
 import { DEV_LINKS, NAV } from '@/lib/site';
+import { cn } from '@/lib/utils';
 
-export function Footer() {
+export function Footer({ className }: { className?: string }) {
   return (
-    <footer className="border-t border-ink/[0.07] bg-panel/40">
+    <footer className={cn('border-t border-ink/[0.07] bg-panel/40', className)}>
       <div className="mx-auto flex max-w-[1320px] flex-col gap-6 px-5 py-8 sm:px-8 lg:flex-row lg:items-center">
         <div>
           <Logo />
@@ -20,11 +21,17 @@ export function Footer() {
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[12px] text-ink/50">
           <span>v0.7.0</span>
           <span>Proprietary · all rights reserved</span>
-          <span>Built with Rust</span>
         </div>
       </div>
-      <div className="border-t border-ink/[0.05] px-5 py-4 text-center text-[11px] leading-5 text-ink/40 sm:px-8">
-        Quantitative note: Spectra Labs computes correlated multi-asset risk using copula simulations (Gaussian, Student-t, Clayton), GARCH/GJR conditional volatility, EVT tail risk, and Markov regime-switching models alongside deterministic event-driven backtesting.
+      <div className="border-t border-ink/[0.05] px-5 py-5 sm:px-8 bg-ink/[0.01]">
+        <div className="mx-auto max-w-[1320px] space-y-2 text-[11px] leading-relaxed text-ink/45 text-center sm:text-left">
+          <p>
+            <strong className="text-ink/60 font-semibold">Risk Disclosure & Disclaimer:</strong> Trading equities, options, futures, cryptocurrencies, and algorithmic or quantitative strategies involves substantial risk of loss and is not suitable for every investor. You may lose some or all of your invested capital. Simulated, hypothetical, or backtested performance results have inherent limitations, do not represent actual trading, and are not indicative of future performance.
+          </p>
+          <p>
+            <strong className="text-ink/60 font-semibold">No Financial or Investment Advice:</strong> Spectra Labs is a technology and quantitative research platform, not a registered investment advisor, broker-dealer, or commodity trading advisor. None of the content, technical indicators, mathematical models, backtests, screener outputs, or research tools provided on this platform constitute financial, investment, tax, legal, or trading advice, nor an endorsement, recommendation, or solicitation to buy, sell, or hold any security, asset, or financial instrument. All trading and investment decisions are self-directed and made solely at your own risk.
+          </p>
+        </div>
       </div>
     </footer>
   );

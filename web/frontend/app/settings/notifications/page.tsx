@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { AlertHistory } from '@/components/alerts/AlertHistory';
 import { AlertRulesTable } from '@/components/studio/alerts/AlertRulesTable';
+import { Footer } from '@/components/landing/Footer';
 import { isWebPushSupported, registerPushSubscription, unregisterPushSubscription } from '@/lib/webpush';
 import { Bell, MessageSquare, Send, CheckCircle2, AlertCircle, ExternalLink, ShieldCheck, Smartphone, RefreshCw } from 'lucide-react';
 
@@ -950,6 +951,7 @@ function NotificationsContent() {
           </div>
         )}
       </div>
+      <Footer className="mt-20" />
     </div>
   );
 }

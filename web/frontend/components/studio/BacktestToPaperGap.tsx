@@ -318,20 +318,6 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
             </GlassCard>
           </div>
 
-          {/* Judged Thresholds (Task 3) */}
-          {(selectedReport.report as any)?.thresholds && (
-            <div className="flex flex-wrap items-center gap-2 text-[11px] text-ink/60 bg-ink/[0.02] border border-ink/[0.06] rounded-xl px-3.5 py-2">
-              <span className="font-semibold text-ink/80">Thresholds Judged Against:</span>
-              <span>Slippage Drift ≤ {(selectedReport.report as any).thresholds.max_slippage_drift_bps} bps</span>
-              <span className="text-ink/30">•</span>
-              <span>Latency ≤ {(selectedReport.report as any).thresholds.max_timing_latency_ms} ms</span>
-              <span className="text-ink/30">•</span>
-              <span>Tracking Error ≤ {(selectedReport.report as any).thresholds.max_tracking_error_pct}%</span>
-              <span className="text-ink/30">•</span>
-              <span>Fill Ratio ≥ {(((selectedReport.report as any).thresholds.min_fill_ratio ?? 0.95) * 100).toFixed(0)}%</span>
-            </div>
-          )}
-
           {/* Gap Attribution Waterfall Breakdown */}
           <GlassCard className="p-5">
             <h3 className="text-sm font-semibold text-ink">Gap Attribution by Cause</h3>

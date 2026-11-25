@@ -296,7 +296,7 @@ export function BacktestForm({ catalog, datasets, canRun, onCreated, prefill, on
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-ink">New backtest</h2>
-          <p className="mt-0.5 text-xs text-ink/50">Runs on a worker; results are stored with fingerprints you can reproduce from the CLI.</p>
+          <p className="mt-0.5 text-xs text-ink/50">Simulations execute in background workers with full artifact and trade history retention.</p>
         </div>
         <Segmented
           label="backtest-mode"

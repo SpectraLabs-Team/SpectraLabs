@@ -981,7 +981,7 @@ export function StrategyStudio() {
               <thead className="border-b border-ink/10 bg-ink/[0.03] text-[11px] font-semibold uppercase tracking-wider text-ink/60">
                 <tr>
                   <th className="px-4 py-3">Version</th>
-                  <th className="px-4 py-3">Code Fingerprint</th>
+                  <th className="px-4 py-3">Code Hash</th>
                   <th className="px-4 py-3">Parameters</th>
                   <th className="px-4 py-3">Created</th>
                   <th className="px-4 py-3 text-right">Actions</th>
@@ -1204,7 +1204,7 @@ export function StrategyStudio() {
           <div className="w-full max-w-md rounded-2xl border border-ink/15 bg-white p-6 shadow-2xl dark:bg-zinc-900">
             <h3 className="text-base font-bold text-ink">Save Strategy Version</h3>
             <p className="mt-1 text-xs text-ink/60">
-              Creates an immutable release with fingerprint deduplication. If no changes occurred
+              Creates an immutable release with automatic deduplication. If no changes occurred
               since the last version, the existing version will be returned.
             </p>
 

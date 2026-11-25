@@ -374,7 +374,7 @@ export function ExperimentRegistry() {
         <div>
           <p className="font-mono text-xs uppercase tracking-[0.18em] text-accent">Research workspace</p>
           <h1 className="mt-2 text-2xl font-semibold text-ink">Experiment registry</h1>
-          <p className="mt-1 max-w-2xl text-sm text-ink/55">Track hypotheses and reproducible SMA crossover backtests. Runs are queued and stored with their fingerprints.</p>
+          <p className="mt-1 max-w-2xl text-sm text-ink/55">Track hypotheses and backtest runs across strategies and datasets with full artifact history.</p>
         </div>
         <button type="button" onClick={() => void refresh()} className="btn-secondary inline-flex items-center gap-2" aria-label="Refresh registry">
           <RefreshCw className="h-4 w-4" /> Refresh

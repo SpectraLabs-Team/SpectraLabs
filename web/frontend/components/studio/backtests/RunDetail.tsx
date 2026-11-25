@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Beaker, Copy, Download, ExternalLink, FileText, Fingerprint, GitFork, Layers, Lock, Pencil, Scale, Square } from 'lucide-react';
+import { Beaker, Copy, Download, ExternalLink, FileText, GitFork, Layers, Lock, Pencil, Scale, Square } from 'lucide-react';
 import { ApiError, request } from '@/lib/api';
 import {
   cancelBacktest,
@@ -495,60 +495,30 @@ function Results({
 
       {b.run_id && <ExperimentLineageCard runId={b.run_id} />}
 
-      <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
-        <GlassCard as="section" className="p-5">
-          <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
-            <Fingerprint className="h-4 w-4 text-accent" /> Fingerprints
-          </h3>
-          <p className="mt-0.5 text-xs text-ink/50">The same request, data and engine give the same hashes, here or from <span className="font-mono">spectra-backtest run</span>.</p>
-          <dl className="mt-3 space-y-1.5 text-[12px]">
-            {(
-              [
-                ['Engine', b.fingerprints?.engine_version ?? summary.run.engine_version],
-                ['Currency', summary.currency ?? summary.run.currency ?? summary.run.base_currency ?? 'USD'],
-                ['Dataset', b.fingerprints?.dataset_sha256 ?? summary.run.dataset_sha256],
-                ['Config', b.fingerprints?.config_sha256 ?? summary.run.config_sha256],
-                ['Strategy', b.fingerprints?.strategy_sha256 ?? summary.run.strategy_sha256],
-                ['Result', b.fingerprints?.result_sha256 ?? summary.run.result_sha256],
-                ['Seed', summary.run.seed],
-                ['Bars', int(summary.run.bar_count)],
-                ...(b.run_id ? ([['Research Run', b.run_id]] as [string, string][]) : []),
-              ] as [string, string][]
-            ).map(([k, v]) => (
-              <div key={k} className="grid grid-cols-[72px_1fr] gap-3">
-                <dt className="text-ink/50">{k}</dt>
-                <dd className="truncate font-mono text-ink/80" title={v}>
-                  {v}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </GlassCard>
-        <GlassCard as="section" className="p-5">
-          <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
-            <Download className="h-4 w-4 text-accent" /> Files
-          </h3>
-          <p className="mt-0.5 text-xs text-ink/50">Stored with the run, each checked against its SHA-256 when read.</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {DOWNLOADS.filter((d) => stored.has(d.kind)).map((d) => (
-              <button key={d.kind} type="button" className="btn-secondary px-2.5 py-1.5 text-[11.5px]" onClick={() => onDownload(d.kind)} disabled={downloading !== null}>
-                {downloading === d.kind ? <Spinner className="h-3 w-3" /> : <Download className="h-3 w-3" />}
-                {d.file}
-              </button>
-            ))}
-            {!stored.size && <p className="text-[11.5px] text-ink/45">No files were stored for this run.</p>}
-          </div>
-          <h4 className="mt-4 font-mono text-[10px] uppercase tracking-[0.16em] text-ink/40">Configuration</h4>
-          <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-[11.5px]">
-            {Object.entries(summary.run.config).map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-2">
-                <dt className="truncate font-mono text-ink/45">{k}</dt>
-                <dd className="num text-ink/80">{v === null ? 'none' : String(v)}</dd>
-              </div>
-            ))}
-          </dl>
-        </GlassCard>
-      </div>
+      <GlassCard as="section" className="p-5">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
+          <Download className="h-4 w-4 text-accent" /> Run Artifacts & Configuration
+        </h3>
+        <p className="mt-0.5 text-xs text-ink/50">Stored run artifacts and backtest configuration parameters.</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {DOWNLOADS.filter((d) => stored.has(d.kind)).map((d) => (
+            <button key={d.kind} type="button" className="btn-secondary px-2.5 py-1.5 text-[11.5px]" onClick={() => onDownload(d.kind)} disabled={downloading !== null}>
+              {downloading === d.kind ? <Spinner className="h-3 w-3" /> : <Download className="h-3 w-3" />}
+              {d.file}
+            </button>
+          ))}
+          {!stored.size && <p className="text-[11.5px] text-ink/45">No files were stored for this run.</p>}
+        </div>
+        <h4 className="mt-4 font-mono text-[10px] uppercase tracking-[0.16em] text-ink/40">Configuration</h4>
+        <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-[11.5px] sm:grid-cols-3 lg:grid-cols-4">
+          {Object.entries(summary.run.config).map(([k, v]) => (
+            <div key={k} className="flex justify-between gap-2">
+              <dt className="truncate font-mono text-ink/45">{k}</dt>
+              <dd className="num text-ink/80">{v === null ? 'none' : String(v)}</dd>
+            </div>
+          ))}
+        </dl>
+      </GlassCard>
     </div>
   );
 }

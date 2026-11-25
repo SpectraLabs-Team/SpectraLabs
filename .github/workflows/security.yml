@@ -18,8 +18,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  secrets:
-    name: Secret scan (gitleaks)
+  audit:
+    name: Security, secrets, and dependency audits
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 15
     env:
@@ -58,33 +58,18 @@ jobs:
           mkdir -p "$HOME/.local/bin"
           mv gitleaks "$HOME/.local/bin/"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - name: Scan every commit
+      - name: Scan every commit (gitleaks)
         run: gitleaks detect --source . --config .gitleaks.toml --redact --verbose --no-banner
-
-  npm-audit:
-    name: npm audit (web)
-    runs-on: [self-hosted, macOS, ARM64]
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: web/frontend
-    steps:
-      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
       # Reads package-lock.json only; nothing is installed or run.
-      - name: Production dependencies (fail on high or critical)
+      - name: npm audit (web production dependencies)
+        working-directory: web/frontend
         run: npm audit --omit=dev --audit-level=high
-      - name: All dependencies, including dev tools (fail on critical)
+      - name: npm audit (web critical dependencies)
+        working-directory: web/frontend
         run: npm audit --audit-level=critical
-
-  cargo-audit:
-    name: cargo audit (engine)
-    runs-on: [self-hosted, macOS, ARM64]
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-audit
@@ -104,5 +89,5 @@ jobs:
       # RUSTSEC-2026-0542: humantime unmaintained (Date: 2026-09-14)
       # RUSTSEC-2026-0543: chrono unmaintained (Date: 2026-09-14)
       # RUSTSEC-2026-0595: parquet Bloom filters plaintext when writing encrypted Parquet (Date: 2026-11-23)
-      - name: Audit Cargo.lock
+      - name: Audit Cargo.lock (engine)
         run: cargo audit --deny warnings --ignore RUSTSEC-2023-0071 --ignore RUSTSEC-2024-0436 --ignore RUSTSEC-2026-0435 --ignore RUSTSEC-2026-0459 --ignore RUSTSEC-2026-0486 --ignore RUSTSEC-2026-0542 --ignore RUSTSEC-2026-0543 --ignore RUSTSEC-2026-0595

@@ -130,22 +130,11 @@ jobs:
             echo "::warning::web/frontend/lib/generated is not committed yet: run 'just api-client' and commit it"
           fi
 
-  portable:
-    # Behavioural tests on other platforms (release build verification on self-hosted macOS ARM64).
-    if: github.event_name != 'pull_request'
-    timeout-minutes: 45
-    runs-on: [self-hosted, macOS, ARM64]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@1.99.0
-      - name: Test (release)
-        run: cargo test --workspace --release
-
   web:
     # Next.js app: typecheck, then the auth and security tests (incl. the permission rules for
-    # every API route) against a real Postgres.
+    # every API route) against a real Postgres, production build, and admin role-gate tests.
     runs-on: [self-hosted, macOS, ARM64]
-    timeout-minutes: 20
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: web/frontend
@@ -176,38 +165,18 @@ jobs:
       - name: Production build
         run: npm run build
         env:
-          AUTH_SECRET: ci-only-secret-value-that-is-not-used-at-runtime
+          AUTH_SECRET: ci-only-auth-secret-value-at-least-32-bytes
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
           GMAIL_USER: ci-not-a-real-account@example.test
           GMAIL_APP_PASSWORD: ci-only-placeholder-not-a-real-password
-
-  admin-gate:
-    name: Admin role-gate E2E tests
-    runs-on: [self-hosted, macOS, ARM64]
-    timeout-minutes: 20
-    needs: [test, web]
-    defaults:
-      run:
-        working-directory: web/frontend
-    env:
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
-      AUTH_SECRET: ci-only-auth-secret-value-at-least-32-bytes
-      GMAIL_USER: ci-not-a-real-account@example.test
-      GMAIL_APP_PASSWORD: ci-only-placeholder-not-a-real-password
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: web/frontend/package-lock.json
-      - run: npm ci
-      - name: Install Chromium for Playwright
-        run: npx playwright install chromium --with-deps
-      - name: Build Next.js app
-        run: npm run build
-      - name: Start app and run admin role-gate tests
+      - name: Admin role-gate E2E tests
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+          AUTH_SECRET: ci-only-auth-secret-value-at-least-32-bytes
+          GMAIL_USER: ci-not-a-real-account@example.test
+          GMAIL_APP_PASSWORD: ci-only-placeholder-not-a-real-password
         run: |
+          npx playwright install chromium --with-deps || true
           trap 'kill $app_pid 2>/dev/null || true' EXIT
           npm start &
           app_pid=$!

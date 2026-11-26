@@ -11,7 +11,7 @@ export function StatusPills({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        'flex w-fit items-center gap-3.5 whitespace-nowrap rounded-full border px-4 py-1.5 text-[12px] backdrop-blur-md',
+        'flex w-fit shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full border px-3 py-1 text-[11.5px] backdrop-blur-md',
         'border-slate-300/80 bg-slate-100/90 text-slate-700 shadow-sm',
         'dark:border-cyan-500/20 dark:bg-[#060b18]/80 dark:text-slate-200 dark:shadow-[0_2px_12px_rgba(0,0,0,0.5)]',
         className,
@@ -31,7 +31,6 @@ export function StatusPills({ className }: { className?: string }) {
           )}
         />
         {online ? 'Rust Engine Online' : s.status === 'checking' ? 'Connecting Engine…' : 'Engine Offline'}
-        {online && <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">{s.latencyMs.toFixed(0)}ms</span>}
       </span>
       <span className="h-3 w-px bg-slate-300 dark:bg-white/15" />
       <span className="flex items-center gap-2">

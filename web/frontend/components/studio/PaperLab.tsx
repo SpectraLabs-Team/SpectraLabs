@@ -774,6 +774,8 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
     const productId = `${cleanBase}-USD`;
     let ws: WebSocket | null = null;
     let isCancelled = false;
+    let flashTimer: ReturnType<typeof setTimeout> | null = null;
+    let lastPrice: number | null = null;
 
     try {
       ws = new WebSocket('wss://ws-feed.exchange.coinbase.com');
@@ -794,19 +796,14 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
           if (data.type === 'ticker' && data.price) {
             const price = parseFloat(data.price);
             if (!isNaN(price) && price > 0) {
-              setLiveStreamPrice((prev) => {
-                if (prev) {
-                  if (price > prev) {
-                    setPriceTickFlash('up');
-                    setTimeout(() => setPriceTickFlash(null), 500);
-                  } else if (price < prev) {
-                    setPriceTickFlash('down');
-                    setTimeout(() => setPriceTickFlash(null), 500);
-                  }
-                }
-                return price;
-              });
-              setChartDataStatus('Coinbase Pro (Real-Time Sub-Second Stream)');
+              if (lastPrice !== null && price !== lastPrice) {
+                setPriceTickFlash(price > lastPrice ? 'up' : 'down');
+                if (flashTimer) clearTimeout(flashTimer);
+                flashTimer = setTimeout(() => setPriceTickFlash(null), 500);
+              }
+              lastPrice = price;
+              setLiveStreamPrice(price);
+              setChartDataStatus('Real-Time Crypto Stream');
 
               setChartBars((prev) => {
                 if (!prev || prev.length === 0) return prev;
@@ -835,6 +832,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
 
     return () => {
       isCancelled = true;
+      if (flashTimer) clearTimeout(flashTimer);
       if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
         try {
           ws.close();
@@ -2332,7 +2330,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
             <h3 className="text-lg font-bold">Confirm Paper Order</h3>
             <p className="mt-1 text-xs text-ink/55">
               {isSandbox
-                ? 'This order will execute immediately in your simulated Spectra Paper Sandbox.'
+                ? 'This order will execute immediately in your Spectra Paper Trading book.'
                 : 'This order will be submitted directly to your Alpaca paper trading account.'}
             </p>
 

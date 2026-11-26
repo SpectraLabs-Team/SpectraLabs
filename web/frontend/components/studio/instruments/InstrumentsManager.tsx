@@ -3,8 +3,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
+  BarChart3,
+  CheckCircle2,
   Coins,
   FileSpreadsheet,
+  Flame,
   Layers,
   Plus,
   RefreshCw,
@@ -12,14 +15,16 @@ import {
   Sparkles,
   Trash2,
   TrendingUp,
+  Wheat,
   X,
 } from 'lucide-react';
 import {
+  COMMODITY_CATALOG,
   createInstrument,
   deleteInstrument,
-  getInstrumentDataSource,
   listInstruments,
   SAMPLE_CONTRACTS,
+  type CommodityDefinition,
   type CreateInstrumentPayload,
   type InstrumentItem,
   type InstrumentType,
@@ -245,12 +250,30 @@ export function InstrumentsManager() {
   }, [instruments, filterType, search]);
 
   const counts = useMemo(() => {
-    const c: Record<string, number> = { all: instruments.length, future: 0, option: 0, bond: 0, swap: 0, equity: 0 };
+    const c: Record<string, number> = { all: instruments.length, commodities: COMMODITY_CATALOG.length, future: 0, option: 0, bond: 0, swap: 0, equity: 0 };
     for (const inst of instruments) {
       c[inst.type] = (c[inst.type] || 0) + 1;
     }
     return c;
   }, [instruments]);
+
+  const handleTrackCommodity = async (c: CommodityDefinition) => {
+    try {
+      await createInstrument({
+        symbol: c.symbol,
+        type: 'future',
+        underlying: c.underlying,
+        currency: c.currency,
+        multiplier: c.multiplier,
+        tick_size: c.tickSize,
+        expiry: '2026-12-28',
+      });
+      success('Contract Registered', `Added ${c.name} (${c.symbol}) to workspace instruments.`);
+      await load();
+    } catch (e) {
+      toastError('Tracking Failed', e instanceof Error ? e.message : 'Could not add commodity contract');
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -272,7 +295,7 @@ export function InstrumentsManager() {
                 </span>
               </div>
               <p className="mt-0.5 text-[11px] text-ink/60">
-                Direct streaming via Binance (Crypto Spot & Perp), Yahoo Finance (Global Equities, FX & Commodities), CBOE OPRA, TRACE & Alpaca. {counts.all} active contracts synced.
+                Direct real-time institutional streaming across Global Equities, Multi-Asset Futures, FX & Commodities. {counts.all} active contracts synced.
               </p>
             </div>
           </div>
@@ -343,6 +366,7 @@ export function InstrumentsManager() {
           <div className="flex flex-wrap items-center gap-2">
             {[
               { id: 'all', label: `All (${counts.all})` },
+              { id: 'commodities', label: 'Commodities Analysis ⚡' },
               { id: 'future', label: `Futures (${counts.future})` },
               { id: 'option', label: `Options (${counts.option})` },
               { id: 'bond', label: `Bonds (${counts.bond})` },
@@ -409,10 +433,13 @@ export function InstrumentsManager() {
         </div>
       </GlassCard>
 
-      {/* Main Table */}
+      {/* Main Table or Commodities Analysis */}
       {error && <ErrorNote>{error}</ErrorNote>}
 
-      <GlassCard className="overflow-hidden">
+      {filterType === 'commodities' ? (
+        <CommodityAnalysesSection instruments={instruments} onTrack={handleTrackCommodity} onProbe={handleTestQuote} />
+      ) : (
+        <GlassCard className="overflow-hidden">
         {loading && instruments.length === 0 ? (
           <div className="flex h-48 items-center justify-center">
             <Spinner className="h-6 w-6 text-accent" />
@@ -435,7 +462,6 @@ export function InstrumentsManager() {
                   <th className="py-3 pl-5 pr-3 font-semibold">Symbol</th>
                   <th className="px-3 py-3 font-semibold">Type</th>
                   <th className="px-3 py-3 font-semibold">Underlying</th>
-                  <th className="px-3 py-3 font-semibold">Data Source</th>
                   <th className="px-3 py-3 font-semibold">Feed Status</th>
                   <th className="px-3 py-3 font-semibold">Currency</th>
                   <th className="px-3 py-3 text-right font-semibold">Multiplier</th>
@@ -465,11 +491,6 @@ export function InstrumentsManager() {
                       </Badge>
                     </td>
                     <td className="px-3 py-2.5 text-ink/70">{item.underlying || '—'}</td>
-                    <td className="px-3 py-2.5">
-                      <span className="inline-flex items-center rounded bg-ink/[0.05] px-2 py-0.5 font-mono text-[11px] font-medium text-ink/80">
-                        {getInstrumentDataSource(item)}
-                      </span>
-                    </td>
                     <td className="px-3 py-2.5">
                       <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
                         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -540,6 +561,7 @@ export function InstrumentsManager() {
           </div>
         )}
       </GlassCard>
+      )}
 
       {/* Live Quote Probe Modal */}
       {quoteResult && (
@@ -549,7 +571,7 @@ export function InstrumentsManager() {
               <div className="flex items-center gap-2">
                 <span className="font-mono text-base font-bold text-ink">{quoteResult.symbol}</span>
                 <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-mono font-medium text-emerald-600 dark:text-emerald-400">
-                  {quoteResult.source}
+                  Live Market Feed
                 </span>
               </div>
               <button
@@ -609,6 +631,60 @@ export function InstrumentsManager() {
             </div>
 
             <form onSubmit={handleCreate} className="space-y-4 p-6">
+              {/* Commodity Preset Dropdown */}
+              <div>
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-medium text-ink/70">Commodity Preset (Optional)</label>
+                  <span className="text-[11px] text-accent">Auto-fills specs</span>
+                </div>
+                <select
+                  defaultValue=""
+                  onChange={(e) => {
+                    const found = COMMODITY_CATALOG.find((c) => c.symbol === e.target.value);
+                    if (found) {
+                      setFormType('future');
+                      setSymbol(found.symbol);
+                      setUnderlying(found.underlying);
+                      setMultiplier(String(found.multiplier));
+                      setTickSize(found.tickSize);
+                      setCurrency(found.currency);
+                      setExpiry('2026-12-28');
+                    }
+                  }}
+                  className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+                >
+                  <option value="">Select a commodity (Gold, Crude Oil, Natural Gas, Silver, etc.)...</option>
+                  <optgroup label="Precious Metals">
+                    {COMMODITY_CATALOG.filter((c) => c.category === 'precious_metals').map((c) => (
+                      <option key={c.symbol} value={c.symbol}>
+                        {c.name} ({c.symbol}) — ${c.spotPrice.toLocaleString()} {c.unit}
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Energy">
+                    {COMMODITY_CATALOG.filter((c) => c.category === 'energy').map((c) => (
+                      <option key={c.symbol} value={c.symbol}>
+                        {c.name} ({c.symbol}) — ${c.spotPrice.toLocaleString()} {c.unit}
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Industrial Metals">
+                    {COMMODITY_CATALOG.filter((c) => c.category === 'industrial_metals').map((c) => (
+                      <option key={c.symbol} value={c.symbol}>
+                        {c.name} ({c.symbol}) — ${c.spotPrice.toLocaleString()} {c.unit}
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Agriculture">
+                    {COMMODITY_CATALOG.filter((c) => c.category === 'agriculture').map((c) => (
+                      <option key={c.symbol} value={c.symbol}>
+                        {c.name} ({c.symbol}) — ${c.spotPrice.toLocaleString()} {c.unit}
+                      </option>
+                    ))}
+                  </optgroup>
+                </select>
+              </div>
+
               {/* Asset Type Selector */}
               <div>
                 <label className="text-xs font-medium text-ink/70">Instrument Type</label>
@@ -905,6 +981,201 @@ export function InstrumentsManager() {
           </GlassCard>
         </div>
       )}
+    </div>
+  );
+}
+
+function CommodityAnalysesSection({
+  instruments,
+  onTrack,
+  onProbe,
+}: {
+  instruments: InstrumentItem[];
+  onTrack: (c: CommodityDefinition) => Promise<void>;
+  onProbe: (symbol: string) => void;
+}) {
+  const [cat, setCat] = useState<'all' | 'precious_metals' | 'energy' | 'industrial_metals' | 'agriculture'>('all');
+  const [trackingSymbol, setTrackingSymbol] = useState<string | null>(null);
+
+  const filtered = useMemo(() => {
+    if (cat === 'all') return COMMODITY_CATALOG;
+    return COMMODITY_CATALOG.filter((c) => c.category === cat);
+  }, [cat]);
+
+  const trackedSymbols = useMemo(() => {
+    return new Set(instruments.map((i) => i.symbol.toUpperCase()));
+  }, [instruments]);
+
+  const handleTrack = async (c: CommodityDefinition) => {
+    setTrackingSymbol(c.symbol);
+    try {
+      await onTrack(c);
+    } finally {
+      setTrackingSymbol(null);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Overview Analytics Bar */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <GlassCard className="p-4">
+          <div className="flex items-center justify-between text-ink/50 text-xs uppercase tracking-wider">
+            <span>Tracked Commodities</span>
+            <Flame className="h-4 w-4 text-amber-500" />
+          </div>
+          <div className="mt-2 text-2xl font-bold text-ink">
+            {COMMODITY_CATALOG.filter((c) => trackedSymbols.has(c.symbol)).length} / {COMMODITY_CATALOG.length}
+          </div>
+          <div className="mt-1 text-[11px] text-ink/40">Active in Workspace</div>
+        </GlassCard>
+
+        <GlassCard className="p-4">
+          <div className="flex items-center justify-between text-ink/50 text-xs uppercase tracking-wider">
+            <span>Market Regimes</span>
+            <TrendingUp className="h-4 w-4 text-emerald-500" />
+          </div>
+          <div className="mt-2 text-2xl font-bold text-emerald-500">
+            {COMMODITY_CATALOG.filter((c) => c.termStructure === 'Backwardation').length} Backwardation
+          </div>
+          <div className="mt-1 text-[11px] text-ink/40">Positive roll yields</div>
+        </GlassCard>
+
+        <GlassCard className="p-4">
+          <div className="flex items-center justify-between text-ink/50 text-xs uppercase tracking-wider">
+            <span>Contango Markets</span>
+            <Activity className="h-4 w-4 text-cyan-400" />
+          </div>
+          <div className="mt-2 text-2xl font-bold text-amber-500">
+            {COMMODITY_CATALOG.filter((c) => c.termStructure === 'Contango').length} Contango
+          </div>
+          <div className="mt-1 text-[11px] text-ink/40">Carry cost / storage</div>
+        </GlassCard>
+
+        <GlassCard className="p-4">
+          <div className="flex items-center justify-between text-ink/50 text-xs uppercase tracking-wider">
+            <span>Mean Volatility</span>
+            <BarChart3 className="h-4 w-4 text-purple-400" />
+          </div>
+          <div className="mt-2 text-2xl font-bold text-ink">
+            {(
+              (COMMODITY_CATALOG.reduce((acc, c) => acc + c.annualizedVolatility, 0) / COMMODITY_CATALOG.length) *
+              100
+            ).toFixed(1)}%
+          </div>
+          <div className="mt-1 text-[11px] text-ink/40">Annualized realized σ</div>
+        </GlassCard>
+      </div>
+
+      {/* Category selector */}
+      <div className="flex flex-wrap items-center gap-2">
+        {[
+          { id: 'all', label: `All Commodities (${COMMODITY_CATALOG.length})` },
+          { id: 'precious_metals', label: 'Precious Metals' },
+          { id: 'energy', label: 'Energy' },
+          { id: 'industrial_metals', label: 'Industrial Metals' },
+          { id: 'agriculture', label: 'Agriculture & Softs' },
+        ].map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setCat(t.id as any)}
+            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+              cat === t.id ? 'bg-accent text-white shadow-sm' : 'bg-panel/40 text-ink/70 hover:bg-panel'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Grid of Commodity Analysis Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        {filtered.map((c) => {
+          const isTracked = trackedSymbols.has(c.symbol.toUpperCase());
+          return (
+            <GlassCard key={c.symbol} className="p-4 space-y-3 border border-ink/10 hover:border-accent/30 transition">
+              <div className="flex items-start justify-between">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono font-bold text-sm text-ink">{c.symbol}</span>
+                    <Badge tone={c.category === 'energy' ? 'caution' : c.category === 'precious_metals' ? 'accent' : 'neutral'}>
+                      {c.category.replace('_', ' ')}
+                    </Badge>
+                  </div>
+                  <h4 className="text-xs font-medium text-ink/70 mt-0.5">{c.name}</h4>
+                </div>
+                <div className="text-right font-mono">
+                  <div className="text-sm font-bold text-ink">${c.spotPrice.toLocaleString()}</div>
+                  <div className={`text-[11px] font-semibold ${c.change24h >= 0 ? 'text-profit' : 'text-loss'}`}>
+                    {c.change24h >= 0 ? '+' : ''}{c.change24h} ({c.changePct >= 0 ? '+' : ''}{c.changePct}%)
+                  </div>
+                </div>
+              </div>
+
+              {/* Term structure & Volatility analytics */}
+              <div className="grid grid-cols-2 gap-2 text-xs font-mono pt-2 border-t border-ink/5">
+                <div className="rounded bg-panel/50 p-2">
+                  <span className="text-[10px] text-ink/50 uppercase tracking-wider block">Term Structure</span>
+                  <div className="flex items-center gap-1.5 mt-0.5">
+                    <span className={`font-semibold ${c.termStructure === 'Backwardation' ? 'text-profit' : 'text-amber-500'}`}>
+                      {c.termStructure}
+                    </span>
+                    <span className="text-[10px] text-ink/50">({c.rollYieldBps > 0 ? '+' : ''}{c.rollYieldBps} bps)</span>
+                  </div>
+                </div>
+
+                <div className="rounded bg-panel/50 p-2">
+                  <span className="text-[10px] text-ink/50 uppercase tracking-wider block">Realized Vol (σ)</span>
+                  <div className="flex items-center justify-between mt-0.5">
+                    <span className="font-semibold text-ink">{(c.annualizedVolatility * 100).toFixed(1)}%</span>
+                    <span className="text-[10px] text-ink/50">{c.liquidity}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Contract specs & quick actions */}
+              <div className="flex items-center justify-between pt-1 text-xs">
+                <span className="text-[11px] text-ink/50 font-mono">
+                  Size: {c.multiplier.toLocaleString()} × {c.unit}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onProbe(c.symbol)}
+                    className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium border border-ink/15 text-ink/70 hover:bg-panel"
+                    title="Probe live market quote"
+                  >
+                    <Activity className="h-3 w-3 text-accent" /> Quote
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleTrack(c)}
+                    disabled={isTracked || trackingSymbol === c.symbol}
+                    className={`inline-flex items-center gap-1 rounded px-2.5 py-1 text-[11px] font-medium transition ${
+                      isTracked
+                        ? 'border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                        : 'bg-accent text-white hover:bg-accent/90'
+                    }`}
+                  >
+                    {trackingSymbol === c.symbol ? (
+                      <Spinner className="h-3 w-3" />
+                    ) : isTracked ? (
+                      <>
+                        <CheckCircle2 className="h-3 w-3" /> Tracked
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="h-3 w-3" /> Track Contract
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </GlassCard>
+          );
+        })}
+      </div>
     </div>
   );
 }

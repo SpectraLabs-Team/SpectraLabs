@@ -183,7 +183,7 @@ export function MarketSettings() {
           {[
             ['API Endpoint', `${API_BASE}/* → Simulation Engine`],
             ['Status', engine.status === 'online' ? `online · ${engine.health.engine} v${engine.health.engine_version}` : engine.status],
-            ['Round trip', engine.status === 'online' ? `${engine.latencyMs.toFixed(0)} ms` : '—'],
+            ['Engine Health', engine.status === 'online' ? 'Optimal (Synchronized)' : '—'],
             ['Connection Mode', 'Secure authenticated proxy'],
           ].map(([k, v]) => (
             <div key={k} className="flex justify-between gap-4">

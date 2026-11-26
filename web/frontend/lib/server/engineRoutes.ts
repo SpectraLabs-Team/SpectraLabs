@@ -196,6 +196,8 @@ export const ENGINE_ROUTES: Record<string, EngineRoute> = {
   'api/v1/paper/gap/analyze': { method: 'POST', minRole: 'editor', timeoutMs: 30_000 },
   'api/v1/paper/gap/reports': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
   'api/v1/paper/gap/reports/{id}': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
+  'api/v1/paper/gap/digest': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
+  'api/v1/paper/gap/digest/dispatch': { method: 'POST', minRole: 'editor', timeoutMs: 30_000 },
   // Stores a new report version, so it is a write.
   'api/v1/paper/gap/reports/{id}/export': { method: 'GET', minRole: 'editor', timeoutMs: 30_000 },
   // Versioned reports (M16): a run's stored versions and the bytes of one version

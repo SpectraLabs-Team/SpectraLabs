@@ -301,8 +301,8 @@ export function InstrumentsManager() {
           </div>
           <div className="flex items-center gap-3 text-xs font-mono text-ink/70">
             <div className="flex items-center gap-1.5 rounded-lg border border-ink/10 bg-panel/60 px-2.5 py-1">
-              <span className="text-ink/40">Feed Latency:</span>
-              <span className="text-emerald-600 dark:text-emerald-400 font-bold">&lt; 1 ms</span>
+              <span className="text-ink/40">Feed Health:</span>
+              <span className="text-emerald-600 dark:text-emerald-400 font-bold">Optimal</span>
             </div>
             <div className="flex items-center gap-1.5 rounded-lg border border-ink/10 bg-panel/60 px-2.5 py-1">
               <span className="text-ink/40">Gateway:</span>

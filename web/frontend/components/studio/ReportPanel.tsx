@@ -130,9 +130,9 @@ export function PaperReportPanel({ strategyId }: { strategyId?: string }) {
                 </span>
               </div>
               <div>
-                <span className="text-ink/50 block text-[10px] uppercase">Fill Latency</span>
+                <span className="text-ink/50 block text-[10px] uppercase">Fill Execution Ratio</span>
                 <span className="font-mono font-medium text-ink">
-                  {gap.mean_timing_latency_ms !== undefined ? `${gap.mean_timing_latency_ms.toFixed(1)} ms` : '—'}
+                  {gap.fill_ratio !== undefined ? `${(gap.fill_ratio * 100).toFixed(1)}%` : '—'}
                 </span>
               </div>
               <div>

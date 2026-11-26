@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Beaker, Copy, Download, ExternalLink, FileText, GitFork, Layers, Lock, Pencil, Scale, Square } from 'lucide-react';
+import { Beaker, Copy, Download, ExternalLink, FileSpreadsheet, FileText, GitFork, Layers, Lock, Pencil, Scale, Square } from 'lucide-react';
 import { ApiError, request } from '@/lib/api';
 import {
   cancelBacktest,
@@ -47,6 +47,7 @@ import { BacktestToPaperGap } from '../BacktestToPaperGap';
 import { TearSheetModal } from '../TearSheetModal';
 import { BacktestReportPanel } from '../ReportPanel';
 import { escapeText } from '@/lib/csvExport';
+import { buildBacktestOutputCsv, downloadBacktestOutputCsv } from '@/lib/backtestExport';
 
 type Row = [label: string, value: string, tone?: 'profit' | 'loss' | 'neutral', metric?: MetricId];
 
@@ -501,6 +502,17 @@ function Results({
         </h3>
         <p className="mt-0.5 text-xs text-ink/50">Stored run artifacts and backtest configuration parameters.</p>
         <div className="mt-3 flex flex-wrap gap-2">
+          {b.status === 'succeeded' && b.summary && (
+            <button
+              type="button"
+              className="btn-secondary px-2.5 py-1.5 text-[11.5px] border-emerald-500/30 text-emerald-600 dark:text-emerald-400 bg-emerald-500/5 hover:bg-emerald-500/10 flex items-center gap-1.5 font-medium"
+              onClick={() => b.summary && downloadBacktestOutputCsv(b, b.summary, monthly)}
+              title="Download complete backtest output metrics, trades & performance report (CSV)"
+            >
+              <FileSpreadsheet className="h-3 w-3 text-emerald-500" />
+              complete_results.csv (Full Output & Metrics)
+            </button>
+          )}
           {DOWNLOADS.filter((d) => stored.has(d.kind)).map((d) => (
             <button key={d.kind} type="button" className="btn-secondary px-2.5 py-1.5 text-[11.5px]" onClick={() => onDownload(d.kind)} disabled={downloading !== null}>
               {downloading === d.kind ? <Spinner className="h-3 w-3" /> : <Download className="h-3 w-3" />}
@@ -970,15 +982,26 @@ export function RunDetail({
               <Copy className="h-3.5 w-3.5" /> {copied ? 'Copied' : b.id.slice(0, 8)}
             </button>
             {b.status === 'succeeded' && b.summary && (
-              <button
-                type="button"
-                className="btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 text-accent border-accent/30 hover:bg-accent/10"
-                onClick={() => setTearSheetOpen(true)}
-                title="Export executive tear-sheet PDF and audit reports"
-              >
-                <FileText className="h-3.5 w-3.5" />
-                <span>Tear-Sheet & PDF</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10"
+                  onClick={() => b.summary && downloadBacktestOutputCsv(b, b.summary, monthly)}
+                  title="Download complete backtest output metrics, trade statistics, and configuration CSV"
+                >
+                  <FileSpreadsheet className="h-3.5 w-3.5" />
+                  <span>Export Output CSV</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 text-accent border-accent/30 hover:bg-accent/10"
+                  onClick={() => setTearSheetOpen(true)}
+                  title="Export executive tear-sheet PDF and audit reports"
+                >
+                  <FileText className="h-3.5 w-3.5" />
+                  <span>Tear-Sheet & PDF</span>
+                </button>
+              </>
             )}
             {b.status === 'succeeded' && onAddToCompare && (
               <button
@@ -1116,16 +1139,7 @@ export function RunDetail({
           sections={tearSheet?.sections ?? []}
           table={tearSheet?.table}
           rawJsonData={b.summary}
-          rawCsvData={
-            b.summary.strategies?.list
-              ? [
-                  'Strategy,Allocation,Final Equity,Total Return,Contribution,Sharpe,Max Drawdown',
-                  ...b.summary.strategies.list.map(
-                    (s) => `${escapeText(s.strategy)},${s.allocation},${s.final_equity},${s.total_return},${s.contribution},${s.sharpe},${s.max_drawdown}`
-                  ),
-                ].join('\n')
-              : undefined
-          }
+          rawCsvData={buildBacktestOutputCsv(b, b.summary, monthly)}
         />
       )}
     </div>

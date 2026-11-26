@@ -48,7 +48,6 @@ import {
 import { chartColors, useTheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { SignalTestReportPanel } from './ReportPanel';
-import { WorkspaceGuide } from './WorkspaceGuide';
 
 interface HorizonRow {
   horizon: number;
@@ -293,8 +292,6 @@ export function AlphaWorkbench() {
 
   return (
     <div className="space-y-6 p-4 sm:p-6 lg:p-8" data-testid="alpha-workbench">
-      <WorkspaceGuide tab="alpha" />
-
       {/* Prominent Research Disclaimer Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/[0.08] p-4 text-amber-500">
         <div className="flex items-center gap-3">

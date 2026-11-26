@@ -164,14 +164,25 @@ export function MarketSettings() {
       </GlassCard>
 
       <GlassCard as="section" className="p-5">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
-          <Database className="h-4 w-4 text-accent-ice" /> Market data
-        </h2>
-        <div className="mt-3 flex items-center gap-2">
-          <Badge tone="caution">No provider connected</Badge>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
+            <Database className="h-4 w-4 text-accent-ice" /> Market data
+          </h2>
+          <Link href="/studio?tab=data" className="text-xs font-semibold text-accent hover:underline">
+            Configure Providers →
+          </Link>
         </div>
-        <p className="mt-3 text-xs leading-5 text-ink/55">
-          Prices and volatilities are derived from the active portfolio dataset. Historical and live market feeds connect automatically when a provider is configured.
+        <div className="mt-3 flex items-center gap-2">
+          {probe.status === 'done' && probe.code === 200 ? (
+            <Badge tone="profit">Live Provider Connected</Badge>
+          ) : (
+            <Badge tone="caution">Market Data Disconnected</Badge>
+          )}
+        </div>
+        <p className="mt-3 text-xs leading-5 text-ink/60">
+          {probe.status === 'done' && probe.code === 200
+            ? 'Live brokerage & historical market feeds are active for this workspace.'
+            : 'Why disconnected: No live broker API keys (Alpaca) or institutional data provider is linked to this workspace yet. Until connected, analytics use your ingested workspace datasets and public quote feeds.'}
         </p>
       </GlassCard>
 
@@ -195,9 +206,25 @@ export function MarketSettings() {
       </GlassCard>
       <GlassCard as="section" className="p-5 xl:col-span-2">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
-          <Users className="h-4 w-4 text-accent" /> Members
+          <Users className="h-4 w-4 text-accent" /> Team Workspace &amp; Permissions
         </h2>
-        <p className="mb-4 mt-1 text-xs leading-5 text-ink/50">Who can use this workspace. Viewers read; editors create and run; owners manage members, keys and settings.</p>
+        <p className="mb-3 mt-1 text-xs leading-5 text-ink/55">
+          Collaborate across shared team workspaces with role-based access control:
+        </p>
+        <div className="mb-4 grid gap-2 sm:grid-cols-3 text-[11.5px]">
+          <div className="rounded-lg border border-ink/[0.07] bg-ink/[0.02] px-3 py-2">
+            <span className="font-semibold text-ink">Viewer</span>
+            <p className="text-ink/55">Read-only access to dashboards, charts, and reports.</p>
+          </div>
+          <div className="rounded-lg border border-ink/[0.07] bg-ink/[0.02] px-3 py-2">
+            <span className="font-semibold text-ink">Editor</span>
+            <p className="text-ink/55">Create strategies, ingest data, run backtests &amp; paper trades.</p>
+          </div>
+          <div className="rounded-lg border border-ink/[0.07] bg-ink/[0.02] px-3 py-2">
+            <span className="font-semibold text-ink">Owner</span>
+            <p className="text-ink/55">Manage team members, broker keys, API tokens &amp; billing.</p>
+          </div>
+        </div>
         <WorkspaceMembers />
       </GlassCard>
       <GlassCard as="section" className="p-5 xl:col-span-2">

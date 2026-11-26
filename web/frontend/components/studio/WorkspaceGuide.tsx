@@ -73,6 +73,9 @@ export function WorkspaceGuide({ tab }: { tab: StudioTab }) {
           <span className="block text-[13px] font-semibold text-ink">How to use this workspace</span>
           <span className="block truncate text-[12px] text-ink/55">{guide.purpose}</span>
         </span>
+        <span className="hidden rounded-md border border-ink/10 bg-panel/60 px-2 py-0.5 text-[11px] font-medium text-ink/60 sm:inline-block">
+          {open ? 'Hide Guide' : 'Section Guide'}
+        </span>
         <ChevronDown className={cn('h-4 w-4 shrink-0 text-ink/50 transition-transform', open && 'rotate-180')} />
       </button>
 

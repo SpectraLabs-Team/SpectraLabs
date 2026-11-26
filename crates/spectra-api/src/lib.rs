@@ -86,6 +86,7 @@ pub mod reports_api;
 pub mod risk_center_api;
 pub mod sandbox;
 pub mod scanner_daemon;
+pub mod scorecard_api;
 pub mod screens_api;
 pub mod sessions_api;
 pub mod ssrf;
@@ -1416,6 +1417,7 @@ pub fn router(cfg: ApiConfig, db: Option<PgPool>) -> Router {
         .route("/api/v1/observability/sentry", only(get(sentry_status_handler)))
         .route("/api/v1/observability/sentry/verify", only(post(sentry_verify_handler)))
         .route("/api/v1/openapi.json", only(get(openapi_json)))
+        .route("/api/v1/public/scorecard/analyze", only(post(scorecard_api::analyze_public_scorecard)))
         .merge(signed)
         .fallback(not_found)
         .layer(DefaultBodyLimit::max(MAX_BODY))

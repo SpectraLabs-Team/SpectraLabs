@@ -333,6 +333,7 @@ fn test_scripts_cannot_call_network_or_filesystem_functions() {
 }
 
 #[test]
+#[allow(clippy::needless_raw_string_hashes)]
 fn test_common_quant_strategy_templates_validate() {
     let templates = [
         // Dual Moving Average (SMA Cross)

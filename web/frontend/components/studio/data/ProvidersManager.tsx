@@ -20,6 +20,7 @@ import { followIngest, ingest, uploadFile, type IngestRejection, type IngestResu
 import { SAMPLE_SETTINGS } from '@/lib/sampleData';
 import { Badge, GlassCard, Spinner } from '@/components/ui/primitives';
 import { useToast } from '@/components/ui/StudioToast';
+import { IndianDataLakePanel } from './IndianDataLakePanel';
 
 interface PresetItem {
   symbol: string;
@@ -389,6 +390,8 @@ export function ProvidersManager({
           </div>
         )}
       </GlassCard>
+
+      <IndianDataLakePanel canEdit={canEdit} />
     </div>
   );
 }

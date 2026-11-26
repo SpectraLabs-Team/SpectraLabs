@@ -250,10 +250,9 @@ export function TradingChart({
   };
 
   const handleRemoveComparison = (sym: string) => {
+    setLocalComparisons((prev) => prev.filter((c) => c.symbol !== sym));
     if (onRemoveComparison) {
       onRemoveComparison(sym);
-    } else {
-      setLocalComparisons((prev) => prev.filter((c) => c.symbol !== sym));
     }
   };
 
@@ -656,6 +655,26 @@ export function TradingChart({
                 if (v > maxPrice) maxPrice = v;
               }
             }
+          }
+        }
+      }
+    }
+
+    // Expand price range to include visible comparison series values
+    const chartBasePrice = bars[0]?.c || visibleBars[0]?.c || 100;
+    const effectiveComps = comparisons.length > 0 ? comparisons : localComparisons;
+    if (effectiveComps && effectiveComps.length > 0) {
+      for (const comp of effectiveComps) {
+        if (!comp.values || comp.values.length === 0) continue;
+        for (let i = 0; i < count; i++) {
+          const valIdx = comp.values.length === bars.length
+            ? start + i
+            : Math.round(((start + i) / Math.max(1, bars.length - 1)) * (comp.values.length - 1));
+          const val = comp.values[valIdx];
+          if (val !== null && val !== undefined && !isNaN(val)) {
+            const implied = chartBasePrice * (val / 100);
+            if (implied < minPrice) minPrice = implied;
+            if (implied > maxPrice) maxPrice = implied;
           }
         }
       }
@@ -1370,25 +1389,28 @@ export function TradingChart({
     // -------------------------------------------------------------------------
     // M36: Render Symbol Comparisons (rebased to 100 on first bar of full dataset)
     // -------------------------------------------------------------------------
-    const effectiveComps = comparisons.length > 0 ? comparisons : localComparisons;
     if (effectiveComps && effectiveComps.length > 0) {
       for (const comp of effectiveComps) {
         if (!comp.values || comp.values.length === 0) continue;
-        const baseP = comp.basePrice || visibleBars[0]?.c || 100;
         const compColor = comp.color || '#9C27B0';
         ctx.strokeStyle = compColor;
         ctx.lineWidth = 2;
         ctx.beginPath();
         let hasPoint = false;
+        let lastPt: { x: number; y: number; val: number } | null = null;
         for (let i = 0; i < count; i++) {
-          const val = comp.values[start + i];
+          const valIdx = comp.values.length === bars.length
+            ? start + i
+            : Math.round(((start + i) / Math.max(1, bars.length - 1)) * (comp.values.length - 1));
+          const val = comp.values[valIdx];
           if (val === null || val === undefined || isNaN(val)) {
             hasPoint = false;
             continue;
           }
-          const impliedPrice = baseP * (val / 100);
+          const impliedPrice = chartBasePrice * (val / 100);
           const cx = xOffset + i * candleSlotWidth + candleSlotWidth / 2;
-          const cy = 10 + candleChartHeight - ((impliedPrice - minPrice) / priceRange) * candleChartHeight;
+          const cy = priceToY(impliedPrice);
+          lastPt = { x: cx, y: cy, val };
           if (!hasPoint) {
             ctx.moveTo(cx, cy);
             hasPoint = true;
@@ -1397,6 +1419,25 @@ export function TradingChart({
           }
         }
         ctx.stroke();
+
+        // Render right-side price pill on price scale for active comparison
+        if (lastPt) {
+          const retPct = lastPt.val - 100;
+          const sign = retPct >= 0 ? '+' : '';
+          const pillText = `${comp.symbol} ${sign}${retPct.toFixed(1)}%`;
+          ctx.font = 'bold 9px monospace';
+          const txtW = ctx.measureText(pillText).width;
+          const pillW = Math.max(priceScaleWidth - 4, txtW + 8);
+          const pillH = 16;
+          const pillY = Math.max(10, Math.min(10 + candleChartHeight - pillH, lastPt.y - pillH / 2));
+          ctx.fillStyle = compColor;
+          ctx.beginPath();
+          ctx.roundRect(chartWidth + 2, pillY, pillW, pillH, 3);
+          ctx.fill();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.textAlign = 'center';
+          ctx.fillText(pillText, chartWidth + 2 + pillW / 2, pillY + 11.5);
+        }
       }
     }
 
@@ -2246,23 +2287,46 @@ export function TradingChart({
           })}
 
           {/* Active Comparisons in Legend */}
-          {effectiveComps.map((c) => (
-            <div
-              key={c.symbol}
-              className="group flex items-center gap-1.5 rounded-lg border border-purple-500/30 bg-purple-500/10 px-2 py-0.5 text-xs text-ink"
-            >
-              <span className="inline-block h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: c.color || '#9C27B0' }} />
-              <span className="font-semibold text-ink">{c.symbol}</span>
-              <button
-                type="button"
-                onClick={() => handleRemoveComparison(c.symbol)}
-                className="text-ink/40 hover:text-rose-500 transition-colors ml-0.5"
-                title={`Remove ${c.symbol} comparison`}
+          {effectiveComps.map((c) => {
+            const activeIdx = hoveredIdx !== null && hoveredIdx >= 0 && hoveredIdx < c.values.length
+              ? hoveredIdx
+              : c.values.length - 1;
+            const curVal = c.values[activeIdx];
+            const hasVal = curVal !== null && curVal !== undefined && !isNaN(curVal);
+            const retPct = hasVal ? curVal - 100 : null;
+            return (
+              <div
+                key={c.symbol}
+                className="group flex items-center gap-1.5 rounded-lg border px-2 py-0.5 text-xs text-ink transition-all shadow-sm"
+                style={{
+                  borderColor: `${c.color || '#9C27B0'}50`,
+                  backgroundColor: `${c.color || '#9C27B0'}15`,
+                }}
               >
-                <X className="h-3 w-3" />
-              </button>
-            </div>
-          ))}
+                <span className="inline-block h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: c.color || '#9C27B0' }} />
+                <span className="font-semibold text-ink">{c.symbol}</span>
+                {retPct !== null && (
+                  <span
+                    className={cn(
+                      'font-mono text-[11px] font-semibold',
+                      retPct >= 0 ? 'text-emerald-500' : 'text-rose-500'
+                    )}
+                  >
+                    {retPct >= 0 ? '+' : ''}{retPct.toFixed(2)}%
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => handleRemoveComparison(c.symbol)}
+                  className="text-ink/40 hover:text-rose-500 transition-colors ml-0.5"
+                  title={`Remove ${c.symbol} comparison`}
+                  aria-label={`Remove ${c.symbol} comparison`}
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            );
+          })}
         </div>
       )}
 

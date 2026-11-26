@@ -50,6 +50,14 @@ pub fn venue_options_support(venue: VenueId) -> VenueOptionsSupport {
             supports_greeks: true,
             notes: "NSE European index (NIFTY/BANKNIFTY) and stock options supported via Kite Connect.",
         },
+        VenueId::DhanHq => VenueOptionsSupport {
+            venue,
+            supports_options: true,
+            settlement_style: SettlementStyle::CashSettled,
+            supports_greeks: true,
+            notes:
+                "NSE/BSE European index (NIFTY/BANKNIFTY/FINNIFTY/SENSEX) and stock options via DhanHQ v2.",
+        },
         VenueId::BinanceUsdm => VenueOptionsSupport {
             venue,
             supports_options: false,
@@ -160,4 +168,151 @@ pub fn evaluate_expiry_settlement(
         total_cash_settlement,
         delivery_required,
     }
+}
+
+/// Greeks and slippage quote for one strike in an Indian index option chain (M46).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct OptionChainStrike {
+    pub strike: f64,
+    pub call_price: f64,
+    pub call_delta: f64,
+    pub call_gamma: f64,
+    pub call_theta: f64,
+    pub call_vega: f64,
+    pub put_price: f64,
+    pub put_delta: f64,
+    pub put_gamma: f64,
+    pub put_theta: f64,
+    pub put_vega: f64,
+    pub slippage_bps: f64,
+}
+
+/// Computes an Indian index option chain (NIFTY/BANKNIFTY/FINNIFTY/SENSEX) around ATM spot
+/// with Black-Scholes-Merton Greeks and realistic options slippage (M46).
+pub fn compute_indian_option_chain(
+    underlying: &str,
+    spot: f64,
+    days_to_expiry: f64,
+    rate: f64,
+    volatility: f64,
+    strikes_each_side: usize,
+) -> Result<Vec<OptionChainStrike>, Error> {
+    if !spot.is_finite() || spot <= 0.0 {
+        return Err(Error::InvalidArgument("spot must be positive and finite".into()));
+    }
+    let step = match underlying.to_ascii_uppercase().as_str() {
+        "BANKNIFTY" | "SENSEX" => 100.0,
+        _ => 50.0,
+    };
+    let atm = (spot / step).round() * step;
+    let years = (days_to_expiry.max(0.01)) / 365.0;
+    let slippage_model = spectra_engine::costs::OptionsSlippageModel::default();
+
+    let mut rows = Vec::with_capacity(strikes_each_side * 2 + 1);
+    let count = strikes_each_side as isize;
+    for offset in -count..=count {
+        let strike = (atm + (offset as f64) * step).max(step);
+        let call = compute_option_greeks(
+            OptionRight::Call,
+            spot,
+            strike,
+            years,
+            rate,
+            0.012, // ~1.2% NIFTY dividend yield
+            volatility,
+            1.0,
+            1.0,
+        )?;
+        let put =
+            compute_option_greeks(OptionRight::Put, spot, strike, years, rate, 0.012, volatility, 1.0, 1.0)?;
+        let slippage_bps = spectra_engine::costs::compute_options_slippage_bps(
+            &slippage_model,
+            spot,
+            strike,
+            days_to_expiry,
+            50.0,
+            25_000.0,
+        );
+        rows.push(OptionChainStrike {
+            strike,
+            call_price: (call.theoretical_price * 100.0).round() / 100.0,
+            call_delta: (call.delta * 10000.0).round() / 10000.0,
+            call_gamma: (call.gamma * 10000.0).round() / 10000.0,
+            call_theta: (call.theta * 100.0).round() / 100.0,
+            call_vega: (call.vega * 100.0).round() / 100.0,
+            put_price: (put.theoretical_price * 100.0).round() / 100.0,
+            put_delta: (put.delta * 10000.0).round() / 10000.0,
+            put_gamma: (put.gamma * 10000.0).round() / 10000.0,
+            put_theta: (put.theta * 100.0).round() / 100.0,
+            put_vega: (put.vega * 100.0).round() / 100.0,
+            slippage_bps: (slippage_bps * 10.0).round() / 10.0,
+        });
+    }
+    Ok(rows)
+}
+
+/// Option right for multi-leg payoff evaluation (M46).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LegRight {
+    Call,
+    Put,
+}
+
+impl From<LegRight> for OptionRight {
+    fn from(r: LegRight) -> Self {
+        match r {
+            LegRight::Call => Self::Call,
+            LegRight::Put => Self::Put,
+        }
+    }
+}
+
+/// Option leg specification for multi-leg payoff evaluation (M46).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct OptionLegSpec {
+    pub right: LegRight,
+    pub side: super::OrderSide,
+    pub strike: f64,
+    pub premium: f64,
+    pub qty: f64,
+}
+
+/// Payoff point at expiry for a multi-leg strategy (M46).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MultiLegPayoffPoint {
+    pub spot: f64,
+    pub pnl: f64,
+}
+
+/// Evaluates multi-leg option payoff across a spot range around center spot.
+#[must_use]
+pub fn compute_multi_leg_payoff(
+    legs: &[OptionLegSpec],
+    center_spot: f64,
+    range_pct: f64,
+    points: usize,
+) -> Vec<MultiLegPayoffPoint> {
+    let n = points.max(11);
+    let min_s = (center_spot * (1.0 - range_pct)).max(1.0);
+    let max_s = center_spot * (1.0 + range_pct);
+    let step = (max_s - min_s) / ((n - 1) as f64);
+
+    (0..n)
+        .map(|i| {
+            let s = min_s + (i as f64) * step;
+            let pnl: f64 = legs
+                .iter()
+                .map(|leg| {
+                    let intrinsic = OptionRight::from(leg.right).intrinsic(s, leg.strike);
+                    let per_unit = match leg.side {
+                        super::OrderSide::Buy => intrinsic - leg.premium,
+                        super::OrderSide::Sell => leg.premium - intrinsic,
+                    };
+                    per_unit * leg.qty
+                })
+                .sum();
+            MultiLegPayoffPoint { spot: (s * 100.0).round() / 100.0, pnl: (pnl * 100.0).round() / 100.0 }
+        })
+        .collect()
 }

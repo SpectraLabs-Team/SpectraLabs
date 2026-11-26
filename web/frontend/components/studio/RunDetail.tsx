@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { CircleAlert, Download, Fingerprint, LoaderCircle, Lock, MessageSquarePlus, X } from 'lucide-react';
+import { CircleAlert, Download, LoaderCircle, Lock, MessageSquarePlus, X } from 'lucide-react';
 import { API_BASE, ApiError, request } from '@/lib/api';
 import type { Run } from './ExperimentRegistry';
 import { SurvivalLabPanel } from './SurvivalLabPanel';
@@ -57,17 +57,6 @@ function bytes(n: number) {
   if (n < 1024) return `${n} B`;
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
   return `${(n / 1024 / 1024).toFixed(1)} MB`;
-}
-
-function Hash({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-[10px] uppercase tracking-wider text-ink/40">{label}</dt>
-      <dd className="truncate font-mono text-[11px] text-ink/75" title={value || 'not recorded'}>
-        {value ? `${value.slice(0, 16)}…${value.slice(-6)}` : '—'}
-      </dd>
-    </div>
-  );
 }
 
 /** The header of a run page: what produced it, how to reproduce it, its files and notes. */
@@ -139,14 +128,6 @@ export function RunDetail({ runId, experimentName, onClose, onChanged }: {
             </div>
           </dl>
           {run.error && <p className="mt-3 rounded-lg border border-loss/30 bg-loss/10 p-2 text-xs text-loss">{run.error}</p>}
-
-          <h3 className="mt-5 flex items-center gap-1.5 text-xs font-semibold text-ink/70"><Fingerprint className="h-3.5 w-3.5 text-accent" />Fingerprints</h3>
-          <dl className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <Hash label="Dataset bars" value={run.dataset_bars_sha256} />
-            <Hash label="Strategy source" value={run.strategy_sha256} />
-            <Hash label="Configuration" value={run.config_sha256} />
-            <Hash label="Result" value={run.result_sha256} />
-          </dl>
 
           <SurvivalLabPanel runId={run.id} enabled={run.status === 'succeeded'} strategy={run.strategy} params={run.params} datasetId={run.dataset_id} />
 

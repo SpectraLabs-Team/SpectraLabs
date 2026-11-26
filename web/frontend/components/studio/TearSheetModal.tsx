@@ -8,7 +8,6 @@ import {
   ExternalLink,
   FileSpreadsheet,
   FileText,
-  Fingerprint,
   Layers,
   Printer,
   ShieldCheck,

@@ -16,6 +16,7 @@ import { useToast } from '@/components/ui/StudioToast';
 import { PresetMenu } from './PresetMenu';
 import { usePortfolio } from './PortfolioContext';
 import { AddPositionModal } from './AddPositionModal';
+import { getEstimatedAssetVolatility } from '@/lib/marketStatus';
 
 const PALETTE = ['#22D3EE', '#38BDF8', '#818CF8', '#34D399', '#F472B6', '#FBBF24', '#A78BFA', '#2DD4BF'];
 
@@ -184,7 +185,7 @@ export function PortfolioStudio() {
         <GlassCard className="p-5">
           <p className="text-xs text-ink/60"><MetricLabel metric="risk_volatility">Model volatility</MetricLabel></p>
           <p className="num mt-2 text-2xl font-semibold text-ink">{formatPercent(stats.modelVolatility)}</p>
-          <p className="num mt-1 text-[11.5px] text-ink/50">average of asset σ · 20% default</p>
+          <p className="num mt-1 text-[11.5px] text-ink/50">weighted asset σ · auto-analyzed from market dynamics</p>
         </GlassCard>
       </div>
 
@@ -214,9 +215,25 @@ export function PortfolioStudio() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/[0.06] px-5 py-4">
           <div>
             <h2 className="text-sm font-semibold text-ink">Positions</h2>
-            <p className="mt-0.5 text-xs text-ink/50">Click a cell to edit. Leave volatility blank for the 20% default. Changes flow into the Risk Lab.</p>
+            <p className="mt-0.5 text-xs text-ink/50">Click a cell to edit. Volatilities are analyzed from market dynamics (or defaults to 20%). Changes flow into the Risk Lab.</p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="btn-secondary px-3 py-1.5 text-xs text-accent"
+              onClick={() => {
+                setErrors([]);
+                const updated = positions.map((p) => ({
+                  ...p,
+                  volatility: getEstimatedAssetVolatility(p.symbol),
+                }));
+                setPositions(updated, 'edited');
+                success('Volatilities analyzed', 'Auto-analyzed 30-day realized volatility for all assets');
+              }}
+              title="Auto-analyze 30-day realized volatility for all assets"
+            >
+              <Sparkles className="h-3.5 w-3.5" /> Analyze volatility
+            </button>
             <button type="button" className="btn-secondary px-3 py-1.5 text-xs" onClick={() => { setErrors([]); loadSample(true); }}>
               <RotateCcw className="h-3.5 w-3.5" /> Load sample
             </button>

@@ -72,6 +72,7 @@ import { BacktestToPaperGap } from './BacktestToPaperGap';
 import { PaperReportPanel } from './ReportPanel';
 import { InfoTip, MetricLabel } from '@/components/ui/MetricInfo';
 import { getKillSwitches } from '@/lib/riskCenter';
+import type { StudioTab } from './StudioShell';
 import {
   CURATED_WATCHLIST_ITEMS,
   WATCHLIST_CATEGORY_LABELS,
@@ -194,7 +195,11 @@ const DEFAULT_SANDBOX: SandboxState = {
 
 type BottomTab = 'positions' | 'open-orders' | 'history' | 'performance' | 'gap';
 
-export function PaperLab() {
+export interface PaperLabProps {
+  onNavigateTab?: (tab: StudioTab) => void;
+}
+
+export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
   const { success, error: toastError, info } = useToast();
 
   // Mode: 'alpaca' (live credentials) vs 'sandbox' (simulated local execution)
@@ -844,6 +849,9 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
   useEffect(() => {
     if (checkingConnection) return;
 
+    let isMounted = true;
+    let flashTimer: ReturnType<typeof setTimeout> | null = null;
+
     // Reset liveStreamPrice when switching symbol so it doesn't carry over
     setLiveStreamPrice(null);
 
@@ -856,15 +864,22 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
     const tickInterval = setInterval(async () => {
       try {
         const quote = await getRealtimeQuote(selectedSymbol);
+        if (!isMounted) return;
         if (quote && quote.price > 0) {
           setLiveStreamPrice((prev) => {
-            if (prev) {
+            if (prev && isMounted) {
               if (quote.price > prev) {
                 setPriceTickFlash('up');
-                setTimeout(() => setPriceTickFlash(null), 500);
+                if (flashTimer) clearTimeout(flashTimer);
+                flashTimer = setTimeout(() => {
+                  if (isMounted) setPriceTickFlash(null);
+                }, 500);
               } else if (quote.price < prev) {
                 setPriceTickFlash('down');
-                setTimeout(() => setPriceTickFlash(null), 500);
+                if (flashTimer) clearTimeout(flashTimer);
+                flashTimer = setTimeout(() => {
+                  if (isMounted) setPriceTickFlash(null);
+                }, 500);
               }
             }
             return quote.price;
@@ -872,7 +887,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
           setChartDataStatus(quote.source || (isCrypto ? 'Coinbase Pro (24/7 Feed)' : 'Real-Time Market Feed'));
 
           setChartBars((prev) => {
-            if (!prev || prev.length === 0) return prev;
+            if (!prev || prev.length === 0 || !isMounted) return prev;
             const last = prev[prev.length - 1];
             const nextHigh = Math.max(last.h, quote.high || quote.price);
             const nextLow = Math.min(last.l, quote.low || quote.price);
@@ -892,7 +907,11 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
       }
     }, pollInterval);
 
-    return () => clearInterval(tickInterval);
+    return () => {
+      isMounted = false;
+      clearInterval(tickInterval);
+      if (flashTimer) clearTimeout(flashTimer);
+    };
   }, [selectedSymbol, chartTimeframe, isConnected, checkingConnection, loadBars]);
 
   // Periodic background sync for Alpaca account balances and positions (every 15 seconds)
@@ -1600,13 +1619,15 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
           <div className="mb-2 flex items-center justify-between font-mono text-[11px] uppercase tracking-wider text-ink/55">
             <span>Symbol Search</span>
             <div className="flex items-center gap-1">
-              <a
-                href="?tab=screener"
+              <button
+                type="button"
+                onClick={() => (onNavigateTab ? onNavigateTab('screener') : window.location.assign('?tab=screener'))}
+                data-href="?tab=screener"
                 title="Open Watchlists & Stock Screener"
                 className="rounded p-1 text-ink/50 hover:bg-ink/[0.06] hover:text-cyan-400 transition"
               >
                 <Compass className="h-3.5 w-3.5" />
-              </a>
+              </button>
               <button type="button" onClick={toggleWatchlist} title="Hide watchlist" className="rounded p-1 text-ink/50 hover:bg-ink/[0.06] hover:text-ink">
                 <PanelLeftClose className="h-3.5 w-3.5" />
               </button>

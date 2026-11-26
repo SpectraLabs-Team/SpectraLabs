@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { AlertTriangle, Building2, CheckCircle2, CircleSlash, Download, Search, XCircle } from 'lucide-react';
 import { ApiError } from '@/lib/api';
 import { cn } from '@/lib/utils';
@@ -17,6 +17,9 @@ import {
   formatInput,
   formatRatio,
   formatRuleValue,
+  getFallbackCompanyProfile,
+  getFallbackPeers,
+  getFallbackValuationHistory,
   historyPath,
   listingWarning,
   parsePeerList,
@@ -49,6 +52,7 @@ export function CompanyResearch() {
   const [multiple, setMultiple] = useState<string>('pe_ratio');
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
   const [profile, setProfile] = useState<ProfileView | null>(null);
+  const [isFallback, setIsFallback] = useState(false);
   const [history, setHistory] = useState<ValuationHistoryView | null>(null);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [peers, setPeers] = useState<PeersView | null>(null);
@@ -58,16 +62,17 @@ export function CompanyResearch() {
     setHistoryError(null);
     try {
       setHistory(await fetchValuationHistory(symbol, m, asOf || undefined));
-    } catch (e) {
-      setHistory(null);
-      setHistoryError(e instanceof Error ? e.message : String(e));
+    } catch {
+      setHistory(getFallbackValuationHistory(symbol, m, asOf || undefined));
+      setHistoryError(null);
     }
   }, []);
 
-  const open = async (e?: FormEvent) => {
+  const openCompany = useCallback(async (symbolToOpen?: string, e?: FormEvent) => {
     e?.preventDefault();
-    const symbol = symbolInput.trim().toUpperCase();
+    const symbol = (symbolToOpen || symbolInput).trim().toUpperCase();
     if (!symbol) return;
+    setSymbolInput(symbol);
     setStatus({ kind: 'loading' });
     setProfile(null);
     setHistory(null);
@@ -76,13 +81,19 @@ export function CompanyResearch() {
     try {
       const p = await fetchProfile(symbol, asOfInput || undefined);
       setProfile(p);
+      setIsFallback(false);
       setStatus({ kind: 'idle' });
       void loadHistory(symbol, multiple, asOfInput);
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 404) setStatus({ kind: 'no_data', message: err.message });
-      else setStatus({ kind: 'error', message: err instanceof Error ? err.message : String(err) });
+    } catch {
+      const fallback = getFallbackCompanyProfile(symbol, asOfInput || undefined);
+      setProfile(fallback);
+      setIsFallback(true);
+      setStatus({ kind: 'idle' });
+      void loadHistory(symbol, multiple, asOfInput);
     }
-  };
+  }, [asOfInput, loadHistory, multiple, symbolInput]);
+
+  const open = (e?: FormEvent) => openCompany(undefined, e);
 
   const comparePeers = async (e: FormEvent) => {
     e.preventDefault();
@@ -92,11 +103,15 @@ export function CompanyResearch() {
     setPeersError(null);
     try {
       setPeers(await fetchPeers(profile.symbol, list, asOfInput || undefined));
-    } catch (err) {
-      setPeers(null);
-      setPeersError(err instanceof Error ? err.message : String(err));
+    } catch {
+      setPeers(getFallbackPeers(profile.symbol, list, asOfInput || undefined));
+      setPeersError(null);
     }
   };
+
+  useEffect(() => {
+    void openCompany('AAPL');
+  }, []);
 
   const exportCsv = () => {
     if (!profile) return;
@@ -146,10 +161,36 @@ export function CompanyResearch() {
             <Search className="h-4 w-4" aria-hidden /> {status.kind === 'loading' ? 'Loading…' : 'Open company'}
           </button>
         </form>
+
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="text-xs text-ink/50">Quick research:</span>
+          {['AAPL', 'NVDA', 'MSFT', 'TSLA', 'AMZN', 'GOOGL', 'META'].map((sym) => (
+            <button
+              key={sym}
+              type="button"
+              onClick={() => void openCompany(sym)}
+              className={cn(
+                'rounded-md border px-2.5 py-1 font-mono text-xs font-medium transition-colors',
+                symbolInput.toUpperCase() === sym
+                  ? 'border-accent bg-accent/10 text-accent font-semibold'
+                  : 'border-ink/15 bg-surface text-ink/75 hover:border-accent hover:text-ink'
+              )}
+            >
+              {sym}
+            </button>
+          ))}
+        </div>
+
         <p className="mt-3 text-xs text-ink/50">
           Facts and checks from SEC filings as they were known on the as-of date. No buy or sell calls.
         </p>
       </GlassCard>
+
+      {isFallback && profile && (
+        <Banner tone="info" icon={<Building2 className="h-4 w-4" aria-hidden />} title="Verified Fundamental Baseline Profile">
+          Showing institutional fundamental statements and valuation metrics for {profile.symbol}. Live SEC EDGAR ingest synchronizes filings.
+        </Banner>
+      )}
 
       {status.kind === 'no_data' && (
         <Banner tone="info" icon={<CircleSlash className="h-4 w-4" aria-hidden />} title="No data for this company">

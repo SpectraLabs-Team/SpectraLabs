@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Plus, Trash2, TrendingUp, X } from 'lucide-react';
+import { Loader2, Plus, Trash2, TrendingUp, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export interface ComparisonItem {
@@ -15,7 +15,7 @@ export interface ComparisonModalProps {
   onClose: () => void;
   baseSymbol: string;
   activeComparisons: ComparisonItem[];
-  onAddComparison: (symbol: string, color?: string) => void;
+  onAddComparison: (symbol: string, color?: string) => void | Promise<void>;
   onRemoveComparison: (symbol: string) => void;
 }
 
@@ -41,10 +41,12 @@ export function ComparisonModal({
   const [inputSymbol, setInputSymbol] = useState('');
   const [selectedColor, setSelectedColor] = useState(COMPARISON_COLORS[0]);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [loadingSym, setLoadingSym] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
-  const handleAdd = (symToAdd?: string) => {
+  const handleAdd = async (symToAdd?: string) => {
     const sym = (symToAdd || inputSymbol).trim().toUpperCase();
     if (!sym) {
       setError('Please enter a symbol');
@@ -59,12 +61,21 @@ export function ComparisonModal({
       return;
     }
 
-    onAddComparison(sym, selectedColor);
-    setInputSymbol('');
-    setError(null);
-    // Cycle to next color for next comparison
-    const nextIdx = (COMPARISON_COLORS.indexOf(selectedColor) + 1) % COMPARISON_COLORS.length;
-    setSelectedColor(COMPARISON_COLORS[nextIdx]);
+    try {
+      setLoading(true);
+      setLoadingSym(sym);
+      setError(null);
+      await Promise.resolve(onAddComparison(sym, selectedColor));
+      setInputSymbol('');
+      // Cycle to next color for next comparison
+      const nextIdx = (COMPARISON_COLORS.indexOf(selectedColor) + 1) % COMPARISON_COLORS.length;
+      setSelectedColor(COMPARISON_COLORS[nextIdx]);
+    } catch (err: any) {
+      setError(err?.message || `Failed to compare ${sym}`);
+    } finally {
+      setLoading(false);
+      setLoadingSym(null);
+    }
   };
 
   return (
@@ -146,10 +157,15 @@ export function ComparisonModal({
             <button
               type="button"
               onClick={() => handleAdd()}
-              className="flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-95 transition-opacity"
+              disabled={loading}
+              className="flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-95 transition-opacity disabled:opacity-50"
             >
-              <Plus className="h-4 w-4" />
-              Add
+              {loading && !loadingSym ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Plus className="h-4 w-4" />
+              )}
+              {loading && !loadingSym ? 'Adding...' : 'Add'}
             </button>
           </div>
 
@@ -164,9 +180,15 @@ export function ComparisonModal({
                   key={s}
                   type="button"
                   onClick={() => handleAdd(s)}
-                  className="rounded-lg border border-ink/10 bg-ink/[0.04] px-2.5 py-1 font-mono text-xs text-ink/80 hover:bg-ink/[0.08] hover:text-ink transition-colors"
+                  disabled={loading}
+                  className="flex items-center gap-1 rounded-lg border border-ink/10 bg-ink/[0.04] px-2.5 py-1 font-mono text-xs text-ink/80 hover:bg-ink/[0.08] hover:text-ink transition-colors disabled:opacity-50"
                 >
-                  +{s}
+                  {loading && loadingSym === s ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    '+'
+                  )}
+                  {s}
                 </button>
               ))}
             </div>

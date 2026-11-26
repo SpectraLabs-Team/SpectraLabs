@@ -49,6 +49,10 @@ export const ENGINE_ROUTES: Record<string, EngineRoute> = {
   'api/v1/alpaca/stocks/{symbol}/bars': { method: 'GET', minRole: 'viewer', timeoutMs: 20_000 },
   'api/v1/alpaca/crypto/bars': { method: 'GET', minRole: 'viewer', timeoutMs: 20_000 },
   'api/v1/alpaca/crypto/latest/bars': { method: 'GET', minRole: 'viewer', timeoutMs: 20_000 },
+  'api/v1/strategy-templates': { method: 'GET', minRole: 'viewer', timeoutMs: 10_000 },
+  'api/v1/strategy-templates/{id}': { method: 'GET', minRole: 'viewer', timeoutMs: 10_000 },
+  'api/v1/strategy-templates/{id}/clone': { method: 'POST', minRole: 'editor', timeoutMs: 15_000 },
+  'api/v1/strategy-templates/{id}/verify-customization': { method: 'POST', minRole: 'viewer', timeoutMs: 10_000 },
   'api/v1/jobs': { method: ['GET', 'POST'], minRole: 'viewer', methodRoles: { POST: 'editor' }, timeoutMs: 20_000 },
   'api/v1/jobs/{id}': { method: 'GET', minRole: 'viewer', timeoutMs: 10_000 },
   'api/v1/jobs/{id}/cancel': { method: 'POST', minRole: 'editor', timeoutMs: 10_000 },
@@ -354,6 +358,8 @@ export function routePolicyKey(path: string): string {
   if (paramSets) return 'api/v1/strategies/{id}/versions/{versionId}/parameter_sets';
   const strategy = /^api\/v1\/strategies\/[0-9a-f-]{36}(\/versions|\/draft|\/diff)?$/i.exec(path);
   if (strategy) return `api/v1/strategies/{id}${strategy[1] ?? ''}`;
+  const tmpl = /^api\/v1\/strategy-templates\/[a-z0-9-]+(\/clone|\/verify-customization)?$/i.exec(path);
+  if (tmpl) return `api/v1/strategy-templates/{id}${tmpl[1] ?? ''}`;
   if (/^api\/v1\/optimization\/sweep\/[0-9a-f-]{36}$/i.test(path)) return 'api/v1/optimization/sweep/{id}';
   if (/^api\/v1\/optimization\/sweep\/[0-9a-f-]{36}\/export$/i.test(path)) return 'api/v1/optimization/sweep/{id}/export';
   if (/^api\/v1\/optimization\/walkforward\/[0-9a-f-]{36}$/i.test(path)) return 'api/v1/optimization/walkforward/{id}';

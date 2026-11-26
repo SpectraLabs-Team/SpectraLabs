@@ -331,3 +331,275 @@ fn test_scripts_cannot_call_network_or_filesystem_functions() {
         assert!(error.message.contains(&format!("'{name}'")), "{call}: {error:?}");
     }
 }
+
+#[test]
+fn test_common_quant_strategy_templates_validate() {
+    let templates = [
+        // Dual Moving Average (SMA Cross)
+        r#"
+param fast: int = 10, min = 2, max = 100, desc = "Fast moving average period";
+param slow: int = 30, min = 5, max = 300, desc = "Slow moving average period";
+param qty: float = 100.0, min = 1.0, max = 1000000.0, desc = "Target order shares";
+
+on_bar {
+    let fast_ma = sma(fast);
+    let slow_ma = sma(slow);
+
+    if fast_ma > slow_ma {
+        target_shares(qty);
+    } else {
+        target_shares(0);
+    }
+}
+"#,
+        // Dual EMA Trend Following
+        r#"
+param trend_len: int = 100, min = 10, max = 1000, desc = "Long-term trend filter";
+param qty: float = 100.0, min = 1.0, max = 1000000.0;
+
+on_bar {
+    if bars_count < trend_len {
+        return;
+    }
+    if close > ema(trend_len) and ema(20) > ema(trend_len) {
+        target_shares(qty);
+    } else {
+        target_shares(0);
+    }
+}
+"#,
+        // Triple Moving Average Ribbon
+        r#"
+param fast: int = 10, min = 2, max = 50, desc = "Fast SMA period";
+param med: int = 25, min = 5, max = 100, desc = "Medium SMA period";
+param slow: int = 50, min = 10, max = 200, desc = "Slow SMA period";
+param qty: float = 100.0, min = 1.0, max = 1000000.0;
+
+on_bar {
+    if bars_count < slow {
+        return;
+    }
+    let ma_fast = sma(fast);
+    let ma_med = sma(med);
+    let ma_slow = sma(slow);
+
+    if ma_fast > ma_med and ma_med > ma_slow {
+        target_shares(qty);
+    } else if ma_fast < ma_med {
+        target_shares(0);
+    }
+}
+"#,
+        // MACD Trend & Momentum
+        r#"
+param fast_len: int = 12, min = 2, max = 50, desc = "Fast EMA period";
+param slow_len: int = 26, min = 5, max = 150, desc = "Slow EMA period";
+param qty: float = 100.0, min = 1.0, max = 1000000.0;
+
+on_bar {
+    if bars_count < slow_len {
+        return;
+    }
+    let fast_ma = ema(fast_len);
+    let slow_ma = ema(slow_len);
+    let macd_line = fast_ma - slow_ma;
+
+    if macd_line > 0 and close > fast_ma {
+        target_shares(qty);
+    } else if macd_line < 0 {
+        target_shares(0);
+    }
+}
+"#,
+        // RSI Mean Reversion
+        r#"
+param period: int = 14, min = 2, max = 100;
+param oversold: float = 30.0, min = 1.0, max = 50.0;
+param exit_level: float = 55.0, min = 30.0, max = 90.0;
+param qty: float = 100.0, min = 1.0, max = 1000000.0;
+
+on_bar {
+    if bars_count <= period {
+        return;
+    }
+    let r = rsi(period);
+    if position == 0 and r < oversold {
+        target_shares(qty);
+    } else if position > 0 and r > exit_level {
+        target_shares(0);
+    }
+}
+"#,
+        // RSI Bullish Regime & Trend
+        r#"
+param period: int = 14, min = 2, max = 50, desc = "RSI calculation period";
+param trend_filter: int = 50, min = 10, max = 200, desc = "Trend filter SMA period";
+param bull_threshold: float = 55.0, min = 50.0, max = 70.0;
+param qty: float = 100.0, min = 1.0, max = 1000000.0;
+
+on_bar {
+    if bars_count <= max(period, trend_filter) {
+        return;
+    }
+    let r = rsi(period);
+    let trend = sma(trend_filter);
+
+    if close > trend and r > bull_threshold {
+        target_shares(qty);
+    } else if close < trend or r < 45.0 {
+        target_shares(0);
+    }
+}
+"#,
+        // Rate of Change (ROC) Momentum
+        r#"
+param lookback: int = 20, min = 2, max = 250, desc = "ROC lookback period";
+param entry_roc: float = 2.0, min = 0.0, max = 50.0, desc = "Minimum percentage return to trigger entry";
+param qty: float = 100.0, min = 1.0, max = 1000000.0;
+
+on_bar {
+    if bars_count <= lookback {
+        return;
+    }
+    let past = close[lookback];
+    let roc = (close - past) / past * 100.0;
+
+    if roc > entry_roc and position == 0 {
+        target_shares(qty);
+    } else if roc < 0.0 and position > 0 {
+        target_shares(0);
+    }
+}
+"#,
+        // Time-Series Momentum
+        r#"
+param lookback: int = 60, min = 2, max = 500, desc = "Bars to measure momentum over";
+param threshold: float = 0.0, min = -1.0, max = 1.0, desc = "Minimum return over lookback to hold";
+param qty: float = 100.0, min = 1.0, max = 1000000.0;
+
+on_bar {
+    if bars_count <= lookback {
+        return;
+    }
+    let past = close[lookback];
+    let momentum = close / past - 1.0;
+    if momentum > threshold {
+        target_shares(qty);
+    } else {
+        target_shares(0);
+    }
+}
+"#,
+        // Donchian Breakout
+        r#"
+param qty: float = 100.0, min = 1.0, max = 1000000.0;
+param exit_len: int = 20, min = 2, max = 500, desc = "Exit when close falls below moving average";
+
+on_bar {
+    if bars_count < 6 {
+        return;
+    }
+    let recent_high = max(max(max(high[1], high[2]), high[3]), max(high[4], high[5]));
+    if position == 0 and close > recent_high {
+        target_shares(qty);
+    } else if position > 0 and close < sma(exit_len) {
+        target_shares(0);
+    }
+}
+"#,
+        // Bollinger Band Mean Reversion
+        r#"
+param period: int = 20, min = 5, max = 100, desc = "Central baseline SMA period";
+param dev_pct: float = 2.0, min = 0.5, max = 10.0, desc = "Band deviation percentage";
+param qty: float = 100.0, min = 1.0, max = 1000000.0;
+
+on_bar {
+    if bars_count < period {
+        return;
+    }
+    let mid = sma(period);
+    let lower_band = mid * (1.0 - dev_pct / 100.0);
+    let upper_band = mid * (1.0 + dev_pct / 100.0);
+
+    if close < lower_band and position == 0 {
+        target_shares(qty);
+    } else if close >= mid and position > 0 {
+        target_shares(0);
+    }
+}
+"#,
+        // Typical Price Mean Reversion
+        r#"
+param period: int = 20, min = 5, max = 100, desc = "Moving average smoothing period";
+param discount_pct: float = 1.5, min = 0.5, max = 10.0, desc = "Discount below baseline to buy";
+param qty: float = 100.0, min = 1.0, max = 1000000.0;
+
+on_bar {
+    if bars_count < period {
+        return;
+    }
+    let typical_price = (high + low + close) / 3.0;
+    let baseline = sma(period);
+    let buy_zone = baseline * (1.0 - discount_pct / 100.0);
+
+    if typical_price < buy_zone and position == 0 {
+        target_shares(qty);
+    } else if typical_price >= baseline and position > 0 {
+        target_shares(0);
+    }
+}
+"#,
+        // Volume-Confirmed Breakout
+        r#"
+param vol_multiple: float = 1.5, min = 1.0, max = 5.0, desc = "Volume surge multiplier";
+param exit_len: int = 20, min = 5, max = 100, desc = "Trailing stop SMA period";
+param qty: float = 100.0, min = 1.0, max = 1000000.0;
+
+on_bar {
+    if bars_count < exit_len {
+        return;
+    }
+    let avg_vol = (volume[1] + volume[2] + volume[3] + volume[4] + volume[5]) / 5.0;
+    let vol_surge = volume > avg_vol * vol_multiple;
+    let breakout = close > high[1] and close > open;
+
+    if breakout and vol_surge and position == 0 {
+        target_shares(qty);
+    } else if position > 0 and close < sma(exit_len) {
+        target_shares(0);
+    }
+}
+"#,
+        // High-Low Range Volatility Breakout
+        r#"
+param range_multiplier: float = 0.75, min = 0.1, max = 3.0, desc = "Range expansion breakout threshold";
+param exit_len: int = 15, min = 5, max = 100, desc = "Moving average exit period";
+param qty: float = 100.0, min = 1.0, max = 1000000.0;
+
+on_bar {
+    if bars_count < exit_len {
+        return;
+    }
+    let prev_range = high[1] - low[1];
+    let breakout_level = high[1] + (prev_range * range_multiplier);
+
+    if close > breakout_level and position == 0 {
+        target_shares(qty);
+    } else if position > 0 and close < sma(exit_len) {
+        target_shares(0);
+    }
+}
+"#,
+    ];
+
+    let bars = generate_market(42, 200);
+    let cfg = BacktestConfig::default();
+
+    for (idx, template) in templates.iter().enumerate() {
+        let program = parse_and_validate(template)
+            .unwrap_or_else(|err| panic!("template {idx} failed to validate: {err:?}"));
+        let mut strategy = DslStrategy::new(program, &HashMap::new());
+        let result = run_backtest(&bars, &mut strategy, &cfg);
+        assert!(result.is_ok(), "template {idx} failed to execute backtest: {:?}", result.err());
+    }
+}

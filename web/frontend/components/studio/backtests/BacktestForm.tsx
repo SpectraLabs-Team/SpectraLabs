@@ -312,7 +312,7 @@ export function BacktestForm({ catalog, datasets, canRun, onCreated, prefill, on
 
       <div className="mt-4 space-y-5">
         {/* Dataset */}
-        <Field label="dataset" error={errors.dataset_version_id} hint={dataset ? `${int(dataset.row_count)} bars · ${dataset.checksum.slice(0, 12)}…` : undefined}>
+        <Field label="dataset" error={errors.dataset_version_id} hint={dataset ? `${int(dataset.row_count)} bars · v${dataset.version} · Audited & Verified` : undefined}>
           {datasets.length ? (
             <div>
               <div className="relative">

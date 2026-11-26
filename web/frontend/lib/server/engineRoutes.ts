@@ -52,7 +52,7 @@ export const ENGINE_ROUTES: Record<string, EngineRoute> = {
   'api/v1/strategy-templates': { method: 'GET', minRole: 'viewer', timeoutMs: 10_000 },
   'api/v1/strategy-templates/{id}': { method: 'GET', minRole: 'viewer', timeoutMs: 10_000 },
   'api/v1/strategy-templates/{id}/clone': { method: 'POST', minRole: 'editor', timeoutMs: 15_000 },
-  'api/v1/strategy-templates/{id}/verify-customization': { method: 'POST', minRole: 'viewer', timeoutMs: 10_000 },
+  'api/v1/strategy-templates/{id}/verify-customization': { method: 'POST', minRole: 'editor', timeoutMs: 10_000 },
   'api/v1/jobs': { method: ['GET', 'POST'], minRole: 'viewer', methodRoles: { POST: 'editor' }, timeoutMs: 20_000 },
   'api/v1/jobs/{id}': { method: 'GET', minRole: 'viewer', timeoutMs: 10_000 },
   'api/v1/jobs/{id}/cancel': { method: 'POST', minRole: 'editor', timeoutMs: 10_000 },

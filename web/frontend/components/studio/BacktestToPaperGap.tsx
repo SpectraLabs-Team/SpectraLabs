@@ -337,7 +337,7 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
               </div>
 
               <div className="rounded-lg border border-ink/[0.08] bg-ink/[0.02] p-3">
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ink/60">Order Timing Drift <InfoTip metric="slippage" label="Order Timing Drift" /></span>
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ink/60">Order Timing Drift <InfoTip metric="timing_latency" label="Order Timing Drift" /></span>
                 <div className="mt-1 text-base font-semibold font-mono text-ink">
                   {formatCurrency(selectedReport.timing_delay_gap)}
                 </div>

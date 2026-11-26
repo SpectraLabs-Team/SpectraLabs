@@ -16,6 +16,7 @@ const { load, cleanup } = transpileForTest('paper-watchlist', {
 const {
   getMarketSession,
   getBaselineTickerPrice,
+  getEstimatedAssetVolatility,
   CURATED_WATCHLIST_ITEMS,
   WATCHLIST_CATEGORY_LABELS,
 } = load('lib/marketStatus.js');
@@ -61,6 +62,15 @@ test('paper trading watchlist and market status', async (t) => {
     assert.ok(getBaselineTickerPrice('AAPL') > 150);
     assert.ok(getBaselineTickerPrice('SPY') > 500);
     assert.equal(getBaselineTickerPrice('UNKNOWN_TICKER'), 175);
+  });
+
+  await t.test('calculates and auto-analyzes asset volatility for portfolio studio and risk lab', () => {
+    assert.equal(getEstimatedAssetVolatility('AAPL'), 0.21);
+    assert.equal(getEstimatedAssetVolatility('NVDA'), 0.44);
+    assert.equal(getEstimatedAssetVolatility('TSLA'), 0.46);
+    assert.equal(getEstimatedAssetVolatility('BTC/USD'), 0.52);
+    assert.equal(getEstimatedAssetVolatility('SPY'), 0.14);
+    assert.ok(getEstimatedAssetVolatility('RANDOM_STOCK') >= 0.18 && getEstimatedAssetVolatility('RANDOM_STOCK') <= 0.40);
   });
 
   await t.test('PaperLab component integrates live status and quick-pick categories', () => {

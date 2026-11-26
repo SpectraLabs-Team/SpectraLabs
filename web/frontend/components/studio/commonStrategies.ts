@@ -1,6 +1,6 @@
 /**
  * Curated Common Quantitative Strategies for the Strategy Studio.
- * Tested against the spectra_engine DSL parser and engine runtime.
+ * Tested against the spectra_engine DSL & Python runtime.
  */
 
 export interface StrategyParamSchema {
@@ -36,6 +36,7 @@ export interface CommonStrategyTemplate {
     | 'Volume';
   description: string;
   code: string;
+  pythonCode: string;
   defaultParams: Record<string, unknown>;
   universe?: string;
   isIndianTemplate?: boolean;
@@ -66,6 +67,20 @@ on_bar {
     }
 }
 `,
+    pythonCode: `# Dual Moving Average (SMA Cross) in Python
+fast = 10
+slow = 30
+qty = 100.0
+
+def on_bar():
+    fast_ma = sma(fast)
+    slow_ma = sma(slow)
+
+    if fast_ma > slow_ma:
+        target_shares(qty)
+    else:
+        target_shares(0)
+`,
   },
   {
     id: 'triple-sma-ribbon',
@@ -94,6 +109,25 @@ on_bar {
     }
 }
 `,
+    pythonCode: `# Triple Moving Average Ribbon in Python
+fast = 10
+med = 25
+slow = 50
+qty = 100.0
+
+def on_bar():
+    if bars_count < slow:
+        return
+
+    ma_fast = sma(fast)
+    ma_med = sma(med)
+    ma_slow = sma(slow)
+
+    if ma_fast > ma_med and ma_med > ma_slow:
+        target_shares(qty)
+    elif ma_fast < ma_med:
+        target_shares(0)
+`,
   },
   {
     id: 'ema-trend',
@@ -115,6 +149,19 @@ on_bar {
         target_shares(0);
     }
 }
+`,
+    pythonCode: `# Dual EMA Trend Following in Python
+trend_len = 100
+qty = 100.0
+
+def on_bar():
+    if bars_count < trend_len:
+        return
+
+    if close > ema(trend_len) and ema(20) > ema(trend_len):
+        target_shares(qty)
+    else:
+        target_shares(0)
 `,
   },
   {
@@ -143,6 +190,24 @@ on_bar {
     }
 }
 `,
+    pythonCode: `# MACD Trend & Momentum in Python
+fast_len = 12
+slow_len = 26
+qty = 100.0
+
+def on_bar():
+    if bars_count < slow_len:
+        return
+
+    fast_ma = ema(fast_len)
+    slow_ma = ema(slow_len)
+    macd_line = fast_ma - slow_ma
+
+    if macd_line > 0 and close > fast_ma:
+        target_shares(qty)
+    elif macd_line < 0:
+        target_shares(0)
+`,
   },
   {
     id: 'rsi-reversion',
@@ -167,6 +232,22 @@ on_bar {
         target_shares(0);
     }
 }
+`,
+    pythonCode: `# RSI Mean Reversion in Python
+period = 14
+oversold = 30.0
+exit_level = 55.0
+qty = 100.0
+
+def on_bar():
+    if bars_count <= period:
+        return
+
+    r = rsi(period)
+    if position == 0 and r < oversold:
+        target_shares(qty)
+    elif position > 0 and r > exit_level:
+        target_shares(0)
 `,
   },
   {
@@ -195,6 +276,24 @@ on_bar {
     }
 }
 `,
+    pythonCode: `# RSI Bullish Regime & Trend in Python
+period = 14
+trend_filter = 50
+bull_threshold = 55.0
+qty = 100.0
+
+def on_bar():
+    if bars_count <= max(period, trend_filter):
+        return
+
+    r = rsi(period)
+    trend = sma(trend_filter)
+
+    if close > trend and r > bull_threshold:
+        target_shares(qty)
+    elif close < trend or r < 45.0:
+        target_shares(0)
+`,
   },
   {
     id: 'momentum',
@@ -219,6 +318,23 @@ on_bar {
         target_shares(0);
     }
 }
+`,
+    pythonCode: `# Time-Series Momentum in Python
+lookback = 60
+threshold = 0.0
+qty = 100.0
+
+def on_bar():
+    if bars_count <= lookback:
+        return
+
+    past = close[lookback]
+    momentum = close / past - 1.0
+
+    if momentum > threshold:
+        target_shares(qty)
+    else:
+        target_shares(0)
 `,
   },
   {
@@ -246,6 +362,23 @@ on_bar {
     }
 }
 `,
+    pythonCode: `# Rate of Change (ROC) Momentum in Python
+lookback = 20
+entry_roc = 2.0
+qty = 100.0
+
+def on_bar():
+    if bars_count <= lookback:
+        return
+
+    past = close[lookback]
+    roc = (close - past) / past * 100.0
+
+    if roc > entry_roc and position == 0:
+        target_shares(qty)
+    elif roc < 0.0 and position > 0:
+        target_shares(0)
+`,
   },
   {
     id: 'donchian-breakout',
@@ -268,6 +401,20 @@ on_bar {
         target_shares(0);
     }
 }
+`,
+    pythonCode: `# Donchian Breakout in Python
+qty = 100.0
+exit_len = 20
+
+def on_bar():
+    if bars_count < 6:
+        return
+
+    recent_high = max(max(max(high[1], high[2]), high[3]), max(high[4], high[5]))
+    if position == 0 and close > recent_high:
+        target_shares(qty)
+    elif position > 0 and close < sma(exit_len):
+        target_shares(0)
 `,
   },
   {
@@ -294,6 +441,23 @@ on_bar {
         target_shares(0);
     }
 }
+`,
+    pythonCode: `# Bollinger Band Mean Reversion in Python
+period = 20
+dev_pct = 2.0
+qty = 100.0
+
+def on_bar():
+    if bars_count < period:
+        return
+
+    mid = sma(period)
+    lower_band = mid * (1.0 - dev_pct / 100.0)
+
+    if close < lower_band and position == 0:
+        target_shares(qty)
+    elif close >= mid and position > 0:
+        target_shares(0)
 `,
   },
   {
@@ -322,6 +486,24 @@ on_bar {
     }
 }
 `,
+    pythonCode: `# Typical Price Mean Reversion in Python
+period = 20
+discount_pct = 1.5
+qty = 100.0
+
+def on_bar():
+    if bars_count < period:
+        return
+
+    typical_price = (high + low + close) / 3.0
+    baseline = sma(period)
+    buy_zone = baseline * (1.0 - discount_pct / 100.0)
+
+    if typical_price < buy_zone and position == 0:
+        target_shares(qty)
+    elif typical_price >= baseline and position > 0:
+        target_shares(0)
+`,
   },
   {
     id: 'volume-breakout',
@@ -349,6 +531,24 @@ on_bar {
     }
 }
 `,
+    pythonCode: `# Volume-Confirmed Breakout in Python
+vol_multiple = 1.5
+exit_len = 20
+qty = 100.0
+
+def on_bar():
+    if bars_count < exit_len:
+        return
+
+    avg_vol = (volume[1] + volume[2] + volume[3] + volume[4] + volume[5]) / 5.0
+    vol_surge = volume > avg_vol * vol_multiple
+    breakout = close > high[1] and close > open
+
+    if breakout and vol_surge and position == 0:
+        target_shares(qty)
+    elif position > 0 and close < sma(exit_len):
+        target_shares(0)
+`,
   },
   {
     id: 'range-volatility-breakout',
@@ -374,6 +574,23 @@ on_bar {
         target_shares(0);
     }
 }
+`,
+    pythonCode: `# High-Low Range Volatility Breakout in Python
+range_multiplier = 0.75
+exit_len = 15
+qty = 100.0
+
+def on_bar():
+    if bars_count < exit_len:
+        return
+
+    prev_range = high[1] - low[1]
+    breakout_level = high[1] + (prev_range * range_multiplier)
+
+    if close > breakout_level and position == 0:
+        target_shares(qty)
+    elif position > 0 and close < sma(exit_len):
+        target_shares(0)
 `,
   },
   {
@@ -418,6 +635,18 @@ on_bar {
     }
 }
 `,
+    pythonCode: `# NIFTY 9:20 AM Short Straddle (Academic Research Baseline)
+def on_bar(ctx):
+    range_len, sl_pct, lot_qty = 20, 25.0, 50.0
+    if ctx.bars_count < range_len:
+        return
+    anchor = ctx.sma(range_len)
+    dev = abs(ctx.close - anchor) * 100.0 / anchor
+    if ctx.position == 0 and dev < 1.2:
+        ctx.target_shares(-lot_qty)
+    elif ctx.position < 0 and dev > sl_pct / 10.0:
+        ctx.target_shares(0)
+`,
   },
   {
     id: 'weekly-expiry-iron-condor',
@@ -460,6 +689,17 @@ on_bar {
     }
 }
 `,
+    pythonCode: `# Weekly Expiry Iron Condor (Defined-Risk Baseline)
+def on_bar(ctx):
+    if ctx.bars_count <= 14:
+        return
+    anchor = ctx.ema(14)
+    r = ctx.rsi(14)
+    if 38.0 < r < 62.0 and abs(ctx.close - anchor) < anchor * 0.015:
+        ctx.target_shares(-50.0)
+    else:
+        ctx.target_shares(0)
+`,
   },
   {
     id: 'india-vix-mean-reversion',
@@ -501,6 +741,16 @@ on_bar {
         target_shares(0);
     }
 }
+`,
+    pythonCode: `# India VIX Mean-Reversion Spread (Volatility Regime Baseline)
+def on_bar(ctx):
+    if ctx.bars_count <= 21:
+        return
+    base_vol = ctx.sma(21)
+    if ctx.position == 0 and ctx.close > base_vol and ctx.rsi(14) > 68.0:
+        ctx.target_shares(-50.0)
+    elif ctx.position < 0 and ctx.close < base_vol:
+        ctx.target_shares(0)
 `,
   },
   {
@@ -547,6 +797,19 @@ on_bar {
     }
 }
 `,
+    pythonCode: `# Nifty IT vs. US Nasdaq Beta-Neutral Pair (StatArb Baseline)
+def on_bar(ctx):
+    if ctx.bars_count <= 34:
+        return
+    spread = ctx.ema(8) - ctx.ema(34)
+    slow_val = ctx.ema(34)
+    if spread < -slow_val * 0.005:
+        ctx.target_shares(100.0)
+    elif spread > slow_val * 0.005:
+        ctx.target_shares(-100.0)
+    else:
+        ctx.target_shares(0)
+`,
   },
   {
     id: 'nifty-500-momentum-ema',
@@ -589,5 +852,32 @@ on_bar {
     }
 }
 `,
+    pythonCode: `# Nifty 500 Momentum + 200 EMA Filter (Equity Research Baseline)
+def on_bar(ctx):
+    if ctx.bars_count <= 200:
+        return
+    trend = ctx.ema(200)
+    if ctx.close > trend and ctx.rsi(14) > 55.0:
+        ctx.target_shares(100.0)
+    elif ctx.close < trend:
+        ctx.target_shares(0)
+`,
   },
 ];
+
+/**
+ * Returns whether the given script appears to be Python rather than Spectra DSL.
+ */
+export function isPythonStrategy(code: string): boolean {
+  const trimmed = code.trim();
+  if (trimmed.includes('on_bar {') || trimmed.includes('on_start {')) {
+    return false;
+  }
+  return (
+    trimmed.includes('def on_bar') ||
+    trimmed.includes('def on_start') ||
+    trimmed.includes('elif ') ||
+    trimmed.startsWith('#') ||
+    trimmed.includes('import ')
+  );
+}

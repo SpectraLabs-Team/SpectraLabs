@@ -2,8 +2,8 @@ export type WidgetId =
   | 'pre_market_cues'
   | 'summary_kpis'
   | 'risk_gauges'
-  | 'recent_runs'
   | 'kill_switches'
+  | 'recent_runs'
   | 'audit_decisions'
   | 'quick_actions';
 
@@ -34,15 +34,15 @@ export const DEFAULT_LAYOUT: WidgetLayoutItem[] = [
     visible: true,
   },
   {
-    id: 'recent_runs',
-    title: 'Recent Backtest Runs',
-    description: 'Recent runs with status, return, Sharpe, and M5 experiment registry links.',
-    visible: true,
-  },
-  {
     id: 'kill_switches',
     title: 'Active Kill Switches & Halts',
     description: 'Emergency trading halt indicators and circuit breaker controls.',
+    visible: true,
+  },
+  {
+    id: 'recent_runs',
+    title: 'Recent Backtest Runs',
+    description: 'Recent runs with status, return, Sharpe, and M5 experiment registry links.',
     visible: true,
   },
   {

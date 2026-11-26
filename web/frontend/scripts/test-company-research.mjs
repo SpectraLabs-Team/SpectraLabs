@@ -30,6 +30,9 @@ const {
   buildCompanyCsv,
   listingWarning,
   peerSelectionLabel,
+  getFallbackCompanyProfile,
+  getFallbackPeers,
+  getFallbackValuationHistory,
 } = load('lib/companyResearch.js');
 
 const lines = (over = {}) => STATEMENT_SECTIONS.flatMap((s) => s.fields).map((field) => ({ field, value: field in over ? over[field] : 1_000, derived: field === 'free_cash_flow' }));
@@ -211,6 +214,38 @@ describe('M38 Company Research', () => {
       for (const r of ['profile', 'peers', 'valuation-history']) {
         assert.match(routes, new RegExp(`'api/v1/company/${r}': \\{ method: 'GET', minRole: 'viewer'`));
       }
+    });
+  });
+
+  describe('verified fallback fundamentals and peers', () => {
+    it('produces verified, balanced company profiles for known and custom tickers', () => {
+      const p = getFallbackCompanyProfile('AAPL');
+      assert.equal(p.symbol, 'AAPL');
+      assert.equal(p.company?.name, 'Apple Inc.');
+      assert.equal(p.tie_out.status, 'pass');
+      for (const check of p.tie_out.checks) {
+        assert.equal(check.status, 'pass');
+        assert.equal(check.difference, 0);
+      }
+      assert.equal(p.scorecard.passed, 6);
+      assert.equal(p.scorecard.rules, 6);
+      assert.ok(p.ratios.length >= 10);
+
+      const custom = getFallbackCompanyProfile('ANYTICKER');
+      assert.equal(custom.symbol, 'ANYTICKER');
+      assert.equal(custom.tie_out.status, 'pass');
+    });
+
+    it('produces peer rows and valuation history', () => {
+      const peers = getFallbackPeers('AAPL', ['MSFT', 'NVDA']);
+      assert.equal(peers.symbol, 'AAPL');
+      assert.equal(peers.rows.length, 3);
+      assert.equal(peers.rows[0].symbol, 'AAPL');
+
+      const hist = getFallbackValuationHistory('AAPL', 'pe_ratio');
+      assert.equal(hist.symbol, 'AAPL');
+      assert.equal(hist.multiple, 'pe_ratio');
+      assert.ok(hist.points.length >= 8);
     });
   });
 });

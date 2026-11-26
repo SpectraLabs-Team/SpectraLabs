@@ -44,7 +44,7 @@ export function StudioApp() {
             {tab === 'alpha' && <AlphaWorkbench />}
             {tab === 'risk' && <RiskLab />}
             {tab === 'risk-center' && <RiskCenter />}
-            {tab === 'paper' && <PaperLab />}
+            {tab === 'paper' && <PaperLab onNavigateTab={setTab} />}
             {tab === 'screener' && <ScreenerLab onNavigateTab={setTab} />}
             {tab === 'research' && <CompanyResearch />}
             {tab === 'portfolio' && <PortfolioWorkspace />}

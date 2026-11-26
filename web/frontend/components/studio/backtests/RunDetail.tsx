@@ -963,7 +963,6 @@ export function RunDetail({
             </div>
             <p className="num mt-1 text-[11.5px] text-ink/50">
               {dataset ? `${dataset.dataset_name} v${dataset.version} · Audited Dataset` : shortHash(b.request.dataset_version_id, 8)} · queued {ago(b.created_at)}
-              {duration(b) && ` · ran ${duration(b)}`}
               {typeof b.request.config?.preset === 'string' && ` · ${b.request.config.preset} preset`}
             </p>
           </div>

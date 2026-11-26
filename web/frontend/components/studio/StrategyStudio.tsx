@@ -23,7 +23,11 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { ErrorNote, GlassCard, Spinner } from '@/components/ui/primitives';
-import { COMMON_STRATEGY_TEMPLATES, type CommonStrategyTemplate } from './commonStrategies';
+import {
+  COMMON_STRATEGY_TEMPLATES,
+  isPythonStrategy,
+  type CommonStrategyTemplate,
+} from './commonStrategies';
 import { CommonStrategiesModal } from './CommonStrategiesModal';
 import {
   createParameterSet,
@@ -62,6 +66,21 @@ on_bar {
 }
 `;
 
+const DEFAULT_PYTHON_TEMPLATE = `# Python Quantitative Strategy (Safe Restricted AST)
+fast = 10
+slow = 30
+qty = 100.0
+
+def on_bar():
+    fast_ma = sma(fast)
+    slow_ma = sma(slow)
+
+    if fast_ma > slow_ma:
+        target_shares(qty)
+    else:
+        target_shares(0)
+`;
+
 function draftKey(code: string, parameters: Record<string, unknown> = {}): string {
   const sorted: Record<string, unknown> = {};
   for (const k of Object.keys(parameters).sort()) {
@@ -86,8 +105,12 @@ export function StrategyStudio() {
   const [draftStatus, setDraftStatus] = useState<'saved' | 'saving' | 'dirty' | 'idle'>('idle');
   const [isReadOnly, setIsReadOnly] = useState(false);
 
+  const isPython = useMemo(() => isPythonStrategy(code), [code]);
+
   const matchedTemplate = useMemo(() => {
-    return COMMON_STRATEGY_TEMPLATES.find((t) => t.code.trim() === code.trim());
+    return COMMON_STRATEGY_TEMPLATES.find(
+      (t) => t.code.trim() === code.trim() || t.pythonCode.trim() === code.trim()
+    );
   }, [code]);
 
   const errorsByLine = useMemo(() => {
@@ -707,9 +730,43 @@ export function StrategyStudio() {
             <div className="overflow-hidden rounded-xl border border-ink/15 bg-ink/[0.02] shadow-inner dark:bg-black/30">
               {/* Editor Bar */}
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/10 bg-ink/[0.04] px-4 py-2 text-xs font-mono text-ink/60">
-                <span className="flex items-center gap-2 font-medium">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500" /> main.dsl (Restricted Safe AST)
-                </span>
+                <div className="flex items-center gap-2.5">
+                  {/* Language Toggle Pill */}
+                  <div className="flex items-center rounded-lg border border-ink/10 bg-canvas/60 p-0.5 text-[11px] font-sans font-medium">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!isPython) {
+                          setCode(matchedTemplate ? matchedTemplate.pythonCode : DEFAULT_PYTHON_TEMPLATE);
+                        }
+                      }}
+                      className={`rounded px-2.5 py-0.5 transition ${
+                        isPython ? 'bg-accent text-white shadow-sm' : 'text-ink/60 hover:text-ink'
+                      }`}
+                    >
+                      Python
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (isPython) {
+                          setCode(matchedTemplate ? matchedTemplate.code : DEFAULT_DSL_TEMPLATE);
+                        }
+                      }}
+                      className={`rounded px-2.5 py-0.5 transition ${
+                        !isPython ? 'bg-accent text-white shadow-sm' : 'text-ink/60 hover:text-ink'
+                      }`}
+                    >
+                      DSL
+                    </button>
+                  </div>
+
+                  <span className="flex items-center gap-1.5 font-medium">
+                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                    {isPython ? 'main.py (Python Safe AST)' : 'main.dsl (Restricted Safe AST)'}
+                  </span>
+                </div>
+
                 <div className="flex items-center gap-2.5">
                   <select
                     value={matchedTemplate ? matchedTemplate.id : (selectedTemplateId || '')}
@@ -718,7 +775,10 @@ export function StrategyStudio() {
                       const tmpl = COMMON_STRATEGY_TEMPLATES.find((t) => t.id === val);
                       if (tmpl) {
                         setSelectedTemplateId(tmpl.id);
-                        handleSelectTemplate(tmpl, 'load');
+                        handleSelectTemplate(
+                          { ...tmpl, code: isPython ? tmpl.pythonCode : tmpl.code },
+                          'load'
+                        );
                       }
                     }}
                     className="rounded-md border border-ink/10 bg-panel px-2 py-0.5 text-[11px] font-sans text-ink/80 transition hover:border-accent/40 focus:outline-none"
@@ -793,7 +853,11 @@ export function StrategyStudio() {
                       setSelectedTemplateId('custom');
                     }
                   }}
-                  placeholder="// Type restricted strategy code here..."
+                  placeholder={
+                    isPython
+                      ? '# Type Python strategy code here (def on_bar(): ...)'
+                      : '// Type restricted strategy code here...'
+                  }
                   spellCheck={false}
                   className="flex-1 resize-y bg-transparent p-3 font-mono leading-5 text-ink outline-none selection:bg-accent/20 dark:text-zinc-200"
                   rows={20}
@@ -857,7 +921,7 @@ export function StrategyStudio() {
                   )}
                 </span>
                 <span className="font-mono text-[11px] text-ink/50">
-                  Guarantees: No lookahead · No unbounded loops · Pure AST
+                  Guarantees: No lookahead · No unbounded loops · Pure AST (Python & DSL)
                 </span>
               </div>
 

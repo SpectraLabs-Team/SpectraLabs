@@ -27,21 +27,28 @@ pub mod ast;
 pub mod eval;
 pub mod lexer;
 pub mod parser;
+pub mod python;
 pub mod validator;
 
 pub use ast::{ParamDecl, ParamType, Program, Span};
 pub use eval::{DslStrategy, Val};
 pub use lexer::{LexError, Lexer, Token, TokenKind};
 pub use parser::{ParseError, Parser};
+pub use python::{is_python, transpile_python};
 pub use validator::{ValidationError, Validator};
 
-/// Parse and statically validate a strategy DSL script.
+/// Parse and statically validate a strategy script (Restricted Safe DSL or Python).
+///
+/// Automatically detects Python syntax (`def on_bar():`, indentation, `#` comments, `elif:`)
+/// and transpiles it to Spectra's safe restricted AST with static lookahead and termination guarantees.
 ///
 /// # Errors
 /// Returns [`ValidationError`] with line and column numbers if syntax is invalid,
 /// if safety rules are violated (e.g. lookahead, loops), or if undeclared symbols are referenced.
 pub fn parse_and_validate(source: &str) -> Result<Program, ValidationError> {
-    let mut lexer = Lexer::new(source);
+    let dsl_source = if is_python(source) { transpile_python(source)? } else { source.to_string() };
+
+    let mut lexer = Lexer::new(&dsl_source);
     let tokens = lexer.tokenize().map_err(|e| ValidationError {
         line: e.span.line,
         col: e.span.col,

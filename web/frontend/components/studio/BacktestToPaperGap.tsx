@@ -185,7 +185,7 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
             )}
           </div>
           <p className="text-xs text-ink/60">
-            Compare trade fills, slippage, timing latency and P&L between paper execution and backtests.
+            Compare trade fills, slippage, price drift and P&L between paper execution and backtests.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -236,14 +236,10 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
         </div>
 
         {digest && (digest.total_warnings > 0 || digest.total_breaches > 0) && (
-          <div className="mt-3 grid gap-2 sm:grid-cols-3">
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
             <div className="rounded-lg bg-surface/60 p-2.5 border border-ink/5 text-xs">
               <span className="text-ink/60">Max Slippage Drift</span>
               <p className="font-mono font-semibold text-ink">{digest.max_slippage_drift_bps.toFixed(1)} bps</p>
-            </div>
-            <div className="rounded-lg bg-surface/60 p-2.5 border border-ink/5 text-xs">
-              <span className="text-ink/60">Max Timing Latency</span>
-              <p className="font-mono font-semibold text-ink">{digest.max_timing_latency_ms.toFixed(1)} ms</p>
             </div>
             <div className="rounded-lg bg-surface/60 p-2.5 border border-ink/5 text-xs">
               <span className="text-ink/60">Max Tracking Error</span>
@@ -308,13 +304,13 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
 
             <GlassCard className="p-4">
               <div className="flex items-center justify-between text-xs text-ink/60">
-                <span className="inline-flex items-center gap-1">Mean Timing Latency <InfoTip metric="timing_latency" /></span>
-                <Clock className="h-4 w-4 text-ink/40" />
+                <span className="inline-flex items-center gap-1">Fill Ratio <InfoTip metric="orders_fills" /></span>
+                <CheckCircle2 className="h-4 w-4 text-ink/40" />
               </div>
               <div className="mt-2 text-xl font-bold font-mono text-ink">
-                {selectedReport.mean_timing_latency_ms.toFixed(1)} ms
+                {formatPercent(selectedReport.fill_ratio)}
               </div>
-              <p className="mt-1 text-[11px] text-ink/50">Fill execution delay</p>
+              <p className="mt-1 text-[11px] text-ink/50">Matched execution volume</p>
             </GlassCard>
           </div>
 
@@ -341,7 +337,7 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
               </div>
 
               <div className="rounded-lg border border-ink/[0.08] bg-ink/[0.02] p-3">
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ink/60">Execution Latency <InfoTip metric="timing_latency" label="Execution Latency" /></span>
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ink/60">Order Timing Drift <InfoTip metric="timing_latency" label="Order Timing Drift" /></span>
                 <div className="mt-1 text-base font-semibold font-mono text-ink">
                   {formatCurrency(selectedReport.timing_delay_gap)}
                 </div>
@@ -363,7 +359,7 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
             <GlassCard className="overflow-hidden p-0">
               <div className="border-b border-ink/[0.06] px-5 py-3.5">
                 <h3 className="text-sm font-semibold text-ink">Matched Trade Comparisons</h3>
-                <p className="text-xs text-ink/60">Trade-by-trade fill price, latency, and P&L divergence.</p>
+                <p className="text-xs text-ink/60">Trade-by-trade fill price and P&L divergence.</p>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
@@ -375,7 +371,6 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
                       <th className="px-4 py-2.5 font-medium text-right">Paper Price</th>
                       <th className="px-4 py-2.5 font-medium text-right">Backtest Price</th>
                       <th className="px-4 py-2.5 font-medium text-right"><span className="inline-flex items-center gap-1">Price Delta <InfoTip metric="slippage_drift" label="Price Delta" /></span></th>
-                      <th className="px-4 py-2.5 font-medium text-right"><span className="inline-flex items-center gap-1">Latency <InfoTip metric="timing_latency" label="Latency" /></span></th>
                       <th className="px-4 py-2.5 font-medium text-right"><span className="inline-flex items-center gap-1">P&L Gap <InfoTip metric="pnl_gap" label="P&L Gap" /></span></th>
                     </tr>
                   </thead>
@@ -394,7 +389,6 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
                         <td className={cn('px-4 py-2 text-right font-mono font-medium', t.price_delta > 0 ? 'text-loss' : 'text-profit')}>
                           {t.price_delta > 0 ? `+${t.price_delta.toFixed(4)}` : t.price_delta.toFixed(4)}
                         </td>
-                        <td className="px-4 py-2 text-right font-mono text-ink/70">{t.timing_latency_ms.toFixed(1)} ms</td>
                         <td className={cn('px-4 py-2 text-right font-mono font-semibold', t.pnl_gap >= 0 ? 'text-profit' : 'text-loss')}>
                           {formatCurrency(t.pnl_gap)}
                         </td>

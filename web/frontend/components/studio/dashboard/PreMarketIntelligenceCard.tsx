@@ -22,6 +22,7 @@ import {
 import { Badge, GlassCard, Spinner } from '@/components/ui/primitives';
 import { formatCurrency, formatPercent } from '@/lib/utils';
 import { usePortfolio } from '../PortfolioContext';
+import { GlobalMacroMatrix } from '../macro/GlobalMacroMatrix';
 
 export interface GiftNiftyCue {
   level: number;
@@ -81,11 +82,15 @@ export function PreMarketIntelligenceCard() {
   const [error, setError] = useState<string | null>(null);
   const [countdown, setCountdown] = useState<number>(0);
 
-  // Interactive Checklist
+  const [showMacroMatrix, setShowMacroMatrix] = useState(false);
+
+  // Interactive Checklist (9:00 AM Daily Readiness Workflow)
   const [checkedItems, setCheckedItems] = useState<{ [key: string]: boolean }>({
     corp_actions: true,
     risk_limits: false,
     economic_events: false,
+    gap_cues: false,
+    gateway_health: true,
   });
 
   useEffect(() => {
@@ -105,6 +110,16 @@ export function PreMarketIntelligenceCard() {
       } catch {
         // ignore
       }
+      return updated;
+    });
+  };
+
+  const markAllChecklist = (done: boolean) => {
+    setCheckedItems((prev) => {
+      const updated = Object.keys(prev).reduce((acc, k) => ({ ...acc, [k]: done }), {});
+      try {
+        localStorage.setItem(CHECKLIST_STORAGE_KEY, JSON.stringify(updated));
+      } catch {}
       return updated;
     });
   };
@@ -345,7 +360,15 @@ export function PreMarketIntelligenceCard() {
                 <span className="text-xs font-semibold uppercase tracking-wider text-ink/60">
                   Global Macro & Overnight Cues (FRED API Benchmark)
                 </span>
-                <span className="text-[10px] text-ink/40">Updated real-time</span>
+                <button
+                  type="button"
+                  onClick={() => setShowMacroMatrix(true)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/30 bg-sky-500/10 px-2 py-1 text-[11px] font-semibold text-sky-400 hover:bg-sky-500/20 transition"
+                  title="Open Global Macro Sensitivity Matrix"
+                >
+                  <Layers className="h-3 w-3" />
+                  <span>Macro Sensitivity Matrix</span>
+                </button>
               </div>
 
               <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -414,9 +437,28 @@ export function PreMarketIntelligenceCard() {
             {/* Interactive Pre-Market Operational Checklist */}
             <div className="flex flex-col justify-between rounded-xl border border-ink/10 bg-panel/40 p-4">
               <div>
-                <span className="text-xs font-semibold uppercase tracking-wider text-ink/60">
-                  9:00 AM Open Checklist
-                </span>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-ink/60">
+                    9:00 AM Open Checklist
+                  </span>
+                  <div className="flex items-center gap-2 text-[10px]">
+                    <button
+                      type="button"
+                      onClick={() => markAllChecklist(true)}
+                      className="text-accent hover:underline"
+                    >
+                      All Done
+                    </button>
+                    <span className="text-ink/30">•</span>
+                    <button
+                      type="button"
+                      onClick={() => markAllChecklist(false)}
+                      className="text-ink/50 hover:text-ink"
+                    >
+                      Reset
+                    </button>
+                  </div>
+                </div>
                 <p className="mt-0.5 text-[11px] text-ink/50">
                   Daily pre-trade readiness workflow
                 </p>
@@ -457,6 +499,30 @@ export function PreMarketIntelligenceCard() {
                       Review RBI / FED High-Impact Calendar
                     </span>
                   </label>
+
+                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-ink/5 bg-canvas/40 p-2 transition hover:bg-canvas/70">
+                    <input
+                      type="checkbox"
+                      checked={checkedItems.gap_cues}
+                      onChange={() => toggleChecklist('gap_cues')}
+                      className="rounded border-ink/20 text-accent focus:ring-0"
+                    />
+                    <span className={checkedItems.gap_cues ? 'line-through text-ink/50' : 'text-ink'}>
+                      Assess Overnight GIFT Nifty & Futures Gap Cues
+                    </span>
+                  </label>
+
+                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-ink/5 bg-canvas/40 p-2 transition hover:bg-canvas/70">
+                    <input
+                      type="checkbox"
+                      checked={checkedItems.gateway_health}
+                      onChange={() => toggleChecklist('gateway_health')}
+                      className="rounded border-ink/20 text-accent focus:ring-0"
+                    />
+                    <span className={checkedItems.gateway_health ? 'line-through text-ink/50' : 'text-ink'}>
+                      Confirm Broker Gateway & Live Market Feeds
+                    </span>
+                  </label>
                 </div>
               </div>
 
@@ -464,12 +530,19 @@ export function PreMarketIntelligenceCard() {
                 <span className="flex items-center gap-1">
                   <ShieldCheck className="h-3 w-3 text-profit" /> Checklists persist automatically
                 </span>
-                <span>{Object.values(checkedItems).filter(Boolean).length}/3 Complete</span>
+                <span>{Object.values(checkedItems).filter(Boolean).length}/5 Complete</span>
               </div>
             </div>
           </div>
         </div>
       ) : null}
+
+      {showMacroMatrix && (
+        <GlobalMacroMatrix
+          isOpen={showMacroMatrix}
+          onClose={() => setShowMacroMatrix(false)}
+        />
+      )}
     </GlassCard>
   );
 }

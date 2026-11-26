@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { BookOpen, Briefcase, Building2, ChevronsLeft, ChevronsRight, Compass, Cpu, CreditCard, Database, FileCode2, FlaskConical, LayoutDashboard, LineChart, Lock, LogOut, Menu, PlugZap, ShieldAlert, ShieldCheck, Sliders, TrendingUp, X } from 'lucide-react';
+import { BookOpen, Briefcase, Building2, ChevronsLeft, ChevronsRight, Code2, Compass, Cpu, CreditCard, Database, FileCode2, FlaskConical, LayoutDashboard, LineChart, Lock, LogOut, Menu, PlugZap, ShieldAlert, ShieldCheck, Sliders, Terminal, TrendingUp, X } from 'lucide-react';
 import { RolePill } from '@/components/landing/Header';
 import { HelpMenu } from '@/components/onboarding/HelpMenu';
 import { useTour } from '@/components/onboarding/OnboardingTour';
@@ -46,8 +46,9 @@ export const TABS: { id: StudioTab; label: string; short: string; icon: typeof C
 ];
 
 const COLLAPSE_KEY = 'spectra-sidebar-collapsed';
+const DEV_MODE_KEY = 'spectra-dev-mode';
 
-function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate }: { tab: StudioTab; onTab: (t: StudioTab) => void; collapsed: boolean; onCollapse?: () => void; onNavigate?: () => void }) {
+function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, devMode, onToggleDevMode }: { tab: StudioTab; onTab: (t: StudioTab) => void; collapsed: boolean; onCollapse?: () => void; onNavigate?: () => void; devMode: boolean; onToggleDevMode: () => void }) {
   const { account, paper, engine } = usePortfolio();
   const { user } = useAuth();
   const { startTour } = useTour();
@@ -226,6 +227,57 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate }: { tab: Studi
             <Compass className="h-4 w-4 shrink-0 text-accent" />
             {!collapsed && <span className="leading-tight">Guided Tour</span>}
           </button>
+
+          {/* Development Option */}
+          <div className="pt-2">
+            {!collapsed && <p className="mb-1.5 px-1 font-mono text-[10px] uppercase tracking-[0.16em] text-ink/40">Development</p>}
+            <button
+              type="button"
+              onClick={onToggleDevMode}
+              aria-pressed={devMode}
+              title={collapsed ? `Development Mode (${devMode ? 'On' : 'Off'})` : 'Toggle developer tools & API shortcuts'}
+              className={cn(
+                'flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-[13px] transition-colors',
+                devMode
+                  ? 'border-accent/40 bg-accent/10 text-ink'
+                  : 'border-dashed border-ink/[0.09] text-ink/60 hover:border-accent/30 hover:bg-accent/[0.04] hover:text-ink',
+                collapsed && 'justify-center px-0',
+              )}
+            >
+              <span className="flex items-center gap-3">
+                <Terminal className={cn('h-4 w-4 shrink-0', devMode && 'text-accent')} />
+                {!collapsed && <span className="leading-tight">Development</span>}
+              </span>
+              {!collapsed && (
+                <span className={cn('rounded-full px-1.5 py-0.5 font-mono text-[10px] font-semibold', devMode ? 'bg-accent text-onaccent' : 'bg-ink/10 text-ink/50')}>
+                  {devMode ? 'ON' : 'OFF'}
+                </span>
+              )}
+            </button>
+            {devMode && !collapsed && (
+              <div className="mt-1.5 space-y-1 rounded-lg border border-ink/[0.07] bg-ink/[0.02] p-2 text-[11.5px]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onTab('strategies');
+                    onNavigate?.();
+                  }}
+                  className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-ink/70 hover:bg-ink/[0.05] hover:text-ink"
+                >
+                  <Code2 className="h-3.5 w-3.5 text-accent" />
+                  <span>Python / DSL Sandbox</span>
+                </button>
+                <Link
+                  href="/account"
+                  onClick={onNavigate}
+                  className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-ink/70 hover:bg-ink/[0.05] hover:text-ink"
+                >
+                  <Terminal className="h-3.5 w-3.5 text-accent" />
+                  <span>API Tokens &amp; Keys</span>
+                </Link>
+              </div>
+            )}
+          </div>
         </nav>
       </div>
 
@@ -248,11 +300,12 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate }: { tab: Studi
 }
 
 export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (t: StudioTab) => void; children: ReactNode }) {
-  const { stats, positions, source, engine } = usePortfolio();
+  const { stats, positions, engine } = usePortfolio();
   const { user, logout } = useAuth();
   const signOut = () => logout('/');
   const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [devMode, setDevMode] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [macroMatrixOpen, setMacroMatrixOpen] = useState(false);
   const current = TABS.find((t) => t.id === tab)!;
@@ -260,6 +313,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
   useEffect(() => {
     try {
       setCollapsed(localStorage.getItem(COLLAPSE_KEY) === '1');
+      setDevMode(localStorage.getItem(DEV_MODE_KEY) === '1');
     } catch {
       /* default expanded */
     }
@@ -273,6 +327,15 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
       }
       return !c;
     });
+  const toggleDevMode = () =>
+    setDevMode((d) => {
+      try {
+        localStorage.setItem(DEV_MODE_KEY, d ? '0' : '1');
+      } catch {
+        /* not persisted */
+      }
+      return !d;
+    });
 
   return (
     <NotificationProvider>
@@ -281,7 +344,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
 
       {/* Desktop sidebar */}
       <aside className={cn('fixed inset-y-0 left-0 z-30 hidden border-r border-ink/[0.07] bg-panel/80 backdrop-blur-xl transition-[width] duration-300 lg:block', collapsed ? 'w-[68px]' : 'w-[264px]')}>
-        <Sidebar tab={tab} onTab={onTab} collapsed={collapsed} onCollapse={toggleCollapse} />
+        <Sidebar tab={tab} onTab={onTab} collapsed={collapsed} onCollapse={toggleCollapse} devMode={devMode} onToggleDevMode={toggleDevMode} />
       </aside>
 
       {/* Mobile sidebar */}
@@ -293,35 +356,42 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
               <button type="button" onClick={() => setMobileOpen(false)} className="absolute right-3 top-3.5 rounded-md p-1 text-ink/50" aria-label="Close menu">
                 <X className="h-5 w-5" />
               </button>
-              <Sidebar tab={tab} onTab={onTab} collapsed={false} onNavigate={() => setMobileOpen(false)} />
+              <Sidebar tab={tab} onTab={onTab} collapsed={false} onNavigate={() => setMobileOpen(false)} devMode={devMode} onToggleDevMode={toggleDevMode} />
             </motion.aside>
           </>
         )}
       </AnimatePresence>
 
       <div className={cn('relative min-w-0 transition-[padding] duration-300', collapsed ? 'lg:pl-[68px]' : 'lg:pl-[264px]')}>
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-ink/[0.06] bg-canvas/80 px-4 backdrop-blur-xl sm:px-6">
-          <button type="button" data-tour="mobile-menu" onClick={() => setMobileOpen(true)} className="-ml-1 rounded-md p-1.5 text-ink/60 lg:hidden" aria-label="Open menu">
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-2.5 border-b border-ink/[0.06] bg-canvas/80 px-4 backdrop-blur-xl sm:px-6">
+          <button type="button" data-tour="mobile-menu" onClick={() => setMobileOpen(true)} className="-ml-1 shrink-0 rounded-md p-1.5 text-ink/60 lg:hidden" aria-label="Open menu">
             <Menu className="h-5 w-5" />
           </button>
           <WorkspaceSwitcher className="shrink-0" />
-          <span aria-hidden className="hidden h-5 w-px bg-ink/10 sm:block" />
-          <div className="flex min-w-0 items-center gap-2.5">
+          <span aria-hidden className="hidden h-5 w-px shrink-0 bg-ink/10 sm:block" />
+          <div className="flex min-w-0 items-center gap-2">
             <current.icon className="hidden h-4 w-4 shrink-0 text-accent sm:block" />
-            <h1 className="hidden truncate text-sm font-semibold text-ink sm:block">{current.label}</h1>
+            <h1 className="hidden whitespace-nowrap text-sm font-semibold text-ink sm:block xl:hidden">{current.short}</h1>
+            <h1 className="hidden truncate text-sm font-semibold text-ink xl:block">{current.label}</h1>
           </div>
-          <div className="ml-auto flex items-center gap-3">
-            <span className="hidden items-center gap-2 rounded-full border border-ink/10 bg-ink/[0.03] px-3 py-1 text-xs text-ink/60 2xl:inline-flex">
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <span className="hidden shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-ink/10 bg-ink/[0.03] px-3 py-1 text-xs text-ink/60 2xl:inline-flex">
               <Briefcase className="h-3.5 w-3.5 text-ink/40" />
-              <span className="num text-ink/90">{formatCompactCurrency(stats.netValue)}</span>· {positions.length} positions · {source}
+              <span className="num text-ink/90">{formatCompactCurrency(stats.netValue)}</span>· {positions.length} positions
             </span>
+            {devMode && (
+              <span className="hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-accent/30 bg-accent/10 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-accent sm:inline-flex" title="Development Mode Enabled">
+                <Terminal className="h-3 w-3" />
+                DEV
+              </span>
+            )}
             <StatusPills className="hidden xl:flex" />
             <NotificationBell />
             <HelpMenu tab={tab} />
-            {user && <RolePill user={user} className="hidden sm:flex" />}
+            {user && <RolePill user={user} className="hidden sm:flex shrink-0" />}
             <Link
               href="/settings/billing"
-              className="hidden items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-ink/65 transition hover:bg-ink/[0.05] hover:text-ink md:inline-flex"
+              className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-ink/65 transition hover:bg-ink/[0.05] hover:text-ink md:inline-flex"
             >
               <CreditCard className="h-4 w-4" /> Billing
             </Link>
@@ -329,15 +399,15 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
               <Link
                 href="/admin"
                 data-tour="admin-link"
-                className="hidden items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-ink/65 transition hover:bg-ink/[0.05] hover:text-ink md:inline-flex"
+                className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-ink/65 transition hover:bg-ink/[0.05] hover:text-ink md:inline-flex"
               >
-                <LayoutDashboard className="h-4 w-4" /> Admin Dashboard
+                <LayoutDashboard className="h-4 w-4" /> Admin
               </Link>
             )}
             <button
               type="button"
               onClick={() => setShowSignOutConfirm(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-ink/[0.03] px-3 py-1.5 text-[12.5px] font-semibold text-ink/80 transition hover:border-loss/40 hover:bg-loss/10 hover:text-loss"
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-ink/15 bg-ink/[0.03] px-3 py-1.5 text-[12.5px] font-semibold text-ink/80 transition hover:border-loss/40 hover:bg-loss/10 hover:text-loss"
             >
               <LogOut className="h-4 w-4" /> <span className="hidden sm:inline">Sign Out</span>
             </button>

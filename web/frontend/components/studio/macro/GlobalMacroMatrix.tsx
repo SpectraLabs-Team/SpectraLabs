@@ -146,23 +146,59 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
 
       {/* Scenario Simulator Card */}
       <div className="rounded-lg border border-ink/10 bg-canvas/40 p-3.5 flex flex-col gap-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 font-medium text-ink">
             <Sliders className="h-3.5 w-3.5 text-accent" />
             <span>Interactive Macro Shock Simulator</span>
             <span className="text-[10.5px] text-ink-muted">(Stress-test portfolio against macro shifts)</span>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setSimCrudeDeltaPct(-0.8);
-              setSimYieldDeltaBps(-3.0);
-              setSimDxyDeltaPct(-0.15);
-            }}
-            className="text-[10.5px] text-accent hover:underline"
-          >
-            Reset to Current
-          </button>
+          <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+            <span className="text-ink-muted mr-1 font-mono">Presets:</span>
+            <button
+              type="button"
+              onClick={() => {
+                setSimCrudeDeltaPct(10.0);
+                setSimYieldDeltaBps(5.0);
+                setSimDxyDeltaPct(0.5);
+              }}
+              className="rounded bg-amber-500/10 px-2 py-0.5 font-medium text-amber-400 hover:bg-amber-500/20 transition"
+            >
+              Crude Spike (+10%)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSimCrudeDeltaPct(-2.0);
+                setSimYieldDeltaBps(25.0);
+                setSimDxyDeltaPct(1.2);
+              }}
+              className="rounded bg-rose-500/10 px-2 py-0.5 font-medium text-rose-400 hover:bg-rose-500/20 transition"
+            >
+              Hawkish Fed (+25 bps)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSimCrudeDeltaPct(-3.5);
+                setSimYieldDeltaBps(8.0);
+                setSimDxyDeltaPct(2.0);
+              }}
+              className="rounded bg-sky-500/10 px-2 py-0.5 font-medium text-sky-400 hover:bg-sky-500/20 transition"
+            >
+              Dollar Surge (+2%)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSimCrudeDeltaPct(-0.8);
+                setSimYieldDeltaBps(-3.0);
+                setSimDxyDeltaPct(-0.15);
+              }}
+              className="rounded bg-ink/10 px-2 py-0.5 font-medium text-ink/70 hover:bg-ink/20 transition"
+            >
+              Reset Baseline
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-[11px]">

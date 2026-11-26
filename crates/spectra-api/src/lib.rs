@@ -1508,6 +1508,9 @@ pub async fn serve(
 
 /// Resolves on Ctrl-C, or on SIGTERM on Unix (what `docker stop` sends).
 pub async fn shutdown_signal() {
+    if std::env::var("SPECTRA_NO_CTRLC").is_ok() {
+        std::future::pending::<()>().await;
+    }
     let ctrl_c = async {
         let _ = tokio::signal::ctrl_c().await;
     };

@@ -164,7 +164,7 @@ export function BacktestLab() {
                   <div className="max-w-md">
                     <ErrorNote>{loadError || 'Could not load the strategies.'}</ErrorNote>
                   </div>
-                  <p className="max-w-md text-[11.5px] leading-5 text-ink/50">Backtests need the engine API with its database, and a worker to run them (docker compose starts all three).</p>
+                  <p className="max-w-md text-[11.5px] leading-5 text-ink/50">Backtest simulations require an active connection to the simulation engine and background worker service.</p>
                   <button type="button" className="btn-secondary px-3 py-1.5 text-xs" onClick={load}>
                     <RefreshCw className="h-3.5 w-3.5" /> Try again
                   </button>

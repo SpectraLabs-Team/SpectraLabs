@@ -42,8 +42,8 @@ describe('Dashboard Layout Engine', () => {
       'pre_market_cues',
       'summary_kpis',
       'risk_gauges',
-      'recent_runs',
       'kill_switches',
+      'recent_runs',
       'audit_decisions',
       'quick_actions',
     ];

@@ -130,7 +130,7 @@ pub fn evaluate_overfitting_scorecard(
     let sr_variance = (0.25 / (returns.len() as f64).sqrt()).max(0.01);
     let dsr = deflated_sharpe(returns, trials, sr_variance)?;
 
-    let min_trl = min_track_record_length(sr, 0.0, m.skew, m.raw_kurtosis, 0.95).unwrap_or(f64::INFINITY);
+    let min_trl = min_track_record_length(sr, 0.0, m.skew, m.raw_kurtosis, 0.95)?;
     let length_penalty = if returns.len() < 30 { 0.15 } else { 0.0 };
     let pbo_estimate = ((1.0 - dsr) + length_penalty).clamp(0.01, 0.99);
 

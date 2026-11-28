@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { clientIp, hit, tooMany } from '@/lib/server/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -6,6 +7,9 @@ const ENGINE_URL = (process.env.ENGINE_URL || process.env.NEXT_PUBLIC_ENGINE_URL
 
 /** Public unauthenticated proxy to the Rust M50 Overfitting Scorecard endpoint. */
 export async function POST(req: Request) {
+  const limit = await hit(`scorecard:${clientIp(req)}`, 60, 60_000);
+  if (!limit.ok) return tooMany(limit.retryAfter, 'scorecard requests');
+
   try {
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== 'object') {

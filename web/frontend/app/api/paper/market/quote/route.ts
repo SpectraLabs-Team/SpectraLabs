@@ -121,10 +121,10 @@ export async function GET(req: Request) {
     }
   }
 
-  // 2. US Equities Live Quote via Yahoo Finance
+  // 2. US Equities & Futures Live Quote via Yahoo Finance
   try {
-    const cleanSym = symbol.replace(/[^A-Z0-9.-]/g, '');
-    const yfResp = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${cleanSym}?range=1d&interval=1m`, {
+    const cleanSym = symbol.replace(/[^A-Z0-9.=-]/g, '');
+    const yfResp = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(cleanSym)}?range=1d&interval=1m`, {
       headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' },
       cache: 'no-store',
     });

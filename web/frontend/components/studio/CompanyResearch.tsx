@@ -89,7 +89,7 @@ export function CompanyResearch() {
       setProfile(fallback);
       setIsFallback(true);
       setStatus({ kind: 'idle' });
-      void loadHistory(symbol, multiple, asOfInput);
+      setHistory(getFallbackValuationHistory(symbol, multiple, asOfInput || undefined));
     }
   }, [asOfInput, loadHistory, multiple, symbolInput]);
 

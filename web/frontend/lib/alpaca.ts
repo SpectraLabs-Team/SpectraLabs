@@ -354,43 +354,8 @@ export async function getAlpacaBars(
 ): Promise<{ bars: CandleBar[]; symbol: string; source: string }> {
   const sym = symbol.toUpperCase().trim();
   const isCrypto = isCryptoPair(sym);
-  const start = computeAlpacaStartTime(timeframe, limit);
 
-  // 1. Try Alpaca Data API
-  try {
-    const endpoint = isCrypto
-      ? `crypto/bars?symbols=${encodeURIComponent(sym)}&timeframe=${timeframe}&limit=${limit}&start=${encodeURIComponent(start)}&sort=asc`
-      : `stocks/${encodeURIComponent(sym)}/bars?timeframe=${timeframe}&limit=${limit}&start=${encodeURIComponent(start)}&feed=iex&sort=asc`;
-
-    const res = await engineRequest<{ bars?: Record<string, any[]> | any[] }>(endpoint);
-
-    let rawList: any[] = [];
-    if (res && res.bars) {
-      if (Array.isArray(res.bars)) {
-        rawList = res.bars;
-      } else if (res.bars[sym]) {
-        rawList = res.bars[sym];
-      }
-    }
-
-    if (rawList && rawList.length >= 25) {
-      const bars: CandleBar[] = rawList.map((b) => ({
-        t: b.t,
-        o: Number(b.o),
-        h: Number(b.h),
-        l: Number(b.l),
-        c: Number(b.c),
-        v: Number(b.v),
-        n: b.n ? Number(b.n) : undefined,
-        vw: b.vw ? Number(b.vw) : undefined,
-      }));
-      return { bars, symbol: sym, source: isCrypto ? 'Alpaca Crypto' : 'Alpaca Paper (IEX Feed)' };
-    }
-  } catch (err) {
-    console.warn(`[Alpaca] Direct bars request for ${sym} failed or returned sparse data, querying real-time market service:`, err);
-  }
-
-  // 2. Query Dedicated Real-Time Market Data Provider (Coinbase 24/7 for Crypto, Yahoo Finance for Stocks)
+  // Query Dedicated Real-Time Market Data Provider (Coinbase 24/7 for Crypto, Yahoo Finance / Alpaca for Stocks)
   try {
     const res = await fetch(
       `/api/paper/market/bars?symbol=${encodeURIComponent(sym)}&timeframe=${encodeURIComponent(timeframe)}&limit=${limit}`,
@@ -411,7 +376,7 @@ export async function getAlpacaBars(
       }
     }
   } catch (marketErr) {
-    console.warn(`[Market API] Fallback bars request for ${sym} failed:`, marketErr);
+    console.warn(`[Market API] Bars request for ${sym} failed:`, marketErr);
   }
 
   return { bars: [], symbol: sym, source: 'unavailable' };

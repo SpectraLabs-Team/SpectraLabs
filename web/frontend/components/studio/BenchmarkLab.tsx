@@ -337,7 +337,10 @@ export function BenchmarkLab() {
           </ul>
           {host && (
             <p className="num mt-4 text-[11px] text-ink/50">
-              1M paths ≈ {formatBytes(1_000_000 * BYTES_PER_PATH)} = {((1_000_000 * BYTES_PER_PATH) / (host.memory_total_gb * 1024 ** 3) * 100).toFixed(2)}% of host RAM
+              1M paths ≈ {formatBytes(1_000_000 * BYTES_PER_PATH)}
+              {host.memory_total_gb > 0
+                ? ` = ${((1_000_000 * BYTES_PER_PATH) / (host.memory_total_gb * 1024 ** 3) * 100).toFixed(2)}% of host RAM`
+                : ''}
             </p>
           )}
         </GlassCard>

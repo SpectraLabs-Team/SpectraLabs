@@ -354,11 +354,12 @@ export async function getAlpacaBars(
 ): Promise<{ bars: CandleBar[]; symbol: string; source: string }> {
   const sym = symbol.toUpperCase().trim();
   const isCrypto = isCryptoPair(sym);
+  const start = computeAlpacaStartTime(timeframe, limit);
 
   // Query Dedicated Real-Time Market Data Provider (Coinbase 24/7 for Crypto, Yahoo Finance / Alpaca for Stocks)
   try {
     const res = await fetch(
-      `/api/paper/market/bars?symbol=${encodeURIComponent(sym)}&timeframe=${encodeURIComponent(timeframe)}&limit=${limit}`,
+      `/api/paper/market/bars?symbol=${encodeURIComponent(sym)}&timeframe=${encodeURIComponent(timeframe)}&limit=${limit}&start=${encodeURIComponent(start)}`,
       {
         method: 'GET',
         credentials: 'same-origin',

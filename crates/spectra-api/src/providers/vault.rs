@@ -548,6 +548,62 @@ pub async fn resolve_webhook_signing_secret(
     Err("No webhook signing secret found in vault or environment (set WEBHOOK_SIGNING_SECRET or configure vault secret)".to_string())
 }
 
+#[derive(Debug, Deserialize)]
+struct KiteSecretPayload {
+    api_key: String,
+    access_token: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct DhanSecretPayload {
+    client_id: String,
+    access_token: String,
+}
+
+/// Resolves Zerodha Kite Connect BYOK credentials `(api_key, access_token)` from vault or env (M46).
+pub async fn resolve_kite_credentials(
+    pool: Option<&PgPool>,
+    workspace_id: Option<Uuid>,
+) -> Result<(String, String), String> {
+    if let (Some(pool), Some(ws)) = (pool, workspace_id) {
+        if let Ok(plaintext) = resolve_vault_secret(pool, ws, None, "zerodha_kite").await {
+            let payload: KiteSecretPayload =
+                serde_json::from_slice(&plaintext).map_err(|e| format!("invalid kite secret JSON: {e}"))?;
+            if !payload.api_key.is_empty() && !payload.access_token.is_empty() {
+                return Ok((payload.api_key, payload.access_token));
+            }
+        }
+    }
+    if let (Ok(k), Ok(t)) = (std::env::var("KITE_API_KEY"), std::env::var("KITE_ACCESS_TOKEN")) {
+        if !k.trim().is_empty() && !t.trim().is_empty() {
+            return Ok((k.trim().to_string(), t.trim().to_string()));
+        }
+    }
+    Err("No Zerodha Kite BYOK credentials found in workspace vault or environment.".to_string())
+}
+
+/// Resolves DhanHQ v2 BYOK credentials `(client_id, access_token)` from vault or env (M46).
+pub async fn resolve_dhan_credentials(
+    pool: Option<&PgPool>,
+    workspace_id: Option<Uuid>,
+) -> Result<(String, String), String> {
+    if let (Some(pool), Some(ws)) = (pool, workspace_id) {
+        if let Ok(plaintext) = resolve_vault_secret(pool, ws, None, "dhan_hq").await {
+            let payload: DhanSecretPayload =
+                serde_json::from_slice(&plaintext).map_err(|e| format!("invalid dhan secret JSON: {e}"))?;
+            if !payload.client_id.is_empty() && !payload.access_token.is_empty() {
+                return Ok((payload.client_id, payload.access_token));
+            }
+        }
+    }
+    if let (Ok(c), Ok(t)) = (std::env::var("DHAN_CLIENT_ID"), std::env::var("DHAN_ACCESS_TOKEN")) {
+        if !c.trim().is_empty() && !t.trim().is_empty() {
+            return Ok((c.trim().to_string(), t.trim().to_string()));
+        }
+    }
+    Err("No DhanHQ BYOK credentials found in workspace vault or environment.".to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

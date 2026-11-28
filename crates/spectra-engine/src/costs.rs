@@ -87,6 +87,80 @@ pub fn effective_slippage_bps(
     Ok(bps)
 }
 
+/// Realistic options slippage & liquidity impact model (M46).
+///
+/// Models wide bid-ask spreads on OTM/illiquid strikes, 0DTE expiry-day gamma widening,
+/// and order-size participation against bar volume/open interest.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct OptionsSlippageModel {
+    /// Base half-spread in basis points for an ATM option (e.g., 15.0 bps = 0.15%).
+    pub base_spread_bps: f64,
+    /// Additional spread widening per 1% distance from ATM (`|spot - strike| / spot`).
+    pub moneyness_penalty_per_pct_bps: f64,
+    /// Multiplier applied on expiry day (`days_to_expiry <= 1.0`, e.g., 1.5x).
+    pub expiry_day_multiplier: f64,
+    /// Liquidity impact in bps at 100% bar volume participation.
+    pub liquidity_impact_bps: f64,
+}
+
+impl Default for OptionsSlippageModel {
+    fn default() -> Self {
+        Self {
+            base_spread_bps: 15.0,
+            moneyness_penalty_per_pct_bps: 8.0,
+            expiry_day_multiplier: 1.5,
+            liquidity_impact_bps: 40.0,
+        }
+    }
+}
+
+/// Computes realistic options slippage in basis points based on moneyness, DTE, and liquidity.
+#[must_use]
+pub fn compute_options_slippage_bps(
+    model: &OptionsSlippageModel,
+    spot: f64,
+    strike: f64,
+    days_to_expiry: f64,
+    qty: f64,
+    bar_volume: f64,
+) -> f64 {
+    let safe_spot = if spot.is_finite() && spot > 0.0 { spot } else { 1.0 };
+    let moneyness_pct = ((safe_spot - strike).abs() / safe_spot) * 100.0;
+    let mut bps = model.base_spread_bps + moneyness_pct * model.moneyness_penalty_per_pct_bps;
+
+    if days_to_expiry.is_finite() && days_to_expiry <= 1.0 {
+        bps *= model.expiry_day_multiplier.max(1.0);
+    }
+
+    if model.liquidity_impact_bps > 0.0 && qty.is_finite() && qty > 0.0 {
+        let vol = if bar_volume.is_finite() && bar_volume > 0.0 { bar_volume } else { qty };
+        let participation = (qty.abs() / vol).clamp(0.0, 1.0);
+        bps += model.liquidity_impact_bps * participation;
+    }
+
+    bps.clamp(0.0, 5_000.0)
+}
+
+/// Applies realistic options slippage to an option premium price.
+///
+/// # Errors
+/// Arithmetic overflow or invalid bps conversion.
+pub fn slipped_option_price(
+    px: Price,
+    side: Side,
+    model: &OptionsSlippageModel,
+    spot: f64,
+    strike: f64,
+    days_to_expiry: f64,
+    qty: Qty,
+    bar_volume: Qty,
+) -> Result<Price, ArithmeticError> {
+    let total_bps =
+        compute_options_slippage_bps(model, spot, strike, days_to_expiry, qty.to_f64(), bar_volume.to_f64());
+    let slippage_bps = Bps::from_f64(total_bps)?;
+    slipped_price(px, side, slippage_bps)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -146,5 +220,26 @@ mod tests {
         // When volume is zero and volume slippage is active, DivisionByZero is returned
         let zero_vol = effective_slippage_bps(&model, q(50.0), q(0.0), 0.0);
         assert_eq!(zero_vol, Err(ArithmeticError::DivisionByZero));
+    }
+
+    #[test]
+    fn options_slippage_widens_for_otm_and_expiry_day() {
+        let model = OptionsSlippageModel::default();
+        let atm_bps = compute_options_slippage_bps(&model, 24_000.0, 24_000.0, 5.0, 50.0, 50_000.0);
+        let otm_bps = compute_options_slippage_bps(&model, 24_000.0, 25_200.0, 5.0, 50.0, 50_000.0);
+        let expiry_bps = compute_options_slippage_bps(&model, 24_000.0, 25_200.0, 0.5, 50.0, 50_000.0);
+
+        assert!(otm_bps > atm_bps, "OTM option slippage must exceed ATM slippage");
+        assert!(expiry_bps > otm_bps, "Expiry-day slippage must exceed non-expiry slippage");
+
+        let px = p(120.0);
+        let buy_fill =
+            slipped_option_price(px, Side::Buy, &model, 24_000.0, 24_000.0, 5.0, q(50.0), q(50_000.0))
+                .unwrap();
+        let sell_fill =
+            slipped_option_price(px, Side::Sell, &model, 24_000.0, 24_000.0, 5.0, q(50.0), q(50_000.0))
+                .unwrap();
+        assert!(buy_fill > px);
+        assert!(sell_fill < px);
     }
 }

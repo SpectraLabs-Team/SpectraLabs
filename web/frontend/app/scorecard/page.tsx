@@ -114,7 +114,7 @@ export default function PublicScorecardPage() {
           </Link>
           <div className="flex items-center gap-3">
             <span className="hidden rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-xs font-medium text-cyan-300 sm:inline-block">
-              Free Public Strategy X-Ray (M50)
+              Free Public Strategy X-Ray
             </span>
             <Link
               href="/studio"

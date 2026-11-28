@@ -689,7 +689,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
         <div>
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-accent" />
-            <h2 className="text-sm font-semibold text-ink">Live Risk Limits & Breaches (M8)</h2>
+            <h2 className="text-sm font-semibold text-ink">Live Risk Limits &amp; Breaches</h2>
             {breachedLimits.length > 0 ? (
               <Badge tone="loss">
                 {breachedLimits.length} BREACHED

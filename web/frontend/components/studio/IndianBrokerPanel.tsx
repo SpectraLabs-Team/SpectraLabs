@@ -222,7 +222,7 @@ export function IndianBrokerPanel() {
           <div>
             <div className="flex items-center gap-2">
               <KeyRound className="h-5 w-5 text-cyan-400" />
-              <h2 className="text-lg font-semibold text-white">Indian Markets BYOK Broker Routing (M46)</h2>
+              <h2 className="text-lg font-semibold text-white">Indian Markets BYOK Broker Routing</h2>
               <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
                 AES-256-GCM Vault
               </span>

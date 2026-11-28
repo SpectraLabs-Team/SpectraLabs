@@ -29,7 +29,7 @@ export const DEFAULT_LAYOUT: WidgetLayoutItem[] = [
   },
   {
     id: 'risk_gauges',
-    title: 'Live Risk Limits & Breaches (M8)',
+    title: 'Live Risk Limits & Breaches',
     description: 'Live gauges for gross exposure, net exposure, leverage, drawdown, and daily loss.',
     visible: true,
   },

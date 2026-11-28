@@ -94,7 +94,7 @@ export function CommonStrategiesModal({
               </div>
               <div>
                 <h2 id="common-strategies-title" className="text-base font-bold text-ink">
-                  Strategy Templates & 1-Click Cloner (M48)
+                  Strategy Templates &amp; 1-Click Cloner
                 </h2>
                 <p className="text-xs text-ink/50">
                   Battle-tested Indian F&amp;O &amp; quantitative research baselines in Python and Spectra&apos;s Restricted Safe DSL.

@@ -69,6 +69,7 @@ import { cn, formatCurrency, formatPercent } from '@/lib/utils';
 import { TradingChart, type ComparisonSeries } from './TradingChart';
 import { TradingViewWidget } from './TradingViewWidget';
 import { BacktestToPaperGap } from './BacktestToPaperGap';
+import { IndianBrokerPanel } from './IndianBrokerPanel';
 import { PaperReportPanel } from './ReportPanel';
 import { InfoTip, MetricLabel } from '@/components/ui/MetricInfo';
 import { getKillSwitches } from '@/lib/riskCenter';
@@ -203,7 +204,7 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
   const { success, error: toastError, info } = useToast();
 
   // Mode: 'alpaca' (live credentials) vs 'sandbox' (simulated local execution)
-  const [tradingMode, setTradingMode] = useState<'alpaca' | 'sandbox'>('sandbox');
+  const [tradingMode, setTradingMode] = useState<'alpaca' | 'sandbox' | 'india_fo'>('sandbox');
   const [watchlistOpen, setWatchlistOpen] = useState(true);
   useEffect(() => {
     try {
@@ -1458,10 +1459,20 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
               }}
               className={cn(
                 'rounded-lg px-3 py-1.5 transition',
-                !isSandbox ? 'bg-emerald-500/20 text-profit shadow-sm' : 'text-ink/55 hover:text-ink'
+                tradingMode === 'alpaca' ? 'bg-emerald-500/20 text-profit shadow-sm' : 'text-ink/55 hover:text-ink'
               )}
             >
               {isConnected ? 'Alpaca Broker' : 'Connect Alpaca'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setTradingMode('india_fo')}
+              className={cn(
+                'rounded-lg px-3 py-1.5 transition',
+                tradingMode === 'india_fo' ? 'bg-cyan-500/20 text-cyan-300 shadow-sm' : 'text-ink/55 hover:text-ink'
+              )}
+            >
+              India F&O (BYOK)
             </button>
           </div>
 
@@ -1503,6 +1514,10 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
         </div>
       </div>
 
+      {tradingMode === 'india_fo' ? (
+        <IndianBrokerPanel />
+      ) : (
+        <>
       {/* Emergency Kill Switch Active Banner */}
       {killSwitchActive && (
         <div className="flex items-center justify-between rounded-2xl border border-loss/30 bg-loss/10 p-3.5 text-xs text-loss">
@@ -2924,6 +2939,8 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
           </>
         )}
       </div>
+        </>
+      )}
     </div>
   );
 }

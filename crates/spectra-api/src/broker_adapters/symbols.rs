@@ -18,6 +18,8 @@ pub enum VenueId {
     InteractiveBrokers,
     /// Zerodha Kite Connect (NSE / BSE Indian F&O).
     ZerodhaKite,
+    /// DhanHQ v2 (NSE / BSE Indian Equities & F&O).
+    DhanHq,
     /// Binance USDⓈ-M Futures (Testnet & Live).
     BinanceUsdm,
     /// Internal paper simulation.
@@ -30,6 +32,7 @@ impl VenueId {
         match self {
             Self::InteractiveBrokers => "interactive_brokers",
             Self::ZerodhaKite => "zerodha_kite",
+            Self::DhanHq => "dhan_hq",
             Self::BinanceUsdm => "binance_usdm",
             Self::PaperSimulated => "paper_simulated",
         }
@@ -40,6 +43,7 @@ impl VenueId {
         match s.to_lowercase().as_str() {
             "interactive_brokers" | "ibkr" | "ib" => Some(Self::InteractiveBrokers),
             "zerodha_kite" | "kite" | "zerodha" => Some(Self::ZerodhaKite),
+            "dhan_hq" | "dhan" | "dhanhq" => Some(Self::DhanHq),
             "binance_usdm" | "binance" | "binance_futures" => Some(Self::BinanceUsdm),
             "paper_simulated" | "paper" => Some(Self::PaperSimulated),
             _ => None,
@@ -278,6 +282,8 @@ pub fn map_nse_symbol_to_instrument(symbol: &str) -> Result<Instrument, SymbolMa
         ("BANKNIFTY", 15.0)
     } else if sym.starts_with("FINNIFTY") {
         ("FINNIFTY", 25.0)
+    } else if sym.starts_with("SENSEX") {
+        ("SENSEX", 10.0)
     } else if sym.starts_with("NIFTY") {
         ("NIFTY", 50.0)
     } else {
@@ -435,7 +441,7 @@ pub fn map_venue_symbol_to_instrument(venue: VenueId, symbol: &str) -> Result<In
                 map_cme_symbol_to_instrument(&s)
             }
         }
-        VenueId::ZerodhaKite => map_nse_symbol_to_instrument(symbol),
+        VenueId::ZerodhaKite | VenueId::DhanHq => map_nse_symbol_to_instrument(symbol),
         VenueId::BinanceUsdm => map_binance_symbol_to_instrument(symbol),
         VenueId::PaperSimulated => {
             if let Ok(cme) = map_cme_symbol_to_instrument(symbol) {

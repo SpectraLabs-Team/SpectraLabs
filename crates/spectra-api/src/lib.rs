@@ -58,6 +58,7 @@ pub mod fundamentals;
 pub mod fundamentals_api;
 pub mod gap_api;
 pub mod identity;
+pub mod indian_broker_api;
 pub mod indicators_api;
 pub mod ingest;
 pub mod input_limits;
@@ -818,6 +819,22 @@ fn engine_routes(prefix: &str) -> Router<AppState> {
         .route(
             &format!("{prefix}/broker/venues/options-greeks"),
             only(post(broker_api::handle_venue_options_greeks)),
+        )
+        .route(
+            &format!("{prefix}/broker/indian/status"),
+            only(get(indian_broker_api::handle_indian_broker_status)),
+        )
+        .route(
+            &format!("{prefix}/broker/indian/order/preview"),
+            only(post(indian_broker_api::handle_indian_order_preview)),
+        )
+        .route(
+            &format!("{prefix}/broker/indian/order/execute"),
+            only(post(indian_broker_api::handle_indian_order_execute)),
+        )
+        .route(
+            &format!("{prefix}/broker/indian/options/chain"),
+            only(post(indian_broker_api::handle_indian_option_chain)),
         )
         .route(
             &format!("{prefix}/strategy-templates"),

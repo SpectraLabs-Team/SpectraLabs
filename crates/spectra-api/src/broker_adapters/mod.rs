@@ -23,6 +23,7 @@ use serde::{Deserialize, Serialize};
 use spectra_risk::enforcement::{OrderCandidate, PortfolioSnapshot, PositionSnapshot, RiskLimits};
 
 pub mod binance;
+pub mod dhan;
 pub mod ibkr;
 pub mod kite;
 pub mod options;
@@ -32,10 +33,13 @@ pub mod symbols;
 pub mod tests;
 
 pub use binance::{compute_funding_payment, BinanceUsdmAdapter, FundingPayment};
+pub use dhan::DhanHqAdapter;
 pub use ibkr::{check_futures_roll_due, InteractiveBrokersAdapter};
 pub use kite::{compute_indian_fo_taxes, IndianTaxBreakdown, ZerodhaKiteAdapter};
 pub use options::{
-    compute_option_greeks, evaluate_expiry_settlement, venue_options_support, PositionGreeks, SettlementStyle,
+    compute_indian_option_chain, compute_multi_leg_payoff, compute_option_greeks, evaluate_expiry_settlement,
+    venue_options_support, LegRight, MultiLegPayoffPoint, OptionChainStrike, OptionLegSpec, PositionGreeks,
+    SettlementStyle,
 };
 pub use symbols::{map_venue_symbol_to_instrument, SymbolMapError, VenueId};
 

@@ -22,7 +22,7 @@ fn load_dotenv() {
         }
     }
     if std::env::var("DATABASE_URL").is_err() {
-        std::env::set_var("DATABASE_URL", "postgres://spectra:spectra@127.0.0.1:5432/spectra");
+        std::env::set_var("DATABASE_URL", "postgres://spectra:change-me-local-only@127.0.0.1:5432/spectra");
     }
     if std::env::var("ENGINE_SECRET").is_err() {
         std::env::set_var(

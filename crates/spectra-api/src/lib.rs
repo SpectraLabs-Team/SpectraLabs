@@ -59,6 +59,7 @@ pub mod fundamentals_api;
 pub mod gap_api;
 pub mod identity;
 pub mod indian_broker_api;
+pub mod indian_lake_api;
 pub mod indicators_api;
 pub mod ingest;
 pub mod input_limits;
@@ -87,6 +88,7 @@ pub mod reports_api;
 pub mod risk_center_api;
 pub mod sandbox;
 pub mod scanner_daemon;
+pub mod scorecard_api;
 pub mod screens_api;
 pub mod sessions_api;
 pub mod ssrf;
@@ -837,6 +839,18 @@ fn engine_routes(prefix: &str) -> Router<AppState> {
             only(post(indian_broker_api::handle_indian_option_chain)),
         )
         .route(
+            &format!("{prefix}/data/indian-lake/catalog"),
+            only(get(indian_lake_api::list_indian_lake_catalog)),
+        )
+        .route(
+            &format!("{prefix}/data/indian-lake/sync"),
+            only(post(indian_lake_api::sync_indian_lake_dataset)),
+        )
+        .route(
+            &format!("{prefix}/data/indian-lake/replay"),
+            only(post(indian_lake_api::replay_indian_lake_dataset)),
+        )
+        .route(
             &format!("{prefix}/strategy-templates"),
             only(get(strategy_templates_api::list_strategy_templates)),
         )
@@ -1454,6 +1468,7 @@ pub fn router(cfg: ApiConfig, db: Option<PgPool>) -> Router {
         .route("/api/v1/observability/sentry", only(get(sentry_status_handler)))
         .route("/api/v1/observability/sentry/verify", only(post(sentry_verify_handler)))
         .route("/api/v1/openapi.json", only(get(openapi_json)))
+        .route("/api/v1/public/scorecard/analyze", only(post(scorecard_api::analyze_public_scorecard)))
         .merge(signed)
         .fallback(not_found)
         .layer(DefaultBodyLimit::max(MAX_BODY))

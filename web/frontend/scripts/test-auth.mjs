@@ -2226,6 +2226,7 @@ const ROUTE_RULES = {
   'paper/indian/connect DELETE': 'editor',
   'paper/market/bars GET': 'viewer',
   'paper/market/quote GET': 'viewer',
+  'scorecard POST': 'public',
   'secrets GET': 'viewer',
   'secrets/[kind] PUT': 'owner',
   'secrets/[kind] DELETE': 'owner',

@@ -126,8 +126,34 @@ async fn metrics_text() -> axum::response::Response {
     }
 }
 
+fn load_dotenv() {
+    let candidates = [".env", "../.env", "../../.env"];
+    for path in candidates {
+        if let Ok(content) = std::fs::read_to_string(path) {
+            for line in content.lines() {
+                let line = line.trim();
+                if line.is_empty() || line.starts_with('#') {
+                    continue;
+                }
+                if let Some((k, v)) = line.split_once('=') {
+                    let k = k.trim();
+                    let v = v.trim().trim_matches('"').trim_matches('\'');
+                    if std::env::var(k).is_err() {
+                        std::env::set_var(k, v);
+                    }
+                }
+            }
+            break;
+        }
+    }
+    if std::env::var("DATABASE_URL").is_err() {
+        std::env::set_var("DATABASE_URL", "postgres://spectra:change-me-local-only@127.0.0.1:5432/spectra");
+    }
+}
+
 #[tokio::main]
 async fn main() -> ExitCode {
+    load_dotenv();
     observability::init_observability();
     let cfg = match WorkerConfig::from_env() {
         Ok(c) => c,

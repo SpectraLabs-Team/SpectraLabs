@@ -1,6 +1,6 @@
 'use client';
 
-import React, { memo } from 'react';
+import React, { memo, useEffect, useRef } from 'react';
 
 export interface TradingViewWidgetProps {
   symbol: string;
@@ -145,7 +145,48 @@ export const TradingViewWidget = memo(function TradingViewWidget({
     support_host: 'https://www.tradingview.com',
   });
 
-  const srcDoc = `<!DOCTYPE html><html><head><style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:${theme === 'dark' ? '#0b0f19' : '#ffffff'};}</style></head><body><div class="tradingview-widget-container" style="width:100%;height:100%;"><div class="tradingview-widget-container__widget" style="width:100%;height:100%;"></div><script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>${configJson.replace(/<\/script>/gi, '<\\/script>')}</script></div></body></html>`;
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+
+  const srcDoc = `<!DOCTYPE html><html><head><style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:${theme === 'dark' ? '#0b0f19' : '#ffffff'};}</style></head><body></body></html>`;
+
+  useEffect(() => {
+    const iframe = iframeRef.current;
+    if (!iframe) return;
+
+    const mountWidget = () => {
+      const doc = iframe.contentDocument;
+      if (!doc || !doc.body) return;
+      doc.body.innerHTML = '';
+
+      const container = doc.createElement('div');
+      container.className = 'tradingview-widget-container';
+      container.style.width = '100%';
+      container.style.height = '100%';
+
+      const widgetHolder = doc.createElement('div');
+      widgetHolder.className = 'tradingview-widget-container__widget';
+      widgetHolder.style.width = '100%';
+      widgetHolder.style.height = '100%';
+      container.appendChild(widgetHolder);
+
+      const script = doc.createElement('script');
+      script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
+      script.type = 'text/javascript';
+      script.async = true;
+      script.text = configJson;
+      container.appendChild(script);
+
+      doc.body.appendChild(container);
+    };
+
+    iframe.addEventListener('load', mountWidget);
+    if (iframe.contentDocument?.readyState === 'complete') {
+      mountWidget();
+    }
+    return () => {
+      iframe.removeEventListener('load', mountWidget);
+    };
+  }, [configJson, theme]);
 
   return (
     <div
@@ -157,6 +198,7 @@ export const TradingViewWidget = memo(function TradingViewWidget({
       }}
     >
       <iframe
+        ref={iframeRef}
         title={`TradingView advanced chart for ${tvSymbol}`}
         srcDoc={srcDoc}
         sandbox="allow-scripts allow-same-origin allow-popups allow-forms"

@@ -16,6 +16,7 @@ pub mod options;
 pub mod performance;
 pub mod rebalance;
 pub mod swaps;
+pub mod templates;
 
 pub use backtest::{
     canonical_config, canonical_multi_config, config_fingerprint, run_backtest, run_backtest_controlled,

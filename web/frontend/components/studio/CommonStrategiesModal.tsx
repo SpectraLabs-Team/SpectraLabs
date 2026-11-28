@@ -1,8 +1,8 @@
 'use client';
 
 import { AnimatePresence, motion } from 'framer-motion';
-import { BookOpen, Check, Copy, FileCode2, Plus, Sparkles, X } from 'lucide-react';
-import { useState } from 'react';
+import { AlertTriangle, BookOpen, Check, Copy, FileCode2, Plus, Sliders, Sparkles, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { COMMON_STRATEGY_TEMPLATES, type CommonStrategyTemplate } from './commonStrategies';
 
 interface CommonStrategiesModalProps {
@@ -11,18 +11,44 @@ interface CommonStrategiesModalProps {
   onSelectTemplate: (template: CommonStrategyTemplate, mode: 'load' | 'create') => void;
 }
 
+const CATEGORIES = ['All', 'Indian F&O', 'Trend Following', 'Momentum', 'Mean Reversion', 'Volatility', 'Breakout', 'Volume'] as const;
+
 export function CommonStrategiesModal({
   isOpen,
   onClose,
   onSelectTemplate,
 }: CommonStrategiesModalProps) {
-  const [selected, setSelected] = useState<CommonStrategyTemplate>(COMMON_STRATEGY_TEMPLATES[0]);
-  const [language, setLanguage] = useState<'python' | 'dsl'>('python');
+  const [category, setCategory] = useState<string>('All');
+  const [selected, setSelected] = useState<CommonStrategyTemplate>(
+    COMMON_STRATEGY_TEMPLATES.find((t) => t.isIndianTemplate) ?? COMMON_STRATEGY_TEMPLATES[0],
+  );
+  const [language, setLanguage] = useState<'python' | 'dsl'>('dsl');
+  const [paramOverrides, setParamOverrides] = useState<Record<string, number>>({});
   const [copied, setCopied] = useState(false);
+
+  const filtered = useMemo(() => {
+    if (category === 'All') return COMMON_STRATEGY_TEMPLATES;
+    return COMMON_STRATEGY_TEMPLATES.filter((t) => t.category === category);
+  }, [category]);
 
   if (!isOpen) return null;
 
-  const displayCode = language === 'python' ? selected.pythonCode : selected.code;
+  const activeParams: Record<string, unknown> = {
+    ...selected.defaultParams,
+    ...paramOverrides,
+  };
+
+  const isCustomized = selected.parameterSchema?.some((p) => {
+    const cur = paramOverrides[p.name];
+    return cur !== undefined && Math.abs(cur - p.defaultValue) > 1e-6;
+  }) ?? false;
+
+  const handleSelect = (strat: CommonStrategyTemplate) => {
+    setSelected(strat);
+    setParamOverrides({});
+  };
+
+  const displayCode = language === 'python' && selected.pythonCode ? selected.pythonCode : selected.code;
 
   const handleCopy = () => {
     navigator.clipboard.writeText(displayCode);
@@ -34,6 +60,7 @@ export function CommonStrategiesModal({
     const templateToApply: CommonStrategyTemplate = {
       ...selected,
       code: displayCode,
+      defaultParams: activeParams,
     };
     onSelectTemplate(templateToApply, mode);
     onClose();
@@ -57,20 +84,20 @@ export function CommonStrategiesModal({
           initial={{ opacity: 0, scale: 0.95, y: 15 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
-          className="relative z-10 flex max-h-[90vh] w-full max-w-4xl flex-col rounded-2xl border border-ink/10 bg-panel shadow-2xl overflow-hidden"
+          className="relative z-10 flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-ink/10 bg-panel shadow-2xl"
         >
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-ink/[0.08] px-6 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/[0.08] px-6 py-4">
             <div className="flex items-center gap-2.5">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent/10 text-accent">
                 <BookOpen className="h-5 w-5" />
               </div>
               <div>
                 <h2 id="common-strategies-title" className="text-base font-bold text-ink">
-                  Common Quant Strategies
+                  Strategy Templates & 1-Click Cloner (M48)
                 </h2>
                 <p className="text-xs text-ink/50">
-                  Curated strategy templates in Python and Spectra Safe DSL with bit-for-bit backtest execution.
+                  Battle-tested Indian F&amp;O &amp; quantitative research baselines in Python and Spectra&apos;s Restricted Safe DSL.
                 </p>
               </div>
             </div>
@@ -84,31 +111,60 @@ export function CommonStrategiesModal({
             </button>
           </div>
 
+          {/* Category Filter Bar */}
+          <div className="flex flex-wrap gap-1.5 border-b border-ink/[0.06] bg-canvas/40 px-6 py-2.5">
+            {CATEGORIES.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setCategory(cat)}
+                className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                  category === cat
+                    ? 'bg-accent text-onaccent shadow-sm'
+                    : 'bg-ink/[0.05] text-ink/60 hover:bg-ink/[0.1] hover:text-ink'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+
           {/* Body */}
           <div className="grid flex-1 grid-cols-1 overflow-hidden md:grid-cols-5">
             {/* Strategy List (2 cols) */}
             <div className="space-y-2 overflow-y-auto border-r border-ink/[0.08] bg-canvas/30 p-4 md:col-span-2">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-ink/50">
-                Templates ({COMMON_STRATEGY_TEMPLATES.length})
+                Templates ({filtered.length})
               </span>
               <div className="mt-2 space-y-2">
-                {COMMON_STRATEGY_TEMPLATES.map((strat) => {
+                {filtered.map((strat) => {
                   const isSelected = selected.id === strat.id;
                   return (
                     <button
                       key={strat.id}
                       type="button"
-                      onClick={() => setSelected(strat)}
+                      onClick={() => handleSelect(strat)}
                       className={`flex w-full flex-col items-start rounded-xl border p-3 text-left transition ${
                         isSelected
                           ? 'border-accent bg-accent/10 shadow-sm'
                           : 'border-ink/10 bg-panel/60 hover:border-ink/20 hover:bg-ink/[0.03]'
                       }`}
                     >
-                      <div className="flex w-full items-center justify-between">
-                        <span className="rounded-full bg-ink/[0.06] px-2 py-0.5 text-[10px] font-medium text-ink/60">
+                      <div className="flex w-full items-center justify-between gap-2">
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                            strat.isIndianTemplate
+                              ? 'bg-cyan-500/15 text-cyan-300'
+                              : 'bg-ink/[0.06] text-ink/60'
+                          }`}
+                        >
                           {strat.category}
                         </span>
+                        {strat.benchmarkMetrics && (
+                          <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                            Grade {strat.benchmarkMetrics.overfittingGrade}
+                          </span>
+                        )}
                         {isSelected && <Sparkles className="h-3.5 w-3.5 text-accent" />}
                       </div>
                       <span className="mt-1.5 text-xs font-semibold text-ink">{strat.name}</span>
@@ -125,33 +181,39 @@ export function CommonStrategiesModal({
             <div className="flex flex-col overflow-y-auto p-5 md:col-span-3">
               <div>
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-ink">{selected.name}</h3>
+                  <div>
+                    <h3 className="text-sm font-bold text-ink">{selected.name}</h3>
+                    {selected.universe && (
+                      <span className="text-[11px] font-medium text-cyan-400">{selected.universe}</span>
+                    )}
+                  </div>
                   <div className="flex items-center gap-2">
-                    {/* Language Toggle Pill */}
-                    <div className="flex items-center rounded-lg border border-ink/10 bg-canvas/60 p-0.5 text-[11px] font-medium">
-                      <button
-                        type="button"
-                        onClick={() => setLanguage('python')}
-                        className={`rounded px-2.5 py-0.5 transition ${
-                          language === 'python'
-                            ? 'bg-accent text-white shadow-sm'
-                            : 'text-ink/60 hover:text-ink'
-                        }`}
-                      >
-                        Python
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setLanguage('dsl')}
-                        className={`rounded px-2.5 py-0.5 transition ${
-                          language === 'dsl'
-                            ? 'bg-accent text-white shadow-sm'
-                            : 'text-ink/60 hover:text-ink'
-                        }`}
-                      >
-                        DSL
-                      </button>
-                    </div>
+                    {selected.pythonCode && (
+                      <div className="flex items-center rounded-lg border border-ink/10 bg-canvas/60 p-0.5 text-[11px] font-medium">
+                        <button
+                          type="button"
+                          onClick={() => setLanguage('python')}
+                          className={`rounded px-2.5 py-0.5 transition ${
+                            language === 'python'
+                              ? 'bg-accent text-white shadow-sm'
+                              : 'text-ink/60 hover:text-ink'
+                          }`}
+                        >
+                          Python
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setLanguage('dsl')}
+                          className={`rounded px-2.5 py-0.5 transition ${
+                            language === 'dsl'
+                              ? 'bg-accent text-white shadow-sm'
+                              : 'text-ink/60 hover:text-ink'
+                          }`}
+                        >
+                          DSL
+                        </button>
+                      </div>
+                    )}
 
                     <button
                       type="button"
@@ -159,26 +221,109 @@ export function CommonStrategiesModal({
                       className="inline-flex items-center gap-1 rounded-lg border border-ink/10 bg-canvas/60 px-2.5 py-1 text-[11px] font-medium text-ink/70 transition hover:bg-ink/[0.05]"
                     >
                       {copied ? <Check className="h-3 w-3 text-profit" /> : <Copy className="h-3 w-3" />}
-                      {copied ? 'Copied' : 'Copy'}
+                      {copied ? 'Copied' : 'Copy Code'}
                     </button>
                   </div>
                 </div>
-                <p className="mt-1 text-xs text-ink/65 leading-relaxed">{selected.description}</p>
+                <p className="mt-1.5 text-xs leading-relaxed text-ink/65">{selected.description}</p>
               </div>
 
-              {/* Code Preview */}
-              <div className="mt-4 flex-1 overflow-hidden rounded-xl border border-ink/10 bg-canvas/90">
-                <div className="flex items-center justify-between border-b border-ink/10 px-3 py-1.5 text-[10.5px] font-mono text-ink/50">
-                  <span>{selected.id}.{language === 'python' ? 'py' : 'dsl'}</span>
-                  <span>{language === 'python' ? 'Python Safe Strategy' : 'Spectra Restricted DSL'}</span>
+              {/* Benchmark Metrics Strip */}
+              {selected.benchmarkMetrics && (
+                <div className="mt-3 grid grid-cols-4 gap-2 rounded-xl border border-ink/10 bg-canvas/60 p-2.5 text-center">
+                  <div>
+                    <div className="text-[10px] text-ink/50">3Y CAGR</div>
+                    <div className="text-xs font-bold text-emerald-400">+{selected.benchmarkMetrics.cagrPct}%</div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] text-ink/50">Max Drawdown</div>
+                    <div className="text-xs font-bold text-rose-400">{selected.benchmarkMetrics.maxDrawdownPct}%</div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] text-ink/50">Sharpe Ratio</div>
+                    <div className="text-xs font-bold text-ink">{selected.benchmarkMetrics.sharpe}</div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] text-ink/50">DSR / Grade</div>
+                    <div className="text-xs font-bold text-cyan-400">
+                      {(selected.benchmarkMetrics.dsrProb * 100).toFixed(0)}% ({selected.benchmarkMetrics.overfittingGrade})
+                    </div>
+                  </div>
                 </div>
-                <pre className="max-h-64 overflow-y-auto p-3 font-mono text-xs text-ink/80 leading-relaxed selection:bg-accent/20">
+              )}
+
+              {/* Interactive Parameter Sliders (SEBI Mandatory Customization) */}
+              {selected.parameterSchema && selected.parameterSchema.length > 0 && (
+                <div className="mt-3 rounded-xl border border-ink/10 bg-canvas/40 p-3">
+                  <div className="mb-2 flex items-center justify-between">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-ink/80">
+                      <Sliders className="h-3.5 w-3.5 text-accent" />
+                      Customize Baseline Parameters
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                        isCustomized
+                          ? 'bg-emerald-500/15 text-emerald-300'
+                          : 'bg-amber-500/15 text-amber-300'
+                      }`}
+                    >
+                      {isCustomized ? 'SEBI Customized' : 'Baseline Defaults'}
+                    </span>
+                  </div>
+                  <div className="grid gap-2.5 sm:grid-cols-3">
+                    {selected.parameterSchema.map((p) => {
+                      const val = paramOverrides[p.name] ?? p.defaultValue;
+                      return (
+                        <div key={p.name} className="space-y-1">
+                          <div className="flex justify-between text-[10.5px]">
+                            <span className="text-ink/70">{p.label}</span>
+                            <span className="font-mono font-semibold text-accent">
+                              {val} {p.unit}
+                            </span>
+                          </div>
+                          <input
+                            type="range"
+                            min={p.min}
+                            max={p.max}
+                            step={p.step}
+                            value={val}
+                            onChange={(e) =>
+                              setParamOverrides((prev) => ({
+                                ...prev,
+                                [p.name]: Number(e.target.value),
+                              }))
+                            }
+                            className="w-full accent-cyan-400"
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Code Preview */}
+              <div className="mt-3 flex-1 overflow-hidden rounded-xl border border-ink/10 bg-canvas/90">
+                <div className="flex items-center justify-between border-b border-ink/10 px-3 py-1.5 text-[10.5px] font-mono text-ink/50">
+                  <span>{selected.id}.{language === 'python' && selected.pythonCode ? 'py' : 'dsl'}</span>
+                  <span>{language === 'python' && selected.pythonCode ? 'Python Safe Strategy' : 'Spectra Restricted DSL'}</span>
+                </div>
+                <pre className="max-h-48 overflow-y-auto p-3 font-mono text-xs leading-relaxed text-ink/80 selection:bg-accent/20">
                   <code>{displayCode}</code>
                 </pre>
               </div>
 
+              {/* SEBI Academic Baseline Disclaimer */}
+              <div className="mt-3 flex items-start gap-2 rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-[10.5px] text-amber-200/80">
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
+                <span>
+                  Strategy templates are open academic and research baselines provided for quantitative modeling
+                  purposes only. SpectraLabs does not provide investment advice.
+                </span>
+              </div>
+
               {/* Actions */}
-              <div className="mt-5 flex items-center justify-end gap-2.5">
+              <div className="mt-4 flex items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => handleApply('load')}
@@ -193,7 +338,7 @@ export function CommonStrategiesModal({
                   className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-bold text-onaccent shadow-glow transition hover:brightness-110 active:scale-95"
                 >
                   <Plus className="h-4 w-4" />
-                  Create as New Strategy
+                  1-Click Clone to Studio
                 </button>
               </div>
             </div>

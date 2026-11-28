@@ -93,6 +93,7 @@ pub mod screens_api;
 pub mod sessions_api;
 pub mod ssrf;
 pub mod strategies_api;
+pub mod strategy_templates_api;
 pub mod survival_api;
 pub(crate) mod tear_sheet;
 pub(crate) mod tear_sheet_pdf;
@@ -849,6 +850,26 @@ fn engine_routes(prefix: &str) -> Router<AppState> {
             &format!("{prefix}/data/indian-lake/replay"),
             only(post(indian_lake_api::replay_indian_lake_dataset)),
         )
+        .route(
+            &format!("{prefix}/strategy-templates"),
+            only(get(strategy_templates_api::list_strategy_templates)),
+        )
+        .route(
+            &format!("{prefix}/strategy-templates/{{id}}"),
+            only(
+                get(strategy_templates_api::get_strategy_template)
+                    .put(strategy_templates_api::forbid_template_mutation)
+                    .delete(strategy_templates_api::forbid_template_mutation),
+            ),
+        )
+        .route(
+            &format!("{prefix}/strategy-templates/{{id}}/clone"),
+            only(post(strategy_templates_api::clone_strategy_template)),
+        )
+        .route(
+            &format!("{prefix}/strategy-templates/{{id}}/verify-customization"),
+            only(post(strategy_templates_api::verify_template_customization)),
+        )
 }
 
 /// The queued-job routes (`/api/v1` only; there was never an `/api` version).
@@ -1519,6 +1540,9 @@ pub async fn serve(
 
 /// Resolves on Ctrl-C, or on SIGTERM on Unix (what `docker stop` sends).
 pub async fn shutdown_signal() {
+    if std::env::var("SPECTRA_NO_CTRLC").is_ok() {
+        std::future::pending::<()>().await;
+    }
     let ctrl_c = async {
         let _ = tokio::signal::ctrl_c().await;
     };

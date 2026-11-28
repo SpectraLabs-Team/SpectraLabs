@@ -44,10 +44,10 @@ import { AttributionPanel } from './AttributionCard';
 import { SurvivalLabPanel } from '../SurvivalLabPanel';
 import type { HoldoutEvaluationItem } from '../RunDetail';
 import { BacktestToPaperGap } from '../BacktestToPaperGap';
-import { TearSheetModal } from '../TearSheetModal';
+import { TearSheetModal, type TearSheetTable } from '../TearSheetModal';
 import { BacktestReportPanel } from '../ReportPanel';
 import { escapeText } from '@/lib/csvExport';
-import { buildBacktestOutputCsv, downloadBacktestOutputCsv } from '@/lib/backtestExport';
+import { buildBacktestOutputCsv, downloadBacktestOutputCsv, normalizeMonthlyReturns } from '@/lib/backtestExport';
 
 type Row = [label: string, value: string, tone?: 'profit' | 'loss' | 'neutral', metric?: MetricId];
 
@@ -1118,29 +1118,44 @@ export function RunDetail({
         </GlassCard>
       )}
 
-      {b.status === 'succeeded' && b.summary && (
-        <TearSheetModal
-          open={tearSheetOpen}
-          onClose={() => setTearSheetOpen(false)}
-          onDownloadPdf={() => downloadTearSheetPdf(backtestId).finally(() => setReportsRefresh((n) => n + 1))}
-          title="Quantitative Strategy Tear-Sheet"
-          subtitle={`${describeRequest(b.request, catalog)} · Started ${new Date(b.created_at).toLocaleDateString()}`}
-          reportType="Quantitative Backtest"
-          timestamp={new Date(b.created_at).toISOString()}
-          metadata={{
-            engine: 'Spectra Quantitative Backtest Engine',
-            engineVersion: '0.1.0',
-            commitSha: b.run_id ? b.run_id.slice(0, 8) : undefined,
-            seed: b.request.params?.seed != null ? String(b.request.params.seed) : undefined,
-            datasetOrBook: dataset ? `${dataset.dataset_name} v${dataset.version}` : (b.request.dataset_version_id ?? 'Market Dataset'),
-            duration: b.finished_at && b.started_at ? `${((new Date(b.finished_at).getTime() - new Date(b.started_at).getTime()) / 1000).toFixed(2)}s wall-clock` : undefined,
-          }}
-          sections={tearSheet?.sections ?? []}
-          table={tearSheet?.table}
-          rawJsonData={b.summary}
-          rawCsvData={buildBacktestOutputCsv(b, b.summary, monthly)}
-        />
-      )}
+      {b.status === 'succeeded' && b.summary && (() => {
+        const normalizedMonthly = normalizeMonthlyReturns(monthly);
+        const monthlyTable: TearSheetTable | undefined = normalizedMonthly.length > 0
+          ? {
+              title: 'Monthly Returns',
+              headers: ['Year', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'YTD'],
+              rows: normalizedMonthly.map((m) => [
+                m.year,
+                ...m.months.map((v) => (v != null ? signedPct(v, 2) : '—')),
+                m.ytdReturn != null ? signedPct(m.ytdReturn, 2) : '—',
+              ]),
+            }
+          : undefined;
+        return (
+          <TearSheetModal
+            open={tearSheetOpen}
+            onClose={() => setTearSheetOpen(false)}
+            onDownloadPdf={() => downloadTearSheetPdf(backtestId).finally(() => setReportsRefresh((n) => n + 1))}
+            title="Quantitative Strategy Tear-Sheet"
+            subtitle={`${describeRequest(b.request, catalog)} · Started ${new Date(b.created_at).toLocaleDateString()}`}
+            reportType="Quantitative Backtest"
+            timestamp={new Date(b.created_at).toISOString()}
+            metadata={{
+              engine: 'Spectra Quantitative Backtest Engine',
+              engineVersion: '0.1.0',
+              commitSha: b.run_id ? b.run_id.slice(0, 8) : undefined,
+              seed: b.request.params?.seed != null ? String(b.request.params.seed) : undefined,
+              datasetOrBook: dataset ? `${dataset.dataset_name} v${dataset.version}` : (b.request.dataset_version_id ?? 'Market Dataset'),
+              duration: b.finished_at && b.started_at ? `${((new Date(b.finished_at).getTime() - new Date(b.started_at).getTime()) / 1000).toFixed(2)}s wall-clock` : undefined,
+            }}
+            sections={tearSheet?.sections ?? []}
+            table={tearSheet?.table}
+            extraTables={monthlyTable ? [monthlyTable] : undefined}
+            rawJsonData={b.summary}
+            rawCsvData={buildBacktestOutputCsv(b, b.summary, monthly)}
+          />
+        );
+      })()}
     </div>
   );
 }

@@ -20,7 +20,7 @@ concurrency:
 jobs:
   audit:
     name: Security, secrets, and dependency audits
-    runs-on: [self-hosted, macOS, ARM64]
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       GITLEAKS_VERSION: 8.21.2

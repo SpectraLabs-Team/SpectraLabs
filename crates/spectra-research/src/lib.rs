@@ -15,6 +15,7 @@ pub mod indicators;
 pub mod patterns;
 pub mod pbo;
 pub mod portfolio_basket;
+pub mod scorecard;
 pub mod screener;
 pub mod stats;
 pub mod survival;

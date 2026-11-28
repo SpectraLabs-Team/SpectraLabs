@@ -2115,7 +2115,7 @@ export function TradingChart({
         )}
       </div>
 
-      {/* Active Overlays & Comparisons Readout in Legend */}
+      {/* Active Overlays Readout in Legend */}
       {(effectiveOverlays.length > 0 || effectiveSubpanes.length > 0 || effectiveComps.length > 0) && (
         <div className="flex flex-wrap items-center gap-2.5 border-t border-ink/[0.06] py-1.5 font-mono text-[11px]">
           {/* Overlays */}

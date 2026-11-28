@@ -59,6 +59,7 @@ pub mod fundamentals_api;
 pub mod gap_api;
 pub mod identity;
 pub mod indian_broker_api;
+pub mod indian_lake_api;
 pub mod indicators_api;
 pub mod ingest;
 pub mod input_limits;
@@ -834,6 +835,18 @@ fn engine_routes(prefix: &str) -> Router<AppState> {
         .route(
             &format!("{prefix}/broker/indian/options/chain"),
             only(post(indian_broker_api::handle_indian_option_chain)),
+        )
+        .route(
+            &format!("{prefix}/data/indian-lake/catalog"),
+            only(get(indian_lake_api::list_indian_lake_catalog)),
+        )
+        .route(
+            &format!("{prefix}/data/indian-lake/sync"),
+            only(post(indian_lake_api::sync_indian_lake_dataset)),
+        )
+        .route(
+            &format!("{prefix}/data/indian-lake/replay"),
+            only(post(indian_lake_api::replay_indian_lake_dataset)),
         )
 }
 

@@ -5,8 +5,14 @@
 
 #![deny(unsafe_code)]
 
+pub mod indian_lake;
 pub mod reader;
 pub mod writer;
+
+pub use indian_lake::{
+    build_clean_indian_dataset, find_indian_lake_spec, indian_lake_catalog, list_materialized_symbols,
+    IndianDataLake, IndianLakeDatasetSpec, ReplayTelemetry,
+};
 
 pub use reader::{
     load_parquet, load_parquet_file, parquet_dimensions, parquet_total_rows, preview_parquet, report_parquet,

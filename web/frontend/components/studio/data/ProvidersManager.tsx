@@ -26,6 +26,7 @@ import { SAMPLE_SETTINGS } from '@/lib/sampleData';
 import { chartColors, useTheme } from '@/lib/theme';
 import { Badge, GlassCard, Spinner } from '@/components/ui/primitives';
 import { useToast } from '@/components/ui/StudioToast';
+import { IndianDataLakePanel } from './IndianDataLakePanel';
 import { axisDate, compactCash, fullDate } from '../backtests/format';
 
 interface PresetItem {
@@ -526,6 +527,8 @@ export function ProvidersManager({
           </div>
         )}
       </GlassCard>
+
+      <IndianDataLakePanel canEdit={canEdit} />
 
       {/* Ingested Dataset Preview & Storage Record */}
       {ingestedPreview && (

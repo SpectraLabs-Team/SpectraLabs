@@ -64,14 +64,16 @@ export async function POST(req: Request) {
     if (!ipFails.ok) return tooMany(ipFails.retryAfter, 'failed login attempts from this network');
 
     let user: UserRecord | undefined;
+    let dbUnreachable = false;
     try {
       user = await findUser(cleanEmail);
     } catch (err: any) {
+      dbUnreachable = true;
       console.warn(`[DEV AUTH] Database unreachable (${err?.message || err}).`);
     }
 
     if (!user) {
-      if (process.env.NODE_ENV !== 'production' && !process.env.TEST_DATABASE_URL) {
+      if (dbUnreachable && process.env.NODE_ENV !== 'production' && !process.env.TEST_DATABASE_URL) {
         const fallbackUser: UserRecord = {
           id: '00000000-0000-4000-8000-000000000001',
           email: cleanEmail,

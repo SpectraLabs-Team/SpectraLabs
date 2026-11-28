@@ -369,7 +369,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
           </button>
           <WorkspaceSwitcher className="shrink-0" />
           <span aria-hidden className="hidden h-5 w-px shrink-0 bg-ink/10 sm:block" />
-          <div className="flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
             <current.icon className="hidden h-4 w-4 shrink-0 text-accent sm:block" />
             <h1 className="hidden whitespace-nowrap text-sm font-semibold text-ink sm:block xl:hidden">{current.short}</h1>
             <h1 className="hidden truncate text-sm font-semibold text-ink xl:block">{current.label}</h1>

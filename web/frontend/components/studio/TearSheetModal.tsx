@@ -53,6 +53,7 @@ export interface TearSheetModalProps {
   };
   sections: TearSheetSection[];
   table?: TearSheetTable;
+  extraTables?: TearSheetTable[];
   rawJsonData?: unknown;
   rawCsvData?: string;
   /** When set, the PDF button downloads the stored server PDF instead of printing the page. */
@@ -70,6 +71,7 @@ export function TearSheetModal({
   metadata,
   sections,
   table,
+  extraTables,
   rawJsonData,
   rawCsvData,
   onDownloadPdf,
@@ -285,47 +287,49 @@ export function TearSheetModal({
             ))}
           </div>
 
-          {/* Detailed Data Table */}
-          {table && table.rows.length > 0 && (
-            <div className="space-y-3 print:break-inside-avoid pt-2">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-ink/55 print:text-slate-700 border-b border-ink/10 pb-1.5 print:border-black/15">
-                {table.title}
-              </h3>
-              <div className="overflow-x-auto rounded-xl border border-ink/10 bg-ink/[0.01] print:border-slate-300 print:bg-white">
-                <table className="w-full text-left font-mono text-xs print:text-[11px]">
-                  <thead>
-                    <tr className="border-b border-ink/10 bg-ink/[0.03] text-[10.5px] uppercase tracking-wider text-ink/55 print:bg-slate-100 print:text-black print:border-slate-300">
-                      {table.headers.map((h, i) => (
-                        <th
-                          key={h}
-                          className={cn('py-2.5 px-3.5', i > 0 && 'text-right')}
-                        >
-                          {h}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-ink/[0.06] print:divide-slate-200">
-                    {table.rows.map((row, idx) => (
-                      <tr key={idx} className="hover:bg-ink/[0.02] print:hover:bg-transparent">
-                        {row.map((val, cellIdx) => (
-                          <td
-                            key={cellIdx}
-                            className={cn(
-                              'py-2 px-3.5 text-slate-300 print:text-black',
-                              cellIdx > 0 && 'text-right'
-                            )}
+          {/* Detailed Data Tables */}
+          {[...(table ? [table] : []), ...(extraTables ?? [])]
+            .filter((t) => t.rows.length > 0)
+            .map((tbl) => (
+              <div key={tbl.title} className="space-y-3 print:break-inside-avoid pt-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-ink/55 print:text-slate-700 border-b border-ink/10 pb-1.5 print:border-black/15">
+                  {tbl.title}
+                </h3>
+                <div className="overflow-x-auto rounded-xl border border-ink/10 bg-ink/[0.01] print:border-slate-300 print:bg-white">
+                  <table className="w-full text-left font-mono text-xs print:text-[11px]">
+                    <thead>
+                      <tr className="border-b border-ink/10 bg-ink/[0.03] text-[10.5px] uppercase tracking-wider text-ink/55 print:bg-slate-100 print:text-black print:border-slate-300">
+                        {tbl.headers.map((h, i) => (
+                          <th
+                            key={h}
+                            className={cn('py-2.5 px-3.5', i > 0 && 'text-right')}
                           >
-                            {val}
-                          </td>
+                            {h}
+                          </th>
                         ))}
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-ink/[0.06] print:divide-slate-200">
+                      {tbl.rows.map((row, idx) => (
+                        <tr key={idx} className="hover:bg-ink/[0.02] print:hover:bg-transparent">
+                          {row.map((val, cellIdx) => (
+                            <td
+                              key={cellIdx}
+                              className={cn(
+                                'py-2 px-3.5 text-slate-300 print:text-black',
+                                cellIdx > 0 && 'text-right'
+                              )}
+                            >
+                              {val}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
-            </div>
-          )}
+            ))}
 
           {/* Footer & Compliance Disclaimer */}
           <div className="border-t border-ink/10 pt-4 print:border-slate-300 text-[10px] text-ink/45 print:text-slate-600 space-y-1 leading-relaxed">

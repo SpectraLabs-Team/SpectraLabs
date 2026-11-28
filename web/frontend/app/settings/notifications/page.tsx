@@ -289,7 +289,7 @@ function NotificationsContent() {
     setError(null);
 
     try {
-      const res = await fetch('/api/engine/api/v1/alerts/preferences', {
+      const res = await fetch('/api/engine/api/v1/me/alerts/preferences', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

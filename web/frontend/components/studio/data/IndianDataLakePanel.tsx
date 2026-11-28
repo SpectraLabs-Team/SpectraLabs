@@ -106,7 +106,7 @@ export function IndianDataLakePanel({ canEdit }: { canEdit: boolean }) {
           <div className="flex items-center gap-2">
             <HardDrive className="h-5 w-5 text-cyan-400" />
             <h3 className="text-base font-semibold text-ink">
-              Indian Historical Parquet Data Lake (M49)
+              Indian Historical Parquet Data Lake
             </h3>
             <span className="rounded-full bg-cyan-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-cyan-300">
               Bypasses Kite 3 req/s Limit

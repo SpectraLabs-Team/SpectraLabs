@@ -125,6 +125,12 @@ export const TIMEFRAMES = [
   { label: '1M', value: '1Month', description: 'Monthly' },
 ];
 
+const EMPTY_OVERLAYS: OverlaySeries[] = [];
+const EMPTY_SUBPANES: SubPaneSeries[] = [];
+const EMPTY_DRAWINGS: ChartDrawing[] = [];
+const EMPTY_COMPARISONS: ComparisonSeries[] = [];
+const EMPTY_TEMPLATES: ChartTemplate[] = [];
+
 export function TradingChart({
   symbol,
   bars,
@@ -136,20 +142,20 @@ export function TradingChart({
   onRefresh,
   className = '',
   priceFlash = null,
-  overlays = [],
-  subpanes = [],
+  overlays = EMPTY_OVERLAYS,
+  subpanes = EMPTY_SUBPANES,
   onAddIndicator,
   onRemoveIndicator,
   onToggleVisibility,
   onUpdateParams,
-  drawings = [],
+  drawings = EMPTY_DRAWINGS,
   onDrawingsChange,
   onSaveDrawing,
   onDeleteDrawing,
-  comparisons = [],
+  comparisons = EMPTY_COMPARISONS,
   onAddComparison,
   onRemoveComparison,
-  templates = [],
+  templates = EMPTY_TEMPLATES,
   onSaveTemplate,
   onLoadTemplate,
   onDeleteTemplate,
@@ -1428,15 +1434,16 @@ export function TradingChart({
           ctx.font = 'bold 9px monospace';
           const txtW = ctx.measureText(pillText).width;
           const pillW = Math.max(priceScaleWidth - 4, txtW + 8);
+          const pillX = Math.min(chartWidth + 2, chartWidth + priceScaleWidth - pillW - 2);
           const pillH = 16;
           const pillY = Math.max(10, Math.min(10 + candleChartHeight - pillH, lastPt.y - pillH / 2));
           ctx.fillStyle = compColor;
           ctx.beginPath();
-          ctx.roundRect(chartWidth + 2, pillY, pillW, pillH, 3);
+          ctx.roundRect(pillX, pillY, pillW, pillH, 3);
           ctx.fill();
           ctx.fillStyle = '#FFFFFF';
           ctx.textAlign = 'center';
-          ctx.fillText(pillText, chartWidth + 2 + pillW / 2, pillY + 11.5);
+          ctx.fillText(pillText, pillX + pillW / 2, pillY + 11.5);
         }
       }
     }
@@ -2109,7 +2116,7 @@ export function TradingChart({
       </div>
 
       {/* Active Overlays Readout in Legend */}
-      {(effectiveOverlays.length > 0 || effectiveSubpanes.length > 0) && (
+      {(effectiveOverlays.length > 0 || effectiveSubpanes.length > 0 || effectiveComps.length > 0) && (
         <div className="flex flex-wrap items-center gap-2.5 border-t border-ink/[0.06] py-1.5 font-mono text-[11px]">
           {/* Overlays */}
           {effectiveOverlays.map((ov, oIdx) => {

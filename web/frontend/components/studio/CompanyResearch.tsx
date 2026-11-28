@@ -89,7 +89,7 @@ export function CompanyResearch() {
       setProfile(fallback);
       setIsFallback(true);
       setStatus({ kind: 'idle' });
-      void loadHistory(symbol, multiple, asOfInput);
+      setHistory(getFallbackValuationHistory(symbol, multiple, asOfInput || undefined));
     }
   }, [asOfInput, loadHistory, multiple, symbolInput]);
 
@@ -126,7 +126,13 @@ export function CompanyResearch() {
 
   const changeMultiple = (m: string) => {
     setMultiple(m);
-    if (profile) void loadHistory(profile.symbol, m, asOfInput);
+    if (profile) {
+      if (isFallback) {
+        setHistory(getFallbackValuationHistory(profile.symbol, m, asOfInput || undefined));
+      } else {
+        void loadHistory(profile.symbol, m, asOfInput);
+      }
+    }
   };
 
   return (

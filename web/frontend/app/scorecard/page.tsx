@@ -13,6 +13,7 @@ import {
   Sparkles,
   Upload,
 } from 'lucide-react';
+import { Footer } from '@/components/landing/Footer';
 
 interface ScorecardResult {
   strategy_name: string;
@@ -387,6 +388,7 @@ export default function PublicScorecardPage() {
           </div>
         </div>
       </main>
+      <Footer />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, memo } from 'react';
+import React, { memo } from 'react';
 
 export interface TradingViewWidgetProps {
   symbol: string;
@@ -106,71 +106,46 @@ export const TradingViewWidget = memo(function TradingViewWidget({
   height = 620,
   hideSideToolbar = false,
 }: TradingViewWidgetProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
+  const tvSymbol = toTradingViewSymbol(symbol);
+  const tvInterval =
+    interval === '1Min'
+      ? '1'
+      : interval === '5Min'
+      ? '5'
+      : interval === '15Min'
+      ? '15'
+      : interval === '1Hour'
+      ? '60'
+      : interval === '1Week'
+      ? 'W'
+      : interval === '1Month'
+      ? 'M'
+      : 'D';
 
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
+  const configJson = JSON.stringify({
+    autosize: true,
+    symbol: tvSymbol,
+    interval: tvInterval,
+    timezone: 'exchange',
+    theme: theme === 'dark' ? 'dark' : 'light',
+    style: '1',
+    locale: 'en',
+    enable_publishing: false,
+    allow_symbol_change: true,
+    calendar: false,
+    hide_top_toolbar: false,
+    hide_legend: false,
+    hide_side_toolbar: hideSideToolbar,
+    save_image: true,
+    withdateranges: true,
+    hide_volume: false,
+    backgroundColor: theme === 'dark' ? '#0b0f19' : '#ffffff',
+    gridColor: theme === 'dark' ? 'rgba(242, 242, 242, 0.06)' : 'rgba(0, 0, 0, 0.06)',
+    studies: ['STD;SMA'],
+    support_host: 'https://www.tradingview.com',
+  });
 
-    // Clear any previous widget DOM
-    container.innerHTML = '';
-
-    const widgetHolder = document.createElement('div');
-    widgetHolder.className = 'tradingview-widget-container__widget';
-    widgetHolder.style.height = 'calc(100% - 32px)';
-    widgetHolder.style.width = '100%';
-    container.appendChild(widgetHolder);
-
-    const script = document.createElement('script');
-    script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
-    script.type = 'text/javascript';
-    script.async = true;
-
-    const tvSymbol = toTradingViewSymbol(symbol);
-    const tvInterval =
-      interval === '1Min'
-        ? '1'
-        : interval === '5Min'
-        ? '5'
-        : interval === '15Min'
-        ? '15'
-        : interval === '1Hour'
-        ? '60'
-        : interval === '1Week'
-        ? 'W'
-        : interval === '1Month'
-        ? 'M'
-        : 'D';
-
-    script.innerHTML = JSON.stringify({
-      autosize: true,
-      symbol: tvSymbol,
-      interval: tvInterval,
-      timezone: 'exchange',
-      theme: theme === 'dark' ? 'dark' : 'light',
-      style: '1',
-      locale: 'en',
-      enable_publishing: false,
-      allow_symbol_change: true,
-      calendar: false,
-      hide_top_toolbar: false,
-      hide_legend: false,
-      hide_side_toolbar: hideSideToolbar,
-      save_image: true,
-      withdateranges: true,
-      hide_volume: false,
-      backgroundColor: theme === 'dark' ? '#0b0f19' : '#ffffff',
-      gridColor: theme === 'dark' ? 'rgba(242, 242, 242, 0.06)' : 'rgba(0, 0, 0, 0.06)',
-      studies: ['STD;SMA'],
-      support_host: 'https://www.tradingview.com',
-    });
-
-    container.appendChild(script);
-
-    return () => {
-      if (container) container.innerHTML = '';
-    };
-  }, [symbol, theme, interval, hideSideToolbar]);
+  const srcDoc = `<!DOCTYPE html><html><head><style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:${theme === 'dark' ? '#0b0f19' : '#ffffff'};}</style></head><body><div class="tradingview-widget-container" style="width:100%;height:100%;"><div class="tradingview-widget-container__widget" style="width:100%;height:100%;"></div><script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>${configJson.replace(/<\/script>/gi, '<\\/script>')}</script></div></body></html>`;
 
   return (
     <div
@@ -180,7 +155,13 @@ export const TradingViewWidget = memo(function TradingViewWidget({
         minHeight: '520px',
         width: '100%',
       }}
-      ref={containerRef}
-    />
+    >
+      <iframe
+        title={`TradingView advanced chart for ${tvSymbol}`}
+        srcDoc={srcDoc}
+        sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+        className="h-full w-full border-0"
+      />
+    </div>
   );
 });

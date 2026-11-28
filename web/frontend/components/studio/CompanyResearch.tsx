@@ -126,7 +126,13 @@ export function CompanyResearch() {
 
   const changeMultiple = (m: string) => {
     setMultiple(m);
-    if (profile) void loadHistory(profile.symbol, m, asOfInput);
+    if (profile) {
+      if (isFallback) {
+        setHistory(getFallbackValuationHistory(profile.symbol, m, asOfInput || undefined));
+      } else {
+        void loadHistory(profile.symbol, m, asOfInput);
+      }
+    }
   };
 
   return (

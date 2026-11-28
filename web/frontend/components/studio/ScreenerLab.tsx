@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDown,
@@ -47,6 +47,7 @@ import {
 import {
   CURATED_WATCHLIST_ITEMS,
   WATCHLIST_CATEGORY_LABELS,
+  getBaselineTickerPrice,
   type CuratedAsset,
 } from '@/lib/marketStatus';
 import {
@@ -167,6 +168,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
     return () => {
       alive = false;
       syncedRef.current = false;
+      watch.dispose();
     };
   }, [who]);
 
@@ -375,14 +377,31 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
   };
 
   // Curated items filtered by active category and search
-  const filteredCurated = CURATED_WATCHLIST_ITEMS.filter((item) => {
-    const matchCat = watchlistCategory === 'my' ? true : item.category === watchlistCategory;
-    const matchSearch =
-      !watchlistSearch ||
-      item.symbol.toLowerCase().includes(watchlistSearch.toLowerCase()) ||
-      item.name.toLowerCase().includes(watchlistSearch.toLowerCase());
-    return matchCat && matchSearch;
-  });
+  const filteredCurated = useMemo((): CuratedAsset[] => {
+    let baseList: CuratedAsset[] = CURATED_WATCHLIST_ITEMS;
+    if (watchlistCategory === 'my') {
+      const curatedMap = new Map(CURATED_WATCHLIST_ITEMS.map((c) => [c.symbol.toUpperCase(), c]));
+      baseList = watchlist.map((sym) => {
+        const found = curatedMap.get(sym.toUpperCase());
+        if (found) return found;
+        return {
+          symbol: sym.toUpperCase(),
+          name: `${sym.toUpperCase()} Stock`,
+          category: 'tech' as const,
+          defaultPrice: getBaselineTickerPrice(sym),
+          changePct: 0.0,
+        };
+      });
+    } else {
+      baseList = CURATED_WATCHLIST_ITEMS.filter((item) => item.category === watchlistCategory);
+    }
+
+    const q = watchlistSearch.trim().toLowerCase();
+    if (!q) return baseList;
+    return baseList.filter(
+      (item) => item.symbol.toLowerCase().includes(q) || item.name.toLowerCase().includes(q)
+    );
+  }, [watchlistCategory, watchlist, watchlistSearch]);
 
   return (
     <div className="flex flex-col gap-5 p-3 md:p-6 text-ink max-w-[1600px] mx-auto min-h-screen">
@@ -887,7 +906,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
 
             {/* Watchlist Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-              {filteredCurated.map((asset) => {
+              {filteredCurated.map((asset: CuratedAsset) => {
                 const isStarred = watchlist.includes(asset.symbol);
                 return (
                   <div

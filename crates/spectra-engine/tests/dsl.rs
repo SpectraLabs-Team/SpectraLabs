@@ -604,3 +604,331 @@ on_bar {
         assert!(result.is_ok(), "template {idx} failed to execute backtest: {:?}", result.err());
     }
 }
+
+#[test]
+#[allow(clippy::needless_raw_string_hashes)]
+fn test_python_syntax_strategy_execution() {
+    let py_script = r#"
+# Dual Moving Average Cross in Python syntax
+fast = 10
+slow = 30
+qty = 100.0
+
+def on_bar():
+    fast_ma = sma(fast)
+    slow_ma = sma(slow)
+
+    if fast_ma > slow_ma:
+        target_shares(qty)
+    else:
+        target_shares(0)
+"#;
+
+    let program = parse_and_validate(py_script).expect("Python strategy should parse and validate");
+    assert_eq!(program.params.len(), 3);
+    assert_eq!(program.params[0].name, "fast");
+    assert_eq!(program.params[1].name, "slow");
+    assert_eq!(program.params[2].name, "qty");
+
+    let bars = generate_market(1234, 150);
+    let mut strategy = DslStrategy::new(program, &HashMap::new());
+    let cfg = BacktestConfig::default();
+    let res = run_backtest(&bars, &mut strategy, &cfg);
+    assert!(res.is_ok(), "Python backtest failed: {:?}", res.err());
+}
+
+#[test]
+#[allow(clippy::needless_raw_string_hashes)]
+fn test_python_bare_body_syntax() {
+    let py_bare = r#"
+# Beginner-friendly bare Python script without def on_bar()
+fast = 10
+slow = 20
+
+fast_ma = sma(fast)
+slow_ma = sma(slow)
+
+if fast_ma > slow_ma:
+    target_shares(50.0)
+else:
+    target_shares(0)
+"#;
+
+    let program = parse_and_validate(py_bare).expect("Bare Python script should parse and validate");
+    assert_eq!(program.params.len(), 2);
+    let bars = generate_market(5678, 100);
+    let mut strategy = DslStrategy::new(program, &HashMap::new());
+    let res = run_backtest(&bars, &mut strategy, &BacktestConfig::default());
+    assert!(res.is_ok());
+}
+
+#[test]
+#[allow(clippy::needless_raw_string_hashes)]
+fn test_all_13_python_templates_validate_and_run() {
+    let py_templates = [
+        // 1. Dual Moving Average (SMA Cross)
+        r#"
+fast = 10
+slow = 30
+qty = 100.0
+
+def on_bar():
+    fast_ma = sma(fast)
+    slow_ma = sma(slow)
+
+    if fast_ma > slow_ma:
+        target_shares(qty)
+    else:
+        target_shares(0)
+"#,
+        // 2. Triple Moving Average Ribbon
+        r#"
+fast = 10
+med = 25
+slow = 50
+qty = 100.0
+
+def on_bar():
+    if bars_count < slow:
+        return
+
+    ma_fast = sma(fast)
+    ma_med = sma(med)
+    ma_slow = sma(slow)
+
+    if ma_fast > ma_med and ma_med > ma_slow:
+        target_shares(qty)
+    elif ma_fast < ma_med:
+        target_shares(0)
+"#,
+        // 3. Dual EMA Trend Following
+        r#"
+trend_len = 100
+qty = 100.0
+
+def on_bar():
+    if bars_count < trend_len:
+        return
+
+    if close > ema(trend_len) and ema(20) > ema(trend_len):
+        target_shares(qty)
+    else:
+        target_shares(0)
+"#,
+        // 4. MACD Trend & Momentum
+        r#"
+fast_len = 12
+slow_len = 26
+qty = 100.0
+
+def on_bar():
+    if bars_count < slow_len:
+        return
+
+    fast_ma = ema(fast_len)
+    slow_ma = ema(slow_len)
+    macd_line = fast_ma - slow_ma
+
+    if macd_line > 0 and close > fast_ma:
+        target_shares(qty)
+    elif macd_line < 0:
+        target_shares(0)
+"#,
+        // 5. RSI Mean Reversion
+        r#"
+period = 14
+oversold = 30.0
+exit_level = 55.0
+qty = 100.0
+
+def on_bar():
+    if bars_count <= period:
+        return
+
+    r = rsi(period)
+    if position == 0 and r < oversold:
+        target_shares(qty)
+    elif position > 0 and r > exit_level:
+        target_shares(0)
+"#,
+        // 6. RSI Bullish Regime & Trend
+        r#"
+period = 14
+trend_filter = 50
+bull_threshold = 55.0
+qty = 100.0
+
+def on_bar():
+    if bars_count <= max(period, trend_filter):
+        return
+
+    r = rsi(period)
+    trend = sma(trend_filter)
+
+    if close > trend and r > bull_threshold:
+        target_shares(qty)
+    elif close < trend or r < 45.0:
+        target_shares(0)
+"#,
+        // 7. Time-Series Momentum
+        r#"
+lookback = 60
+threshold = 0.0
+qty = 100.0
+
+def on_bar():
+    if bars_count <= lookback:
+        return
+
+    past = close[lookback]
+    momentum = close / past - 1.0
+
+    if momentum > threshold:
+        target_shares(qty)
+    else:
+        target_shares(0)
+"#,
+        // 8. Rate of Change (ROC) Momentum
+        r#"
+lookback = 20
+entry_roc = 2.0
+qty = 100.0
+
+def on_bar():
+    if bars_count <= lookback:
+        return
+
+    past = close[lookback]
+    roc = (close - past) / past * 100.0
+
+    if roc > entry_roc and position == 0:
+        target_shares(qty)
+    elif roc < 0.0 and position > 0:
+        target_shares(0)
+"#,
+        // 9. Donchian Breakout
+        r#"
+qty = 100.0
+exit_len = 20
+
+def on_bar():
+    if bars_count < 6:
+        return
+
+    recent_high = max(max(max(high[1], high[2]), high[3]), max(high[4], high[5]))
+    if position == 0 and close > recent_high:
+        target_shares(qty)
+    elif position > 0 and close < sma(exit_len):
+        target_shares(0)
+"#,
+        // 10. Bollinger Band Mean Reversion
+        r#"
+period = 20
+dev_pct = 2.0
+qty = 100.0
+
+def on_bar():
+    if bars_count < period:
+        return
+
+    mid = sma(period)
+    lower_band = mid * (1.0 - dev_pct / 100.0)
+
+    if close < lower_band and position == 0:
+        target_shares(qty)
+    elif close >= mid and position > 0:
+        target_shares(0)
+"#,
+        // 11. Typical Price Mean Reversion
+        r#"
+period = 20
+discount_pct = 1.5
+qty = 100.0
+
+def on_bar():
+    if bars_count < period:
+        return
+
+    typical_price = (high + low + close) / 3.0
+    baseline = sma(period)
+    buy_zone = baseline * (1.0 - discount_pct / 100.0)
+
+    if typical_price < buy_zone and position == 0:
+        target_shares(qty)
+    elif typical_price >= baseline and position > 0:
+        target_shares(0)
+"#,
+        // 12. Volume-Confirmed Breakout
+        r#"
+vol_multiple = 1.5
+exit_len = 20
+qty = 100.0
+
+def on_bar():
+    if bars_count < exit_len:
+        return
+
+    avg_vol = (volume[1] + volume[2] + volume[3] + volume[4] + volume[5]) / 5.0
+    vol_surge = volume > avg_vol * vol_multiple
+    breakout = close > high[1] and close > open
+
+    if breakout and vol_surge and position == 0:
+        target_shares(qty)
+    elif position > 0 and close < sma(exit_len):
+        target_shares(0)
+"#,
+        // 13. High-Low Range Volatility Breakout
+        r#"
+range_multiplier = 0.75
+exit_len = 15
+qty = 100.0
+
+def on_bar():
+    if bars_count < exit_len:
+        return
+
+    prev_range = high[1] - low[1]
+    breakout_level = high[1] + (prev_range * range_multiplier)
+
+    if close > breakout_level and position == 0:
+        target_shares(qty)
+    elif position > 0 and close < sma(exit_len):
+        target_shares(0)
+"#,
+    ];
+
+    let bars = generate_market(999, 150);
+    let cfg = BacktestConfig::default();
+
+    for (idx, tmpl) in py_templates.iter().enumerate() {
+        let program = parse_and_validate(tmpl)
+            .unwrap_or_else(|err| panic!("Python template {idx} failed validation: {err:?}"));
+        let mut strategy = DslStrategy::new(program, &HashMap::new());
+        let res = run_backtest(&bars, &mut strategy, &cfg);
+        assert!(res.is_ok(), "Python template {idx} failed backtest run: {:?}", res.err());
+    }
+}
+
+#[test]
+fn test_python_disallowed_features_rejected() {
+    // 1. Imports are rejected with friendly error
+    let err_import = parse_and_validate("import os\ndef on_bar():\n    pass").unwrap_err();
+    assert_eq!(err_import.code, "disallowed_import");
+    assert!(err_import.message.contains("import statements are not permitted"));
+
+    // 2. While loops are rejected
+    let err_while = parse_and_validate("def on_bar():\n    while True:\n        pass").unwrap_err();
+    assert_eq!(err_while.code, "unbounded_loop");
+
+    // 3. For loops are rejected
+    let err_for = parse_and_validate("def on_bar():\n    for i in range(10):\n        pass").unwrap_err();
+    assert_eq!(err_for.code, "unbounded_loop");
+
+    // 4. Classes are rejected
+    let err_class = parse_and_validate("class MyStrategy:\n    def on_bar():\n        pass").unwrap_err();
+    assert_eq!(err_class.code, "disallowed_class");
+
+    // 5. Lookahead indexing is rejected
+    let err_lookahead = parse_and_validate("def on_bar():\n    let x = close[-1]").unwrap_err();
+    assert_eq!(err_lookahead.code, "lookahead_forbidden");
+}

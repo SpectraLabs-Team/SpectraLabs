@@ -20,7 +20,7 @@ jobs:
   # The toolchain is pinned in rust-toolchain.toml (the same one `scripts/ci-local.sh` and the
   # git hooks use); keep the version below in step with it.
   lint:
-    runs-on: [self-hosted, macOS, ARM64]
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
@@ -50,8 +50,22 @@ jobs:
           python3 scripts/check_silent_defaults.py
 
   test:
-    runs-on: [self-hosted, macOS, ARM64]
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: spectra
+          POSTGRES_PASSWORD: spectra
+          POSTGRES_DB: spectra
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     env:
       DATABASE_URL: postgresql://spectra:spectra@localhost:5432/spectra
       CARGO_INCREMENTAL: '0'
@@ -133,8 +147,22 @@ jobs:
   web:
     # Next.js app: typecheck, then the auth and security tests (incl. the permission rules for
     # every API route) against a real Postgres, production build, and admin role-gate tests.
-    runs-on: [self-hosted, macOS, ARM64]
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     defaults:
       run:
         working-directory: web/frontend
@@ -196,11 +224,8 @@ jobs:
 
   containers:
     name: Docker images and Compose profiles
-    runs-on: [self-hosted, macOS, ARM64]
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
-    env:
-      DOCKER_HOST: unix:///Users/amoghrgowda/.docker/run/docker.sock
-      DOCKER_CONFIG: /Users/amoghrgowda/.docker-ci
     steps:
       - uses: actions/checkout@v7
       - name: Free disk space

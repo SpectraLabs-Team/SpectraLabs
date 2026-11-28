@@ -35,6 +35,20 @@ export const SECRET_KINDS = {
       secretKey: { label: 'Secret key', pattern: /^[A-Za-z0-9/+=_-]{16,128}$/ },
     } as Record<string, Field>,
   },
+  zerodha_kite: {
+    label: 'Zerodha Kite Connect (BYOK)',
+    fields: {
+      api_key: { label: 'Kite API key', pattern: /^[A-Za-z0-9_-]{6,64}$/, hint: true },
+      access_token: { label: 'Kite access token', pattern: /^[A-Za-z0-9/+=_.-]{8,256}$/ },
+    } as Record<string, Field>,
+  },
+  dhan_hq: {
+    label: 'DhanHQ v2 (BYOK)',
+    fields: {
+      client_id: { label: 'Dhan Client ID', pattern: /^[A-Za-z0-9_-]{4,64}$/, hint: true },
+      access_token: { label: 'Dhan access token', pattern: /^[A-Za-z0-9/+=_.-]{8,2048}$/ },
+    } as Record<string, Field>,
+  },
 } as const;
 export type SecretKind = keyof typeof SECRET_KINDS;
 export const isSecretKind = (k: unknown): k is SecretKind => typeof k === 'string' && Object.prototype.hasOwnProperty.call(SECRET_KINDS, k);

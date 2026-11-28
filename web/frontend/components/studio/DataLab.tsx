@@ -155,7 +155,11 @@ export function DataLab() {
       {subTab === 'instruments' ? (
         <InstrumentsManager />
       ) : subTab === 'providers' ? (
-        <ProvidersManager canEdit={canEdit} onDatasetCreated={load} />
+        <ProvidersManager
+          canEdit={canEdit}
+          onDatasetCreated={load}
+          onViewDatasets={() => setSubTab('datasets')}
+        />
       ) : (
         <>
           {uploading && (

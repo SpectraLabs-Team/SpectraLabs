@@ -49,6 +49,10 @@ export const ENGINE_ROUTES: Record<string, EngineRoute> = {
   'api/v1/alpaca/stocks/{symbol}/bars': { method: 'GET', minRole: 'viewer', timeoutMs: 20_000 },
   'api/v1/alpaca/crypto/bars': { method: 'GET', minRole: 'viewer', timeoutMs: 20_000 },
   'api/v1/alpaca/crypto/latest/bars': { method: 'GET', minRole: 'viewer', timeoutMs: 20_000 },
+  'api/v1/broker/indian/status': { method: 'GET', minRole: 'viewer', timeoutMs: 10_000 },
+  'api/v1/broker/indian/order/preview': { method: 'POST', minRole: 'editor', timeoutMs: 10_000 },
+  'api/v1/broker/indian/order/execute': { method: 'POST', minRole: 'editor', timeoutMs: 20_000 },
+  'api/v1/broker/indian/options/chain': { method: 'POST', minRole: 'editor', timeoutMs: 15_000 },
   'api/v1/jobs': { method: ['GET', 'POST'], minRole: 'viewer', methodRoles: { POST: 'editor' }, timeoutMs: 20_000 },
   'api/v1/jobs/{id}': { method: 'GET', minRole: 'viewer', timeoutMs: 10_000 },
   'api/v1/jobs/{id}/cancel': { method: 'POST', minRole: 'editor', timeoutMs: 10_000 },
@@ -196,6 +200,8 @@ export const ENGINE_ROUTES: Record<string, EngineRoute> = {
   'api/v1/paper/gap/analyze': { method: 'POST', minRole: 'editor', timeoutMs: 30_000 },
   'api/v1/paper/gap/reports': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
   'api/v1/paper/gap/reports/{id}': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
+  'api/v1/paper/gap/digest': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
+  'api/v1/paper/gap/digest/dispatch': { method: 'POST', minRole: 'editor', timeoutMs: 30_000 },
   // Stores a new report version, so it is a write.
   'api/v1/paper/gap/reports/{id}/export': { method: 'GET', minRole: 'editor', timeoutMs: 30_000 },
   // Versioned reports (M16): a run's stored versions and the bytes of one version

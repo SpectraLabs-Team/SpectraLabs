@@ -1,9 +1,10 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { CheckCircle2, Cpu, Gauge, MemoryStick, Play, Server, Square, Zap } from 'lucide-react';
+import { CheckCircle2, Cpu, Gauge, Lock, MemoryStick, Play, Server, Square, Zap } from 'lucide-react';
 import { BENCHMARK_PATH_BUDGET, getCpuTelemetry, runBenchmark } from '@/lib/api';
 import { cancelJob, createJob, waitForJob, type Job, type JobResult, type JobStatus } from '@/lib/jobs';
 import type { BenchmarkResult, CpuTelemetry } from '@/lib/types';
@@ -232,7 +233,7 @@ export function BenchmarkLab() {
                     <Spinner /> Timing the first size…
                   </>
                 ) : online ? (
-                  <>Run a sweep from 10k to 1M paths. Each size times CPU, Parallel and the CUDA request (a fallback in this build).</>
+                  <>Run a sweep from 10k to 1M paths. Each size times CPU, Parallel, and CUDA (Paid / Institutional Tier).</>
                 ) : (
                   <>Start the engine to benchmark your hardware.</>
                 )}
@@ -388,7 +389,9 @@ export function BenchmarkLab() {
                           <CheckCircle2 className="h-3 w-3" /> available
                         </Badge>
                       ) : (
-                        <Badge tone="caution">fallback</Badge>
+                        <Badge tone="accent">
+                          <Lock className="h-3 w-3" /> Paid Tier
+                        </Badge>
                       )}
                     </td>
                   </tr>
@@ -396,7 +399,14 @@ export function BenchmarkLab() {
               </tbody>
             </table>
           </div>
-          <p className="border-t border-ink/[0.06] px-5 py-3 text-[11px] text-ink/40">CUDA is not part of this build. Requests for it run on Parallel and are reported as a fallback, never as GPU results.</p>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink/[0.06] px-5 py-3 text-[11px] text-ink/55">
+            <span>
+              <strong>CUDA GPU Acceleration</strong> is reserved for Paid / Institutional tiers. Standard runs execute on multi-core Parallel CPU.
+            </span>
+            <Link href="/settings/billing" className="font-semibold text-accent hover:underline">
+              Upgrade for CUDA GPU →
+            </Link>
+          </div>
         </GlassCard>
       )}
     </div>

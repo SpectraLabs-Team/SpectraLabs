@@ -3,7 +3,7 @@
 import { useState, useMemo } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Search, Plus, X, TrendingUp, Sparkles, Check } from 'lucide-react';
-import { CURATED_WATCHLIST_ITEMS, type CuratedAsset } from '@/lib/marketStatus';
+import { CURATED_WATCHLIST_ITEMS, getEstimatedAssetVolatility, type CuratedAsset } from '@/lib/marketStatus';
 import { formatCurrency, formatPercent } from '@/lib/utils';
 import type { Position } from '@/lib/types';
 
@@ -26,7 +26,7 @@ export function AddPositionModal({
   const [customSymbol, setCustomSymbol] = useState('');
   const [quantity, setQuantity] = useState('100');
   const [price, setPrice] = useState(String(CURATED_WATCHLIST_ITEMS[0]?.defaultPrice ?? 100));
-  const [volatility, setVolatility] = useState('0.20');
+  const [volatility, setVolatility] = useState(() => String(getEstimatedAssetVolatility(CURATED_WATCHLIST_ITEMS[0]?.symbol ?? 'AAPL')));
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<'all' | 'tech' | 'etfs' | 'volatility'>('all');
 
@@ -44,6 +44,7 @@ export function AddPositionModal({
     setSelectedAsset(asset);
     setCustomSymbol(asset.symbol);
     setPrice(String(asset.defaultPrice));
+    setVolatility(String(getEstimatedAssetVolatility(asset.symbol)));
   };
 
   const parsedQty = Math.max(1, parseFloat(quantity) || 100);
@@ -220,7 +221,13 @@ export function AddPositionModal({
                   <input
                     type="text"
                     value={customSymbol}
-                    onChange={(e) => setCustomSymbol(e.target.value.toUpperCase())}
+                    onChange={(e) => {
+                      const sym = e.target.value.toUpperCase();
+                      setCustomSymbol(sym);
+                      if (sym.trim()) {
+                        setVolatility(String(getEstimatedAssetVolatility(sym.trim())));
+                      }
+                    }}
                     placeholder="e.g. AAPL, NVDA, SPY"
                     className="mt-1 w-full rounded-xl border border-ink/10 bg-canvas/80 px-3 py-2 font-mono text-sm font-semibold uppercase text-ink focus:border-accent/60 focus:outline-none"
                     required
@@ -264,9 +271,18 @@ export function AddPositionModal({
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold uppercase tracking-wider text-ink/60">
-                    Annualized Volatility (optional)
-                  </label>
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-semibold uppercase tracking-wider text-ink/60">
+                      Annualized Volatility (analyzed)
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setVolatility(String(getEstimatedAssetVolatility(activeSymbol)))}
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-accent hover:underline"
+                    >
+                      <Sparkles className="h-3 w-3" /> Auto-analyze ({Math.round(getEstimatedAssetVolatility(activeSymbol) * 100)}%)
+                    </button>
+                  </div>
                   <input
                     type="number"
                     step="0.01"
@@ -278,7 +294,7 @@ export function AddPositionModal({
                     className="mt-1 w-full rounded-xl border border-ink/10 bg-canvas/80 px-3 py-2 font-mono text-xs text-ink focus:border-accent/60 focus:outline-none"
                   />
                   <span className="text-[10.5px] text-ink/40">
-                    Used by the Risk Lab engine for closed-form VaR and stress testing.
+                    Analyzed in Portfolio Studio from 30-day realized volatility. Used by the Risk Lab engine for closed-form VaR and stress testing.
                   </span>
                 </div>
 

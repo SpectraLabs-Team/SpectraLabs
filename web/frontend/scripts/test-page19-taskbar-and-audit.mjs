@@ -25,7 +25,7 @@ test('Page 19: Taskbar modification, Development option & Paper Trading audit', 
 
     assert.ok(content.includes('DEV_MODE_KEY'), 'Has persisted Development mode key');
     assert.ok(content.includes('onToggleDevMode'), 'Sidebar supports toggling Development mode');
-    assert.ok(content.includes('Python / DSL Sandbox'), 'Development menu includes Python / DSL Sandbox shortcut');
+    assert.ok(!content.includes('Python / DSL Sandbox'), 'Development toggle does not duplicate workspace shortcuts');
     assert.ok(content.includes('whitespace-nowrap'), 'Taskbar items use whitespace-nowrap to prevent multi-line wrapping');
     assert.ok(!content.includes('Admin Dashboard'), 'Condensed Admin Dashboard label to Admin in taskbar');
     assert.ok(!content.includes('{positions.length} positions · {source}'), 'Removed redundant source/preset text from taskbar pill');

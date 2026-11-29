@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { BookOpen, Briefcase, Building2, ChevronsLeft, ChevronsRight, Code2, Compass, Cpu, CreditCard, Database, FileCode2, FlaskConical, LayoutDashboard, LineChart, Lock, LogOut, Menu, PlugZap, ShieldAlert, ShieldCheck, Sliders, Terminal, TrendingUp, X } from 'lucide-react';
+import { BookOpen, Briefcase, Building2, ChevronsLeft, ChevronsRight, Compass, Cpu, CreditCard, Database, FileCode2, FlaskConical, LayoutDashboard, LineChart, Lock, LogOut, Menu, PlugZap, ShieldAlert, ShieldCheck, Sliders, Terminal, TrendingUp, X } from 'lucide-react';
 import { RolePill } from '@/components/landing/Header';
 import { HelpMenu } from '@/components/onboarding/HelpMenu';
 import { useTour } from '@/components/onboarding/OnboardingTour';
@@ -253,37 +253,14 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, devMode, onTog
                 </span>
               )}
             </button>
-            {devMode && !collapsed && (
-              <div className="mt-1.5 space-y-1 rounded-lg border border-ink/[0.07] bg-ink/[0.02] p-2 text-[11.5px]">
-                <button
-                  type="button"
-                  onClick={() => {
-                    onTab('strategies');
-                    onNavigate?.();
-                  }}
-                  className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-ink/70 hover:bg-ink/[0.05] hover:text-ink"
-                >
-                  <Code2 className="h-3.5 w-3.5 text-accent" />
-                  <span>Python / DSL Sandbox</span>
-                </button>
-                <Link
-                  href="/account"
-                  onClick={onNavigate}
-                  className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-ink/70 hover:bg-ink/[0.05] hover:text-ink"
-                >
-                  <Terminal className="h-3.5 w-3.5 text-accent" />
-                  <span>API Tokens &amp; Keys</span>
-                </Link>
-              </div>
-            )}
           </div>
         </nav>
       </div>
 
       <div className={cn('flex items-center gap-2 border-t border-ink/[0.06] p-3', collapsed ? 'flex-col' : 'justify-between')}>
-        <span data-tour="engine-status" className="flex items-center gap-2 text-[11px] text-ink/50" title={online ? 'Engine online' : 'Engine offline'}>
+        <span data-tour="engine-status" className="flex items-center gap-2 text-[11px] text-ink/50" title={online ? 'System online' : 'System offline'}>
           <span className={cn('h-2 w-2 rounded-full', online ? 'bg-profit' : engine.status === 'offline' ? 'bg-loss' : 'bg-ink/30')} />
-          {!collapsed && (online ? 'Rust engine online' : engine.status === 'offline' ? 'Engine offline' : 'Connecting…')}
+          {!collapsed && (online ? 'Engine online' : engine.status === 'offline' ? 'Engine offline' : 'Connecting…')}
         </span>
         <div className={cn('flex items-center gap-1.5', collapsed && 'flex-col')}>
           <ThemeToggle className="h-8 w-8" />

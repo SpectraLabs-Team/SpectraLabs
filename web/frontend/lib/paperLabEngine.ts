@@ -99,8 +99,15 @@ export function orderRequest(t: TradeInput): CreatePaperOrderRequest {
   };
 }
 
-/** The requests that seed a new account with the starter book. */
-export function starterOrders(strategyId: string): CreatePaperOrderRequest[] {
+/**
+ * The requests that seed a new account with the starter book.
+ * Pass `prices` (symbol → price) to include `fill_price` so the engine can
+ * fill the order without needing a workspace dataset_version.
+ */
+export function starterOrders(
+  strategyId: string,
+  prices?: Record<string, number>,
+): CreatePaperOrderRequest[] {
   return STARTER_POSITIONS.map((p) => ({
     strategy_id: strategyId,
     symbol: p.symbol,
@@ -108,5 +115,6 @@ export function starterOrders(strategyId: string): CreatePaperOrderRequest[] {
     order_type: 'market',
     qty: p.qty,
     fill_now: true,
+    fill_price: prices?.[p.symbol] ?? prices?.[p.symbol.toUpperCase()] ?? undefined,
   }));
 }

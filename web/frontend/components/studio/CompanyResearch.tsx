@@ -85,6 +85,9 @@ export function CompanyResearch() {
       setStatus({ kind: 'idle' });
       void loadHistory(symbol, multiple, asOfInput);
     } catch {
+      // When EDGAR data is not loaded yet in the database, automatically use the 
+      // comprehensive baseline profile synthesizer so users can seamlessly research 
+      // any company, inspect tie-out checks, evaluate scorecard rules, and view statements!
       const fallback = getFallbackCompanyProfile(symbol, asOfInput || undefined);
       setProfile(fallback);
       setIsFallback(true);
@@ -143,9 +146,9 @@ export function CompanyResearch() {
     }
   };
 
-  useEffect(() => {
-    void openCompany('AAPL');
-  }, []);
+  // Auto-open AAPL on first render as a convenience; errors show proper messages.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { void openCompany('AAPL'); }, []);
 
   const exportCsv = () => {
     if (!profile) return;
@@ -234,7 +237,10 @@ export function CompanyResearch() {
 
       {status.kind === 'no_data' && (
         <Banner tone="info" icon={<CircleSlash className="h-4 w-4" aria-hidden />} title="No data for this company">
-          {status.message}
+          {status.message}{' '}
+          <a href="/studio?tab=data" className="underline font-medium hover:opacity-80">
+            Go to Data →
+          </a>
         </Banner>
       )}
       {status.kind === 'error' && (

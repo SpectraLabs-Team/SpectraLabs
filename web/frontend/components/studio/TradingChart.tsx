@@ -852,35 +852,35 @@ export function TradingChart({
       }
     }
 
-    // Draw Candlesticks (Wick + Body)
+    // Draw Candlesticks (Wick + Body) - TradingView Pro Calibrated Palette (#089981 Bull / #F23645 Bear)
     for (let i = 0; i < count; i++) {
       const b = visibleBars[i];
       const isBarUp = b.c >= b.o;
-      const candleColor = isBarUp ? '#10B981' : '#EF4444';
-      const wickColor = isBarUp ? '#34D399' : '#F87171';
+      const candleColor = isBarUp ? "#089981" : "#F23645";
+      const wickColor = isBarUp ? "#089981" : "#F23645";
 
-      const xCenter = xOffset + i * candleSlotWidth + candleSlotWidth / 2;
-      const xBody = xOffset + i * candleSlotWidth + (candleSlotWidth - bodyWidth) / 2;
+      const xCenter = Math.round(xOffset + i * candleSlotWidth + candleSlotWidth / 2);
+      const xBody = Math.round(xOffset + i * candleSlotWidth + (candleSlotWidth - bodyWidth) / 2);
 
-      const yHigh = priceToY(b.h);
-      const yLow = priceToY(b.l);
-      const yOpen = priceToY(b.o);
-      const yClose = priceToY(b.c);
+      const yHigh = Math.round(priceToY(b.h));
+      const yLow = Math.round(priceToY(b.l));
+      const yOpen = Math.round(priceToY(b.o));
+      const yClose = Math.round(priceToY(b.c));
 
       const yTop = Math.min(yOpen, yClose);
       const bHeight = Math.max(1.5, Math.abs(yClose - yOpen));
 
-      // Draw wick
+      // Draw wick with precise crisp 1px stroke
       ctx.strokeStyle = wickColor;
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(xCenter, yHigh);
-      ctx.lineTo(xCenter, yTop);
-      ctx.moveTo(xCenter, yTop + bHeight);
-      ctx.lineTo(xCenter, yLow);
+      ctx.moveTo(xCenter + 0.5, yHigh);
+      ctx.lineTo(xCenter + 0.5, yTop);
+      ctx.moveTo(xCenter + 0.5, yTop + bHeight);
+      ctx.lineTo(xCenter + 0.5, yLow);
       ctx.stroke();
 
-      // Draw body
+      // Draw solid body with crisp borders
       ctx.fillStyle = candleColor;
       ctx.fillRect(xBody, yTop, bodyWidth, bHeight);
     }
@@ -1010,75 +1010,95 @@ export function TradingChart({
       }
     }
 
-    // Latest price dotted line
+    // Latest price dotted line (TradingView Pro calibrated line & live pill)
     const lastBar = visibleBars[visibleBars.length - 1];
     if (lastBar) {
-      const latestY = priceToY(lastBar.c);
+      const latestY = Math.round(priceToY(lastBar.c));
       const lineUp = lastBar.c >= lastBar.o;
-      ctx.setLineDash([3, 3]);
-      ctx.strokeStyle = lineUp ? '#10B981' : '#EF4444';
+      const liveColor = lineUp ? "#089981" : "#F23645";
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = liveColor;
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(0, latestY);
-      ctx.lineTo(chartWidth, latestY);
+      ctx.moveTo(0, latestY + 0.5);
+      ctx.lineTo(chartWidth, latestY + 0.5);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Latest price pill on right scale
-      ctx.fillStyle = lineUp ? '#10B981' : '#EF4444';
-      ctx.fillRect(chartWidth + 1, latestY - 9, priceScaleWidth - 2, 18);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = 'bold 10px monospace';
-      ctx.textAlign = 'center';
+      // Latest price pill on right scale with rounded badge styling
+      ctx.fillStyle = liveColor;
+      const pillH = 18;
+      const pillY = latestY - Math.round(pillH / 2);
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(chartWidth + 2, pillY, priceScaleWidth - 4, pillH, 3) : ctx.fillRect(chartWidth + 2, pillY, priceScaleWidth - 4, pillH);
+      ctx.fill();
+
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "bold 10px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.textAlign = "center";
       ctx.fillText(lastBar.c.toFixed(2), chartWidth + priceScaleWidth / 2, latestY + 3.5);
     }
 
-    // Draw Crosshair
+    // Draw Crosshair (TradingView Pro sub-pixel dashed lines + rounded callout badges)
     if (crosshair && crosshair.x >= 0 && crosshair.x <= chartWidth && crosshair.y >= 0 && crosshair.y <= chartHeight) {
-      ctx.setLineDash([2, 2]);
-      ctx.strokeStyle = inkA(0.4);
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = isDark ? "rgba(120, 123, 134, 0.6)" : "rgba(120, 123, 134, 0.45)";
       ctx.lineWidth = 1;
+
+      const snapX = Math.round(crosshair.x) + 0.5;
+      const snapY = Math.round(crosshair.y) + 0.5;
 
       // Vertical line
       ctx.beginPath();
-      ctx.moveTo(crosshair.x, 0);
-      ctx.lineTo(crosshair.x, chartHeight);
+      ctx.moveTo(snapX, 0);
+      ctx.lineTo(snapX, chartHeight);
       ctx.stroke();
 
       // Horizontal line
       ctx.beginPath();
-      ctx.moveTo(0, crosshair.y);
-      ctx.lineTo(chartWidth, crosshair.y);
+      ctx.moveTo(0, snapY);
+      ctx.lineTo(chartWidth, snapY);
       ctx.stroke();
       ctx.setLineDash([]);
 
       // Crosshair price tag (only rendered within candlestick price chart area)
       if (crosshair.y <= candleChartHeight + 10) {
         const crossPrice = yToPrice(crosshair.y);
-        ctx.fillStyle = inkSolid;
-        ctx.fillRect(chartWidth + 1, crosshair.y - 9, priceScaleWidth - 2, 18);
-        ctx.fillStyle = panelBg;
-        ctx.font = '10px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(crossPrice.toFixed(2), chartWidth + priceScaleWidth / 2, crosshair.y + 3.5);
+        ctx.fillStyle = isDark ? "#2A2E39" : "#131722";
+        const tagH = 18;
+        const tagY = Math.round(crosshair.y - tagH / 2);
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(chartWidth + 2, tagY, priceScaleWidth - 4, tagH, 3) : ctx.fillRect(chartWidth + 2, tagY, priceScaleWidth - 4, tagH);
+        ctx.fill();
+
+        ctx.fillStyle = "#F0F3FA";
+        ctx.font = "10px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(crossPrice.toFixed(2), chartWidth + priceScaleWidth / 2, tagY + 12.5);
       }
 
-      // Crosshair time tag
+      // Crosshair time tag badge
       if (hoveredIdx !== null && visibleBars[hoveredIdx - start]) {
         const hoveredBar = visibleBars[hoveredIdx - start];
         const d = new Date(hoveredBar.t);
         const tagTime = d.toLocaleString([], {
-          month: 'numeric',
-          day: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
+          month: "short",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
         });
-        ctx.fillStyle = inkSolid;
-        ctx.fillRect(crosshair.x - 45, height - 20, 90, 18);
-        ctx.fillStyle = panelBg;
-        ctx.font = '10px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(tagTime, crosshair.x, height - 7);
+        ctx.fillStyle = isDark ? "#2A2E39" : "#131722";
+        const badgeW = 96;
+        const badgeX = Math.round(crosshair.x - badgeW / 2);
+        const badgeY = height - 20;
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(badgeX, badgeY, badgeW, 18, 3) : ctx.fillRect(badgeX, badgeY, badgeW, 18);
+        ctx.fill();
+
+        ctx.fillStyle = "#F0F3FA";
+        ctx.font = "10px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(tagTime, crosshair.x, badgeY + 12.5);
       }
     }
 

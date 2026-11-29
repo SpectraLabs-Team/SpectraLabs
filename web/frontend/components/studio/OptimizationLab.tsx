@@ -369,7 +369,7 @@ export function OptimizationLab() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Controls & Queue form */}
           <div className="space-y-4 lg:col-span-4">
-            <div className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs">
+            <div data-tour="optimization-sweeps" className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs">
               <h2 className="text-sm font-semibold text-ink">New Parameter Sweep</h2>
               <p className="mt-1 text-xs text-ink/50">Run multi-trial grid or Monte Carlo random search across parameters.</p>
 
@@ -574,7 +574,7 @@ export function OptimizationLab() {
 
                 {/* 2D SENSITIVITY HEATMAP */}
                 {selectedSweepDetail.sensitivity ? (
-                  <div className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs">
+                  <div data-tour="optimization-sweeps" className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs">
                     <div className="flex items-center justify-between">
                       <div>
                         <h3 className="text-sm font-semibold text-ink flex items-center gap-2">
@@ -686,7 +686,7 @@ export function OptimizationLab() {
                   });
 
                   return (
-                    <div className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs">
+                    <div data-tour="optimization-sweeps" className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs">
                       <div className="flex items-center justify-between">
                         <div>
                           <h3 className="text-sm font-semibold text-ink">
@@ -818,7 +818,7 @@ export function OptimizationLab() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Walk-forward Form */}
           <div className="space-y-4 lg:col-span-4">
-            <div className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs">
+            <div data-tour="optimization-sweeps" className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs">
               <h2 className="text-sm font-semibold text-ink">Walk-Forward Validation</h2>
               <p className="mt-1 text-xs text-ink/50">Stitch non-overlapping out-of-sample test windows to compute Walk-Forward Efficiency (WFE).</p>
 
@@ -954,7 +954,7 @@ export function OptimizationLab() {
                 </div>
 
                 {/* Walk-Forward Timeline Chart (Task 9) */}
-                <div className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs">
+                <div data-tour="optimization-sweeps" className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs">
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <h3 className="text-sm font-semibold text-ink flex items-center gap-2">
@@ -1031,7 +1031,7 @@ export function OptimizationLab() {
       {activeTab === 'overfitting' && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-4">
-            <div className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs">
+            <div data-tour="optimization-sweeps" className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs">
               <h2 className="text-sm font-semibold text-ink">Overfitting Simulation Lab</h2>
               <p className="mt-1 text-xs text-ink/50">Calculate Probabilistic Sharpe, Deflated Sharpe, and CSCV Probability of Backtest Overfitting (PBO).</p>
 
@@ -1153,7 +1153,7 @@ export function OptimizationLab() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Seal Holdout Form */}
           <div className="space-y-4 lg:col-span-4">
-            <div className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs">
+            <div data-tour="optimization-sweeps" className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs">
               <h2 className="text-sm font-semibold text-ink flex items-center gap-2">
                 <Lock className="h-4 w-4 text-accent" />
                 Seal New Holdout Dataset
@@ -1284,7 +1284,7 @@ export function OptimizationLab() {
                 </div>
 
                 {/* Audit trail */}
-                <div className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs">
+                <div data-tour="optimization-sweeps" className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs">
                   <div className="flex items-center justify-between">
                     <div>
                       <h4 className="text-xs font-semibold text-ink uppercase tracking-wider">Evaluation Audit Trail</h4>

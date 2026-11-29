@@ -386,7 +386,7 @@ export function ExperimentRegistry() {
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
         <section className="space-y-5">
-          <form onSubmit={createExperiment} className="rounded-2xl border border-ink/10 bg-ink/[0.025] p-5">
+          <form data-tour="registry-create" onSubmit={createExperiment} className="rounded-2xl border border-ink/10 bg-ink/[0.025] p-5">
             <h2 className="flex items-center gap-2 text-base font-semibold text-ink"><Plus className="h-4 w-4 text-accent" />New experiment</h2>
             <label className="mt-4 block text-xs font-medium text-ink/65">Name
               <input required maxLength={200} value={name} onChange={(event) => setName(event.target.value)} className="input mt-1 w-full" placeholder="Momentum baseline" />
@@ -415,7 +415,7 @@ export function ExperimentRegistry() {
             <button disabled={busy} className="btn-primary mt-4 inline-flex items-center gap-2"><Plus className="h-4 w-4" />Create experiment</button>
           </form>
 
-          <div className="rounded-2xl border border-ink/10 bg-ink/[0.025] p-5">
+          <div data-tour="registry-runs" className="rounded-2xl border border-ink/10 bg-ink/[0.025] p-5">
             <h2 className="text-base font-semibold text-ink">Experiments <span className="font-mono text-xs text-ink/40">{items.length}</span></h2>
             <div className="mt-3 space-y-2">
               {items.map((item) => (
@@ -545,7 +545,7 @@ export function ExperimentRegistry() {
             </div>
           )}
 
-          <div className="rounded-2xl border border-ink/10 bg-ink/[0.025] p-5">
+          <div data-tour="registry-runs" className="rounded-2xl border border-ink/10 bg-ink/[0.025] p-5">
             <h2 className="flex items-center gap-2 text-base font-semibold text-ink"><Beaker className="h-4 w-4 text-accent" />Run SMA crossover backtest</h2>
             <p className="mt-1 text-xs text-ink/50">{selectedExperiment ? `Recorded under ${selectedExperiment.name}.` : 'No experiment selected: the run goes to Unsorted.'} Paste OHLCV CSV, up to 10 MB.</p>
             <form onSubmit={startBacktest} className="mt-4 space-y-3">
@@ -581,7 +581,7 @@ export function ExperimentRegistry() {
             </form>
           </div>
 
-          <div className="rounded-2xl border border-ink/10 bg-ink/[0.025] p-5">
+          <div data-tour="registry-runs" className="rounded-2xl border border-ink/10 bg-ink/[0.025] p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <h2 className="text-base font-semibold text-ink">

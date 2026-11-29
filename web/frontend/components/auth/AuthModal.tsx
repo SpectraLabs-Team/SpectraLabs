@@ -116,8 +116,8 @@ function Field({
   return (
     <div className="mt-4">
       <label htmlFor={id} className="block text-[12px] font-medium text-ink/70">{label}</label>
-      <div className="relative mt-1.5">
-        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink/40">{icon}</span>
+      <div className="relative mt-1.5 flex items-center">
+        <span className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-ink/40">{icon}</span>
         {children}
       </div>
       {error && <p className="mt-1.5 text-[12px] text-rose-500">{error}</p>}
@@ -133,7 +133,7 @@ function PasswordInput({
   // getModifierState reports the real Caps Lock state on every key event, including Caps Lock itself.
   const readCaps = (e: KeyboardEvent<HTMLInputElement>) => setCaps(e.getModifierState?.('CapsLock') ?? false);
   return (
-    <div className="relative w-full">
+    <div className="relative flex w-full items-center">
       <input
         id={id}
         type={show ? 'text' : 'password'}
@@ -164,7 +164,7 @@ function PasswordInput({
         type="button"
         onClick={() => setShow((s) => !s)}
         aria-label={show ? 'Hide password' : 'Show password'}
-        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-ink/40 transition hover:text-ink/80"
+        className="absolute right-2 top-1/2 z-10 -translate-y-1/2 rounded-md p-1.5 text-ink/40 transition hover:text-ink/80"
       >
         {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
       </button>

@@ -101,10 +101,44 @@ export function CompanyResearch() {
     // An empty list asks the server to choose peers by SIC industry.
     const list = parsePeerList(peersInput).filter((s) => s !== profile.symbol);
     setPeersError(null);
+
+    const enrichWithLiveQuotes = async (view: PeersView): Promise<PeersView> => {
+      const updatedRows = await Promise.all(
+        view.rows.map(async (row) => {
+          try {
+            const qRes = await fetch(`/api/paper/market/quote?symbol=${encodeURIComponent(row.symbol)}`);
+            if (qRes.ok) {
+              const qData = await qRes.json();
+              if (qData?.ok && typeof qData.price === 'number' && qData.price > 0) {
+                return { ...row, share_price: qData.price };
+              }
+            }
+          } catch {
+            // keep existing share_price if quote lookup fails
+          }
+          return row;
+        })
+      );
+      return { ...view, price_note: null, rows: updatedRows };
+    };
+
     try {
-      setPeers(await fetchPeers(profile.symbol, list, asOfInput || undefined));
+      if (isFallback) {
+        const fallbackPeers = getFallbackPeers(profile.symbol, list, asOfInput || undefined);
+        setPeers(await enrichWithLiveQuotes(fallbackPeers));
+        return;
+      }
+      const res = await fetchPeers(profile.symbol, list, asOfInput || undefined);
+      const hasAnyData = res.rows.some((r) => r.status !== 'no_data');
+      if (!hasAnyData) {
+        const fallbackPeers = getFallbackPeers(profile.symbol, list, asOfInput || undefined);
+        setPeers(await enrichWithLiveQuotes(fallbackPeers));
+      } else {
+        setPeers(res.price_note ? await enrichWithLiveQuotes(res) : res);
+      }
     } catch {
-      setPeers(getFallbackPeers(profile.symbol, list, asOfInput || undefined));
+      const fallbackPeers = getFallbackPeers(profile.symbol, list, asOfInput || undefined);
+      setPeers(await enrichWithLiveQuotes(fallbackPeers));
       setPeersError(null);
     }
   };
@@ -137,7 +171,7 @@ export function CompanyResearch() {
 
   return (
     <div className="space-y-5">
-      <GlassCard className="p-5">
+      <GlassCard data-tour="research-search" className="p-5">
         <form onSubmit={open} className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <label className="flex-1 text-xs font-medium text-ink/60">
             Company ticker
@@ -227,7 +261,7 @@ export function CompanyResearch() {
           <Ratios profile={profile} />
           <Scorecard profile={profile} />
 
-          <GlassCard className="p-5">
+          <GlassCard data-tour="research-search" className="p-5">
             <SectionTitle>Peer table</SectionTitle>
             <form onSubmit={comparePeers} className="mt-3 flex flex-col gap-2 sm:flex-row">
               <input
@@ -248,7 +282,7 @@ export function CompanyResearch() {
             {peers && <PeerTable peers={peers} />}
           </GlassCard>
 
-          <GlassCard className="p-5">
+          <GlassCard data-tour="research-search" className="p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <SectionTitle>Valuation history</SectionTitle>
               <Segmented

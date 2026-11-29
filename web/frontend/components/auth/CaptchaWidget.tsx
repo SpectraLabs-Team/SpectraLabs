@@ -52,6 +52,10 @@ export function CaptchaWidget({ action, onVerify, onError, onExpire, className =
     // Dynamically inject Turnstile script only when widget is mounted
     const scriptId = 'cloudflare-turnstile-api';
     let script = document.getElementById(scriptId) as HTMLScriptElement | null;
+    const onLoad = () => setLoaded(true);
+    const timeout = setTimeout(() => {
+      if (!window.turnstile) setFallbackInteractive(true);
+    }, 4000);
 
     if (!script) {
       script = document.createElement('script');
@@ -59,7 +63,7 @@ export function CaptchaWidget({ action, onVerify, onError, onExpire, className =
       script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
       script.async = true;
       script.defer = true;
-      script.onload = () => setLoaded(true);
+      script.onload = onLoad;
       script.onerror = () => {
         setFallbackInteractive(true);
         if (onError) onError('Could not load security check.');
@@ -68,8 +72,13 @@ export function CaptchaWidget({ action, onVerify, onError, onExpire, className =
     } else if (window.turnstile) {
       setLoaded(true);
     } else {
-      script.addEventListener('load', () => setLoaded(true));
+      script.addEventListener('load', onLoad);
     }
+
+    return () => {
+      clearTimeout(timeout);
+      script?.removeEventListener('load', onLoad);
+    };
   }, [onError]);
 
   useEffect(() => {
@@ -84,7 +93,7 @@ export function CaptchaWidget({ action, onVerify, onError, onExpire, className =
       widgetIdRef.current = window.turnstile.render(containerRef.current, {
         sitekey: siteKey,
         action,
-        theme: 'dark',
+        theme: 'auto',
         size: 'flexible',
         callback: (token: string) => {
           onVerify(token);
@@ -114,9 +123,15 @@ export function CaptchaWidget({ action, onVerify, onError, onExpire, className =
     <div
       role="region"
       aria-label="Security verification challenge"
-      className={`relative my-2 w-full max-w-[300px] mx-auto min-h-[65px] flex flex-col items-center justify-center rounded-lg border border-white/10 bg-black/40 p-1 ${className}`}
+      className={`relative my-2 w-full max-w-[300px] mx-auto min-h-[65px] flex flex-col items-center justify-center rounded-xl border border-ink/10 bg-ink/[0.03] p-1.5 ${className}`}
     >
       <div ref={containerRef} className="w-full flex justify-center" />
+
+      {!loaded && !fallbackInteractive && (
+        <div className="text-center p-2 text-xs text-ink/55">
+          Loading security verification…
+        </div>
+      )}
 
       {/* Screen reader non-visual alternative information */}
       <span className="sr-only">
@@ -124,7 +139,7 @@ export function CaptchaWidget({ action, onVerify, onError, onExpire, className =
       </span>
 
       {fallbackInteractive && (
-        <div className="text-center p-2 text-xs text-amber-300">
+        <div className="text-center p-2 text-xs text-ink/60">
           Security challenge offline. Proceed with rate-limited submission.
         </div>
       )}

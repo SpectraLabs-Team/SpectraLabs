@@ -14,9 +14,11 @@ import {
   HelpCircle,
   Info,
   Layers,
+  Plus,
   RefreshCw,
   ShieldCheck,
   TrendingUp,
+  X,
   Zap,
 } from 'lucide-react';
 import { Badge, GlassCard, Spinner } from '@/components/ui/primitives';
@@ -74,6 +76,29 @@ export interface PreMarketCuesData {
 }
 
 const CHECKLIST_STORAGE_KEY = 'spectra_premarket_checklist_state';
+const CUSTOM_CHECKLIST_STORAGE_KEY = 'spectra_premarket_custom_checklist';
+
+interface ChecklistItem {
+  id: string;
+  label: string;
+  custom?: boolean;
+}
+
+const DEFAULT_CHECKLIST_ITEMS: ChecklistItem[] = [
+  { id: 'corp_actions', label: 'Check Corporate Action Ex-Dates & Dividends' },
+  { id: 'risk_limits', label: 'Verify Stop Losses & Pre-Trade Risk Limits' },
+  { id: 'economic_events', label: 'Review RBI / FED High-Impact Calendar' },
+  { id: 'gap_cues', label: 'Assess Overnight GIFT Nifty & Futures Gap Cues' },
+  { id: 'gateway_health', label: 'Confirm Broker Gateway & Live Market Feeds' },
+];
+
+const DEFAULT_CHECKED_STATE: Record<string, boolean> = {
+  corp_actions: true,
+  risk_limits: false,
+  economic_events: false,
+  gap_cues: false,
+  gateway_health: true,
+};
 
 export function PreMarketIntelligenceCard() {
   const { positions, stats } = usePortfolio();
@@ -85,41 +110,95 @@ export function PreMarketIntelligenceCard() {
   const [showMacroMatrix, setShowMacroMatrix] = useState(false);
 
   // Interactive Checklist (9:00 AM Daily Readiness Workflow)
-  const [checkedItems, setCheckedItems] = useState<{ [key: string]: boolean }>({
-    corp_actions: true,
-    risk_limits: false,
-    economic_events: false,
-    gap_cues: false,
-    gateway_health: true,
-  });
+  const [checkedItems, setCheckedItems] = useState<Record<string, boolean>>(DEFAULT_CHECKED_STATE);
+  const [customItems, setCustomItems] = useState<ChecklistItem[]>([]);
+  const [newChecklistLabel, setNewChecklistLabel] = useState('');
 
   useEffect(() => {
     try {
       const stored = localStorage.getItem(CHECKLIST_STORAGE_KEY);
-      if (stored) setCheckedItems(JSON.parse(stored));
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (parsed && typeof parsed === 'object') {
+          setCheckedItems({ ...DEFAULT_CHECKED_STATE, ...parsed });
+        }
+      }
+      const storedCustom = localStorage.getItem(CUSTOM_CHECKLIST_STORAGE_KEY);
+      if (storedCustom) {
+        const parsedCustom = JSON.parse(storedCustom);
+        if (Array.isArray(parsedCustom)) {
+          setCustomItems(parsedCustom.filter((item) => item && typeof item.id === 'string' && typeof item.label === 'string'));
+        }
+      }
     } catch {
       // ignore
     }
   }, []);
 
+  const allChecklistItems = useMemo(
+    () => [...DEFAULT_CHECKLIST_ITEMS, ...customItems],
+    [customItems],
+  );
+
+  const persistChecked = (updated: Record<string, boolean>) => {
+    try {
+      localStorage.setItem(CHECKLIST_STORAGE_KEY, JSON.stringify(updated));
+    } catch {
+      // ignore
+    }
+  };
+
+  const persistCustom = (updated: ChecklistItem[]) => {
+    try {
+      localStorage.setItem(CUSTOM_CHECKLIST_STORAGE_KEY, JSON.stringify(updated));
+    } catch {
+      // ignore
+    }
+  };
+
   const toggleChecklist = (key: string) => {
     setCheckedItems((prev) => {
       const updated = { ...prev, [key]: !prev[key] };
-      try {
-        localStorage.setItem(CHECKLIST_STORAGE_KEY, JSON.stringify(updated));
-      } catch {
-        // ignore
-      }
+      persistChecked(updated);
       return updated;
     });
   };
 
   const markAllChecklist = (done: boolean) => {
+    setCheckedItems(() => {
+      const updated: Record<string, boolean> = {};
+      for (const item of allChecklistItems) {
+        updated[item.id] = done;
+      }
+      persistChecked(updated);
+      return updated;
+    });
+  };
+
+  const addCustomChecklistItem = (e: React.FormEvent) => {
+    e.preventDefault();
+    const label = newChecklistLabel.trim();
+    if (!label) return;
+    const id = `custom_${Date.now()}`;
+    const nextCustom = [...customItems, { id, label, custom: true }];
+    setCustomItems(nextCustom);
+    persistCustom(nextCustom);
     setCheckedItems((prev) => {
-      const updated = Object.keys(prev).reduce((acc, k) => ({ ...acc, [k]: done }), {});
-      try {
-        localStorage.setItem(CHECKLIST_STORAGE_KEY, JSON.stringify(updated));
-      } catch {}
+      const updated = { ...prev, [id]: false };
+      persistChecked(updated);
+      return updated;
+    });
+    setNewChecklistLabel('');
+  };
+
+  const removeCustomChecklistItem = (id: string) => {
+    const nextCustom = customItems.filter((item) => item.id !== id);
+    setCustomItems(nextCustom);
+    persistCustom(nextCustom);
+    setCheckedItems((prev) => {
+      const updated = { ...prev };
+      delete updated[id];
+      persistChecked(updated);
       return updated;
     });
   };
@@ -464,73 +543,68 @@ export function PreMarketIntelligenceCard() {
                 </p>
 
                 <div className="mt-3 space-y-2 text-xs">
-                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-ink/5 bg-canvas/40 p-2 transition hover:bg-canvas/70">
-                    <input
-                      type="checkbox"
-                      checked={checkedItems.corp_actions}
-                      onChange={() => toggleChecklist('corp_actions')}
-                      className="rounded border-ink/20 text-accent focus:ring-0"
-                    />
-                    <span className={checkedItems.corp_actions ? 'line-through text-ink/50' : 'text-ink'}>
-                      Check Corporate Action Ex-Dates & Dividends
-                    </span>
-                  </label>
-
-                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-ink/5 bg-canvas/40 p-2 transition hover:bg-canvas/70">
-                    <input
-                      type="checkbox"
-                      checked={checkedItems.risk_limits}
-                      onChange={() => toggleChecklist('risk_limits')}
-                      className="rounded border-ink/20 text-accent focus:ring-0"
-                    />
-                    <span className={checkedItems.risk_limits ? 'line-through text-ink/50' : 'text-ink'}>
-                      Verify Stop Losses & Pre-Trade Risk Limits
-                    </span>
-                  </label>
-
-                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-ink/5 bg-canvas/40 p-2 transition hover:bg-canvas/70">
-                    <input
-                      type="checkbox"
-                      checked={checkedItems.economic_events}
-                      onChange={() => toggleChecklist('economic_events')}
-                      className="rounded border-ink/20 text-accent focus:ring-0"
-                    />
-                    <span className={checkedItems.economic_events ? 'line-through text-ink/50' : 'text-ink'}>
-                      Review RBI / FED High-Impact Calendar
-                    </span>
-                  </label>
-
-                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-ink/5 bg-canvas/40 p-2 transition hover:bg-canvas/70">
-                    <input
-                      type="checkbox"
-                      checked={checkedItems.gap_cues}
-                      onChange={() => toggleChecklist('gap_cues')}
-                      className="rounded border-ink/20 text-accent focus:ring-0"
-                    />
-                    <span className={checkedItems.gap_cues ? 'line-through text-ink/50' : 'text-ink'}>
-                      Assess Overnight GIFT Nifty & Futures Gap Cues
-                    </span>
-                  </label>
-
-                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-ink/5 bg-canvas/40 p-2 transition hover:bg-canvas/70">
-                    <input
-                      type="checkbox"
-                      checked={checkedItems.gateway_health}
-                      onChange={() => toggleChecklist('gateway_health')}
-                      className="rounded border-ink/20 text-accent focus:ring-0"
-                    />
-                    <span className={checkedItems.gateway_health ? 'line-through text-ink/50' : 'text-ink'}>
-                      Confirm Broker Gateway & Live Market Feeds
-                    </span>
-                  </label>
+                  {allChecklistItems.map((item) => {
+                    const checked = Boolean(checkedItems[item.id]);
+                    return (
+                      <div
+                        key={item.id}
+                        className="flex items-center gap-2 rounded-lg border border-ink/5 bg-canvas/40 p-2 transition hover:bg-canvas/70"
+                      >
+                        <label className="flex flex-1 cursor-pointer items-center gap-2 min-w-0">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleChecklist(item.id)}
+                            className="rounded border-ink/20 text-accent focus:ring-0"
+                          />
+                          <span className={checked ? 'line-through text-ink/50 truncate' : 'text-ink truncate'}>
+                            {item.label}
+                          </span>
+                        </label>
+                        {item.custom && (
+                          <button
+                            type="button"
+                            onClick={() => removeCustomChecklistItem(item.id)}
+                            className="rounded p-0.5 text-ink/40 transition hover:bg-ink/10 hover:text-rose-500"
+                            aria-label={`Remove ${item.label}`}
+                            title="Remove custom item"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
+
+                <form onSubmit={addCustomChecklistItem} className="mt-2.5 flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    value={newChecklistLabel}
+                    onChange={(e) => setNewChecklistLabel(e.target.value)}
+                    placeholder="Add custom checklist item..."
+                    maxLength={120}
+                    className="h-8 flex-1 rounded-lg border border-ink/10 bg-canvas/50 px-2.5 text-xs text-ink placeholder:text-ink/45 focus:border-accent/50 focus:outline-none"
+                    aria-label="Add custom checklist item"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!newChecklistLabel.trim()}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-accent/30 bg-accent/10 px-2.5 text-xs font-semibold text-accent transition hover:bg-accent/20 disabled:opacity-40"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add
+                  </button>
+                </form>
               </div>
 
               <div className="mt-3 flex items-center justify-between border-t border-ink/10 pt-2 text-[10px] text-ink/50">
                 <span className="flex items-center gap-1">
                   <ShieldCheck className="h-3 w-3 text-profit" /> Checklists persist automatically
                 </span>
-                <span>{Object.values(checkedItems).filter(Boolean).length}/5 Complete</span>
+                <span>
+                  {allChecklistItems.filter((item) => Boolean(checkedItems[item.id])).length}/{allChecklistItems.length} Complete
+                </span>
               </div>
             </div>
           </div>

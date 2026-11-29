@@ -294,8 +294,8 @@ export function ProvidersManager({
                 </span>
               </div>
               <p className="mt-1 text-xs text-ink/70">
-                SpectraLabs natively integrates free market data connectors for Crypto (Binance 24/7 Spot & Perpetuals),
-                Global Equities (Yahoo Finance for US, Indian NSE/BSE, EU), Commodities, and FX rates. Ingest real datasets or schedule automated refreshes.
+                SpectraLabs natively integrates real-time market data connectors for Crypto (24/7 Spot &amp; Perpetuals),
+                Global Equities (US, Indian NSE/BSE, EU), Commodities, and FX rates. Ingest real datasets or schedule automated refreshes.
               </p>
             </div>
           </div>
@@ -304,31 +304,31 @@ export function ProvidersManager({
 
       {/* Provider Status Grid */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {/* Binance */}
+        {/* Crypto Feed */}
         <GlassCard className="p-4 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Coins className="h-5 w-5 text-amber-500" />
-              <span className="font-semibold text-ink text-sm">Binance Public API</span>
+              <span className="font-semibold text-ink text-sm">Crypto Spot &amp; Perpetuals Feed</span>
             </div>
             <Badge tone="profit">100% Free</Badge>
           </div>
           <p className="text-xs text-ink/60">
-            Real-time & historical crypto klines, continuous perpetuals, quarterly contracts, and mark pricing. No auth needed.
+            Real-time &amp; historical crypto klines, continuous perpetuals, quarterly contracts, and mark pricing. No auth needed.
           </p>
           <div className="space-y-1 text-[11px] font-mono text-ink/70 border-t border-ink/5 pt-2">
             <div>Markets: <span className="text-ink font-medium">BTC, ETH, SOL, Altcoins</span></div>
-            <div>Endpoints: <span className="text-ink/60">api.binance.com / fapi</span></div>
+            <div>Coverage: <span className="text-ink/60">Spot &amp; Perpetual Klines</span></div>
             <div>Rate Limit: <span className="text-emerald-500 font-medium">1,200 req/min</span></div>
           </div>
         </GlassCard>
 
-        {/* Yahoo Finance */}
+        {/* Global Equities & Macro Feed */}
         <GlassCard className="p-4 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Globe2 className="h-5 w-5 text-sky-500" />
-              <span className="font-semibold text-ink text-sm">Yahoo Finance Global</span>
+              <span className="font-semibold text-ink text-sm">Global Equities, FX &amp; Futures</span>
             </div>
             <Badge tone="profit">100% Free</Badge>
           </div>
@@ -337,17 +337,17 @@ export function ProvidersManager({
           </p>
           <div className="space-y-1 text-[11px] font-mono text-ink/70 border-t border-ink/5 pt-2">
             <div>Markets: <span className="text-ink font-medium">US, India (NSE/BSE), EU, FX</span></div>
-            <div>Endpoints: <span className="text-ink/60">query1.finance.yahoo.com</span></div>
+            <div>Settlement: <span className="text-ink/60">Multi-Exchange Sync</span></div>
             <div>Coverage: <span className="text-emerald-500 font-medium">Stocks, FX, Futures, Options</span></div>
           </div>
         </GlassCard>
 
-        {/* Alpaca */}
+        {/* US Equities Execution & Market Feed */}
         <GlassCard className="p-4 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Activity className="h-5 w-5 text-purple-500" />
-              <span className="font-semibold text-ink text-sm">Alpaca Market Data</span>
+              <span className="font-semibold text-ink text-sm">US Equities Execution Feed</span>
             </div>
             <Badge tone="accent">Free Key Tier</Badge>
           </div>
@@ -356,8 +356,8 @@ export function ProvidersManager({
           </p>
           <div className="space-y-1 text-[11px] font-mono text-ink/70 border-t border-ink/5 pt-2">
             <div>Markets: <span className="text-ink font-medium">US Equities (IEX feed)</span></div>
-            <div>Endpoints: <span className="text-ink/60">data.alpaca.markets/v2</span></div>
-            <div>Auth: <span className="text-ink font-medium">API Key & Secret</span></div>
+            <div>Capabilities: <span className="text-ink/60">Quotes &amp; Paper Routing</span></div>
+            <div>Auth: <span className="text-ink font-medium">API Key &amp; Secret</span></div>
           </div>
         </GlassCard>
       </div>

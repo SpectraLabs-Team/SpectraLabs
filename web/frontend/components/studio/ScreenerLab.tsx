@@ -465,7 +465,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
         <div className="flex flex-col lg:grid lg:grid-cols-[340px_1fr] gap-5 items-start">
           {/* LEFT COLUMN: FILTERS & RANKING SIDEBAR (Responsive drawer for mobile) */}
           <div className="w-full space-y-4">
-            <GlassCard className="p-4 rounded-2xl border border-ink/10">
+            <GlassCard data-tour="screener-filters" className="p-4 rounded-2xl border border-ink/10">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
                   <Sliders className="h-4 w-4 text-cyan-400" />
@@ -758,7 +758,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
 
           {/* RIGHT COLUMN: CANDIDATE RESULTS TABLE & ACTIONS (Task 5, 6, 7) */}
           <div className="w-full space-y-4">
-            <GlassCard className="p-4 rounded-2xl border border-ink/10">
+            <GlassCard data-tour="screener-filters" className="p-4 rounded-2xl border border-ink/10">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                 <div>
                   <h2 className="text-base font-bold flex items-center gap-2">

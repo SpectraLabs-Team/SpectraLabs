@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { BookOpen, ChevronDown } from 'lucide-react';
+import { BookOpen, ChevronDown, MapPinned } from 'lucide-react';
 import type { StudioTab } from './StudioShell';
+import { useTour } from '@/components/onboarding/OnboardingTour';
 import { WORKSPACES } from '@/lib/workspaces/registry';
 import { cn } from '@/lib/utils';
 
@@ -24,6 +25,7 @@ function readOpen(): Record<string, boolean> {
  */
 export function WorkspaceGuide({ tab }: { tab: StudioTab }) {
   const guide = WORKSPACES[tab];
+  const { startPageTour, hasPageTour } = useTour();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(!!readOpen()[tab]), [tab]);
 
@@ -61,23 +63,36 @@ export function WorkspaceGuide({ tab }: { tab: StudioTab }) {
 
   return (
     <section aria-label="How to use this workspace" className="mb-6 rounded-xl border border-ink/[0.08] bg-ink/[0.02]">
-      <button
-        type="button"
-        onClick={toggle}
-        aria-expanded={open}
-        aria-controls={`guide-${tab}`}
-        className="flex w-full items-center gap-3 px-4 py-3 text-left"
-      >
-        <BookOpen className="h-4 w-4 shrink-0 text-accent" />
-        <span className="min-w-0 flex-1">
-          <span className="block text-[13px] font-semibold text-ink">How to use this workspace</span>
-          <span className="block truncate text-[12px] text-ink/55">{guide.purpose}</span>
-        </span>
-        <span className="hidden rounded-md border border-ink/10 bg-panel/60 px-2 py-0.5 text-[11px] font-medium text-ink/60 sm:inline-block">
-          {open ? 'Hide Guide' : 'Section Guide'}
-        </span>
-        <ChevronDown className={cn('h-4 w-4 shrink-0 text-ink/50 transition-transform', open && 'rotate-180')} />
-      </button>
+      <div className="flex w-full items-center gap-2 px-4 py-3">
+        <button
+          type="button"
+          onClick={toggle}
+          aria-expanded={open}
+          aria-controls={`guide-${tab}`}
+          className="flex min-w-0 flex-1 items-center gap-3 text-left"
+        >
+          <BookOpen className="h-4 w-4 shrink-0 text-accent" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[13px] font-semibold text-ink">How to use this workspace</span>
+            <span className="block truncate text-[12px] text-ink/55">{guide.purpose}</span>
+          </span>
+          <span className="hidden rounded-md border border-ink/10 bg-panel/60 px-2 py-0.5 text-[11px] font-medium text-ink/60 sm:inline-block">
+            {open ? 'Hide Guide' : 'Section Guide'}
+          </span>
+          <ChevronDown className={cn('h-4 w-4 shrink-0 text-ink/50 transition-transform', open && 'rotate-180')} />
+        </button>
+        {hasPageTour(tab) && (
+          <button
+            type="button"
+            onClick={() => startPageTour(tab)}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-accent/30 bg-accent/10 px-2.5 py-1 text-[11px] font-semibold text-accent transition hover:bg-accent/20"
+            title="Start interactive spotlight tour for this tab"
+          >
+            <MapPinned className="h-3.5 w-3.5" aria-hidden />
+            <span>Tour this tab</span>
+          </button>
+        )}
+      </div>
 
       {open && (
         <div id={`guide-${tab}`} className="grid gap-6 border-t border-ink/[0.06] p-4 md:grid-cols-2">

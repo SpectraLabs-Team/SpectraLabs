@@ -113,7 +113,7 @@ export function DataLab() {
   return (
     <div className="space-y-5">
       {/* Subtab toggle: Datasets vs Multi-Asset Instruments */}
-      <div className="flex items-center gap-2 border-b border-ink/10 pb-3">
+      <div data-tour="data-tabs" className="flex items-center gap-2 border-b border-ink/10 pb-3">
         <button
           type="button"
           onClick={() => setSubTab('datasets')}

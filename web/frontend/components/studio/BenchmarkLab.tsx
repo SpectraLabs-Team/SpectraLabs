@@ -172,7 +172,7 @@ export function BenchmarkLab() {
   return (
     <div className="space-y-5">
       <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
-        <GlassCard as="section" className="p-5">
+        <GlassCard as="section" data-tour="benchmark-chart" className="p-5">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <h2 className="text-sm font-semibold text-ink">Latency vs path count</h2>
@@ -195,7 +195,12 @@ export function BenchmarkLab() {
           {running && activeJob && (
             <div className="mt-3" aria-live="polite">
               <div className="flex justify-between text-[11px] text-ink/55">
-                <span>Job {activeJob.id.slice(0, 8)} · {jobStatus ?? activeJob.status}{activeJob.cancel_requested ? ' · cancelling' : ''}</span>
+                <span>
+                  Job {activeJob.id.slice(0, 8)} ·{' '}
+                  {activeJob.cancel_requested && !['cancelled', 'succeeded', 'failed'].includes(jobStatus ?? activeJob.status)
+                    ? 'cancelling'
+                    : (jobStatus ?? activeJob.status)}
+                </span>
                 <span>{Math.round(activeJob.progress * 100)}%</span>
               </div>
               <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-ink/5">
@@ -233,7 +238,7 @@ export function BenchmarkLab() {
                     <Spinner /> Timing the first size…
                   </>
                 ) : online ? (
-                  <>Run a sweep from 10k to 1M paths. Each size times CPU, Parallel, and CUDA (Paid / Institutional Tier).</>
+                  <>Run a sweep from 10k to 1M paths. Each size times CPU, Parallel, and CUDA (Institutional Quant Paid Tier).</>
                 ) : (
                   <>Start the engine to benchmark your hardware.</>
                 )}
@@ -347,7 +352,7 @@ export function BenchmarkLab() {
       </div>
 
       {largest && (
-        <GlassCard as="section" className="overflow-hidden">
+        <GlassCard as="section" data-tour="benchmark-detail" className="overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/[0.06] px-5 py-4">
             <div>
               <h2 className="text-sm font-semibold text-ink">Backend detail · {largest.simulations.toLocaleString()} paths</h2>
@@ -404,7 +409,7 @@ export function BenchmarkLab() {
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink/[0.06] px-5 py-3 text-[11px] text-ink/55">
             <span>
-              <strong>CUDA GPU Acceleration</strong> is reserved for Paid / Institutional tiers. Standard runs execute on multi-core Parallel CPU.
+              <strong>CUDA GPU Acceleration</strong> is reserved for the <strong>Institutional Quant</strong> paid tier. Standard runs execute on multi-core Parallel CPU.
             </span>
             <Link href="/settings/billing" className="font-semibold text-accent hover:underline">
               Upgrade for CUDA GPU →

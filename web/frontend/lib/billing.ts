@@ -54,8 +54,8 @@ export const PLANS_CATALOG: PlanItem[] = [
       'Unlimited backtests & high-throughput queue',
       '9:00 AM GIFT Nifty overnight intelligence card',
       '1-minute real-time tick & bar data',
-      'Formula-based alerts (M41) via Webhook & Telegram',
-      'Interactive Portfolio Lab & rebalancing (M42)',
+      'Formula-based alerts via Webhook & Telegram',
+      'Interactive Portfolio Lab & rebalancing',
       'Priority engine computation nodes',
     ],
     recommended: true,
@@ -70,6 +70,7 @@ export const PLANS_CATALOG: PlanItem[] = [
     yearlyPricePaisa: 7999000,
     features: [
       'Everything in Pro tier',
+      'CUDA GPU Acceleration for Monte Carlo VaR & sweeps',
       'Dedicated engine cluster & isolated tenant queues',
       'Multi-member workspaces with granular RBAC',
       'Direct REST & WebSocket Engine API access',

@@ -312,7 +312,7 @@ export function RiskLab() {
   return (
     <div className="grid gap-5 xl:grid-cols-[340px_1fr] [&>*]:min-w-0">
       {/* Controls */}
-      <GlassCard as="section" className="flex flex-col xl:sticky xl:top-16 xl:max-h-[calc(100dvh-5rem)] overflow-hidden !p-0">
+      <GlassCard as="section" data-tour="risk-controls" className="flex flex-col xl:sticky xl:top-16 xl:max-h-[calc(100dvh-5rem)] overflow-hidden !p-0">
         {/* Pinned Card Header */}
         <div className="flex items-center justify-between border-b border-ink/[0.07] px-5 py-3.5 bg-panel/70">
           <h2 className="text-sm font-semibold text-ink">Simulation</h2>
@@ -571,7 +571,7 @@ export function RiskLab() {
         )}
 
         {/* Distribution */}
-        <GlassCard as="section" className="p-5">
+        <GlassCard as="section" data-tour="risk-distribution" className="p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="text-sm font-semibold text-ink">Loss distribution · density histogram</h2>

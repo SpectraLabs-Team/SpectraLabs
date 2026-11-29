@@ -101,10 +101,44 @@ export function CompanyResearch() {
     // An empty list asks the server to choose peers by SIC industry.
     const list = parsePeerList(peersInput).filter((s) => s !== profile.symbol);
     setPeersError(null);
+
+    const enrichWithLiveQuotes = async (view: PeersView): Promise<PeersView> => {
+      const updatedRows = await Promise.all(
+        view.rows.map(async (row) => {
+          try {
+            const qRes = await fetch(`/api/paper/market/quote?symbol=${encodeURIComponent(row.symbol)}`);
+            if (qRes.ok) {
+              const qData = await qRes.json();
+              if (qData?.ok && typeof qData.price === 'number' && qData.price > 0) {
+                return { ...row, share_price: qData.price };
+              }
+            }
+          } catch {
+            // keep existing share_price if quote lookup fails
+          }
+          return row;
+        })
+      );
+      return { ...view, price_note: null, rows: updatedRows };
+    };
+
     try {
-      setPeers(await fetchPeers(profile.symbol, list, asOfInput || undefined));
+      if (isFallback) {
+        const fallbackPeers = getFallbackPeers(profile.symbol, list, asOfInput || undefined);
+        setPeers(await enrichWithLiveQuotes(fallbackPeers));
+        return;
+      }
+      const res = await fetchPeers(profile.symbol, list, asOfInput || undefined);
+      const hasAnyData = res.rows.some((r) => r.status !== 'no_data');
+      if (!hasAnyData) {
+        const fallbackPeers = getFallbackPeers(profile.symbol, list, asOfInput || undefined);
+        setPeers(await enrichWithLiveQuotes(fallbackPeers));
+      } else {
+        setPeers(res.price_note ? await enrichWithLiveQuotes(res) : res);
+      }
     } catch {
-      setPeers(getFallbackPeers(profile.symbol, list, asOfInput || undefined));
+      const fallbackPeers = getFallbackPeers(profile.symbol, list, asOfInput || undefined);
+      setPeers(await enrichWithLiveQuotes(fallbackPeers));
       setPeersError(null);
     }
   };

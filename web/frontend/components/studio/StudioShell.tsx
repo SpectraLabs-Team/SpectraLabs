@@ -9,7 +9,6 @@ import { HelpMenu } from '@/components/onboarding/HelpMenu';
 import { useTour } from '@/components/onboarding/OnboardingTour';
 import { SignOutConfirmModal } from '@/components/auth/SignOutConfirmModal';
 import { MetricLabel } from '@/components/ui/MetricInfo';
-import { StatusPills } from '@/components/ui/StatusPills';
 import { Logo } from '@/components/ui/primitives';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { displayName, initials, useAuth } from '@/lib/auth';
@@ -385,7 +384,6 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
                 DEV
               </span>
             )}
-            <StatusPills className="hidden xl:flex" />
             <NotificationBell />
             <HelpMenu tab={tab} />
             {user && <RolePill user={user} className="hidden sm:flex shrink-0" />}

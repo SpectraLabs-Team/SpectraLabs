@@ -288,14 +288,14 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
             </button>
           ))}
         </div>
-        <div className="relative">
-          <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-ink-muted" />
+        <div className="relative flex items-center">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
           <input
             type="text"
             placeholder="Search ticker or sector..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="h-7.5 w-48 rounded-lg border border-ink/10 bg-canvas/60 pl-8 pr-2.5 text-[11.5px] text-ink placeholder:text-ink-muted focus:border-accent/40 focus:outline-none"
+            className="h-8 w-52 rounded-lg border border-ink/10 bg-canvas/60 pl-8 pr-2.5 text-[11.5px] text-ink placeholder:text-ink-muted focus:border-accent/40 focus:outline-none"
           />
         </div>
       </div>

@@ -5,7 +5,6 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { AlertTriangle, ArrowRight, BarChart3, ChevronLeft, ChevronRight, LayoutGrid, ScrollText, Server, Users } from 'lucide-react';
 import { AuditLog } from '@/components/audit/AuditLog';
 import { AdminUserPanel } from './AdminUserPanel';
-import { StatusPills } from '@/components/ui/StatusPills';
 import { getCpuTelemetry } from '@/lib/api';
 import type { CpuTelemetry } from '@/lib/types';
 import { displayName, useAuth } from '@/lib/auth';
@@ -569,7 +568,6 @@ export function AdminDashboard() {
           >
             Open Quant Studio <ArrowRight className="h-4 w-4" />
           </Link>
-          <StatusPills />
         </div>
       </div>
       <p className="mt-3 text-sm text-ink/60">

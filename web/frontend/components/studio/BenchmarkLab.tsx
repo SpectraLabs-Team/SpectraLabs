@@ -195,7 +195,12 @@ export function BenchmarkLab() {
           {running && activeJob && (
             <div className="mt-3" aria-live="polite">
               <div className="flex justify-between text-[11px] text-ink/55">
-                <span>Job {activeJob.id.slice(0, 8)} · {jobStatus ?? activeJob.status}{activeJob.cancel_requested ? ' · cancelling' : ''}</span>
+                <span>
+                  Job {activeJob.id.slice(0, 8)} ·{' '}
+                  {activeJob.cancel_requested && !['cancelled', 'succeeded', 'failed'].includes(jobStatus ?? activeJob.status)
+                    ? 'cancelling'
+                    : (jobStatus ?? activeJob.status)}
+                </span>
                 <span>{Math.round(activeJob.progress * 100)}%</span>
               </div>
               <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-ink/5">

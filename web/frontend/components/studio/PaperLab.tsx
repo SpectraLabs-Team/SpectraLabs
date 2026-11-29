@@ -205,6 +205,9 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
 
   // Mode: 'alpaca' (live credentials) vs 'sandbox' (simulated local execution)
   const [tradingMode, setTradingMode] = useState<'alpaca' | 'sandbox' | 'india_fo'>('sandbox');
+  const tradingModeRef = useRef(tradingMode);
+  tradingModeRef.current = tradingMode;
+  const initDoneRef = useRef(false);
   const [watchlistOpen, setWatchlistOpen] = useState(true);
   useEffect(() => {
     try {
@@ -605,8 +608,8 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
         if (manual) {
           // Keep user in Alpaca Broker mode on explicit Sync Alpaca and report the error
           toastError('Alpaca Sync Failed', reason);
-        } else {
-          // On background/initial load, fallback gracefully to sandbox if keys are unconfigured
+        } else if (tradingModeRef.current === 'alpaca') {
+          // On background/initial load while in Alpaca mode, fallback gracefully to sandbox
           setTradingMode('sandbox');
         }
       }
@@ -631,8 +634,10 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
     }
   }, [success, toastError]);
 
-  // Initial load
+  // Initial load (runs once on mount so background state updates never hijack active sub-tabs like India F&O)
   useEffect(() => {
+    if (initDoneRef.current) return;
+    initDoneRef.current = true;
     checkStatus().then((connected) => {
       if (connected) {
         setTradingMode('alpaca');
@@ -922,14 +927,14 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
     };
   }, [selectedSymbol, chartTimeframe, isConnected, checkingConnection, loadBars]);
 
-  // Periodic background sync for Alpaca account balances and positions (every 15 seconds)
+  // Periodic background sync for Alpaca account balances and positions (every 15 seconds, only when Alpaca tab is active)
   useEffect(() => {
-    if (!isConnected) return;
+    if (!isConnected || tradingMode !== 'alpaca') return;
     const syncInterval = setInterval(() => {
       loadAlpacaData();
     }, 15000);
     return () => clearInterval(syncInterval);
-  }, [isConnected, loadAlpacaData]);
+  }, [isConnected, tradingMode, loadAlpacaData]);
 
   // 4. Handle Connect Alpaca
   const handleConnect = async (e: React.FormEvent) => {

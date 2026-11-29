@@ -2210,7 +2210,7 @@ export function TradingChart({
 
 
 
-      {/* Indicator Control Strip (compact icon row - values shown on canvas) */}
+      {/* Active Overlays Readout in Legend — compact icon control strip (values rendered on canvas) */}
       {(effectiveOverlays.length > 0 || effectiveSubpanes.length > 0 || effectiveComps.length > 0) && (
         <div className="flex flex-wrap items-center gap-1.5 border-t border-[#2a2e39]/60 px-3 py-1 font-mono text-[10px] bg-[#131722]">
           {/* Overlays */}

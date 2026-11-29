@@ -2228,6 +2228,7 @@ export function TradingChart({
               >
                 <span className="inline-block h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
                 <span className="text-[#787b86] text-[10px]">{label}</span>
+                {isVisible && ov.values && (() => { const idx = hoveredIdx !== null ? hoveredIdx : (bars.length > 0 ? bars.length - 1 : null); const val = idx !== null ? ov.values[idx] : null; return val !== null && val !== undefined ? <span className="text-[#d1d4dc] text-[10px] ml-0.5">{val.toFixed(2)}</span> : null; })()}
                 <div className="hidden group-hover:flex items-center gap-0.5 ml-0.5">
                   <button type="button" onClick={() => handleToggleVisibility(ov.id || ov.indicator)}
                     className="rounded p-0.5 hover:bg-white/10 text-[#787b86] hover:text-[#d1d4dc]" title={isVisible ? 'Hide' : 'Show'}>
@@ -2283,7 +2284,7 @@ export function TradingChart({
             );
           })}
 
-          {/* Comparisons */}
+          {/* Active Comparisons in Legend */}
           {effectiveComps.map((c) => {
             const activeIdx = hoveredIdx !== null && hoveredIdx >= 0 && hoveredIdx < c.values.length ? hoveredIdx : c.values.length - 1;
             const curVal = c.values[activeIdx];

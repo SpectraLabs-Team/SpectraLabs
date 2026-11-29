@@ -323,7 +323,7 @@ export function AlphaWorkbench() {
         {/* Left Sidebar: Run Form & Test History */}
         <div className="space-y-6 lg:col-span-4">
           {/* New Signal Evaluation Form */}
-          <div className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs">
+          <div data-tour="alpha-form" className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs">
             <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
               <Sparkles className="h-4 w-4 text-accent" />
               Evaluate Signal
@@ -579,7 +579,7 @@ export function AlphaWorkbench() {
         </div>
 
         {/* Right Main Panel: Detailed Metrics & Visualizations */}
-        <div className="space-y-6 lg:col-span-8">
+        <div data-tour="alpha-results" className="space-y-6 lg:col-span-8">
           {selectedTest ? (
             <>
               {/* Header card with export actions */}

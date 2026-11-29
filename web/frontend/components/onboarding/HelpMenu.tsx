@@ -74,7 +74,7 @@ export function HelpMenu({ tab, className }: { tab: StudioTab; className?: strin
           </button>
           {hasPageTour(tab) && (
             <button type="button" role="menuitem" className={item} onClick={run(() => startPageTour(tab))}>
-              <MapPinned className="h-4 w-4 text-accent" aria-hidden /> Tour this page
+              <MapPinned className="h-4 w-4 text-accent" aria-hidden /> Tour this tab
             </button>
           )}
           <div className="my-1 h-px bg-ink/[0.07]" role="separator" />

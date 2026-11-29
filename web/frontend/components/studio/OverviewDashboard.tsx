@@ -684,7 +684,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
   );
 
   const renderRiskGauges = () => (
-    <GlassCard key="risk_gauges" as="section" className="overflow-hidden">
+    <GlassCard key="risk_gauges" as="section" data-tour="overview-risk" className="overflow-hidden">
       <div className="flex flex-wrap items-center justify-between border-b border-ink/[0.06] px-5 py-4">
         <div>
           <div className="flex items-center gap-2">
@@ -766,7 +766,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
   );
 
   const renderQuickActions = () => (
-    <GlassCard key="quick_actions" as="section" className="overflow-hidden p-5">
+    <GlassCard key="quick_actions" as="section" data-tour="overview-quick" className="overflow-hidden p-5">
       <div className="flex items-center justify-between border-b border-ink/[0.06] pb-3.5">
         <div>
           <h2 className="text-sm font-semibold text-ink flex items-center gap-2">
@@ -825,7 +825,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
   );
 
   const renderRecentRuns = () => (
-    <GlassCard key="recent_runs" as="section" className="overflow-hidden">
+    <GlassCard key="recent_runs" as="section" data-tour="overview-runs" className="overflow-hidden">
       <div className="flex items-center justify-between border-b border-ink/[0.06] px-5 py-4">
         <div>
           <h2 className="text-sm font-semibold text-ink">Recent Backtests</h2>
@@ -957,7 +957,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
   );
 
   const renderKillSwitches = () => (
-    <GlassCard key="kill_switches" as="section" className="overflow-hidden">
+    <GlassCard key="kill_switches" as="section" data-tour="overview-kills" className="overflow-hidden">
       <div className="flex items-center justify-between border-b border-ink/[0.06] px-5 py-4">
         <div>
           <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">

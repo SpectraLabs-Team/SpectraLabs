@@ -172,7 +172,7 @@ export function BenchmarkLab() {
   return (
     <div className="space-y-5">
       <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
-        <GlassCard as="section" className="p-5">
+        <GlassCard as="section" data-tour="benchmark-chart" className="p-5">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <h2 className="text-sm font-semibold text-ink">Latency vs path count</h2>
@@ -347,7 +347,7 @@ export function BenchmarkLab() {
       </div>
 
       {largest && (
-        <GlassCard as="section" className="overflow-hidden">
+        <GlassCard as="section" data-tour="benchmark-detail" className="overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/[0.06] px-5 py-4">
             <div>
               <h2 className="text-sm font-semibold text-ink">Backend detail · {largest.simulations.toLocaleString()} paths</h2>

@@ -195,13 +195,60 @@ export const MAIN_TOUR: TourStep[] = [
   },
 ];
 
-/** Short optional tours for complex pages, offered from the Help menu only. */
+/** Per-tab interactive spotlight tours, offered from both the tab's guide bar ("Tour this tab") and the Help menu. */
 export const PAGE_TOURS: Partial<Record<StudioTab, TourStep[]>> = {
+  overview: [
+    { id: 'ov-risk', title: 'Live Risk Limits & Breaches', body: 'Monitor portfolio VaR, drawdown, gross leverage, and any breached limits at a glance.', targets: ['overview-risk'], side: 'bottom' },
+    { id: 'ov-kills', title: 'Kill Switches', body: 'Emergency trading halts for this workspace. Arm or reset switches here before routing orders.', targets: ['overview-kills'], side: 'bottom' },
+    { id: 'ov-runs', title: 'Recent Backtests', body: 'Your latest queued, running, and completed strategy runs. Click any row to open its full results.', targets: ['overview-runs'], side: 'top' },
+    { id: 'ov-quick', title: 'Quick Actions & Launchpads', body: 'One-click shortcuts to jump into Strategy Studio, Risk Lab, Data Lab, or Pre-Market Intelligence.', targets: ['overview-quick'], side: 'top' },
+  ],
+  alpha: [
+    { id: 'al-form', title: 'Evaluate Signal', body: 'Select a dataset, choose or write an alpha signal expression, and run rank IC & quantile decay tests.', targets: ['alpha-form'], side: 'right' },
+    { id: 'al-results', title: 'IC, Decay & Quantile Breakdown', body: 'Inspect Mean IC, t-statistics, Q5–Q1 spread, and factor decay across holding horizons.', targets: ['alpha-results'], side: 'left' },
+  ],
+  risk: [
+    { id: 'rk-controls', title: 'Monte Carlo Simulation Controls', body: 'Configure horizon, confidence level, path count, and stress scenarios for your portfolio.', targets: ['risk-controls'], side: 'right' },
+    { id: 'rk-dist', title: 'Loss Distribution & Tail Risk', body: 'Inspect VaR, Expected Shortfall (CVaR), Euler component attribution, and regime-aware volatility.', targets: ['risk-distribution'], side: 'left' },
+  ],
+  'risk-center': [
+    { id: 'rc-eval', title: 'Pre-Trade Risk & Controls', body: 'Switch between Exposure, Pre-Trade Simulator, Workspace Risk Limits, and the Decision Audit Trail.', targets: ['risk-center-eval', 'studio-main'], side: 'bottom' },
+  ],
+  portfolio: [
+    { id: 'pf-tabs', title: 'Positions, Risk & Saved Portfolios', body: 'Manage live holdings, inspect HHI concentration & volatility, or switch to Saved Portfolios & Rebalance Backtests.', targets: ['portfolio-tabs'], side: 'bottom' },
+  ],
+  data: [
+    { id: 'dt-tabs', title: 'Datasets, Instruments & Market Feeds', body: 'Upload or inspect versioned Parquet datasets, explore Multi-Asset & Commodities contracts, or 1-click ingest live market feeds.', targets: ['data-tabs'], side: 'bottom' },
+  ],
+  strategies: [
+    { id: 'st-editor', title: 'Strategy Studio (Python & DSL)', body: 'Author strategies in Python Safe AST or DSL, browse 18 curated Common Strategies, save versions, and queue backtests.', targets: ['strategies-editor'], side: 'bottom' },
+  ],
   backtests: [
     { id: 'bt-form', title: 'New backtest', body: 'Pick a dataset version and a strategy, set its parameters, then costs, risk settings and periods per year (used to annualize every metric).', targets: ['backtest-form'], side: 'bottom' },
     { id: 'bt-strategy', title: 'Strategy and parameters', body: 'Built-in strategies or a saved Strategy Studio version. Several strategies can share one account in a multi-strategy run.', targets: ['strategy-picker'], side: 'bottom' },
     { id: 'bt-runs', title: 'Your runs', body: 'Queued, running and finished backtests. Select one to see its results; finished runs can be re-run or downloaded.', targets: ['backtest-runs'], side: 'left' },
     { id: 'bt-results', title: 'Results', body: 'Headline numbers, charts and statistics. Use the ⓘ icons to learn what each metric means and how it is calculated.', targets: ['backtest-results'], side: 'top' },
+  ],
+  optimization: [
+    { id: 'op-sweeps', title: 'Sweeps, Walk-Forward & Overfitting Lab', body: 'Run parameter grid/random sweeps, validate out-of-sample walk-forward splits, and measure Deflated Sharpe & PBO.', targets: ['optimization-sweeps', 'studio-main'], side: 'right' },
+  ],
+  benchmark: [
+    { id: 'bm-chart', title: 'Latency vs Path Count', body: 'Compare Monte Carlo execution speed across Single-thread, Parallel CPU, and Paid-Tier CUDA GPU.', targets: ['benchmark-chart'], side: 'bottom' },
+    { id: 'bm-detail', title: 'Backend Detail & Memory Footprint', body: 'Inspect median wall-clock time per backend and host memory utilization.', targets: ['benchmark-detail'], side: 'top' },
+  ],
+  registry: [
+    { id: 'rg-create', title: 'Create Experiment', body: 'Group related backtest trials under a named hypothesis for reproducible comparison.', targets: ['registry-create'], side: 'right' },
+    { id: 'rg-runs', title: 'Run & Compare Trials', body: 'Launch SMA crossover runs, log notes, and compare trials side-by-side.', targets: ['registry-runs'], side: 'left' },
+  ],
+  screener: [
+    { id: 'sc-filters', title: 'Screener Filters & Watchlists', body: 'Filter equities by fundamentals & technicals, save custom screens, or manage multi-asset watchlists.', targets: ['screener-filters', 'studio-main'], side: 'right' },
+  ],
+  research: [
+    { id: 'rs-search', title: 'Company Research & Fundamentals', body: 'Look up any ticker to inspect point-in-time financial statements, tie-out checks, ratios, valuation history, and peers.', targets: ['research-search'], side: 'bottom' },
+  ],
+  settings: [
+    { id: 'sg-ledger', title: 'Paper Trading Ledger', body: 'Configure starting capital and gross leverage limits for your simulated account.', targets: ['settings-ledger'], side: 'bottom' },
+    { id: 'sg-broker', title: 'Brokerage, Market Data & Team Permissions', body: 'Check Alpaca paper connectivity, why market data is connected/disconnected, and workspace role permissions.', targets: ['settings-broker'], side: 'top' },
   ],
   paper: [
     { id: 'pp-connect', title: 'Connect Alpaca', body: 'Paste the Key ID and Secret Key of an Alpaca paper account. Spectra checks them with Alpaca and stores them encrypted for this workspace.', targets: ['paper-connect'], side: 'right' },

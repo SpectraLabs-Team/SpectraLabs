@@ -749,7 +749,7 @@ export function RiskCenter() {
       {activeTab === 'simulator' && (
         <div className="grid gap-6 lg:grid-cols-2">
           {/* Simulator Form */}
-          <div className="rounded-2xl border border-ink/10 bg-surface p-6 shadow-sm">
+          <div data-tour="risk-center-eval" className="rounded-2xl border border-ink/10 bg-surface p-6 shadow-sm">
             <h2 className="text-base font-semibold text-ink">Hypothetical Order Evaluation</h2>
             <p className="mt-1 text-xs text-ink/60">
               Simulate candidate orders against current portfolio state, limits, and kill switches.

@@ -75,7 +75,7 @@ export function MarketSettings() {
         </span>
         <span className="shrink-0 font-semibold text-accent">Open Account →</span>
       </Link>
-      <GlassCard as="section" className="p-5">
+      <GlassCard as="section" data-tour="settings-ledger" className="p-5">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
           <Wallet className="h-4 w-4 text-profit" /> Paper trading ledger
         </h2>
@@ -116,7 +116,7 @@ export function MarketSettings() {
         <p className="mt-3 text-[11px] text-ink/40">The 1.0× default matches the backtester ledger&apos;s gross leverage limit.</p>
       </GlassCard>
 
-      <GlassCard as="section" className="p-5">
+      <GlassCard as="section" data-tour="settings-broker" className="p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
@@ -163,7 +163,7 @@ export function MarketSettings() {
         </div>
       </GlassCard>
 
-      <GlassCard as="section" className="p-5">
+      <GlassCard as="section" data-tour="settings-ledger" className="p-5">
         <div className="flex items-center justify-between gap-3">
           <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
             <Database className="h-4 w-4 text-accent-ice" /> Market data
@@ -186,7 +186,7 @@ export function MarketSettings() {
         </p>
       </GlassCard>
 
-      <GlassCard as="section" className="p-5">
+      <GlassCard as="section" data-tour="settings-ledger" className="p-5">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
           <Server className="h-4 w-4 text-accent" /> Engine connection
         </h2>

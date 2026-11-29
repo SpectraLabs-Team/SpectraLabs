@@ -41,7 +41,7 @@ export function PortfolioWorkspace() {
   );
   return (
     <div className="space-y-5">
-      <div className="flex items-center gap-2 border-b border-ink/10 pb-3">
+      <div data-tour="portfolio-tabs" className="flex items-center gap-2 border-b border-ink/10 pb-3">
         {tab('positions', 'Positions & Risk', PieChart)}
         {tab('saved', 'Saved Portfolios & Backtests', Briefcase)}
       </div>

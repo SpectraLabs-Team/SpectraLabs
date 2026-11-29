@@ -538,7 +538,7 @@ export function StrategyStudio() {
   return (
     <div className="space-y-6">
       {/* Top Header: Strategy Switcher & Primary Actions */}
-      <GlassCard className="p-4 sm:p-6">
+      <GlassCard data-tour="strategies-editor" className="p-4 sm:p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent/10 text-accent">

@@ -343,7 +343,7 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
   const [chartTimeframe, setChartTimeframe] = useState('1Day');
   const [chartLoading, setChartLoading] = useState(false);
   const [chartDataStatus, setChartDataStatus] = useState('Alpaca Paper (IEX Feed)');
-  const [chartEngine, setChartEngine] = useState<'tradingview' | 'spectra'>('tradingview');
+  const [chartEngine, setChartEngine] = useState<'tradingview' | 'spectra'>('spectra');
   const [liveStreamPrice, setLiveStreamPrice] = useState<number | null>(null);
 
   // Upgraded Order Ticket state
@@ -1889,44 +1889,10 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
               </span>
             </div>
 
-            {/* Engine & Height Controls */}
+            {/* Engine Controls */}
             <div className="flex items-center gap-2">
-              {/* Height Switcher */}
-              <button
-                type="button"
-                onClick={() => setChartHeightMode((m) => (m === 'standard' ? 'tall' : 'standard'))}
-                className="flex items-center gap-1 rounded-lg border border-ink/10 bg-ink/[0.04] px-2.5 py-1 text-[11px] font-semibold text-ink/70 hover:text-ink hover:bg-ink/[0.08] transition"
-                title={chartHeightMode === 'standard' ? 'Expand chart height (760px)' : 'Standard chart height (620px)'}
-              >
-                {chartHeightMode === 'standard' ? (
-                  <>
-                    <Maximize2 className="h-3 w-3" />
-                    <span className="hidden sm:inline">Expand</span>
-                  </>
-                ) : (
-                  <>
-                    <Minimize2 className="h-3 w-3" />
-                    <span className="hidden sm:inline">Compact</span>
-                  </>
-                )}
-              </button>
-
               {/* Engine Switcher */}
               <div className="flex items-center gap-1 rounded-lg border border-ink/10 bg-ink/[0.04] p-0.5 text-[11px]">
-                <button
-                  type="button"
-                  onClick={() => setChartEngine('tradingview')}
-                  className={cn(
-                    'flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold transition',
-                    chartEngine === 'tradingview'
-                      ? 'bg-panel text-accent shadow-sm'
-                      : 'text-ink/60 hover:text-ink'
-                  )}
-                  title="TradingView Real-Time Chart with live exchange quotes and indicators"
-                >
-                  <Activity className="h-3 w-3 text-emerald-400" />
-                  TradingView Pro
-                </button>
                 <button
                   type="button"
                   onClick={() => setChartEngine('spectra')}
@@ -1940,6 +1906,20 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
                 >
                   <BarChart2 className="h-3 w-3" />
                   Spectra Engine
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setChartEngine('tradingview')}
+                  className={cn(
+                    'flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold transition',
+                    chartEngine === 'tradingview'
+                      ? 'bg-panel text-accent shadow-sm'
+                      : 'text-ink/60 hover:text-ink'
+                  )}
+                  title="TradingView Real-Time Chart with live exchange quotes and indicators"
+                >
+                  <Activity className="h-3 w-3 text-emerald-400" />
+                  TradingView Pro
                 </button>
               </div>
             </div>

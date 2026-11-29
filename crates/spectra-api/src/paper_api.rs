@@ -977,14 +977,26 @@ pub(crate) async fn create_order(
     let data_dir = st.cfg.data_dir.as_deref().unwrap_or(&default_dir);
 
     let eval_price = if order_type_str == "market" {
-        match crate::dataset_prices::latest_prices(&pool, ws, data_dir, req.dataset_version_id, &[&symbol])
+        // If a fill_price is provided (e.g. from real-time market feed), use it directly.
+        // Otherwise fall back to the latest close in the workspace dataset.
+        if let Some(p) = req.fill_price.or(current_sym_price) {
+            p
+        } else {
+            match crate::dataset_prices::latest_prices(
+                &pool,
+                ws,
+                data_dir,
+                req.dataset_version_id,
+                &[&symbol],
+            )
             .await
-        {
-            Ok(prices) => match prices.get(&symbol) {
-                Some(&p) => p,
-                None => return error_response(422, format!("no bars for {symbol}")),
-            },
-            Err(e) => return error_response(422, e),
+            {
+                Ok(prices) => match prices.get(&symbol) {
+                    Some(&p) => p,
+                    None => return error_response(422, format!("no bars for {symbol}")),
+                },
+                Err(e) => return error_response(422, e),
+            }
         }
     } else {
         let Some(p) = req.fill_price.or(req.limit_price).or(current_sym_price) else {

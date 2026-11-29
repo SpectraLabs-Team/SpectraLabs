@@ -94,7 +94,7 @@ import {
   type PaperAccountView,
   type PaperOrderView,
 } from '@/lib/api';
-import { orderFromEngine, orderRequest, positionFromEngine, starterOrders } from '@/lib/paperLabEngine';
+import { orderFromEngine, orderRequest, positionFromEngine, STARTER_POSITIONS, starterOrders } from '@/lib/paperLabEngine';
 import { PaperAttributionPanel, WorkspacePaperAttributionPanel } from '@/components/studio/backtests/AttributionCard';
 import {
   appendSandboxOrder,
@@ -393,7 +393,20 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
   };
 
   const seedStarterBook = async (strategyId: string) => {
-    for (const req of starterOrders(strategyId)) {
+    // Fetch real-time prices for all starter symbols so the engine can price
+    // fills without requiring a workspace dataset_version.
+    const priceMap: Record<string, number> = {};
+    for (const { symbol } of STARTER_POSITIONS) {
+      try {
+        const q = await getRealtimeQuote(symbol);
+        if (q && q.price > 0) priceMap[symbol] = q.price;
+      } catch {
+        // fall back to baseline hardcoded price
+      }
+      if (!priceMap[symbol]) priceMap[symbol] = getBaselineTickerPrice(symbol);
+    }
+
+    for (const req of starterOrders(strategyId, priceMap)) {
       try {
         await createPaperOrder(req);
       } catch (e) {

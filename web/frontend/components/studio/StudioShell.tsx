@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { BookOpen, Briefcase, Building2, ChevronsLeft, ChevronsRight, Compass, Cpu, CreditCard, Database, FileCode2, FlaskConical, LayoutDashboard, LineChart, Lock, LogOut, Menu, PlugZap, ShieldAlert, ShieldCheck, Sliders, Terminal, TrendingUp, X } from 'lucide-react';
+import { BookOpen, Briefcase, Building2, ChevronsLeft, ChevronsRight, Compass, Cpu, CreditCard, Database, FileCode2, FlaskConical, LayoutDashboard, LineChart, Lock, LogOut, Menu, PlugZap, ShieldAlert, ShieldCheck, Sliders, TrendingUp, X } from 'lucide-react';
 import { RolePill } from '@/components/landing/Header';
 import { HelpMenu } from '@/components/onboarding/HelpMenu';
 import { useTour } from '@/components/onboarding/OnboardingTour';
@@ -45,9 +45,8 @@ export const TABS: { id: StudioTab; label: string; short: string; icon: typeof C
 ];
 
 const COLLAPSE_KEY = 'spectra-sidebar-collapsed';
-const DEV_MODE_KEY = 'spectra-dev-mode';
 
-function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, devMode, onToggleDevMode }: { tab: StudioTab; onTab: (t: StudioTab) => void; collapsed: boolean; onCollapse?: () => void; onNavigate?: () => void; devMode: boolean; onToggleDevMode: () => void }) {
+function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate }: { tab: StudioTab; onTab: (t: StudioTab) => void; collapsed: boolean; onCollapse?: () => void; onNavigate?: () => void }) {
   const { account, paper, engine } = usePortfolio();
   const { user } = useAuth();
   const { startTour } = useTour();
@@ -226,34 +225,6 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, devMode, onTog
             <Compass className="h-4 w-4 shrink-0 text-accent" />
             {!collapsed && <span className="leading-tight">Guided Tour</span>}
           </button>
-
-          {/* Development Option */}
-          <div className="pt-2">
-            {!collapsed && <p className="mb-1.5 px-1 font-mono text-[10px] uppercase tracking-[0.16em] text-ink/40">Development</p>}
-            <button
-              type="button"
-              onClick={onToggleDevMode}
-              aria-pressed={devMode}
-              title={collapsed ? `Development Mode (${devMode ? 'On' : 'Off'})` : 'Toggle developer tools & API shortcuts'}
-              className={cn(
-                'flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-[13px] transition-colors',
-                devMode
-                  ? 'border-accent/40 bg-accent/10 text-ink'
-                  : 'border-dashed border-ink/[0.09] text-ink/60 hover:border-accent/30 hover:bg-accent/[0.04] hover:text-ink',
-                collapsed && 'justify-center px-0',
-              )}
-            >
-              <span className="flex items-center gap-3">
-                <Terminal className={cn('h-4 w-4 shrink-0', devMode && 'text-accent')} />
-                {!collapsed && <span className="leading-tight">Development</span>}
-              </span>
-              {!collapsed && (
-                <span className={cn('rounded-full px-1.5 py-0.5 font-mono text-[10px] font-semibold', devMode ? 'bg-accent text-onaccent' : 'bg-ink/10 text-ink/50')}>
-                  {devMode ? 'ON' : 'OFF'}
-                </span>
-              )}
-            </button>
-          </div>
         </nav>
       </div>
 
@@ -281,7 +252,6 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
   const signOut = () => logout('/');
   const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const [devMode, setDevMode] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [macroMatrixOpen, setMacroMatrixOpen] = useState(false);
   const current = TABS.find((t) => t.id === tab)!;
@@ -289,7 +259,6 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
   useEffect(() => {
     try {
       setCollapsed(localStorage.getItem(COLLAPSE_KEY) === '1');
-      setDevMode(localStorage.getItem(DEV_MODE_KEY) === '1');
     } catch {
       /* default expanded */
     }
@@ -303,15 +272,6 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
       }
       return !c;
     });
-  const toggleDevMode = () =>
-    setDevMode((d) => {
-      try {
-        localStorage.setItem(DEV_MODE_KEY, d ? '0' : '1');
-      } catch {
-        /* not persisted */
-      }
-      return !d;
-    });
 
   return (
     <NotificationProvider>
@@ -320,7 +280,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
 
       {/* Desktop sidebar */}
       <aside className={cn('fixed inset-y-0 left-0 z-30 hidden border-r border-ink/[0.07] bg-panel/80 backdrop-blur-xl transition-[width] duration-300 lg:block', collapsed ? 'w-[68px]' : 'w-[264px]')}>
-        <Sidebar tab={tab} onTab={onTab} collapsed={collapsed} onCollapse={toggleCollapse} devMode={devMode} onToggleDevMode={toggleDevMode} />
+        <Sidebar tab={tab} onTab={onTab} collapsed={collapsed} onCollapse={toggleCollapse} />
       </aside>
 
       {/* Mobile sidebar */}
@@ -332,7 +292,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
               <button type="button" onClick={() => setMobileOpen(false)} className="absolute right-3 top-3.5 rounded-md p-1 text-ink/50" aria-label="Close menu">
                 <X className="h-5 w-5" />
               </button>
-              <Sidebar tab={tab} onTab={onTab} collapsed={false} onNavigate={() => setMobileOpen(false)} devMode={devMode} onToggleDevMode={toggleDevMode} />
+              <Sidebar tab={tab} onTab={onTab} collapsed={false} onNavigate={() => setMobileOpen(false)} />
             </motion.aside>
           </>
         )}
@@ -355,12 +315,6 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
               <Briefcase className="h-3.5 w-3.5 text-ink/40" />
               <span className="num text-ink/90">{formatCompactCurrency(stats.netValue)}</span>· {positions.length} positions
             </span>
-            {devMode && (
-              <span className="hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-accent/30 bg-accent/10 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-accent sm:inline-flex" title="Development Mode Enabled">
-                <Terminal className="h-3 w-3" />
-                DEV
-              </span>
-            )}
             <NotificationBell />
             <HelpMenu tab={tab} />
             {user && <RolePill user={user} className="hidden sm:flex shrink-0" />}

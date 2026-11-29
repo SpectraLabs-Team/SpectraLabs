@@ -23,8 +23,8 @@ test('Page 19: Taskbar modification, Development option & Paper Trading audit', 
     const file = path.join(frontendDir, 'components/studio/StudioShell.tsx');
     const content = fs.readFileSync(file, 'utf8');
 
-    assert.ok(content.includes('DEV_MODE_KEY'), 'Has persisted Development mode key');
-    assert.ok(content.includes('onToggleDevMode'), 'Sidebar supports toggling Development mode');
+    assert.ok(!content.includes('DEV_MODE_KEY'), 'Removed cosmetic Development mode toggle');
+    assert.ok(!content.includes('onToggleDevMode'), 'Sidebar no longer renders cosmetic Development toggle');
     assert.ok(!content.includes('Python / DSL Sandbox'), 'Development toggle does not duplicate workspace shortcuts');
     assert.ok(content.includes('whitespace-nowrap'), 'Taskbar items use whitespace-nowrap to prevent multi-line wrapping');
     assert.ok(!content.includes('Admin Dashboard'), 'Condensed Admin Dashboard label to Admin in taskbar');

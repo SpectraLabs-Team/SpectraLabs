@@ -238,7 +238,7 @@ export function BenchmarkLab() {
                     <Spinner /> Timing the first size…
                   </>
                 ) : online ? (
-                  <>Run a sweep from 10k to 1M paths. Each size times CPU, Parallel, and CUDA (Paid / Institutional Tier).</>
+                  <>Run a sweep from 10k to 1M paths. Each size times CPU, Parallel, and CUDA (Institutional Quant Paid Tier).</>
                 ) : (
                   <>Start the engine to benchmark your hardware.</>
                 )}
@@ -409,7 +409,7 @@ export function BenchmarkLab() {
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink/[0.06] px-5 py-3 text-[11px] text-ink/55">
             <span>
-              <strong>CUDA GPU Acceleration</strong> is reserved for Paid / Institutional tiers. Standard runs execute on multi-core Parallel CPU.
+              <strong>CUDA GPU Acceleration</strong> is reserved for the <strong>Institutional Quant</strong> paid tier. Standard runs execute on multi-core Parallel CPU.
             </span>
             <Link href="/settings/billing" className="font-semibold text-accent hover:underline">
               Upgrade for CUDA GPU →

@@ -607,8 +607,9 @@ export function TradingChart({
     const candleChartHeight = mainChartHeight - volumeHeight - 10;
     const chartWidth = width - priceScaleWidth;
 
-    // Clear background
-    ctx.fillStyle = panelBg;
+    // Clear background with TradingView Pro Obsidian (#131722)
+    const tvCanvasBg = isDark ? "#131722" : "#131722"; // TradingView signature dark canvas
+    ctx.fillStyle = tvCanvasBg;
     ctx.fillRect(0, 0, width, height);
 
     if (bars.length === 0) {
@@ -708,31 +709,31 @@ export function TradingChart({
     const bodyWidth = Math.max(1, Math.min(18, candleWidth * 0.74));
     const xOffset = count < minSlots ? Math.max(0, chartWidth - count * candleSlotWidth - 10) : 0;
 
-    // Grid lines (horizontal price lines)
+    // Grid lines (horizontal price lines) - TradingView Pro cross grid
     const priceSteps = 6;
-    ctx.strokeStyle = inkA(0.05);
+    ctx.strokeStyle = "rgba(42, 46, 57, 0.45)"; // TV Pro subtle grid #2a2e39
     ctx.lineWidth = 1;
-    ctx.setLineDash([4, 4]);
+    ctx.setLineDash([2, 4]);
 
     for (let i = 0; i <= priceSteps; i++) {
       const p = paddedMin + (fullPriceRange * i) / priceSteps;
-      const y = Math.round(priceToY(p));
+      const y = Math.round(priceToY(p)) + 0.5;
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(chartWidth, y);
       ctx.stroke();
 
-      // Price scale text on right
-      ctx.fillStyle = inkA(0.45);
-      ctx.font = '10px monospace';
+      // Price scale text on right (crisp TradingView axis typography)
+      ctx.fillStyle = "#787b86";
+      ctx.font = '10px -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText(p.toFixed(2), chartWidth + 6, y + 3);
+      ctx.fillText(p.toFixed(2), chartWidth + 7, y + 3.5);
     }
 
-    // Grid lines (vertical time lines)
+    // Grid lines (vertical time lines) - TradingView Pro cross grid
     const timeStep = Math.max(1, Math.floor(count / 6));
     for (let i = 0; i < count; i += timeStep) {
-      const x = Math.round(xOffset + i * candleSlotWidth + candleSlotWidth / 2);
+      const x = Math.round(xOffset + i * candleSlotWidth + candleSlotWidth / 2) + 0.5;
       ctx.beginPath();
       ctx.moveTo(x, 10);
       ctx.lineTo(x, chartHeight);
@@ -742,32 +743,42 @@ export function TradingChart({
       const bar = visibleBars[i];
       if (bar) {
         const d = new Date(bar.t);
-        let label = '';
-        if (timeframe.includes('Min') || timeframe.includes('Hour')) {
-          label = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        let label = "";
+        if (timeframe.includes("Min") || timeframe.includes("Hour")) {
+          label = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
         } else {
-          label = d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+          label = d.toLocaleDateString([], { month: "short", day: "numeric" });
         }
-        ctx.fillStyle = inkA(0.45);
-        ctx.font = '10px monospace';
-        ctx.textAlign = 'center';
+        ctx.fillStyle = "#787b86";
+        ctx.font = '10px -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, sans-serif';
+        ctx.textAlign = "center";
         ctx.fillText(label, x, height - 6);
       }
     }
     ctx.setLineDash([]);
 
-    // Draw Volume Bars
-    const volBaseY = mainChartHeight;
-    const volHeightMax = volumeHeight - 10;
+    // Right and Bottom Axis Separator borders (TradingView Pro solid borders)
+    ctx.strokeStyle = "#2a2e39";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(chartWidth + 0.5, 0);
+    ctx.lineTo(chartWidth + 0.5, height);
+    ctx.moveTo(0, totalUsableHeight + 0.5);
+    ctx.lineTo(chartWidth, totalUsableHeight + 0.5);
+    ctx.stroke();
+
+    // Draw Volume Bars (TradingView Pro semi-transparent bottom overlay)
+    const volBaseY = candleChartHeight + 10;
+    const volHeightMax = Math.min(65, candleChartHeight * 0.25);
 
     for (let i = 0; i < count; i++) {
       const b = visibleBars[i];
-      const x = xOffset + i * candleSlotWidth + (candleSlotWidth - bodyWidth) / 2;
+      const x = Math.round(xOffset + i * candleSlotWidth + (candleSlotWidth - bodyWidth) / 2);
       const isBarUp = b.c >= b.o;
       const vHeight = maxVolume > 0 ? (b.v / maxVolume) * volHeightMax : 0;
       const vY = volBaseY - vHeight;
 
-      ctx.fillStyle = isBarUp ? 'rgba(16, 185, 129, 0.25)' : 'rgba(239, 68, 68, 0.25)';
+      ctx.fillStyle = isBarUp ? "rgba(8, 153, 129, 0.28)" : "rgba(242, 54, 69, 0.28)";
       ctx.fillRect(x, vY, bodyWidth, vHeight);
     }
 
@@ -1955,10 +1966,10 @@ export function TradingChart({
   return (
     <div
       ref={containerRef}
-      className={`relative flex flex-col rounded-2xl border border-ink/10 bg-panel p-4 text-ink shadow-panel ${className}`}
+      className={`relative flex flex-col rounded-2xl border border-[#2a2e39] bg-[#131722] text-[#d1d4dc] shadow-2xl overflow-hidden ${className}`}
     >
       {/* Top Bar: Symbol info, stats, timeframe bar, actions */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2a2e39] bg-[#131722] px-3.5 py-2 text-xs">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
             <span className="font-mono text-lg font-bold tracking-tight text-ink">{symbol}</span>
@@ -1991,7 +2002,7 @@ export function TradingChart({
         </div>
 
         {/* Timeframe Buttons */}
-        <div className="flex items-center gap-1 rounded-xl bg-ink/[0.04] p-1">
+        <div className="flex items-center gap-0.5 rounded-lg bg-[#1e222d] p-0.5 border border-[#2a2e39]">
           {TIMEFRAMES.map((tf) => (
             <button
               key={tf.value}
@@ -1999,8 +2010,8 @@ export function TradingChart({
               onClick={() => onTimeframeChange(tf.value)}
               className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
                 timeframe === tf.value
-                  ? 'bg-cyan-500/20 text-accent shadow-sm'
-                  : 'text-ink/55 hover:bg-ink/[0.04] hover:text-ink'
+                  ? 'bg-[#2962ff] text-white shadow-sm font-semibold'
+                  : 'text-[#787b86] hover:bg-[#2a2e39] hover:text-[#d1d4dc]'
               }`}
               title={tf.description}
             >
@@ -2109,7 +2120,7 @@ export function TradingChart({
       </div>
 
       {/* Candlestick Legend (OHLC values for hovered/latest bar) */}
-      <div className="flex flex-wrap items-center gap-4 py-2 font-mono text-[11px] text-ink/55">
+      <div className="flex flex-wrap items-center gap-3 px-3.5 py-1.5 font-mono text-[11px] text-[#787b86] border-b border-[#2a2e39]/50 bg-[#131722]/80 backdrop-blur-sm">
         <div>
           O: <span className="text-ink font-medium">{activeBar ? activeBar.o.toFixed(2) : '-'}</span>
         </div>
@@ -2367,7 +2378,7 @@ export function TradingChart({
             : 'clamp(320px, 48vh, 480px)';
         const dynamicMinH = subCount > 0 ? `${340 + subCount * 90}px` : '340px';
         return (
-          <div className="relative flex flex-1 w-full gap-2">
+          <div className="relative flex flex-1 w-full gap-0 bg-[#131722]">
             {/* Left Drawing Toolbar */}
             <DrawingToolbar
               activeTool={activeDrawingTool}
@@ -2402,7 +2413,7 @@ export function TradingChart({
                 onTouchStart={handleTouchStart}
                 onTouchMove={handleTouchMove}
                 onTouchEnd={handleTouchEnd}
-                className="absolute inset-0 block h-full w-full rounded-lg"
+                className="absolute inset-0 block h-full w-full"
               />
             </div>
           </div>

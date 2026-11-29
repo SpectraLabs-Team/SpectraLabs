@@ -90,7 +90,7 @@ export function DrawingToolbar({
   return (
     <div
       className={cn(
-        'flex flex-col items-center gap-1.5 rounded-xl border border-ink/10 bg-panel/90 p-1.5 shadow-sm backdrop-blur-md',
+        'flex flex-col items-center gap-1 rounded-l-2xl border-r border-[#2a2e39] bg-[#131722] p-1.5 shadow-md',
         className
       )}
       role="toolbar"
@@ -106,8 +106,8 @@ export function DrawingToolbar({
               type="button"
               onClick={() => onSelectTool(isActive ? null : t.id)}
               className={cn(
-                'group relative flex h-8 w-8 items-center justify-center rounded-lg text-ink/70 transition-all hover:bg-ink/[0.08] hover:text-ink',
-                isActive && 'bg-accent/15 text-accent ring-1 ring-accent/40 font-semibold'
+                'group relative flex h-8 w-8 items-center justify-center rounded-lg text-[#787b86] transition-all hover:bg-[#2a2e39] hover:text-[#d1d4dc]',
+                isActive && 'bg-[#2962ff] text-white font-semibold shadow-sm'
               )}
               title={t.label}
               aria-label={t.label}
@@ -120,7 +120,7 @@ export function DrawingToolbar({
         })}
       </div>
 
-      <div className="my-1 h-px w-6 bg-ink/10" />
+      <div className="my-1 h-px w-5 bg-[#2a2e39]" />
 
       {/* Color Picker Dropdown / Dot */}
       <div className="flex flex-col gap-1">
@@ -140,7 +140,7 @@ export function DrawingToolbar({
         ))}
       </div>
 
-      <div className="my-1 h-px w-6 bg-ink/10" />
+      <div className="my-1 h-px w-5 bg-[#2a2e39]" />
 
       {/* Undo / Redo */}
       <div className="flex flex-col gap-1">

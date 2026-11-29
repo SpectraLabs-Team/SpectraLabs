@@ -1612,12 +1612,12 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
         </GlassCard>
       </div>
 
-      {email && engineStrategyId && tradingMode === 'sandbox' && (
-        <PaperAttributionPanel strategyId={engineStrategyId} currency="USD" />
-      )}
-
       {email && tradingMode === 'sandbox' && (
-        <WorkspacePaperAttributionPanel currency="USD" />
+        engineStrategyId ? (
+          <PaperAttributionPanel strategyId={engineStrategyId} currency="USD" />
+        ) : (
+          <WorkspacePaperAttributionPanel currency="USD" />
+        )
       )}
       {/* Main TradingView-Style 3-Column Dashboard */}
       <div

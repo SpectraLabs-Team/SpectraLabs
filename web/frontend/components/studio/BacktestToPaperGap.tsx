@@ -81,7 +81,17 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
       const res = await fetch('/api/engine/api/v1/paper/gap/digest/dispatch', { method: 'POST' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      setDigestDispatchResult(`Delivered via email: ${data.warning_count} warnings, ${data.breach_count} breaches`);
+      const statusMsg =
+        data.status === 'nothing_to_send'
+          ? 'No warnings or breaches in the last 24h — no email needed.'
+          : data.status === 'already_sent'
+          ? `Digest already sent for this window (${data.warning_count} warnings, ${data.breach_count} breaches).`
+          : data.status === 'alerts_off'
+          ? 'Email alerts are disabled in Notification Settings.'
+          : data.status === 'failed'
+          ? 'Email delivery failed — check Notification Settings.'
+          : `Digest queued for email delivery (${data.warning_count} warnings, ${data.breach_count} breaches).`;
+      setDigestDispatchResult(statusMsg);
       loadDigest();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to dispatch gap digest');

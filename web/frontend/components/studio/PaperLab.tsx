@@ -583,7 +583,7 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
   }, []);
 
   // 2. Load Alpaca Account, Positions, Orders, Assets
-  const loadAlpacaData = useCallback(async () => {
+  const loadAlpacaData = useCallback(async (manual = false) => {
     setLoadingData(true);
     try {
       const [accResult, posResult, ordResult] = await Promise.allSettled([
@@ -597,9 +597,18 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
         if (acc) {
           setAccount(acc);
         }
+        if (manual) {
+          success('Alpaca Synced', 'Account balances, positions, and orders refreshed.');
+        }
       } else {
-        // If account load fails (keys unconfigured or 501), fallback gracefully to sandbox
-        setTradingMode('sandbox');
+        const reason = accResult.reason instanceof Error ? accResult.reason.message : 'Failed to reach Alpaca paper account.';
+        if (manual) {
+          // Keep user in Alpaca Broker mode on explicit Sync Alpaca and report the error
+          toastError('Alpaca Sync Failed', reason);
+        } else {
+          // On background/initial load, fallback gracefully to sandbox if keys are unconfigured
+          setTradingMode('sandbox');
+        }
       }
 
       if (posResult.status === 'fulfilled') {
@@ -620,7 +629,7 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
     } finally {
       setLoadingData(false);
     }
-  }, [toastError]);
+  }, [success, toastError]);
 
   // Initial load
   useEffect(() => {
@@ -1492,7 +1501,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
             <>
               <button
                 type="button"
-                onClick={loadAlpacaData}
+                onClick={() => void loadAlpacaData(true)}
                 disabled={loadingData}
                 className="flex items-center gap-1.5 rounded-xl border border-ink/10 bg-ink/[0.04] px-3 py-2 text-xs font-semibold text-ink/80 transition hover:bg-ink/[0.07]"
                 title="Refresh Account Data"

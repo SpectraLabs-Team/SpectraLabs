@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowDownRight,
@@ -14,8 +14,10 @@ import {
   HelpCircle,
   Info,
   Layers,
+  Pencil,
   Plus,
   RefreshCw,
+  RotateCcw,
   ShieldCheck,
   TrendingUp,
   X,
@@ -77,6 +79,9 @@ export interface PreMarketCuesData {
 
 const CHECKLIST_STORAGE_KEY = 'spectra_premarket_checklist_state';
 const CUSTOM_CHECKLIST_STORAGE_KEY = 'spectra_premarket_custom_checklist';
+const DELETED_DEFAULTS_KEY = 'spectra_premarket_deleted_defaults';
+const CUSTOM_LABELS_KEY = 'spectra_premarket_custom_labels';
+const HIDE_DONE_KEY = 'spectra_premarket_hide_done';
 
 interface ChecklistItem {
   id: string;
@@ -113,6 +118,12 @@ export function PreMarketIntelligenceCard() {
   const [checkedItems, setCheckedItems] = useState<Record<string, boolean>>(DEFAULT_CHECKED_STATE);
   const [customItems, setCustomItems] = useState<ChecklistItem[]>([]);
   const [newChecklistLabel, setNewChecklistLabel] = useState('');
+  const [deletedDefaults, setDeletedDefaults] = useState<Set<string>>(new Set());
+  const [customLabels, setCustomLabels] = useState<Record<string, string>>({});
+  const [hideDone, setHideDone] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingLabel, setEditingLabel] = useState('');
+  const editInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     try {
@@ -130,14 +141,37 @@ export function PreMarketIntelligenceCard() {
           setCustomItems(parsedCustom.filter((item) => item && typeof item.id === 'string' && typeof item.label === 'string'));
         }
       }
+      const storedDeleted = localStorage.getItem(DELETED_DEFAULTS_KEY);
+      if (storedDeleted) {
+        const parsedDeleted = JSON.parse(storedDeleted);
+        if (Array.isArray(parsedDeleted)) {
+          setDeletedDefaults(new Set(parsedDeleted));
+        }
+      }
+      const storedLabels = localStorage.getItem(CUSTOM_LABELS_KEY);
+      if (storedLabels) {
+        const parsedLabels = JSON.parse(storedLabels);
+        if (parsedLabels && typeof parsedLabels === 'object') {
+          setCustomLabels(parsedLabels);
+        }
+      }
+      const storedHideDone = localStorage.getItem(HIDE_DONE_KEY);
+      if (storedHideDone) {
+        setHideDone(storedHideDone === 'true');
+      }
     } catch {
       // ignore
     }
   }, []);
 
   const allChecklistItems = useMemo(
-    () => [...DEFAULT_CHECKLIST_ITEMS, ...customItems],
-    [customItems],
+    () => [
+      ...DEFAULT_CHECKLIST_ITEMS
+        .filter((i) => !deletedDefaults.has(i.id))
+        .map((i) => ({ ...i, label: customLabels[i.id] ?? i.label })),
+      ...customItems,
+    ],
+    [deletedDefaults, customLabels, customItems],
   );
 
   const persistChecked = (updated: Record<string, boolean>) => {
@@ -201,6 +235,85 @@ export function PreMarketIntelligenceCard() {
       persistChecked(updated);
       return updated;
     });
+  };
+
+  const persistDeleted = (updated: Set<string>) => {
+    try {
+      localStorage.setItem(DELETED_DEFAULTS_KEY, JSON.stringify([...updated]));
+    } catch { /* ignore */ }
+  };
+
+  const persistCustomLabels = (updated: Record<string, string>) => {
+    try {
+      localStorage.setItem(CUSTOM_LABELS_KEY, JSON.stringify(updated));
+    } catch { /* ignore */ }
+  };
+
+  const persistHideDone = (val: boolean) => {
+    try {
+      localStorage.setItem(HIDE_DONE_KEY, String(val));
+    } catch { /* ignore */ }
+  };
+
+  const deleteItem = (id: string) => {
+    const isDefault = DEFAULT_CHECKLIST_ITEMS.some((i) => i.id === id);
+    if (isDefault) {
+      setDeletedDefaults((prev) => {
+        const next = new Set(prev);
+        next.add(id);
+        persistDeleted(next);
+        return next;
+      });
+      setCheckedItems((prev) => {
+        const updated = { ...prev };
+        delete updated[id];
+        persistChecked(updated);
+        return updated;
+      });
+    } else {
+      removeCustomChecklistItem(id);
+    }
+    if (editingId === id) setEditingId(null);
+  };
+
+  const startEdit = (id: string, label: string) => {
+    setEditingId(id);
+    setEditingLabel(label);
+    setTimeout(() => editInputRef.current?.focus(), 0);
+  };
+
+  const commitEdit = (id: string) => {
+    const trimmed = editingLabel.trim();
+    if (!trimmed) { setEditingId(null); return; }
+    const isDefault = DEFAULT_CHECKLIST_ITEMS.some((i) => i.id === id);
+    if (isDefault) {
+      setCustomLabels((prev) => {
+        const next = { ...prev, [id]: trimmed };
+        persistCustomLabels(next);
+        return next;
+      });
+    } else {
+      setCustomItems((prev) => {
+        const next = prev.map((item) => item.id === id ? { ...item, label: trimmed } : item);
+        persistCustom(next);
+        return next;
+      });
+    }
+    setEditingId(null);
+  };
+
+  const toggleHideDone = () => {
+    setHideDone((prev) => {
+      persistHideDone(!prev);
+      return !prev;
+    });
+  };
+
+  const restoreDefaults = () => {
+    setDeletedDefaults(new Set());
+    setCustomLabels({});
+    persistDeleted(new Set());
+    persistCustomLabels({});
   };
 
   const fetchCues = useCallback(async () => {
@@ -523,6 +636,15 @@ export function PreMarketIntelligenceCard() {
                   <div className="flex items-center gap-2 text-[10px]">
                     <button
                       type="button"
+                      onClick={toggleHideDone}
+                      className={`rounded px-1.5 py-0.5 font-semibold transition ${hideDone ? 'bg-accent/15 text-accent' : 'text-ink/50 hover:text-ink'}`}
+                      title={hideDone ? 'Show all items' : 'Hide completed items'}
+                    >
+                      {hideDone ? 'Show All' : 'Hide Done'}
+                    </button>
+                    <span className="text-ink/30">•</span>
+                    <button
+                      type="button"
                       onClick={() => markAllChecklist(true)}
                       className="text-accent hover:underline"
                     >
@@ -542,39 +664,82 @@ export function PreMarketIntelligenceCard() {
                   Daily pre-trade readiness workflow
                 </p>
 
+                {/* Hidden done banner */}
+                {(() => {
+                  const hiddenCount = allChecklistItems.filter((i) => Boolean(checkedItems[i.id])).length;
+                  return hideDone && hiddenCount > 0 ? (
+                    <button
+                      type="button"
+                      onClick={toggleHideDone}
+                      className="mt-2 w-full rounded-lg border border-profit/20 bg-profit/5 py-1.5 text-center text-[11px] font-medium text-profit/80 transition hover:bg-profit/10"
+                    >
+                      {hiddenCount} done — tap to show
+                    </button>
+                  ) : null;
+                })()}
+
                 <div className="mt-3 space-y-2 text-xs">
-                  {allChecklistItems.map((item) => {
-                    const checked = Boolean(checkedItems[item.id]);
-                    return (
-                      <div
-                        key={item.id}
-                        className="flex items-center gap-2 rounded-lg border border-ink/5 bg-canvas/40 p-2 transition hover:bg-canvas/70"
-                      >
-                        <label className="flex flex-1 cursor-pointer items-center gap-2 min-w-0">
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() => toggleChecklist(item.id)}
-                            className="rounded border-ink/20 text-accent focus:ring-0"
-                          />
-                          <span className={checked ? 'line-through text-ink/50 truncate' : 'text-ink truncate'}>
-                            {item.label}
-                          </span>
-                        </label>
-                        {item.custom && (
+                  {allChecklistItems
+                    .filter((item) => !hideDone || !checkedItems[item.id])
+                    .map((item) => {
+                      const checked = Boolean(checkedItems[item.id]);
+                      const isEditing = editingId === item.id;
+                      return (
+                        <div
+                          key={item.id}
+                          className="group flex items-center gap-2 rounded-lg border border-ink/5 bg-canvas/40 p-2 transition hover:bg-canvas/70"
+                        >
+                          <label className="flex flex-1 cursor-pointer items-center gap-2 min-w-0">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleChecklist(item.id)}
+                              className="rounded border-ink/20 text-accent focus:ring-0 shrink-0"
+                            />
+                            {isEditing ? (
+                              <input
+                                ref={editInputRef}
+                                type="text"
+                                value={editingLabel}
+                                onChange={(e) => setEditingLabel(e.target.value)}
+                                onBlur={() => commitEdit(item.id)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') { e.preventDefault(); commitEdit(item.id); }
+                                  if (e.key === 'Escape') { setEditingId(null); }
+                                }}
+                                maxLength={120}
+                                className="h-6 flex-1 min-w-0 rounded border border-accent/40 bg-canvas/80 px-1.5 text-xs text-ink focus:outline-none focus:border-accent"
+                                onClick={(e) => e.preventDefault()}
+                              />
+                            ) : (
+                              <span className={checked ? 'line-through text-ink/50 truncate' : 'text-ink truncate'}>
+                                {item.label}
+                              </span>
+                            )}
+                          </label>
+                          {!isEditing && (
+                            <button
+                              type="button"
+                              onClick={() => startEdit(item.id, item.label)}
+                              className="rounded p-0.5 text-ink/0 transition group-hover:text-ink/40 hover:!text-accent hover:bg-ink/10"
+                              aria-label={`Rename ${item.label}`}
+                              title="Rename"
+                            >
+                              <Pencil className="h-3 w-3" />
+                            </button>
+                          )}
                           <button
                             type="button"
-                            onClick={() => removeCustomChecklistItem(item.id)}
-                            className="rounded p-0.5 text-ink/40 transition hover:bg-ink/10 hover:text-rose-500"
+                            onClick={() => deleteItem(item.id)}
+                            className="rounded p-0.5 text-ink/0 transition group-hover:text-ink/40 hover:!text-rose-500 hover:bg-ink/10"
                             aria-label={`Remove ${item.label}`}
-                            title="Remove custom item"
+                            title="Remove"
                           >
                             <X className="h-3.5 w-3.5" />
                           </button>
-                        )}
-                      </div>
-                    );
-                  })}
+                        </div>
+                      );
+                    })}
                 </div>
 
                 <form onSubmit={addCustomChecklistItem} className="mt-2.5 flex items-center gap-1.5">
@@ -602,9 +767,22 @@ export function PreMarketIntelligenceCard() {
                 <span className="flex items-center gap-1">
                   <ShieldCheck className="h-3 w-3 text-profit" /> Checklists persist automatically
                 </span>
-                <span>
-                  {allChecklistItems.filter((item) => Boolean(checkedItems[item.id])).length}/{allChecklistItems.length} Complete
-                </span>
+                <div className="flex items-center gap-2">
+                  {(deletedDefaults.size > 0 || Object.keys(customLabels).length > 0) && (
+                    <button
+                      type="button"
+                      onClick={restoreDefaults}
+                      className="flex items-center gap-0.5 text-ink/40 transition hover:text-accent"
+                      title="Restore original default items and labels"
+                    >
+                      <RotateCcw className="h-2.5 w-2.5" />
+                      Restore defaults
+                    </button>
+                  )}
+                  <span>
+                    {allChecklistItems.filter((item) => Boolean(checkedItems[item.id])).length}/{allChecklistItems.length} Complete
+                  </span>
+                </div>
               </div>
             </div>
           </div>

@@ -1113,6 +1113,86 @@ export function TradingChart({
       }
     }
 
+    // -------------------------------------------------------------------------
+    // ON-CANVAS OHLC LEGEND + INDICATOR VALUES (TradingView-style top-left)
+    // -------------------------------------------------------------------------
+    {
+      const legendIdx = hoveredIdx !== null ? hoveredIdx : (bars.length > 0 ? bars.length - 1 : null);
+      const legendBar = legendIdx !== null && bars[legendIdx] ? bars[legendIdx] : (bars.length > 0 ? bars[bars.length - 1] : null);
+
+      if (legendBar) {
+        const isLegendUp = legendBar.c >= legendBar.o;
+        const legendColor = isLegendUp ? '#089981' : '#F23645';
+
+        let lx = 10;
+        let ly = 16;
+        const lineH = 15;
+
+        // Symbol · Timeframe — white/light
+        ctx.font = 'bold 11px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#d1d4dc';
+        const tfLabel = timeframe.replace('Min', 'm').replace('Hour', 'h').replace('Day', 'D').replace('Week', 'W').replace('Month', 'M');
+        ctx.fillText(`${symbol} · ${tfLabel}`, lx, ly);
+        ly += lineH;
+
+        // O H L C Vol — colored by direction
+        ctx.font = '10.5px -apple-system, BlinkMacSystemFont, "Trebuchet MS", sans-serif';
+        ctx.fillStyle = '#787b86';
+        const ohlcParts = [
+          { label: 'O', val: legendBar.o.toFixed(2) },
+          { label: 'H', val: legendBar.h.toFixed(2) },
+          { label: 'L', val: legendBar.l.toFixed(2) },
+          { label: 'C', val: legendBar.c.toFixed(2) },
+          { label: 'Vol', val: (legendBar.v >= 1e6 ? (legendBar.v / 1e6).toFixed(2) + 'M' : legendBar.v >= 1e3 ? (legendBar.v / 1e3).toFixed(1) + 'K' : legendBar.v.toFixed(0)) },
+        ];
+        let ox = lx;
+        for (const part of ohlcParts) {
+          ctx.fillStyle = '#787b86';
+          ctx.fillText(part.label + ' ', ox, ly);
+          ox += ctx.measureText(part.label + ' ').width;
+          ctx.fillStyle = legendColor;
+          ctx.fillText(part.val + '  ', ox, ly);
+          ox += ctx.measureText(part.val + '  ').width;
+        }
+        ly += lineH;
+
+        // Indicator values (overlays)
+        if (overlays && overlays.length > 0) {
+          for (const ov of overlays) {
+            if (ov.visible === false) continue;
+            const color = ov.color || '#3B82F6';
+            const lbl = ov.name || String(ov.indicator);
+            let valStr = '';
+            if (legendIdx !== null) {
+              if (ov.values) {
+                const v = ov.values[legendIdx];
+                valStr = v !== null && v !== undefined && !isNaN(v) ? v.toFixed(2) : '–';
+              } else if (ov.series) {
+                const parts = Object.entries(ov.series).map(([k, line]) => {
+                  const v = line[legendIdx];
+                  return `${k.replace('_sen','').replace('senkou_','')}: ${v !== null && v !== undefined && !isNaN(Number(v)) ? Number(v).toFixed(2) : '–'}`;
+                });
+                valStr = parts.join('  ');
+              }
+            }
+            // color dot
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(lx + 4, ly - 3.5, 3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.font = '10px -apple-system, BlinkMacSystemFont, sans-serif';
+            ctx.fillStyle = '#787b86';
+            ctx.fillText(`${lbl}  `, lx + 11, ly);
+            const lw = ctx.measureText(`${lbl}  `).width;
+            ctx.fillStyle = '#d1d4dc';
+            ctx.fillText(valStr, lx + 11 + lw, ly);
+            ly += lineH;
+          }
+        }
+      }
+    }
+
     // Draw Sub-Panes (RSI, MACD, Stochastic, ATR, ADX, OBV, CCI, Williams %R, MFI, CMF, etc.)
     if (activeSubpanes && activeSubpanes.length > 0) {
       activeSubpanes.forEach((sp, sIdx) => {
@@ -1621,6 +1701,15 @@ export function TradingChart({
     ctx.lineTo(width, chartHeight);
     ctx.stroke();
 
+    // Spectra watermark (bottom-right of canvas, like TradingView logo)
+    {
+      const wmText = 'SpectraLabs';
+      ctx.font = 'bold 11px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.fillStyle = 'rgba(120, 123, 134, 0.22)';
+      ctx.textAlign = 'right';
+      ctx.fillText(wmText, chartWidth - 10, mainChartHeight - 10);
+    }
+
     ctx.restore();
   }, [
     bars,
@@ -1969,10 +2058,10 @@ export function TradingChart({
       className={`relative flex flex-col rounded-2xl border border-[#2a2e39] bg-[#131722] text-[#d1d4dc] shadow-2xl overflow-hidden ${className}`}
     >
       {/* Top Bar: Symbol info, stats, timeframe bar, actions */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2a2e39] bg-[#131722] px-3.5 py-2 text-xs">
+      <div className="flex items-center justify-between gap-2 border-b border-[#2a2e39] bg-[#131722] px-3 py-1.5 text-xs overflow-x-auto scrollbar-hide">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
-            <span className="font-mono text-lg font-bold tracking-tight text-ink">{symbol}</span>
+            <span className="font-mono text-sm font-bold tracking-tight text-[#d1d4dc]">{symbol}</span>
             <span className="rounded-md bg-ink/[0.07] px-2 py-0.5 text-[10px] font-medium text-ink/70">
               USD
             </span>
@@ -1981,7 +2070,7 @@ export function TradingChart({
           <div className="flex items-baseline gap-2">
             <span
               className={cn(
-                'font-mono text-xl font-bold transition-all duration-300 rounded px-1',
+                'font-mono text-base font-bold transition-all duration-300 rounded px-1',
                 priceFlash === 'up' && 'bg-emerald-500/20 text-emerald-400 ring-1 ring-emerald-500/30 scale-105',
                 priceFlash === 'down' && 'bg-rose-500/20 text-rose-400 ring-1 ring-rose-500/30 scale-105'
               )}
@@ -2071,14 +2160,14 @@ export function TradingChart({
         {/* Actions & Status */}
         <div className="flex items-center gap-2">
           <span
-            className="flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-profit shadow-sm shadow-emerald-500/10"
+            className="flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-profit"
             title="Real-Time Active Feed · Refreshes every 3s"
           >
             <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
             </span>
-            <span>LIVE · {dataStatus}</span>
+            <span className="hidden sm:inline">LIVE · {dataStatus}</span><span className="sm:hidden">LIVE</span>
           </span>
 
           <button
@@ -2119,118 +2208,41 @@ export function TradingChart({
         </div>
       </div>
 
-      {/* Candlestick Legend (OHLC values for hovered/latest bar) */}
-      <div className="flex flex-wrap items-center gap-3 px-3.5 py-1.5 font-mono text-[11px] text-[#787b86] border-b border-[#2a2e39]/50 bg-[#131722]/80 backdrop-blur-sm">
-        <div>
-          O: <span className="text-ink font-medium">{activeBar ? activeBar.o.toFixed(2) : '-'}</span>
-        </div>
-        <div>
-          H: <span className="text-ink font-medium">{activeBar ? activeBar.h.toFixed(2) : '-'}</span>
-        </div>
-        <div>
-          L: <span className="text-ink font-medium">{activeBar ? activeBar.l.toFixed(2) : '-'}</span>
-        </div>
-        <div>
-          C: <span className="text-ink font-medium">{activeBar ? activeBar.c.toFixed(2) : '-'}</span>
-        </div>
-        <div>
-          Vol: <span className="text-ink font-medium">{activeBar ? activeBar.v.toLocaleString() : '-'}</span>
-        </div>
-        {activeBar && (
-          <div className="ml-auto text-ink/45">
-            {new Date(activeBar.t).toLocaleString(undefined, {
-              dateStyle: 'medium',
-              timeStyle: 'short',
-            })}
-          </div>
-        )}
-      </div>
 
-      {/* Active Overlays Readout in Legend */}
+
+      {/* Active Overlays Readout in Legend — compact icon control strip (values rendered on canvas) */}
       {(effectiveOverlays.length > 0 || effectiveSubpanes.length > 0 || effectiveComps.length > 0) && (
-        <div className="flex flex-wrap items-center gap-2.5 border-t border-ink/[0.06] py-1.5 font-mono text-[11px]">
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-[#2a2e39]/60 px-3 py-1 font-mono text-[10px] bg-[#131722]">
           {/* Overlays */}
           {effectiveOverlays.map((ov, oIdx) => {
             const isVisible = ov.visible !== false;
-            const idx = hoveredIdx !== null ? hoveredIdx : (bars.length > 0 ? bars.length - 1 : null);
             const color = ov.color || '#3B82F6';
             const label = ov.name || ov.indicator;
             const targetId = ov.id || `${ov.indicator}-${oIdx}`;
-
             return (
               <div
                 key={targetId}
-                className={`group flex items-center gap-1.5 rounded-lg border px-2 py-0.5 transition ${
-                  isVisible
-                    ? 'border-ink/10 bg-ink/[0.02] text-ink'
-                    : 'border-dashed border-ink/10 bg-transparent text-ink/40 opacity-60'
+                className={`group flex items-center gap-1 rounded px-1.5 py-0.5 transition ${
+                  isVisible ? 'bg-[#1e222d] text-[#d1d4dc]' : 'opacity-40'
                 }`}
               >
-                <span className="inline-block h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: color }} />
-                <span className="text-ink/70 font-medium">{label}:</span>
-
-                {isVisible && idx !== null && (
-                  <>
-                    {ov.values && (
-                      <span className="font-semibold text-ink">
-                        {ov.values[idx] !== null && ov.values[idx] !== undefined ? ov.values[idx]!.toFixed(2) : '–'}
-                      </span>
-                    )}
-
-                    {ov.series && (
-                      <span className="flex items-center gap-1.5">
-                        {Object.entries(ov.series).map(([k, s]) => {
-                          const val = s[idx];
-                          const cleanKey = k.replace('_sen', '').replace('senkou_', '');
-                          return (
-                            <span key={k} className="text-ink/75">
-                              <span className="text-[9px] uppercase text-ink/45 mr-0.5">{cleanKey}:</span>
-                              <span className="font-medium text-ink">
-                                {val !== null && val !== undefined ? val.toFixed(2) : '–'}
-                              </span>
-                            </span>
-                          );
-                        })}
-                      </span>
-                    )}
-                  </>
-                )}
-
-                {/* Quick Action Icons */}
-                <div className="flex items-center gap-0.5 ml-1 opacity-70 group-hover:opacity-100 transition">
-                  <button
-                    type="button"
-                    onClick={() => handleToggleVisibility(ov.id || ov.indicator)}
-                    className="rounded p-0.5 hover:bg-ink/10 text-ink/60 hover:text-ink transition"
-                    title={isVisible ? 'Hide overlay' : 'Show overlay'}
-                  >
-                    {isVisible ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+                <span className="inline-block h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
+                <span className="text-[#787b86] text-[10px]">{label}</span>
+                {isVisible && ov.values && (() => { const idx = hoveredIdx !== null ? hoveredIdx : (bars.length > 0 ? bars.length - 1 : null); const val = idx !== null ? ov.values[idx] : null; return val !== null && val !== undefined ? <span className="text-[#d1d4dc] text-[10px] ml-0.5">{val.toFixed(2)}</span> : null; })()}
+                <div className="hidden group-hover:flex items-center gap-0.5 ml-0.5">
+                  <button type="button" onClick={() => handleToggleVisibility(ov.id || ov.indicator)}
+                    className="rounded p-0.5 hover:bg-white/10 text-[#787b86] hover:text-[#d1d4dc]" title={isVisible ? 'Hide' : 'Show'}>
+                    {isVisible ? <Eye className="h-2.5 w-2.5" /> : <EyeOff className="h-2.5 w-2.5" />}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const meta = INDICATOR_REGISTRY[ov.indicator as IndicatorName];
-                      setSettingsModalState({
-                        isOpen: true,
-                        indicatorId: ov.indicator,
-                        targetId: ov.id || ov.indicator,
-                        isOverlay: true,
-                        params: ov.params || meta?.defaultParams || {},
-                        color: ov.color || meta?.defaultColor || '#3B82F6',
-                      });
-                    }}
-                    className="rounded p-0.5 hover:bg-ink/10 text-ink/60 hover:text-ink transition"
-                    title="Configure parameters & color"
-                  >
-                    <Settings className="h-3 w-3" />
+                  <button type="button" onClick={() => {
+                    const meta = INDICATOR_REGISTRY[ov.indicator as IndicatorName];
+                    setSettingsModalState({ isOpen: true, indicatorId: ov.indicator, targetId: ov.id || ov.indicator, isOverlay: true, params: ov.params || meta?.defaultParams || {}, color: ov.color || meta?.defaultColor || '#3B82F6' });
+                  }} className="rounded p-0.5 hover:bg-white/10 text-[#787b86] hover:text-[#d1d4dc]" title="Settings">
+                    <Settings className="h-2.5 w-2.5" />
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveIndicator(ov.id || ov.indicator)}
-                    className="rounded p-0.5 hover:bg-loss/10 text-ink/40 hover:text-loss transition"
-                    title="Remove overlay"
-                  >
-                    <X className="h-3 w-3" />
+                  <button type="button" onClick={() => handleRemoveIndicator(ov.id || ov.indicator)}
+                    className="rounded p-0.5 hover:bg-red-500/10 text-[#787b86] hover:text-red-400" title="Remove">
+                    <X className="h-2.5 w-2.5" />
                   </button>
                 </div>
               </div>
@@ -2240,84 +2252,32 @@ export function TradingChart({
           {/* Subpanes */}
           {effectiveSubpanes.map((sp, sIdx) => {
             const isVisible = sp.visible !== false;
-            const idx = hoveredIdx !== null ? hoveredIdx : (bars.length > 0 ? bars.length - 1 : null);
             const color = sp.color || '#8B5CF6';
             const label = sp.name || sp.indicator;
             const targetId = sp.id || `${sp.indicator}-${sIdx}`;
-
             return (
               <div
                 key={targetId}
-                className={`group flex items-center gap-1.5 rounded-lg border px-2 py-0.5 transition ${
-                  isVisible
-                    ? 'border-ink/10 bg-ink/[0.02] text-ink'
-                    : 'border-dashed border-ink/10 bg-transparent text-ink/40 opacity-60'
+                className={`group flex items-center gap-1 rounded px-1.5 py-0.5 transition ${
+                  isVisible ? 'bg-[#1e222d] text-[#d1d4dc]' : 'opacity-40'
                 }`}
               >
-                <span className="inline-block h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: color }} />
-                <span className="text-ink/70 font-medium">{label}:</span>
-
-                {isVisible && idx !== null && (
-                  <>
-                    {sp.values && (
-                      <span className="font-semibold text-ink">
-                        {sp.values[idx] !== null && sp.values[idx] !== undefined ? sp.values[idx]!.toFixed(2) : '–'}
-                      </span>
-                    )}
-
-                    {sp.series && (
-                      <span className="flex items-center gap-1.5">
-                        {Object.entries(sp.series).map(([k, s]) => {
-                          const val = s[idx];
-                          return (
-                            <span key={k} className="text-ink/75">
-                              <span className="text-[9px] uppercase text-ink/45 mr-0.5">{k}:</span>
-                              <span className="font-medium text-ink">
-                                {val !== null && val !== undefined ? val.toFixed(2) : '–'}
-                              </span>
-                            </span>
-                          );
-                        })}
-                      </span>
-                    )}
-                  </>
-                )}
-
-                {/* Quick Action Icons */}
-                <div className="flex items-center gap-0.5 ml-1 opacity-70 group-hover:opacity-100 transition">
-                  <button
-                    type="button"
-                    onClick={() => handleToggleVisibility(sp.id || sp.indicator)}
-                    className="rounded p-0.5 hover:bg-ink/10 text-ink/60 hover:text-ink transition"
-                    title={isVisible ? 'Hide sub-pane' : 'Show sub-pane'}
-                  >
-                    {isVisible ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+                <span className="inline-block h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
+                <span className="text-[#787b86] text-[10px]">{label}</span>
+                <div className="hidden group-hover:flex items-center gap-0.5 ml-0.5">
+                  <button type="button" onClick={() => handleToggleVisibility(sp.id || sp.indicator)}
+                    className="rounded p-0.5 hover:bg-white/10 text-[#787b86] hover:text-[#d1d4dc]" title={isVisible ? 'Hide' : 'Show'}>
+                    {isVisible ? <Eye className="h-2.5 w-2.5" /> : <EyeOff className="h-2.5 w-2.5" />}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const meta = INDICATOR_REGISTRY[sp.indicator as IndicatorName];
-                      setSettingsModalState({
-                        isOpen: true,
-                        indicatorId: sp.indicator,
-                        targetId: sp.id || sp.indicator,
-                        isOverlay: false,
-                        params: sp.params || meta?.defaultParams || {},
-                        color: sp.color || meta?.defaultColor || '#8B5CF6',
-                      });
-                    }}
-                    className="rounded p-0.5 hover:bg-ink/10 text-ink/60 hover:text-ink transition"
-                    title="Configure parameters & color"
-                  >
-                    <Settings className="h-3 w-3" />
+                  <button type="button" onClick={() => {
+                    const meta = INDICATOR_REGISTRY[sp.indicator as IndicatorName];
+                    setSettingsModalState({ isOpen: true, indicatorId: sp.indicator, targetId: sp.id || sp.indicator, isOverlay: false, params: sp.params || meta?.defaultParams || {}, color: sp.color || meta?.defaultColor || '#8B5CF6' });
+                  }} className="rounded p-0.5 hover:bg-white/10 text-[#787b86] hover:text-[#d1d4dc]" title="Settings">
+                    <Settings className="h-2.5 w-2.5" />
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveIndicator(sp.id || sp.indicator)}
-                    className="rounded p-0.5 hover:bg-loss/10 text-ink/40 hover:text-loss transition"
-                    title="Remove sub-pane"
-                  >
-                    <X className="h-3 w-3" />
+                  <button type="button" onClick={() => handleRemoveIndicator(sp.id || sp.indicator)}
+                    className="rounded p-0.5 hover:bg-red-500/10 text-[#787b86] hover:text-red-400" title="Remove">
+                    <X className="h-2.5 w-2.5" />
                   </button>
                 </div>
               </div>
@@ -2326,41 +2286,21 @@ export function TradingChart({
 
           {/* Active Comparisons in Legend */}
           {effectiveComps.map((c) => {
-            const activeIdx = hoveredIdx !== null && hoveredIdx >= 0 && hoveredIdx < c.values.length
-              ? hoveredIdx
-              : c.values.length - 1;
+            const activeIdx = hoveredIdx !== null && hoveredIdx >= 0 && hoveredIdx < c.values.length ? hoveredIdx : c.values.length - 1;
             const curVal = c.values[activeIdx];
-            const hasVal = curVal !== null && curVal !== undefined && !isNaN(curVal);
-            const retPct = hasVal ? curVal - 100 : null;
+            const retPct = (curVal !== null && curVal !== undefined && !isNaN(curVal)) ? curVal - 100 : null;
             return (
-              <div
-                key={c.symbol}
-                className="group flex items-center gap-1.5 rounded-lg border px-2 py-0.5 text-xs text-ink transition-all shadow-sm"
-                style={{
-                  borderColor: `${c.color || '#9C27B0'}50`,
-                  backgroundColor: `${c.color || '#9C27B0'}15`,
-                }}
-              >
-                <span className="inline-block h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: c.color || '#9C27B0' }} />
-                <span className="font-semibold text-ink">{c.symbol}</span>
+              <div key={c.symbol} className="group flex items-center gap-1 rounded px-1.5 py-0.5 bg-[#1e222d]"
+                style={{ borderLeft: `2px solid ${c.color || '#9C27B0'}` }}>
+                <span className="text-[10px] font-semibold text-[#d1d4dc]">{c.symbol}</span>
                 {retPct !== null && (
-                  <span
-                    className={cn(
-                      'font-mono text-[11px] font-semibold',
-                      retPct >= 0 ? 'text-emerald-500' : 'text-rose-500'
-                    )}
-                  >
-                    {retPct >= 0 ? '+' : ''}{retPct.toFixed(2)}%
+                  <span className={`text-[10px] font-mono ${retPct >= 0 ? 'text-[#089981]' : 'text-[#F23645]'}`}>
+                    {retPct >= 0 ? '+' : ''}{retPct.toFixed(1)}%
                   </span>
                 )}
-                <button
-                  type="button"
-                  onClick={() => handleRemoveComparison(c.symbol)}
-                  className="text-ink/40 hover:text-rose-500 transition-colors ml-0.5"
-                  title={`Remove ${c.symbol} comparison`}
-                  aria-label={`Remove ${c.symbol} comparison`}
-                >
-                  <X className="h-3 w-3" />
+                <button type="button" onClick={() => handleRemoveComparison(c.symbol)}
+                  className="rounded p-0.5 hover:bg-red-500/10 text-[#787b86] hover:text-red-400 opacity-0 group-hover:opacity-100" title="Remove">
+                  <X className="h-2.5 w-2.5" />
                 </button>
               </div>
             );
@@ -2368,7 +2308,7 @@ export function TradingChart({
         </div>
       )}
 
-      <p className="pb-1 text-right text-[10px] text-ink/40">Drag to pan · Ctrl/⌘ + scroll to zoom · V/T/H/F/A for tools</p>
+
       {/* Chart Canvas Area with Drawing Toolbar */}
       {(() => {
         const subCount = (effectiveSubpanes || []).filter((s) => s.visible !== false).length;

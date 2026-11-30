@@ -737,6 +737,7 @@ export function AuthModal() {
                   <button type="submit" disabled={busy} className={cn(primaryBtn, 'mt-6')}>
                     {busy ? <><Loader2 className="h-4 w-4 animate-spin" /> Sending code…</> : <>Send Verification Code <ArrowRight className="h-4 w-4" /></>}
                   </button>
+                  <a href="/terms?google=1" className="mt-3 flex w-full items-center justify-center rounded-xl border border-ink/15 px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-ink/5">Sign up with Google</a>
                   {switcher('Already have an account?', 'Log In', 'login')}
                 </motion.form>
               )}

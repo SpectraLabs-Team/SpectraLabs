@@ -2,10 +2,13 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { createGoogleUser, findUserByIdentity, linkIdentity } from '@/lib/server/authStore';
 import { startSession } from '@/lib/server/session';
+import { hit, tooMany } from '@/lib/server/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request) {
+  const limit = await hit(`google-oauth:callback:${req.headers.get('x-forwarded-for') || 'unknown'}`, 30, 15 * 60_000);
+  if (!limit.ok) return tooMany(limit.retryAfter, 'Google sign-in attempts');
   const url = new URL(req.url);
   const code = url.searchParams.get('code');
   const state = url.searchParams.get('state');

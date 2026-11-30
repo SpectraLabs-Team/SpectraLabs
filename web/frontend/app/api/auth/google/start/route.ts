@@ -1,9 +1,12 @@
 import crypto from 'crypto';
 import { NextResponse } from 'next/server';
+import { hit, tooMany } from '@/lib/server/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request) {
+  const limit = await hit(`google-oauth:start:${req.headers.get('x-forwarded-for') || 'unknown'}`, 30, 15 * 60_000);
+  if (!limit.ok) return tooMany(limit.retryAfter, 'Google sign-in attempts');
   const clientId = process.env.GOOGLE_CLIENT_ID;
   const redirectUri = process.env.GOOGLE_REDIRECT_URI || new URL('/api/auth/google/callback', req.url).toString();
   if (!clientId) return NextResponse.json({ ok: false, error: 'Google sign-in is not configured.' }, { status: 503 });

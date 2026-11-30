@@ -2,6 +2,7 @@ import { Logo } from '@/components/ui/primitives';
 import { NavLink } from './NavLink';
 import { DEV_LINKS, NAV } from '@/lib/site';
 import { cn } from '@/lib/utils';
+import Link from 'next/link';
 
 export function Footer({ className }: { className?: string }) {
   return (
@@ -19,6 +20,8 @@ export function Footer({ className }: { className?: string }) {
           ))}
         </nav>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[12px] text-ink/50">
+          <Link href="/terms" className="transition hover:text-ink">Terms</Link>
+          <Link href="/privacy" className="transition hover:text-ink">Privacy</Link>
           <span>v0.7.0</span>
           <span>Proprietary · all rights reserved</span>
         </div>

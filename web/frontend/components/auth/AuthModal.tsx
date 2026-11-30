@@ -14,11 +14,11 @@ const RESEND_SECONDS = 60;
 const empty = () => Array<string>(LEN).fill('');
 
 // ── Real API transport connecting to Gmail SMTP & session endpoints ──
-async function sendSignupCode(email: string, password: string, name: string, twoFactor: boolean, captchaToken?: string): Promise<{ ok: boolean; message?: string }> {
+async function sendSignupCode(email: string, password: string, name: string, twoFactor: boolean, captchaToken?: string, termsAccepted = false): Promise<{ ok: boolean; message?: string }> {
   const res = await fetch('/api/auth/send-otp', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password, name, twoFactor, captchaToken, mode: 'signup' }),
+    body: JSON.stringify({ email, password, name, twoFactor, captchaToken, termsAccepted, mode: 'signup' }),
   });
   const data = await res.json();
   if (!res.ok || !data.ok) {
@@ -179,6 +179,7 @@ export function AuthModal() {
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [twoFactor, setTwoFactor] = useState(true);
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [touched, setTouched] = useState<Record<string, boolean>>({});
@@ -207,7 +208,7 @@ export function AuthModal() {
   const passOk = signup ? isPasswordValid(password) : password.length >= MIN_PASSWORD;
   const confirmOk = confirm === password && confirm.length > 0;
   const nameOk = cleanName(name) !== '';
-  const formOk = emailOk && passOk && (!signup || (confirmOk && nameOk));
+  const formOk = emailOk && passOk && (!signup || (confirmOk && nameOk && termsAccepted));
   const touch = (k: string) => setTouched((t) => ({ ...t, [k]: true }));
 
   const focusEmail = () => setTimeout(() => emailRef.current?.focus(), 50);
@@ -332,7 +333,7 @@ export function AuthModal() {
     setBusy(true);
     setError(null);
     try {
-      await sendSignupCode(email.trim(), password, cleanName(name), twoFactor, captchaToken);
+      await sendSignupCode(email.trim(), password, cleanName(name), twoFactor, captchaToken, termsAccepted);
       setStep(2);
       setDigits(empty());
       setLeft(RESEND_SECONDS);
@@ -694,6 +695,18 @@ export function AuthModal() {
                     <PasswordInput id="auth-confirm" value={confirm} onChange={setConfirm} onBlur={() => touch('confirm')} invalid={confirm.length > 0 && !confirmOk} autoComplete="new-password" placeholder="Repeat password" />
                   </Field>
                   {matchLine}
+                  <label className="mt-5 flex items-start gap-2.5 text-[12px] leading-4 text-ink/65">
+                    <input
+                      type="checkbox"
+                      checked={termsAccepted}
+                      onChange={(e) => setTermsAccepted(e.target.checked)}
+                      className="mt-0.5 h-4 w-4 shrink-0 accent-cyan-500"
+                      required
+                    />
+                    <span>
+                      I agree to the <a href="/terms" target="_blank" rel="noreferrer" className="font-semibold text-cyan-600 hover:underline dark:text-cyan-300">Terms and Conditions</a> and <a href="/privacy" target="_blank" rel="noreferrer" className="font-semibold text-cyan-600 hover:underline dark:text-cyan-300">Privacy Policy</a>.
+                    </span>
+                  </label>
                   <label
                     className={cn(
                       'mt-5 flex items-start gap-3 rounded-xl border p-3 transition',

@@ -3,6 +3,7 @@ import { record as audit, requestMeta } from '@/lib/server/audit';
 import { checkSignupCode, createUser, findUser, publicUser } from '@/lib/server/authStore';
 import { clientIp, hitAll, tooMany } from '@/lib/server/rateLimit';
 import { startSession } from '@/lib/server/session';
+import { query } from '@/lib/server/db';
 
 export async function POST(req: Request) {
   try {
@@ -36,6 +37,12 @@ export async function POST(req: Request) {
     if (!userRecord && entry.passwordHash) userRecord = await createUser(cleanEmail, entry.passwordHash, entry.name, entry.twoFactor !== false);
     if (!userRecord) {
       return NextResponse.json({ ok: false, error: 'Your sign-up session expired. Please start again.' }, { status: 400 });
+    }
+
+    if (isNew && entry.termsVersion) {
+      await query(`INSERT INTO terms_acceptances (user_id, terms_version, accepted_at, ip_address, user_agent)
+        VALUES ($1, $2, COALESCE(to_timestamp($3 / 1000.0), now()), $4, $5)
+        ON CONFLICT (user_id, terms_version) DO NOTHING`, [userRecord.id, entry.termsVersion, entry.termsAcceptedAt ?? Date.now(), clientIp(req), req.headers.get('user-agent')?.slice(0, 500) ?? null]);
     }
 
     const meta = requestMeta(req);

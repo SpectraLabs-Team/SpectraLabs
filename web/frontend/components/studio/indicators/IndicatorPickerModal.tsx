@@ -7,9 +7,11 @@ import {
   ExternalLink,
   HelpCircle,
   Layers,
+  Lock,
   Plus,
   Search,
   Sliders,
+  Sparkles,
   X,
 } from 'lucide-react';
 import {
@@ -19,6 +21,7 @@ import {
   type IndicatorMeta,
   type IndicatorName,
 } from '@/lib/indicators';
+import { useSubscriptionTier, isTierAtLeast, type PlanTier } from '@/lib/useSubscriptionTier';
 
 export interface IndicatorPickerModalProps {
   isOpen: boolean;
@@ -30,6 +33,7 @@ export interface IndicatorPickerModalProps {
 
 type TabFilter = 'all' | 'overlay' | 'subpane';
 type LevelFilter = 'all' | 'Beginner' | 'Intermediate' | 'Advanced';
+type TierFilter = 'all' | 'free' | 'plus' | 'pro';
 
 export function IndicatorPickerModal({
   isOpen,
@@ -38,19 +42,28 @@ export function IndicatorPickerModal({
   onSelectMultipleIndicators,
   activeIndicatorIds = [],
 }: IndicatorPickerModalProps) {
+  const { tier: currentTier } = useSubscriptionTier();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTab, setSelectedTab] = useState<TabFilter>('all');
   const [selectedLevel, setSelectedLevel] = useState<LevelFilter>('all');
+  const [selectedTier, setSelectedTier] = useState<TierFilter>('all');
+  const [upgradePromptMeta, setUpgradePromptMeta] = useState<IndicatorMeta | null>(null);
 
   // Close on Escape key
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        if (upgradePromptMeta) {
+          setUpgradePromptMeta(null);
+        } else {
+          onClose();
+        }
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, upgradePromptMeta]);
 
   // Reset search when modal opens
   useEffect(() => {
@@ -58,6 +71,8 @@ export function IndicatorPickerModal({
       setSearchQuery('');
       setSelectedTab('all');
       setSelectedLevel('all');
+      setSelectedTier('all');
+      setUpgradePromptMeta(null);
     }
   }, [isOpen]);
 
@@ -72,6 +87,9 @@ export function IndicatorPickerModal({
       if (selectedLevel !== 'all' && ind.level !== selectedLevel) {
         return false;
       }
+      if (selectedTier !== 'all' && (ind.minTier || 'free') !== selectedTier) {
+        return false;
+      }
       if (!q) return true;
       return (
         ind.id.toLowerCase().includes(q) ||
@@ -80,7 +98,7 @@ export function IndicatorPickerModal({
         ind.description.toLowerCase().includes(q)
       );
     });
-  }, [allIndicators, searchQuery, selectedTab, selectedLevel]);
+  }, [allIndicators, searchQuery, selectedTab, selectedLevel, selectedTier]);
 
   const coreIndicators = useMemo(() => {
     return filteredIndicators.filter((ind) => CORE_INDICATOR_IDS.includes(ind.id));
@@ -112,11 +130,17 @@ export function IndicatorPickerModal({
     const isActive = activeIndicatorIds.some(
       (id) => id.toUpperCase() === meta.id.toUpperCase()
     );
+    const requiredTier = meta.minTier || 'free';
+    const isLocked = !isTierAtLeast(currentTier, requiredTier);
 
     return (
       <div
         key={meta.id}
-        className="group flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-ink/[0.08] bg-ink/[0.02] p-3.5 transition hover:border-accent/40 hover:bg-ink/[0.04]"
+        className={`group flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border p-3.5 transition ${
+          isLocked
+            ? 'border-ink/[0.06] bg-ink/[0.015] hover:border-amber-500/40'
+            : 'border-ink/[0.08] bg-ink/[0.02] hover:border-accent/40 hover:bg-ink/[0.04]'
+        }`}
       >
         <div className="flex items-start gap-3 flex-1 min-w-0">
           <span
@@ -152,6 +176,22 @@ export function IndicatorPickerModal({
                   {meta.level}
                 </span>
               )}
+              {requiredTier !== 'free' ? (
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                    requiredTier === 'plus'
+                      ? 'border border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400'
+                      : 'border border-purple-500/30 bg-purple-500/10 text-purple-600 dark:text-purple-400'
+                  }`}
+                >
+                  {isLocked && <Lock className="h-2.5 w-2.5" />}
+                  {requiredTier.toUpperCase()}
+                </span>
+              ) : (
+                <span className="rounded-full px-2 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 bg-emerald-500/5">
+                  FREE
+                </span>
+              )}
             </div>
             <p className="mt-1 text-[12px] text-ink/65 leading-relaxed">
               {meta.description}
@@ -179,30 +219,42 @@ export function IndicatorPickerModal({
             <span className="hidden xs:inline">Docs</span>
           </a>
 
-          <button
-            type="button"
-            onClick={() => {
-              onSelectIndicator(meta.id);
-              onClose();
-            }}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-semibold transition ${
-              isActive
-                ? 'border border-emerald-500/40 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
-                : 'bg-accent text-white hover:bg-accent/90 shadow-sm'
-            }`}
-          >
-            {isActive ? (
-              <>
-                <Check className="h-3.5 w-3.5" />
-                <span>Added</span>
-              </>
-            ) : (
-              <>
-                <Plus className="h-3.5 w-3.5" />
-                <span>Add</span>
-              </>
-            )}
-          </button>
+          {isLocked ? (
+            <button
+              type="button"
+              onClick={() => setUpgradePromptMeta(meta)}
+              className="flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-[12px] font-semibold text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 transition shadow-sm"
+              title={`Unlock with ${requiredTier.toUpperCase()} tier`}
+            >
+              <Lock className="h-3.5 w-3.5" />
+              <span>Unlock ({requiredTier.toUpperCase()})</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                onSelectIndicator(meta.id);
+                onClose();
+              }}
+              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-semibold transition ${
+                isActive
+                  ? 'border border-emerald-500/40 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                  : 'bg-accent text-white hover:bg-accent/90 shadow-sm'
+              }`}
+            >
+              {isActive ? (
+                <>
+                  <Check className="h-3.5 w-3.5" />
+                  <span>Added</span>
+                </>
+              ) : (
+                <>
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Add</span>
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
     );
@@ -348,6 +400,57 @@ export function IndicatorPickerModal({
               Advanced ({allIndicators.filter((i) => i.level === 'Advanced').length})
             </button>
           </div>
+
+          {/* Tier Filter Pills */}
+          <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-ink/[0.06]">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-ink/45 mr-1">
+              Tier:
+            </span>
+            <button
+              type="button"
+              onClick={() => setSelectedTier('all')}
+              className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                selectedTier === 'all'
+                  ? 'bg-ink text-white dark:bg-white dark:text-black shadow-xs'
+                  : 'bg-ink/[0.04] text-ink/60 hover:bg-ink/[0.08] hover:text-ink'
+              }`}
+            >
+              All Tiers ({allIndicators.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedTier('free')}
+              className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                selectedTier === 'free'
+                  ? 'bg-emerald-600 text-white shadow-xs'
+                  : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20'
+              }`}
+            >
+              Free Starter ({allIndicators.filter((i) => (i.minTier || 'free') === 'free').length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedTier('plus')}
+              className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                selectedTier === 'plus'
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : 'bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20'
+              }`}
+            >
+              Plus Plan ({allIndicators.filter((i) => i.minTier === 'plus').length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedTier('pro')}
+              className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                selectedTier === 'pro'
+                  ? 'bg-purple-600 text-white shadow-xs'
+                  : 'bg-purple-500/10 text-purple-600 dark:text-purple-400 hover:bg-purple-500/20'
+              }`}
+            >
+              Pro Plan ({allIndicators.filter((i) => i.minTier === 'pro').length})
+            </button>
+          </div>
         </div>
 
         {/* Scrollable Indicator List */}
@@ -429,6 +532,76 @@ export function IndicatorPickerModal({
           </button>
         </div>
       </div>
+
+      {/* Upgrade Prompt Modal */}
+      {upgradePromptMeta && (
+        <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/75 backdrop-blur-md p-4 animate-in fade-in duration-150">
+          <div className="w-full max-w-md rounded-2xl border border-accent/30 bg-panel p-6 shadow-2xl relative">
+            <button
+              type="button"
+              onClick={() => setUpgradePromptMeta(null)}
+              className="absolute right-4 top-4 rounded-lg p-1 text-ink/40 hover:bg-ink/[0.06] hover:text-ink transition"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <div className="flex items-center gap-2.5">
+              <div className="rounded-xl bg-amber-500/10 p-2.5 text-amber-500">
+                <Sparkles className="h-6 w-6" />
+              </div>
+              <div>
+                <span className="inline-block rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
+                  {upgradePromptMeta.minTier?.toUpperCase()} TIER FEATURE
+                </span>
+                <h3 className="text-base font-bold text-ink mt-0.5">
+                  Unlock {upgradePromptMeta.name}
+                </h3>
+              </div>
+            </div>
+
+            <p className="mt-3 text-xs leading-relaxed text-ink/70">
+              <strong>{upgradePromptMeta.shortName}</strong> is part of our quantitative paid suite.
+              {upgradePromptMeta.minTier === 'plus' ? (
+                <> Upgrade to <strong>Plus Trader (₹499 / mo)</strong> to access intermediate indicators, up to 50 daily backtests, 15-minute intraday bars, and 1,000 Monte Carlo paths.</>
+              ) : (
+                <> Upgrade to <strong>Pro Trader (₹1,199 / mo)</strong> to access all advanced quantitative indicators, unlimited backtests, 1-minute real-time tick feeds, and GIFT Nifty pre-market intelligence.</>
+              )}
+            </p>
+
+            <div className="mt-4 rounded-xl border border-ink/[0.08] bg-ink/[0.02] p-3 text-xs space-y-2">
+              <div className="flex items-center gap-2 text-ink/80 font-medium">
+                <Check className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                <span>Full formula calculation & chart rendering</span>
+              </div>
+              <div className="flex items-center gap-2 text-ink/80 font-medium">
+                <Check className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                <span>Higher daily backtest simulation quotas</span>
+              </div>
+              <div className="flex items-center gap-2 text-ink/80 font-medium">
+                <Check className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                <span>Historical Parquet market data lake access</span>
+              </div>
+            </div>
+
+            <div className="mt-6 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setUpgradePromptMeta(null)}
+                className="rounded-xl border border-ink/15 px-4 py-2 text-xs font-semibold text-ink hover:bg-ink/[0.05] transition"
+              >
+                Maybe Later
+              </button>
+              <a
+                href="/settings/billing"
+                className="flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-accent/90 transition"
+              >
+                <span>View Plans & Upgrade</span>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

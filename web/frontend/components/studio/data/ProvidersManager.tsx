@@ -116,6 +116,22 @@ export function ProvidersManager({
     } catch {}
   }, []);
 
+  // Live Gateway Connectivity State
+  const [feedConnectivity, setFeedConnectivity] = useState<{
+    overallStatus: 'optimal' | 'degraded' | 'offline';
+    averageLatencyMs: number;
+    feeds: Array<{ name: string; latencyMs: number; status: string }>;
+  } | null>(null);
+
+  useEffect(() => {
+    fetch('/api/paper/market/connectivity')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data) setFeedConnectivity(data);
+      })
+      .catch(() => {});
+  }, []);
+
   // Live Probe State
   const [probing, setProbing] = useState(false);
   const [probeResult, setProbeResult] = useState<{
@@ -497,6 +513,9 @@ export function ProvidersManager({
                 <span className="font-mono text-sm font-bold text-ink">{probeResult.symbol}</span>
                 <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-mono font-medium text-emerald-600 dark:text-emerald-400">
                   {probeResult.source}
+                </span>
+                <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-mono font-medium text-accent">
+                  Verified Real Quote · Non-Simulated
                 </span>
               </div>
               <span className="text-[11px] font-mono text-ink/40">

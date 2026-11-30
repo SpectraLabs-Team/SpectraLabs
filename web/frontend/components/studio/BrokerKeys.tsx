@@ -115,9 +115,21 @@ export function BrokerKeys() {
           <div key={k.kind} className="rounded-lg border border-ink/[0.08] bg-canvas/60 p-3.5">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="flex items-center gap-2 text-[13px] font-medium text-ink">
-                  <KeyRound className="h-3.5 w-3.5 text-accent" /> {k.label}
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="flex items-center gap-1.5 text-[13px] font-medium text-ink">
+                    <KeyRound className="h-3.5 w-3.5 text-accent" /> {k.label}
+                  </p>
+                  {k.kind === 'zerodha_kite' && (
+                    <span className="rounded-full bg-orange-500/10 px-2 py-0.5 text-[10px] font-semibold text-orange-600 dark:text-orange-400 border border-orange-500/20">
+                      NSE / NFO · Zerodha
+                    </span>
+                  )}
+                  {k.kind === 'dhan_hq' && (
+                    <span className="rounded-full bg-purple-500/10 px-2 py-0.5 text-[10px] font-semibold text-purple-600 dark:text-purple-400 border border-purple-500/20">
+                      NSE_FNO / BSE · DhanHQ
+                    </span>
+                  )}
+                </div>
                 <p className="mt-0.5 text-[11.5px] text-ink/50">
                   {stored ? (
                     <>

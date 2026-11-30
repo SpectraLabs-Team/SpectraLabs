@@ -3,7 +3,7 @@
  * Compliant with Indian GST laws (HSN/SAC 998314 - IT & SaaS Services).
  */
 
-export type PlanTier = 'free' | 'pro' | 'institutional';
+export type PlanTier = 'free' | 'plus' | 'pro' | 'institutional';
 export type BillingInterval = 'monthly' | 'yearly';
 export type SubscriptionStatus = 'active' | 'authenticated' | 'pending' | 'halted' | 'canceled' | 'expired';
 
@@ -35,12 +35,32 @@ export const PLANS_CATALOG: PlanItem[] = [
     monthlyPricePaisa: 0,
     yearlyPricePaisa: 0,
     features: [
-      '3 backtests per day (daily quota)',
+      '5 backtests per day (daily quota)',
       'EOD Indian market bars (NSE / BSE)',
       'Basic momentum & mean-reversion indicators',
       'Standard community support',
       'Personal single-user workspace',
     ],
+  },
+  {
+    tier: 'plus',
+    name: 'Plus Trader',
+    tagline: 'Expanded computation limits, 15-min intraday bars, and custom formula indicators.',
+    monthlyPriceInr: 499,
+    yearlyPriceInr: 4990, // ~17% off (~2 months free)
+    monthlyPricePaisa: 49900,
+    yearlyPricePaisa: 499000,
+    features: [
+      '50 backtests per day with 15-minute & EOD bars',
+      '3-year historical Parquet market data lake',
+      '1,000 Monte Carlo simulation paths per portfolio',
+      '2 concurrent backtest execution slots',
+      'NSE/BSE Equities + Nifty & BankNifty F&O contracts',
+      'Up to 10 saved custom formula indicators (M39)',
+      'Live market streaming for 10 watchlist tickers',
+      'Standard email support (24-hour turnaround)',
+    ],
+    recommended: false,
   },
   {
     tier: 'pro',
@@ -251,3 +271,151 @@ export function loadRazorpayCheckoutScript(): Promise<boolean> {
     document.body.appendChild(script);
   });
 }
+
+export interface PlanLimitComparisonRow {
+  feature: string;
+  category: 'Computation & Engine Limits' | 'Market Data & Feeds' | 'Execution & Broker Integration' | 'Analytics & Scripting' | 'Workspaces & Support';
+  tooltip?: string;
+  free: string | boolean;
+  plus: string | boolean;
+  pro: string | boolean;
+  institutional: string | boolean;
+}
+
+export const PLAN_LIMITS_COMPARISON: PlanLimitComparisonRow[] = [
+  // Computation & Engine Limits
+  {
+    feature: 'Daily Backtests Quota',
+    category: 'Computation & Engine Limits',
+    tooltip: 'Number of strategy simulation runs allowed per 24-hour UTC window.',
+    free: '5 runs / day',
+    plus: '50 runs / day',
+    pro: 'Unlimited',
+    institutional: 'Unlimited (Dedicated queue)',
+  },
+  {
+    feature: 'Concurrent Execution Slots',
+    category: 'Computation & Engine Limits',
+    tooltip: 'Parallel backtest and grid search jobs running simultaneously.',
+    free: '1 slot',
+    plus: '2 parallel slots',
+    pro: '5 parallel slots',
+    institutional: '20+ dedicated cluster slots',
+  },
+  {
+    feature: 'Historical Data Horizon',
+    category: 'Computation & Engine Limits',
+    tooltip: 'Length of historical Parquet market bars available in backtests.',
+    free: '1 Year (EOD)',
+    plus: '3 Years (Intraday & Daily)',
+    pro: '10 Years (Full Parquet Lake)',
+    institutional: '15+ Years (Full Tick Data)',
+  },
+  {
+    feature: 'Bar Resolution & Candles',
+    category: 'Computation & Engine Limits',
+    tooltip: 'Minimum candlestick granularity for backtesting & charts.',
+    free: 'Daily (EOD)',
+    plus: '15-Min, 1-Hour, Daily',
+    pro: '1-Minute, 5-Min, 15-Min, Daily',
+    institutional: 'Sub-second Ticks & L2 Orderbook',
+  },
+  {
+    feature: 'Monte Carlo Simulation Paths',
+    category: 'Computation & Engine Limits',
+    tooltip: 'Stochastic portfolio equity curve bootstrap simulations.',
+    free: '100 paths',
+    plus: '1,000 paths',
+    pro: '10,000 paths',
+    institutional: '50,000+ paths',
+  },
+  // Market Data & Feeds
+  {
+    feature: 'Indian Market Coverage',
+    category: 'Market Data & Feeds',
+    free: 'NSE/BSE Cash Equities',
+    plus: 'Cash Equities + Top 50 Index F&O',
+    pro: 'Full NSE Cash, F&O, Currency, MCX',
+    institutional: 'All Indian & Global Asset Classes',
+  },
+  {
+    feature: 'Real-Time Watchlist Streaming',
+    category: 'Market Data & Feeds',
+    tooltip: 'Live sub-second tick streaming on Paper Trading & Studio charts.',
+    free: 'Delayed / EOD',
+    plus: 'Up to 10 live tickers',
+    pro: 'Unlimited live streaming',
+    institutional: 'Direct low-latency WebSocket feed',
+  },
+  {
+    feature: 'GIFT Nifty Pre-Market Card (M18)',
+    category: 'Market Data & Feeds',
+    tooltip: 'Daily early morning macro and overnight gap directional sentiment.',
+    free: false,
+    plus: '9:00 AM IST daily snapshot',
+    pro: '8:45 AM IST real-time intelligence',
+    institutional: 'Instant push & webhook feed',
+  },
+  // Execution & Broker Integration
+  {
+    feature: 'Paper Trading Portfolios',
+    category: 'Execution & Broker Integration',
+    free: '1 portfolio ($100k sandbox)',
+    plus: 'Up to 5 portfolios',
+    pro: 'Unlimited portfolios',
+    institutional: 'Multi-broker sandbox & audit trail',
+  },
+  {
+    feature: 'BYOK Live Broker Routing (M46)',
+    category: 'Execution & Broker Integration',
+    tooltip: 'Direct 1-click execution through Zerodha Kite, DhanHQ, or AngelOne.',
+    free: false,
+    plus: '1 connected broker account',
+    pro: 'All supported Indian brokers',
+    institutional: 'DMA, FIX Protocol, Custom OMS',
+  },
+  // Analytics & Scripting
+  {
+    feature: 'Custom Formula Language (M39)',
+    category: 'Analytics & Scripting',
+    tooltip: 'Create custom indicators using mathematical and time-series syntax.',
+    free: 'Built-in library only',
+    plus: 'Up to 10 custom formulas',
+    pro: 'Unlimited custom indicators',
+    institutional: 'Custom Python / Rust WASM plugins',
+  },
+  {
+    feature: 'Scheduled Scanner Daemon (M41)',
+    category: 'Analytics & Scripting',
+    tooltip: 'Automated EOD screening of 2,000+ NSE symbols against your formulas.',
+    free: false,
+    plus: 'EOD Top 100 scanner',
+    pro: 'Continuous F&O + Cash scanner',
+    institutional: 'Sub-minute continuous scanner cluster',
+  },
+  {
+    feature: 'Portfolio Studio & Rebalancing (M15/M42)',
+    category: 'Analytics & Scripting',
+    free: 'Basic VaR only',
+    plus: 'Factor Attribution & Regimes',
+    pro: 'Full Mean-Variance & Rebalancing',
+    institutional: 'White-labeled PDF Tear-Sheets (M16)',
+  },
+  // Workspaces & Support
+  {
+    feature: 'Workspace Team Seats',
+    category: 'Workspaces & Support',
+    free: '1 user',
+    plus: '1 user',
+    pro: '3 collaborative seats',
+    institutional: 'Unlimited seats with RBAC',
+  },
+  {
+    feature: 'Support SLA & Onboarding',
+    category: 'Workspaces & Support',
+    free: 'Community Discord',
+    plus: 'Standard Email (24h turnaround)',
+    pro: 'Priority Quant Support (4h SLA)',
+    institutional: 'Dedicated Quant Account Manager',
+  },
+];

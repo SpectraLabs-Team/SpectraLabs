@@ -48,6 +48,7 @@ export interface ParamField {
 }
 
 export type IndicatorLevel = 'Beginner' | 'Intermediate' | 'Advanced';
+export type IndicatorTier = 'free' | 'plus' | 'pro' | 'institutional';
 
 export interface IndicatorMeta {
   id: IndicatorName;
@@ -55,6 +56,7 @@ export interface IndicatorMeta {
   shortName: string;
   category: IndicatorCategory;
   level: IndicatorLevel;
+  minTier?: IndicatorTier;
   description: string;
   params: ParamField[];
   defaultParams: Record<string, number>;
@@ -88,6 +90,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     shortName: 'SMA',
     category: 'overlay',
     level: 'Beginner',
+    minTier: 'free',
     description: 'Unweighted arithmetic mean of closing prices over n bars.',
     params: [{ name: 'period', label: 'Period', type: 'integer', default: 20, min: 1, max: 500, step: 1 }],
     defaultParams: { period: 20 },
@@ -100,6 +103,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     shortName: 'EMA',
     category: 'overlay',
     level: 'Beginner',
+    minTier: 'free',
     description: 'Weighted moving average giving exponentially greater weight to recent bars.',
     params: [{ name: 'period', label: 'Period', type: 'integer', default: 20, min: 1, max: 500, step: 1 }],
     defaultParams: { period: 20 },
@@ -112,6 +116,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     shortName: 'WMA',
     category: 'overlay',
     level: 'Intermediate',
+    minTier: 'plus',
     description: 'Linearly weighted moving average with weights increasing toward recent bars.',
     params: [{ name: 'period', label: 'Period', type: 'integer', default: 20, min: 1, max: 500, step: 1 }],
     defaultParams: { period: 20 },
@@ -124,6 +129,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     shortName: 'DEMA',
     category: 'overlay',
     level: 'Intermediate',
+    minTier: 'pro',
     description: 'Zero-lag combination of single and double smoothed EMA.',
     params: [{ name: 'period', label: 'Period', type: 'integer', default: 20, min: 1, max: 500, step: 1 }],
     defaultParams: { period: 20 },
@@ -136,6 +142,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     shortName: 'TEMA',
     category: 'overlay',
     level: 'Intermediate',
+    minTier: 'pro',
     description: 'Ultra-low-lag triple smoothed exponential moving average.',
     params: [{ name: 'period', label: 'Period', type: 'integer', default: 20, min: 1, max: 500, step: 1 }],
     defaultParams: { period: 20 },
@@ -148,6 +155,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     shortName: 'BB',
     category: 'overlay',
     level: 'Beginner',
+    minTier: 'plus',
     description: 'Volatility envelope around an SMA with upper and lower standard deviation bands.',
     params: [
       { name: 'period', label: 'Period', type: 'integer', default: 20, min: 2, max: 500, step: 1 },
@@ -163,6 +171,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     shortName: 'Ichimoku',
     category: 'overlay',
     level: 'Advanced',
+    minTier: 'pro',
     description: 'Equilibrium chart indicator combining trend, momentum, and support/resistance cloud.',
     params: [
       { name: 'tenkan', label: 'Conversion (Tenkan)', type: 'integer', default: 9, min: 1, max: 200, step: 1 },
@@ -179,6 +188,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     shortName: 'PSAR',
     category: 'overlay',
     level: 'Intermediate',
+    minTier: 'pro',
     description: 'Stop-and-reverse trailing indicator showing price acceleration dots.',
     params: [
       { name: 'start', label: 'Start AF', type: 'float', default: 0.02, min: 0.001, max: 1.0, step: 0.01 },
@@ -195,6 +205,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     shortName: 'Donchian',
     category: 'overlay',
     level: 'Beginner',
+    minTier: 'pro',
     description: 'Channel formed by the highest high and lowest low over the lookback period.',
     params: [{ name: 'period', label: 'Period', type: 'integer', default: 20, min: 1, max: 500, step: 1 }],
     defaultParams: { period: 20 },
@@ -207,6 +218,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     shortName: 'Keltner',
     category: 'overlay',
     level: 'Intermediate',
+    minTier: 'pro',
     description: 'Volatility-based channel around an EMA with Average True Range bands.',
     params: [
       { name: 'period', label: 'Period', type: 'integer', default: 20, min: 1, max: 500, step: 1 },
@@ -222,6 +234,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     shortName: 'VWAP',
     category: 'overlay',
     level: 'Intermediate',
+    minTier: 'plus',
     description: 'Cumulative volume-weighted price representing the true average traded price.',
     params: [],
     defaultParams: {},
@@ -234,6 +247,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     shortName: 'Typical',
     category: 'overlay',
     level: 'Beginner',
+    minTier: 'free',
     description: 'Mean of High, Low, and Close for each bar: (H + L + C) / 3.',
     params: [],
     defaultParams: {},
@@ -246,6 +260,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     shortName: 'Median',
     category: 'overlay',
     level: 'Beginner',
+    minTier: 'free',
     description: 'Midpoint of High and Low for each bar: (H + L) / 2.',
     params: [],
     defaultParams: {},
@@ -260,6 +275,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     shortName: 'RSI',
     category: 'subpane',
     level: 'Beginner',
+    minTier: 'free',
     description: 'Momentum oscillator measuring the speed and change of price movements between 0 and 100.',
     params: [{ name: 'period', label: 'Period', type: 'integer', default: 14, min: 1, max: 500, step: 1 }],
     defaultParams: { period: 14 },
@@ -272,6 +288,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     shortName: 'MACD',
     category: 'subpane',
     level: 'Intermediate',
+    minTier: 'free',
     description: 'Trend-following momentum indicator showing relationship between two moving averages.',
     params: [
       { name: 'fast', label: 'Fast Period', type: 'integer', default: 12, min: 1, max: 200, step: 1 },
@@ -288,6 +305,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     shortName: 'Stoch',
     category: 'subpane',
     level: 'Intermediate',
+    minTier: 'plus',
     description: 'Location of the close relative to the high-low range over a given period (%K, %D).',
     params: [
       { name: 'k', label: '%K Period', type: 'integer', default: 14, min: 1, max: 200, step: 1 },
@@ -304,6 +322,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     shortName: 'ATR',
     category: 'subpane',
     level: 'Intermediate',
+    minTier: 'plus',
     description: 'Technical analysis volatility indicator measuring market volatility over n periods.',
     params: [{ name: 'period', label: 'Period', type: 'integer', default: 14, min: 1, max: 200, step: 1 }],
     defaultParams: { period: 14 },
@@ -316,6 +335,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     shortName: 'ADX',
     category: 'subpane',
     level: 'Advanced',
+    minTier: 'pro',
     description: 'Measures trend strength regardless of trend direction, along with +DI and -DI lines.',
     params: [{ name: 'period', label: 'Period', type: 'integer', default: 14, min: 1, max: 200, step: 1 }],
     defaultParams: { period: 14 },
@@ -328,6 +348,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     shortName: 'OBV',
     category: 'subpane',
     level: 'Intermediate',
+    minTier: 'plus',
     description: 'Cumulative volume indicator using volume flow to predict changes in stock price.',
     params: [],
     defaultParams: {},
@@ -340,6 +361,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     shortName: 'CCI',
     category: 'subpane',
     level: 'Intermediate',
+    minTier: 'plus',
     description: 'Versatile indicator that can be used to identify a new trend or warn of extreme conditions.',
     params: [{ name: 'period', label: 'Period', type: 'integer', default: 20, min: 1, max: 200, step: 1 }],
     defaultParams: { period: 20 },
@@ -352,6 +374,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     shortName: 'Williams %R',
     category: 'subpane',
     level: 'Intermediate',
+    minTier: 'plus',
     description: 'Momentum indicator that moves between 0 and -100 to gauge overbought and oversold levels.',
     params: [{ name: 'period', label: 'Period', type: 'integer', default: 14, min: 1, max: 200, step: 1 }],
     defaultParams: { period: 14 },
@@ -364,6 +387,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     shortName: 'CMF',
     category: 'subpane',
     level: 'Intermediate',
+    minTier: 'pro',
     description: 'Measures the amount of Money Flow Volume over a specific period (typically 20 or 21 days).',
     params: [{ name: 'period', label: 'Period', type: 'integer', default: 20, min: 1, max: 200, step: 1 }],
     defaultParams: { period: 20 },
@@ -376,6 +400,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     shortName: 'MOM',
     category: 'subpane',
     level: 'Beginner',
+    minTier: 'free',
     description: 'Absolute difference between current price and price n bars ago.',
     params: [{ name: 'period', label: 'Period', type: 'integer', default: 10, min: 1, max: 200, step: 1 }],
     defaultParams: { period: 10 },
@@ -388,6 +413,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     shortName: 'ROC',
     category: 'subpane',
     level: 'Beginner',
+    minTier: 'free',
     description: 'Percentage change between current price and price n bars ago.',
     params: [{ name: 'period', label: 'Period', type: 'integer', default: 12, min: 1, max: 200, step: 1 }],
     defaultParams: { period: 12 },
@@ -400,6 +426,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     shortName: 'MFI',
     category: 'subpane',
     level: 'Intermediate',
+    minTier: 'pro',
     description: 'Volume-weighted RSI that measures the inflow and outflow of money over a specified period.',
     params: [{ name: 'period', label: 'Period', type: 'integer', default: 14, min: 1, max: 200, step: 1 }],
     defaultParams: { period: 14 },
@@ -412,6 +439,7 @@ export const INDICATOR_REGISTRY: Record<IndicatorName, IndicatorMeta> = {
     shortName: 'StdDev',
     category: 'subpane',
     level: 'Intermediate',
+    minTier: 'plus',
     description: 'Sample standard deviation of closing prices measuring statistical dispersion.',
     params: [{ name: 'period', label: 'Period', type: 'integer', default: 20, min: 2, max: 200, step: 1 }],
     defaultParams: { period: 20 },

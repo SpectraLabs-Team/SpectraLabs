@@ -20,8 +20,11 @@ import {
   disconnectIndianBroker,
   executeIndianOrder,
   fetchIndianOptionChain,
+  getIndianBrokerAccount,
   getIndianBrokerStatus,
   previewIndianOrder,
+  triggerIndianKillSwitch,
+  type IndianBrokerAccountSummary,
   type IndianBrokerId,
   type IndianBrokerStatus,
   type IndianOptionChainResponse,
@@ -46,6 +49,13 @@ export function IndianBrokerPanel() {
   const [keyId, setKeyId] = useState('');
   const [accessToken, setAccessToken] = useState('');
   const [connecting, setConnecting] = useState(false);
+
+  // Live Margins, Risk Guards & Kill Switch state
+  const [accounts, setAccounts] = useState<Partial<Record<IndianBrokerId, IndianBrokerAccountSummary>>>({});
+  const [fetchingAccount, setFetchingAccount] = useState<IndianBrokerId | null>(null);
+  const [killSwitchBusy, setKillSwitchBusy] = useState(false);
+  const [killSwitchTriggered, setKillSwitchTriggered] = useState(false);
+  const [maxOrderCap, setMaxOrderCap] = useState(200_000);
 
   // Option Chain & Greeks state
   const [underlying, setUnderlying] = useState<'NIFTY' | 'BANKNIFTY' | 'FINNIFTY' | 'SENSEX'>('NIFTY');
@@ -147,10 +157,43 @@ export function IndianBrokerPanel() {
     }
   };
 
+  const handleFetchAccount = async (broker: IndianBrokerId) => {
+    setFetchingAccount(broker);
+    try {
+      const data = await getIndianBrokerAccount(broker);
+      setAccounts((prev) => ({ ...prev, [broker]: data }));
+      success(
+        'Broker Account Synced',
+        `${broker === 'zerodha_kite' ? 'Zerodha Kite' : 'DhanHQ'}: Available Cash ₹${data.available_cash.toLocaleString('en-IN')}, Utilised Margin ₹${data.utilised_margin.toLocaleString('en-IN')}`,
+      );
+    } catch (err) {
+      toastError('Account Sync Failed', err instanceof Error ? err.message : 'Error communicating with broker.');
+    } finally {
+      setFetchingAccount(null);
+    }
+  };
+
+  const handleKillSwitch = async () => {
+    if (!window.confirm('WARNING: Are you sure you want to trigger the Emergency Kill Switch? All algorithmic order routing for Indian markets will be immediately disarmed.')) {
+      return;
+    }
+    setKillSwitchBusy(true);
+    try {
+      const res = await triggerIndianKillSwitch(activeBroker);
+      setKillSwitchTriggered(true);
+      success('Kill Switch Engaged', res.message);
+    } catch (err) {
+      toastError('Kill Switch Error', err instanceof Error ? err.message : 'Failed to disarm routing.');
+    } finally {
+      setKillSwitchBusy(false);
+    }
+  };
+
   const handleDisconnect = async (broker: IndianBrokerId) => {
     try {
       await disconnectIndianBroker(broker);
       info('Disconnected', `${broker} BYOK keys removed.`);
+      setAccounts((prev) => ({ ...prev, [broker]: undefined }));
       await loadStatus();
     } catch (err) {
       toastError('Disconnect failed', err instanceof Error ? err.message : 'Error removing credentials.');
@@ -160,6 +203,20 @@ export function IndianBrokerPanel() {
   const openSebiModal = async (strike: number, right: 'CE' | 'PE', side: 'buy' | 'sell', price: number) => {
     const lot = UNDERLYINGS.find((x) => x.id === underlying)?.lot ?? 50;
     const symbol = `${underlying}26NOV${strike}${right}`;
+
+    if (killSwitchTriggered) {
+      toastError('Routing Disarmed', 'Emergency Kill Switch is currently active. Disconnect or reset broker connection to resume.');
+      return;
+    }
+
+    if (price * lot > maxOrderCap) {
+      toastError(
+        'Pre-Trade Risk Limit Breached',
+        `Estimated order value (₹${(price * lot).toLocaleString('en-IN')}) exceeds your configured Single Order Value Cap (₹${maxOrderCap.toLocaleString('en-IN')}). Adjust your risk cap or order quantity.`,
+      );
+      return;
+    }
+
     setSebiChecked(false);
     setSebiModalOpen(true);
     setPreviewLoading(true);
@@ -231,10 +288,37 @@ export function IndianBrokerPanel() {
               Connect your own Zerodha Kite Connect or DhanHQ v2 API keys. Zero exchange data royalties; 1-click SEBI safe-harbor execution.
             </p>
           </div>
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="rounded-md border border-slate-700 bg-slate-900/70 px-2.5 py-1 text-slate-300">
               Engine Mode: <strong className="text-cyan-300 uppercase">{status?.execution_mode ?? 'paper'}</strong>
             </span>
+            <div className="flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-900/70 px-2.5 py-1 text-slate-300">
+              <span>Risk Cap:</span>
+              <select
+                value={maxOrderCap}
+                onChange={(e) => setMaxOrderCap(Number(e.target.value))}
+                className="bg-transparent text-cyan-300 font-semibold focus:outline-none"
+              >
+                <option value={50000} className="bg-slate-900 text-white">₹50,000</option>
+                <option value={200000} className="bg-slate-900 text-white">₹2,00,000</option>
+                <option value={500000} className="bg-slate-900 text-white">₹5,00,000</option>
+                <option value={1000000} className="bg-slate-900 text-white">₹10,00,000</option>
+              </select>
+            </div>
+            <button
+              type="button"
+              onClick={handleKillSwitch}
+              disabled={killSwitchBusy}
+              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold transition shadow-sm ${
+                killSwitchTriggered
+                  ? 'border border-red-500 bg-red-600 text-white animate-pulse'
+                  : 'border border-red-500/40 bg-red-500/15 text-red-300 hover:bg-red-500/25'
+              }`}
+              title="Emergency Circuit Breaker: Cancel all orders and disarm routing"
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              <span>{killSwitchTriggered ? 'ROUTING DISARMED' : 'Kill Switch (Disarm)'}</span>
+            </button>
           </div>
         </div>
 
@@ -308,37 +392,72 @@ export function IndianBrokerPanel() {
                 label: 'DhanHQ v2 API',
                 info: status?.dhan_hq,
               },
-            ].map((v) => (
-              <div
-                key={v.id}
-                className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/50 p-4"
-              >
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium text-white">{v.label}</span>
-                    {v.info?.connected ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
-                        <CheckCircle2 className="h-3 w-3" /> Connected ({v.info.masked_id})
-                      </span>
-                    ) : (
-                      <span className="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] text-slate-400">
-                        Not Connected (Paper Ready)
-                      </span>
-                    )}
+            ].map((v) => {
+              const acc = accounts[v.id];
+              const isFetching = fetchingAccount === v.id;
+              return (
+                <div
+                  key={v.id}
+                  className="rounded-xl border border-slate-800 bg-slate-950/50 p-4 space-y-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-medium text-white">{v.label}</span>
+                        {v.info?.connected ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                            <CheckCircle2 className="h-3 w-3" /> Connected ({v.info.masked_id})
+                          </span>
+                        ) : (
+                          <span className="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] text-slate-400">
+                            Not Connected (Paper Ready)
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 text-[11px] text-slate-400">Exchanges: {v.info?.exchange ?? 'NSE / NFO / BSE'}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleFetchAccount(v.id)}
+                        disabled={isFetching}
+                        className="inline-flex items-center gap-1 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1.5 text-[11px] font-medium text-cyan-300 hover:bg-cyan-500/20 transition disabled:opacity-50"
+                        title="Fetch real-time margin balances from broker session"
+                      >
+                        <RefreshCw className={`h-3 w-3 ${isFetching ? 'animate-spin' : ''}`} />
+                        <span>{isFetching ? 'Syncing...' : 'Sync Margins'}</span>
+                      </button>
+                      {v.info?.connected && (
+                        <button
+                          type="button"
+                          onClick={() => handleDisconnect(v.id)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-[11px] text-rose-300 hover:bg-rose-500/20"
+                        >
+                          <Unlink className="h-3 w-3" /> Disconnect
+                        </button>
+                      )}
+                    </div>
                   </div>
-                  <p className="mt-1 text-[11px] text-slate-400">Exchanges: {v.info?.exchange ?? 'NSE / NFO / BSE'}</p>
+
+                  {acc && (
+                    <div className="grid grid-cols-3 gap-2 rounded-lg border border-slate-800/80 bg-slate-900/60 p-2.5 text-xs">
+                      <div>
+                        <span className="text-[10px] uppercase text-slate-400 font-semibold">Total Equity</span>
+                        <p className="font-mono text-emerald-400 font-bold mt-0.5">₹{acc.equity.toLocaleString('en-IN')}</p>
+                      </div>
+                      <div>
+                        <span className="text-[10px] uppercase text-slate-400 font-semibold">Available Cash</span>
+                        <p className="font-mono text-cyan-300 font-bold mt-0.5">₹{acc.available_cash.toLocaleString('en-IN')}</p>
+                      </div>
+                      <div>
+                        <span className="text-[10px] uppercase text-slate-400 font-semibold">Margin Utilised</span>
+                        <p className="font-mono text-amber-400 font-bold mt-0.5">₹{acc.utilised_margin.toLocaleString('en-IN')}</p>
+                      </div>
+                    </div>
+                  )}
                 </div>
-                {v.info?.connected && (
-                  <button
-                    type="button"
-                    onClick={() => handleDisconnect(v.id)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-[11px] text-rose-300 hover:bg-rose-500/20"
-                  >
-                    <Unlink className="h-3 w-3" /> Disconnect
-                  </button>
-                )}
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </GlassCard>

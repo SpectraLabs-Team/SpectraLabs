@@ -141,7 +141,7 @@ test('password rules', () => {
 
 test('migrations: tables exist, re-running is a no-op', async () => {
   const tables = (await sql.query(`SELECT table_name FROM information_schema.tables WHERE table_schema = $1 ORDER BY 1`, [schema])).rows.map((r) => r.table_name);
-  assert.deepEqual(tables, ['api_tokens', 'audit_events', 'email_codes', 'known_devices', 'rate_limits', 'recovery_codes', 'schema_migrations', 'secrets', 'sessions', 'terms_acceptances', 'user_activity_daily', 'user_onboarding', 'user_totp', 'users', 'workspace_invites', 'workspace_keys', 'workspace_layouts', 'workspace_members', 'workspaces']);
+  assert.deepEqual(tables, ['api_tokens', 'audit_events', 'background_checks', 'email_codes', 'known_devices', 'rate_limits', 'recovery_codes', 'schema_migrations', 'secrets', 'sessions', 'terms_acceptances', 'user_activity_daily', 'user_onboarding', 'user_totp', 'users', 'workspace_invites', 'workspace_keys', 'workspace_layouts', 'workspace_members', 'workspaces']);
   assert.deepEqual(await migrate(sql), [], 'nothing left to apply');
 });
 
@@ -2175,6 +2175,10 @@ test('onboarding: the API validates its input and only ever touches the caller',
  * the engine route table), or a workspace role; "@url" = checked against the workspace in the URL.
  */
 const ROUTE_RULES = {
+  'admin/background-checks GET': 'admin',
+  'admin/background-checks PATCH': 'admin',
+  'auth/background-check GET': 'user',
+  'auth/background-check POST': 'user',
   'admin/access-review GET': 'admin',
   'admin/access-review POST': 'admin',
   'admin/alerts/failed GET': 'admin',
@@ -2225,6 +2229,7 @@ const ROUTE_RULES = {
   'paper/indian/connect POST': 'editor',
   'paper/indian/connect DELETE': 'editor',
   'paper/market/bars GET': 'viewer',
+  'paper/market/connectivity GET': 'viewer',
   'paper/market/quote GET': 'viewer',
   'scorecard POST': 'public',
   'secrets GET': 'viewer',

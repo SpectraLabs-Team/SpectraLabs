@@ -1,0 +1,211 @@
+'use client';
+
+import React, { useState } from 'react';
+import { PlanTier, PLAN_LIMITS_COMPARISON, PLANS_CATALOG } from '@/lib/billing';
+import { Check, X, Info, Zap, ChevronDown, ChevronUp } from 'lucide-react';
+
+interface PlanComparisonTableProps {
+  currentTier: PlanTier;
+  actionLoading?: boolean;
+  onUpgrade: (tier: PlanTier) => void;
+}
+
+export function PlanComparisonTable({
+  currentTier,
+  actionLoading = false,
+  onUpgrade,
+}: PlanComparisonTableProps) {
+  const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({
+    'Computation & Engine Limits': true,
+    'Market Data & Feeds': true,
+    'Execution & Broker Integration': true,
+    'Analytics & Scripting': true,
+    'Workspaces & Support': true,
+  });
+
+  const categories = Array.from(new Set(PLAN_LIMITS_COMPARISON.map((r) => r.category)));
+
+  const toggleCategory = (cat: string) => {
+    setExpandedCategories((prev) => ({
+      ...prev,
+      [cat]: !prev[cat],
+    }));
+  };
+
+  const renderValue = (val: string | boolean, isHighlighted = false) => {
+    if (typeof val === 'boolean') {
+      return val ? (
+        <span className="inline-flex items-center justify-center rounded-full bg-emerald-500/15 p-1 text-emerald-400">
+          <Check className="h-4 w-4 stroke-[2.5]" />
+        </span>
+      ) : (
+        <span className="inline-flex items-center justify-center rounded-full bg-ink/[0.04] p-1 text-ink/30">
+          <X className="h-4 w-4 stroke-[2]" />
+        </span>
+      );
+    }
+
+    return (
+      <span className={`text-xs ${isHighlighted ? 'font-semibold text-accent' : 'text-ink/80'}`}>
+        {val}
+      </span>
+    );
+  };
+
+  return (
+    <div className="rounded-2xl border border-ink/10 bg-panel shadow-sm overflow-hidden">
+      <div className="border-b border-ink/10 p-6 sm:flex sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-lg font-bold text-ink flex items-center gap-2">
+            <Zap className="h-5 w-5 text-accent" /> Plan & Computation Limits Comparison
+          </h2>
+          <p className="mt-1 text-xs text-ink/60">
+            Compare daily backtest quotas, historical data depth, Monte Carlo simulation paths, and quant execution capabilities.
+          </p>
+        </div>
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr className="border-b border-ink/10 bg-panel/80 text-ink">
+              <th className="py-4 px-5 text-xs font-semibold text-ink/50 uppercase tracking-wider w-1/3">
+                Feature / Quota
+              </th>
+              <th className="py-4 px-4 text-center w-1/6">
+                <div className="font-bold text-ink">Free Starter</div>
+                <div className="text-[11px] text-ink/50 mt-0.5">₹0 / month</div>
+              </th>
+              <th className="py-4 px-4 text-center w-1/6 bg-accent/[0.03] border-x border-accent/20">
+                <div className="font-bold text-accent flex items-center justify-center gap-1">
+                  Plus Trader
+                  <span className="rounded bg-accent/20 px-1.5 py-0.2 text-[9px] font-bold uppercase text-accent">New</span>
+                </div>
+                <div className="text-[11px] font-semibold text-accent mt-0.5">₹499 / month</div>
+              </th>
+              <th className="py-4 px-4 text-center w-1/6">
+                <div className="font-bold text-ink">Pro Quant</div>
+                <div className="text-[11px] text-ink/50 mt-0.5">₹1,199 / month</div>
+              </th>
+              <th className="py-4 px-4 text-center w-1/6">
+                <div className="font-bold text-ink">Institutional / PMS</div>
+                <div className="text-[11px] text-ink/50 mt-0.5">₹7,999 / month</div>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {categories.map((category) => {
+              const isExpanded = expandedCategories[category] !== false;
+              const rows = PLAN_LIMITS_COMPARISON.filter((r) => r.category === category);
+
+              return (
+                <React.Fragment key={category}>
+                  {/* Category Header Row */}
+                  <tr
+                    onClick={() => toggleCategory(category)}
+                    className="border-t border-b border-ink/10 bg-ink/[0.03] cursor-pointer hover:bg-ink/[0.05] transition"
+                  >
+                    <td colSpan={5} className="py-2.5 px-5 font-bold text-ink/80 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span>{category}</span>
+                        {isExpanded ? <ChevronUp className="h-3.5 w-3.5 text-ink/40" /> : <ChevronDown className="h-3.5 w-3.5 text-ink/40" />}
+                      </div>
+                    </td>
+                  </tr>
+
+                  {/* Feature Rows */}
+                  {isExpanded &&
+                    rows.map((row, idx) => (
+                      <tr
+                        key={row.feature}
+                        className={`border-b border-ink/[0.05] hover:bg-ink/[0.02] transition ${
+                          idx % 2 === 1 ? 'bg-panel/40' : ''
+                        }`}
+                      >
+                        <td className="py-3 px-5 text-ink/90 font-medium">
+                          <div className="flex items-center gap-1.5">
+                            <span>{row.feature}</span>
+                            {row.tooltip && (
+                              <span title={row.tooltip} className="cursor-help text-ink/30 hover:text-ink/60">
+                                <Info className="h-3.5 w-3.5" />
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-3 px-4 text-center">{renderValue(row.free)}</td>
+                        <td className="py-3 px-4 text-center bg-accent/[0.03] border-x border-accent/20 font-medium">
+                          {renderValue(row.plus, true)}
+                        </td>
+                        <td className="py-3 px-4 text-center">{renderValue(row.pro)}</td>
+                        <td className="py-3 px-4 text-center">{renderValue(row.institutional)}</td>
+                      </tr>
+                    ))}
+                </React.Fragment>
+              );
+            })}
+
+            {/* Bottom Upgrade Action Row */}
+            <tr className="border-t-2 border-ink/10 bg-panel/90">
+              <td className="py-4 px-5 font-semibold text-ink/60">Choose Plan</td>
+              <td className="py-4 px-4 text-center">
+                {currentTier === 'free' ? (
+                  <span className="text-[11px] font-semibold text-emerald-400">Current Plan</span>
+                ) : (
+                  <span className="text-[11px] text-ink/40">Free</span>
+                )}
+              </td>
+              <td className="py-4 px-4 text-center bg-accent/[0.03] border-x border-accent/20">
+                {currentTier === 'plus' ? (
+                  <span className="rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 text-[11px] font-semibold text-emerald-400">
+                    Active Plan
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={actionLoading}
+                    onClick={() => onUpgrade('plus')}
+                    className="w-full rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-accent/90 transition disabled:opacity-50"
+                  >
+                    Upgrade to Plus
+                  </button>
+                )}
+              </td>
+              <td className="py-4 px-4 text-center">
+                {currentTier === 'pro' ? (
+                  <span className="rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 text-[11px] font-semibold text-emerald-400">
+                    Active Plan
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={actionLoading}
+                    onClick={() => onUpgrade('pro')}
+                    className="w-full rounded-lg border border-ink/20 bg-ink/[0.05] px-3 py-1.5 text-xs font-semibold text-ink hover:bg-ink/10 transition disabled:opacity-50"
+                  >
+                    Upgrade to Pro
+                  </button>
+                )}
+              </td>
+              <td className="py-4 px-4 text-center">
+                {currentTier === 'institutional' ? (
+                  <span className="rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 text-[11px] font-semibold text-emerald-400">
+                    Active Plan
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={actionLoading}
+                    onClick={() => onUpgrade('institutional')}
+                    className="w-full rounded-lg border border-ink/20 bg-ink/[0.05] px-3 py-1.5 text-xs font-semibold text-ink hover:bg-ink/10 transition disabled:opacity-50"
+                  >
+                    Upgrade
+                  </button>
+                )}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

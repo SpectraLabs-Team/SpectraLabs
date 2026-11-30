@@ -88,6 +88,13 @@ export async function linkIdentity(input: { userId: string; provider: 'google'; 
   );
 }
 
+export async function createGoogleUser(email: string, name: string, providerSubject: string): Promise<UserRecord> {
+  const existing = await findUser(email);
+  const user = existing ?? await createUser(email, await hashPassword(crypto.randomBytes(32).toString('base64url')), name, true);
+  await linkIdentity({ userId: user.id, provider: 'google', providerSubject, providerEmail: email });
+  return user;
+}
+
 export function toUser(r: UserRow): UserRecord {
   return {
     id: r.id,

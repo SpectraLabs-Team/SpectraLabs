@@ -88,7 +88,36 @@ describe('Subscription Tier Limits & Gating Specifications', () => {
 
     assert.ok(content.includes('TIER_WEIGHTS'), 'Must define TIER_WEIGHTS');
     assert.ok(content.includes('TIER_LIMITS'), 'Must define TIER_LIMITS');
+    assert.ok(content.includes('TAB_TIER_REQUIREMENTS'), 'Must define TAB_TIER_REQUIREMENTS');
     assert.ok(content.includes('dailyBacktests: 5'), 'Free tier must have 5 daily backtests');
     assert.ok(content.includes('dailyBacktests: 50'), 'Plus tier must have 50 daily backtests');
+  });
+
+  it('StudioShell.tsx and StudioApp.tsx enforce workspace tab locks and TierGate upgrades', () => {
+    const shell = fs.readFileSync(path.resolve(root, 'components/studio/StudioShell.tsx'), 'utf8');
+    const app = fs.readFileSync(path.resolve(root, 'components/studio/StudioApp.tsx'), 'utf8');
+    const gate = fs.readFileSync(path.resolve(root, 'components/ui/TierGate.tsx'), 'utf8');
+
+    assert.ok(gate.includes('/settings/billing'), 'TierGate links to billing page');
+    assert.ok(shell.includes('TAB_TIER_REQUIREMENTS'), 'StudioShell reads TAB_TIER_REQUIREMENTS');
+    assert.ok(shell.includes('isLocked'), 'StudioShell renders lock indicators on locked tabs');
+    for (const tab of ['alpha', 'risk', 'risk-center', 'paper', 'research', 'portfolio', 'optimization', 'benchmark', 'registry']) {
+      assert.ok(app.includes(`tab === '${tab}'`), `StudioApp renders tab ${tab}`);
+    }
+    assert.ok(app.includes('<TierGate'), 'StudioApp wraps paid tabs in TierGate');
+  });
+
+  it('DataLab, PaperLab, TradingChart, and MarketSettings enforce sub-feature tier gates', () => {
+    const dataLab = fs.readFileSync(path.resolve(root, 'components/studio/DataLab.tsx'), 'utf8');
+    const paperLab = fs.readFileSync(path.resolve(root, 'components/studio/PaperLab.tsx'), 'utf8');
+    const chart = fs.readFileSync(path.resolve(root, 'components/studio/TradingChart.tsx'), 'utf8');
+    const settings = fs.readFileSync(path.resolve(root, 'components/studio/MarketSettings.tsx'), 'utf8');
+
+    assert.ok(dataLab.includes('csvUploadAllowed'), 'DataLab gates CSV upload behind Plus');
+    assert.ok(dataLab.includes('TierGate'), 'DataLab gates Instruments and Market Feeds');
+    assert.ok(paperLab.includes('Zerodha Kite & DhanHQ'), 'PaperLab gates Indian brokers behind Pro');
+    assert.ok(chart.includes("minTier: 'pro'") && chart.includes("minTier: 'plus'"), 'TradingChart gates intraday timeframes');
+    assert.ok(settings.includes('Multi-Seat Team Workspace & RBAC'), 'MarketSettings gates team workspace behind Institutional');
+    assert.ok(settings.includes('Direct REST & WebSocket Engine API Tokens'), 'MarketSettings gates API tokens behind Institutional');
   });
 });

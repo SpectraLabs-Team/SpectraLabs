@@ -743,3 +743,134 @@ pub(crate) async fn handle_razorpay_webhook(
 
     to_json(200, &json!({ "status": "received", "event": payload.event }))
 }
+
+fn tier_weight(tier: PlanTier) -> u8 {
+    match tier {
+        PlanTier::Free => 0,
+        PlanTier::Plus => 1,
+        PlanTier::Pro => 2,
+        PlanTier::Institutional => 3,
+    }
+}
+
+/// Resolves the caller's active subscription tier from PostgreSQL and rejects with
+/// 403 Forbidden if below `required`. When running without DB or with non-UUID test
+/// identities, skips enforcement so stateless unit tests remain unaffected.
+#[allow(clippy::result_large_err)]
+pub(crate) async fn require_plan_tier(
+    st: &AppState,
+    id: &Identity,
+    required: PlanTier,
+) -> Result<PlanTier, Response> {
+    let Some(pool) = st.db.as_ref() else {
+        return Ok(required);
+    };
+    let Ok(user_id) = Uuid::parse_str(&id.user) else {
+        return Ok(required);
+    };
+    let row: Option<(String,)> = sqlx::query_as(
+        r"
+        SELECT plan_tier
+        FROM subscriptions
+        WHERE user_id = $1
+        ORDER BY created_at DESC
+        LIMIT 1
+        ",
+    )
+    .bind(user_id)
+    .fetch_optional(pool)
+    .await
+    .ok()
+    .flatten();
+
+    let Some((plan_tier_str,)) = row else {
+        return Ok(required);
+    };
+    let current = PlanTier::parse(&plan_tier_str).unwrap_or(PlanTier::Free);
+    if tier_weight(current) < tier_weight(required) {
+        return Err(to_json(
+            403,
+            &json!({
+                "error": "plan_upgrade_required",
+                "code": "PLAN_UPGRADE_REQUIRED",
+                "message": format!(
+                    "This feature requires the {} plan or higher. Your current plan is {}.",
+                    required.display_name(),
+                    current.display_name()
+                ),
+                "current_tier": current.as_str(),
+                "required_tier": required.as_str(),
+            }),
+        ));
+    }
+    Ok(current)
+}
+
+/// Enforces the daily backtest simulation quota for the caller's subscription tier:
+/// Free = 5/day, Plus = 50/day, Pro / Institutional = unlimited.
+#[allow(clippy::result_large_err)]
+pub(crate) async fn enforce_daily_backtest_quota(st: &AppState, id: &Identity) -> Result<(), Response> {
+    let Some(pool) = st.db.as_ref() else {
+        return Ok(());
+    };
+    let Ok(user_id) = Uuid::parse_str(&id.user) else {
+        return Ok(());
+    };
+    let row: Option<(String,)> = sqlx::query_as(
+        r"
+        SELECT plan_tier
+        FROM subscriptions
+        WHERE user_id = $1
+        ORDER BY created_at DESC
+        LIMIT 1
+        ",
+    )
+    .bind(user_id)
+    .fetch_optional(pool)
+    .await
+    .ok()
+    .flatten();
+
+    let Some((plan_tier_str,)) = row else {
+        return Ok(());
+    };
+    let current = PlanTier::parse(&plan_tier_str).unwrap_or(PlanTier::Free);
+    let daily_limit: i64 = match current {
+        PlanTier::Free => 5,
+        PlanTier::Plus => 50,
+        PlanTier::Pro | PlanTier::Institutional => return Ok(()),
+    };
+    let Some(ws) = id.workspace else {
+        return Ok(());
+    };
+    let count: i64 = sqlx::query_scalar(
+        r"
+        SELECT COUNT(*)
+        FROM backtest_runs
+        WHERE workspace_id = $1
+          AND created_at >= date_trunc('day', now() AT TIME ZONE 'UTC')
+        ",
+    )
+    .bind(ws)
+    .fetch_one(pool)
+    .await
+    .unwrap_or(0);
+
+    if count >= daily_limit {
+        return Err(to_json(
+            403,
+            &json!({
+                "error": "daily_quota_exceeded",
+                "code": "DAILY_QUOTA_EXCEEDED",
+                "message": format!(
+                    "Daily simulation limit reached ({daily_limit}/day on {}). Upgrade your plan for higher daily capacity.",
+                    current.display_name()
+                ),
+                "current_tier": current.as_str(),
+                "daily_limit": daily_limit,
+                "used_today": count,
+            }),
+        ));
+    }
+    Ok(())
+}

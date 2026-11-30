@@ -298,6 +298,9 @@ pub(crate) async fn create_backtest(
     Extension(id): Extension<Identity>,
     body: Result<Bytes, BytesRejection>,
 ) -> Response {
+    if let Err(r) = crate::billing_api::enforce_daily_backtest_quota(&st, &id).await {
+        return r;
+    }
     let Ok(bytes) = body else { return error_response(400, "Could not read the request body.") };
     let req: CreateBacktest = match serde_json::from_slice(&bytes) {
         Ok(r) => r,

@@ -118,21 +118,7 @@ export function StudioApp() {
                 <CompanyResearch />
               </TierGate>
             )}
-            {tab === 'portfolio' && (
-              <TierGate
-                requiredTier="institutional"
-                featureName="Institutional Portfolio Studio"
-                description="Construct multi-asset baskets with Mean-Variance Optimization, Hierarchical Risk Parity, Dividend Corporate Actions Calendar, and TDS Cashflow Projections."
-                highlights={[
-                  'Mean-Variance & Risk Parity Optimization',
-                  'Multi-Asset Basket Rebalancing',
-                  'Dividend Calendar & TDS Cashflow Projections',
-                  'White-Labeled Client Performance Tear-Sheets',
-                ]}
-              >
-                <PortfolioWorkspace />
-              </TierGate>
-            )}
+            {tab === 'portfolio' && <PortfolioWorkspace />}
             {tab === 'data' && <DataLab />}
             {tab === 'strategies' && <StrategyStudio />}
             {tab === 'backtests' && <BacktestLab />}

@@ -768,11 +768,25 @@ pub(crate) async fn require_plan_tier(
     let Ok(user_id) = Uuid::parse_str(&id.user) else {
         return Ok(required);
     };
-    let ws_id = id.workspace;
-    let Ok(sub) = billing::get_or_create_default_subscription(pool, user_id, ws_id).await else {
-        return Ok(PlanTier::Free);
+    let row: Option<(String,)> = sqlx::query_as(
+        r"
+        SELECT plan_tier
+        FROM subscriptions
+        WHERE user_id = $1
+        ORDER BY created_at DESC
+        LIMIT 1
+        ",
+    )
+    .bind(user_id)
+    .fetch_optional(pool)
+    .await
+    .ok()
+    .flatten();
+
+    let Some((plan_tier_str,)) = row else {
+        return Ok(required);
     };
-    let current = PlanTier::parse(&sub.plan_tier).unwrap_or(PlanTier::Free);
+    let current = PlanTier::parse(&plan_tier_str).unwrap_or(PlanTier::Free);
     if tier_weight(current) < tier_weight(required) {
         return Err(to_json(
             403,
@@ -802,17 +816,31 @@ pub(crate) async fn enforce_daily_backtest_quota(st: &AppState, id: &Identity) -
     let Ok(user_id) = Uuid::parse_str(&id.user) else {
         return Ok(());
     };
-    let ws_id = id.workspace;
-    let Ok(sub) = billing::get_or_create_default_subscription(pool, user_id, ws_id).await else {
+    let row: Option<(String,)> = sqlx::query_as(
+        r"
+        SELECT plan_tier
+        FROM subscriptions
+        WHERE user_id = $1
+        ORDER BY created_at DESC
+        LIMIT 1
+        ",
+    )
+    .bind(user_id)
+    .fetch_optional(pool)
+    .await
+    .ok()
+    .flatten();
+
+    let Some((plan_tier_str,)) = row else {
         return Ok(());
     };
-    let current = PlanTier::parse(&sub.plan_tier).unwrap_or(PlanTier::Free);
+    let current = PlanTier::parse(&plan_tier_str).unwrap_or(PlanTier::Free);
     let daily_limit: i64 = match current {
         PlanTier::Free => 5,
         PlanTier::Plus => 50,
         PlanTier::Pro | PlanTier::Institutional => return Ok(()),
     };
-    let Some(ws) = ws_id else {
+    let Some(ws) = id.workspace else {
         return Ok(());
     };
     let count: i64 = sqlx::query_scalar(

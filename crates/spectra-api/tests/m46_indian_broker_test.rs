@@ -174,3 +174,44 @@ fn m46_dhan_and_sensex_symbols_and_greeks() {
     let taxes = compute_indian_fo_taxes(true, false, 50.0, 180.0);
     assert!(taxes.total_regulatory_costs > 0.0);
 }
+
+#[tokio::test]
+async fn m46_indian_broker_account_margins_and_kill_switch() {
+    let app = test_app();
+
+    // 1. Get Zerodha Kite account margins
+    let resp = app
+        .clone()
+        .oneshot(signed_request("GET", "/api/v1/broker/indian/account?broker=zerodha_kite", b""))
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    let body = resp.into_body().collect().await.unwrap().to_bytes();
+    let acc_json: Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!(acc_json["broker"], "zerodha_kite");
+    assert_eq!(acc_json["currency"], "INR");
+
+    // 2. Get DhanHQ account margins
+    let resp = app
+        .clone()
+        .oneshot(signed_request("GET", "/api/v1/broker/indian/account?broker=dhan_hq", b""))
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    let body = resp.into_body().collect().await.unwrap().to_bytes();
+    let dhan_json: Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!(dhan_json["broker"], "dhan_hq");
+    assert_eq!(dhan_json["currency"], "INR");
+
+    // 3. Trigger emergency kill switch
+    let kill_req = json!({ "broker": "zerodha_kite" });
+    let resp = app
+        .oneshot(signed_request("POST", "/api/v1/broker/indian/kill-switch", kill_req.to_string().as_bytes()))
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    let body = resp.into_body().collect().await.unwrap().to_bytes();
+    let kill_json: Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!(kill_json["ok"], true);
+    assert_eq!(kill_json["status"], "disarmed");
+}

@@ -50,6 +50,8 @@ export const ENGINE_ROUTES: Record<string, EngineRoute> = {
   'api/v1/alpaca/crypto/bars': { method: 'GET', minRole: 'viewer', timeoutMs: 20_000 },
   'api/v1/alpaca/crypto/latest/bars': { method: 'GET', minRole: 'viewer', timeoutMs: 20_000 },
   'api/v1/broker/indian/status': { method: 'GET', minRole: 'viewer', timeoutMs: 10_000 },
+  'api/v1/broker/indian/account': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
+  'api/v1/broker/indian/kill-switch': { method: 'POST', minRole: 'editor', timeoutMs: 15_000 },
   'api/v1/broker/indian/order/preview': { method: 'POST', minRole: 'editor', timeoutMs: 10_000 },
   'api/v1/broker/indian/order/execute': { method: 'POST', minRole: 'editor', timeoutMs: 20_000 },
   'api/v1/broker/indian/options/chain': { method: 'POST', minRole: 'editor', timeoutMs: 15_000 },

@@ -827,6 +827,14 @@ fn engine_routes(prefix: &str) -> Router<AppState> {
             only(get(indian_broker_api::handle_indian_broker_status)),
         )
         .route(
+            &format!("{prefix}/broker/indian/account"),
+            only(get(indian_broker_api::handle_indian_broker_account)),
+        )
+        .route(
+            &format!("{prefix}/broker/indian/kill-switch"),
+            only(post(indian_broker_api::handle_indian_kill_switch)),
+        )
+        .route(
             &format!("{prefix}/broker/indian/order/preview"),
             only(post(indian_broker_api::handle_indian_order_preview)),
         )

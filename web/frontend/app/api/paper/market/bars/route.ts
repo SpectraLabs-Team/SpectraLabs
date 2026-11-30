@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
 import { requireWorkspace } from '@/lib/server/requireUser';
-import { getBaselineTickerPrice } from '@/lib/marketStatus';
 
 export const dynamic = 'force-dynamic';
 
@@ -128,109 +127,96 @@ export async function GET(req: Request) {
       console.warn('[Market API] Coinbase candles failed, falling back:', e);
     }
 
-    // Fallback: Binance Public Klines
+    // Fallback: Binance Public Klines (Spot & US-M Perps)
+    const interval = timeframe.includes('Min') ? '5m' : timeframe.includes('Hour') ? '1h' : '1d';
+    for (const baseUrl of ['https://api.binance.com/api/v3/klines', 'https://fapi.binance.com/fapi/v1/klines']) {
+      try {
+        const binanceSym = `${base}USDT`;
+        const binResp = await fetch(`${baseUrl}?symbol=${binanceSym}&interval=${interval}&limit=${limit}`, {
+          cache: 'no-store',
+        });
+        if (binResp.ok) {
+          const data: unknown[][] = await binResp.json();
+          if (Array.isArray(data) && data.length > 0) {
+            const bars: CandleBar[] = data.map((d) => ({
+              t: new Date(Number(d[0])).toISOString(),
+              o: parseFloat(String(d[1])),
+              h: parseFloat(String(d[2])),
+              l: parseFloat(String(d[3])),
+              c: parseFloat(String(d[4])),
+              v: parseFloat(String(d[5])),
+            }));
+            return NextResponse.json({
+              ok: true,
+              bars,
+              symbol: `${base}/USD`,
+              source: baseUrl.includes('fapi') ? 'Binance US-M Perpetuals' : 'Binance Live (24/7 Feed)',
+              simulated: false,
+            });
+          }
+        }
+      } catch (e) {
+        console.warn(`[Market API] Binance candles failed on ${baseUrl}:`, e);
+      }
+    }
+  }
+
+  // 2. Global Equities, Indices, Commodities & FX Live Market Feed via Yahoo Finance Public API
+  const cleanSym = symbol.replace(/[^A-Z0-9.=-]/g, '');
+  const { range, interval } = yahooParams(timeframe);
+
+  for (const host of ['query1.finance.yahoo.com', 'query2.finance.yahoo.com']) {
     try {
-      const binanceSym = `${base}USDT`;
-      const interval = timeframe.includes('Min') ? '5m' : timeframe.includes('Hour') ? '1h' : '1d';
-      const binResp = await fetch(`https://api.binance.com/api/v3/klines?symbol=${binanceSym}&interval=${interval}&limit=${limit}`, {
+      const yfResp = await fetch(`https://${host}/v8/finance/chart/${encodeURIComponent(cleanSym)}?range=${range}&interval=${interval}`, {
+        headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' },
         cache: 'no-store',
       });
-      if (binResp.ok) {
-        const data: any[][] = await binResp.json();
-        if (Array.isArray(data) && data.length > 0) {
-          const bars: CandleBar[] = data.map((d) => ({
-            t: new Date(d[0]).toISOString(),
-            o: parseFloat(d[1]),
-            h: parseFloat(d[2]),
-            l: parseFloat(d[3]),
-            c: parseFloat(d[4]),
-            v: parseFloat(d[5]),
-          }));
-          return NextResponse.json({
-            ok: true,
-            bars,
-            symbol: `${base}/USD`,
-            source: 'Binance Live (24/7 Feed)',
-          });
+
+      if (yfResp.ok) {
+        const yfData = await yfResp.json();
+        const result = yfData?.chart?.result?.[0];
+        if (result && Array.isArray(result.timestamp) && result.indicators?.quote?.[0]) {
+          const timestamps: number[] = result.timestamp;
+          const q = result.indicators.quote[0];
+          const bars: CandleBar[] = [];
+
+          for (let i = 0; i < timestamps.length; i++) {
+            if (q.close[i] == null || q.open[i] == null) continue;
+            bars.push({
+              t: new Date(timestamps[i] * 1000).toISOString(),
+              o: Math.round(q.open[i] * 100) / 100,
+              h: Math.round((q.high[i] || Math.max(q.open[i], q.close[i])) * 100) / 100,
+              l: Math.round((q.low[i] || Math.min(q.open[i], q.close[i])) * 100) / 100,
+              c: Math.round(q.close[i] * 100) / 100,
+              v: q.volume?.[i] || 0,
+            });
+          }
+
+          if (bars.length > 0) {
+            return NextResponse.json({
+              ok: true,
+              bars: bars.slice(-limit),
+              symbol: cleanSym,
+              source: `Yahoo Finance Live (${host})`,
+              simulated: false,
+            });
+          }
         }
       }
     } catch (e) {
-      console.warn('[Market API] Binance candles failed:', e);
+      console.warn(`[Market API] Yahoo Finance chart failed on ${host}:`, e);
     }
   }
 
-  // 2. US Equities Live Market Feed via Yahoo Finance Public API
-  try {
-    const cleanSym = symbol.replace(/[^A-Z0-9.-]/g, '');
-    const { range, interval } = yahooParams(timeframe);
-    const yfResp = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${cleanSym}?range=${range}&interval=${interval}`, {
-      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' },
-      cache: 'no-store',
-    });
-
-    if (yfResp.ok) {
-      const yfData = await yfResp.json();
-      const result = yfData?.chart?.result?.[0];
-      if (result && Array.isArray(result.timestamp) && result.indicators?.quote?.[0]) {
-        const timestamps: number[] = result.timestamp;
-        const q = result.indicators.quote[0];
-        const bars: CandleBar[] = [];
-
-        for (let i = 0; i < timestamps.length; i++) {
-          if (q.close[i] == null || q.open[i] == null) continue;
-          bars.push({
-            t: new Date(timestamps[i] * 1000).toISOString(),
-            o: Math.round(q.open[i] * 100) / 100,
-            h: Math.round((q.high[i] || Math.max(q.open[i], q.close[i])) * 100) / 100,
-            l: Math.round((q.low[i] || Math.min(q.open[i], q.close[i])) * 100) / 100,
-            c: Math.round(q.close[i] * 100) / 100,
-            v: q.volume?.[i] || 0,
-          });
-        }
-
-        if (bars.length > 0) {
-          return NextResponse.json({
-            ok: true,
-            bars: bars.slice(-limit),
-            symbol: cleanSym,
-            source: 'Real-Time Market Feed',
-          });
-        }
-      }
-    }
-  } catch (e) {
-    console.warn('[Market API] Yahoo Finance chart failed:', e);
-  }
-
-  // 3. Resilient Synthetic Baseline Fallback
-  const baseline = getBaselineTickerPrice(symbol);
-  const now = Date.now();
-  const stepMs = timeframe.includes('Min') ? 300_000 : timeframe.includes('Hour') ? 3_600_000 : 86_400_000;
-  const bars: CandleBar[] = [];
-  let price = baseline;
-
-  for (let i = 45; i >= 0; i--) {
-    const t = new Date(now - i * stepMs).toISOString();
-    const delta = (Math.random() - 0.49) * (price * 0.012);
-    const c = Math.max(0.1, Math.round((price + delta) * 100) / 100);
-    const o = price;
-    const h = Math.round((Math.max(o, c) + Math.random() * (price * 0.005)) * 100) / 100;
-    const l = Math.round((Math.min(o, c) - Math.random() * (price * 0.005)) * 100) / 100;
-    bars.push({
-      t,
-      o,
-      h,
-      l,
-      c,
-      v: Math.floor(100_000 + Math.random() * 400_000),
-    });
-    price = c;
-  }
-
-  return NextResponse.json({
-    ok: true,
-    bars,
-    symbol,
-    source: 'Synthetic Market Feed',
-  });
+  // 3. Strict Real-Data Guarantee: Simulated Data Prohibited
+  return NextResponse.json(
+    {
+      ok: false,
+      error: `Live historical bars unreachable for ${cleanSym || symbol}. Simulated and synthetic market feeds are strictly disabled for live execution integrity.`,
+      symbol: cleanSym || symbol,
+      simulated: false,
+      timestamp: Date.now(),
+    },
+    { status: 502 },
+  );
 }

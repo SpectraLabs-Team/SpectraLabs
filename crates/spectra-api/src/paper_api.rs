@@ -979,7 +979,7 @@ pub(crate) async fn create_order(
     let eval_price = if order_type_str == "market" {
         // If a fill_price is provided (e.g. from real-time market feed), use it directly.
         // Otherwise fall back to the latest close in the workspace dataset.
-        if let Some(p) = req.fill_price.or(current_sym_price) {
+        if let (Some(_), Some(p)) = (req.dataset_version_id, req.fill_price) {
             p
         } else {
             match crate::dataset_prices::latest_prices(
@@ -995,6 +995,9 @@ pub(crate) async fn create_order(
                     Some(&p) => p,
                     None => return error_response(422, format!("no bars for {symbol}")),
                 },
+                Err(e) if req.fill_price.is_some() && e == "no dataset version to price fills from" => {
+                    req.fill_price.expect("checked above")
+                }
                 Err(e) => return error_response(422, e),
             }
         }

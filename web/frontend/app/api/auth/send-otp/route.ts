@@ -22,6 +22,7 @@ export async function POST(req: Request) {
     let passwordHash: string;
     let name: string;
     let twoFactor = true;
+    let termsVersion: string | undefined;
 
     if (mode === 'resend') {
       // Re-issue a code for the sign-up already in progress. The password hash and name
@@ -36,6 +37,7 @@ export async function POST(req: Request) {
       passwordHash = pending.passwordHash;
       name = pending.name;
       twoFactor = pending.twoFactor !== false;
+      termsVersion = pending.termsVersion;
     } else if (mode === 'signup') {
       // Task 3: CAPTCHA on sign-up. Verify token on server; single-use, expire, bound to action 'signup'.
       const captchaRes = await verifyCaptchaToken(body.captchaToken, 'signup', { ip });
@@ -70,6 +72,10 @@ export async function POST(req: Request) {
       }
       passwordHash = await hashPassword(password);
       twoFactor = body.twoFactor !== false; // on unless explicitly turned off
+      if (body.termsAccepted !== true) {
+        return NextResponse.json({ ok: false, error: 'You must accept the Terms and Conditions to create an account.' }, { status: 400 });
+      }
+      termsVersion = '2026-11-30';
     } else {
       return NextResponse.json({ ok: false, error: 'Unsupported request.' }, { status: 400 });
     }
@@ -85,7 +91,7 @@ export async function POST(req: Request) {
     if (!limit.ok) return tooMany(limit.retryAfter, limit.what);
 
     const code = generateOtp();
-    await setPendingOtp(cleanEmail, code, passwordHash, name, twoFactor);
+    await setPendingOtp(cleanEmail, code, passwordHash, name, twoFactor, termsVersion);
 
     try {
       await sendOtpEmail({ to: cleanEmail, code, type: 'signup' });

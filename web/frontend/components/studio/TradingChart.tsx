@@ -513,20 +513,25 @@ export function TradingChart({
   const pctChange = firstBar && firstBar.o > 0 ? (priceChange / firstBar.o) * 100 : 0;
   const isUp = priceChange >= 0;
 
-  // Zoom handler
-  const handleZoom = useCallback((direction: 'in' | 'out', factor = 0.15) => {
+  // Zoom handler — cursorRatio: 0=left edge, 1=right edge; default 0.5 (center)
+  const handleZoom = useCallback((direction: 'in' | 'out', factor = 0.15, cursorRatio = 0.5) => {
     if (bars.length === 0) return;
     setViewWindow((prev) => {
       const span = prev.end - prev.start + 1;
       const delta = Math.max(2, Math.round(span * factor));
+      const ratio = Math.max(0, Math.min(1, cursorRatio));
       if (direction === 'in') {
         if (span <= 10) return prev;
-        const newStart = Math.min(prev.end - 8, prev.start + Math.floor(delta / 2));
-        const newEnd = Math.max(newStart + 8, prev.end - Math.ceil(delta / 2));
+        const shrinkLeft = Math.floor(delta * ratio);
+        const shrinkRight = delta - shrinkLeft;
+        const newStart = Math.min(prev.end - 8, prev.start + shrinkLeft);
+        const newEnd = Math.max(newStart + 8, prev.end - shrinkRight);
         return { start: newStart, end: newEnd };
       } else {
-        const newStart = Math.max(0, prev.start - Math.floor(delta / 2));
-        const newEnd = Math.min(bars.length - 1, prev.end + Math.ceil(delta / 2));
+        const growLeft = Math.floor(delta * ratio);
+        const growRight = delta - growLeft;
+        const newStart = Math.max(0, prev.start - growLeft);
+        const newEnd = Math.min(bars.length - 1, prev.end + growRight);
         return { start: newStart, end: newEnd };
       }
     });
@@ -1363,12 +1368,18 @@ export function TradingChart({
           const hist = sp.series?.histogram;
           const zeroY = spValueToY(0);
           if (hist) {
+            const absMax = Math.max(...(hist.slice(start, start + count).filter(v => v !== null && !isNaN(v as number)) as number[]).map(Math.abs), 0.001);
             for (let i = 0; i < count; i++) {
               const v = hist[start + i];
               if (v !== null && v !== undefined && !isNaN(v)) {
                 const x = xOffset + i * candleSlotWidth + (candleSlotWidth - bodyWidth) / 2;
                 const y = spValueToY(v);
-                ctx.fillStyle = v >= 0 ? 'rgba(16, 185, 129, 0.7)' : 'rgba(239, 68, 68, 0.7)';
+                // Stronger bars are more opaque
+                const intensity = Math.min(1, Math.abs(v) / absMax);
+                const alpha = 0.35 + intensity * 0.5;
+                ctx.fillStyle = v >= 0
+                  ? `rgba(16, 185, 129, ${alpha.toFixed(2)})`
+                  : `rgba(239, 68, 68, ${alpha.toFixed(2)})`;
                 const bH = Math.max(1, Math.abs(y - zeroY));
                 const top = Math.min(y, zeroY);
                 ctx.fillRect(x, top, bodyWidth, bH);
@@ -1467,26 +1478,105 @@ export function TradingChart({
           // Single-line sub-pane (RSI, ATR, OBV, CCI, WILLR, CMF, MOM, ROC, MFI, STDDEV)
           const pts = sp.values || sp.series?.values;
           if (pts) {
-            ctx.strokeStyle = sp.color || '#8B5CF6';
-            ctx.lineWidth = 1.4;
-            ctx.beginPath();
-            let drawing = false;
+            const lineColor = sp.color || '#8B5CF6';
+
+            // Collect valid points for path and gradient fill
+            const ptCoords: { x: number; y: number }[] = [];
             for (let i = 0; i < count; i++) {
               const v = pts[start + i];
               if (v !== null && v !== undefined && !isNaN(v)) {
-                const x = xOffset + i * candleSlotWidth + candleSlotWidth / 2;
-                const y = spValueToY(v);
-                if (!drawing) {
-                  ctx.moveTo(x, y);
-                  drawing = true;
-                } else {
-                  ctx.lineTo(x, y);
-                }
+                ptCoords.push({
+                  x: xOffset + i * candleSlotWidth + candleSlotWidth / 2,
+                  y: spValueToY(v),
+                });
               } else {
-                drawing = false;
+                ptCoords.push({ x: -1, y: -1 }); // gap marker
               }
             }
+
+            // RSI-style gradient fill: overbought (red tint) + oversold (green tint)
+            if (ind === 'RSI' || ind === 'STOCH' || ind === 'MFI') {
+              const obVal = ind === 'RSI' ? 70 : 80;
+              const osVal = ind === 'RSI' ? 30 : 20;
+              const obY = spValueToY(obVal);
+              const osY = spValueToY(osVal);
+
+              // Overbought zone fill (above 70/80)
+              const gradOB = ctx.createLinearGradient(0, spInnerTop, 0, obY);
+              gradOB.addColorStop(0, 'rgba(239,68,68,0.18)');
+              gradOB.addColorStop(1, 'rgba(239,68,68,0.04)');
+              ctx.fillStyle = gradOB;
+              ctx.fillRect(0, spInnerTop, chartWidth, Math.max(0, obY - spInnerTop));
+
+              // Oversold zone fill (below 30/20)
+              const gradOS = ctx.createLinearGradient(0, osY, 0, spInnerBottom);
+              gradOS.addColorStop(0, 'rgba(16,185,129,0.04)');
+              gradOS.addColorStop(1, 'rgba(16,185,129,0.18)');
+              ctx.fillStyle = gradOS;
+              ctx.fillRect(0, osY, chartWidth, Math.max(0, spInnerBottom - osY));
+            }
+
+            // Draw the main line
+            ctx.strokeStyle = lineColor;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            let drawing = false;
+            for (const pt of ptCoords) {
+              if (pt.x < 0) { drawing = false; continue; }
+              if (!drawing) { ctx.moveTo(pt.x, pt.y); drawing = true; }
+              else { ctx.lineTo(pt.x, pt.y); }
+            }
             ctx.stroke();
+
+            // RSI line fill (gradient under the line toward mid)
+            if ((ind === 'RSI' || ind === 'MFI') && ptCoords.length > 1) {
+              const midY = spValueToY(50);
+              // Build path segments
+              let segStart = -1;
+              const drawFillSegment = (from: number, to: number) => {
+                const validPts = ptCoords.slice(from, to + 1).filter(p => p.x >= 0);
+                if (validPts.length < 2) return;
+                const grad = ctx.createLinearGradient(0, spInnerTop, 0, spInnerBottom);
+                grad.addColorStop(0, `${lineColor}22`);
+                grad.addColorStop(0.5, `${lineColor}09`);
+                grad.addColorStop(1, `${lineColor}00`);
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.moveTo(validPts[0].x, midY);
+                for (const p of validPts) ctx.lineTo(p.x, p.y);
+                ctx.lineTo(validPts[validPts.length - 1].x, midY);
+                ctx.closePath();
+                ctx.fill();
+              };
+              for (let i = 0; i < ptCoords.length; i++) {
+                if (ptCoords[i].x >= 0) {
+                  if (segStart < 0) segStart = i;
+                } else {
+                  if (segStart >= 0) { drawFillSegment(segStart, i - 1); segStart = -1; }
+                }
+              }
+              if (segStart >= 0) drawFillSegment(segStart, ptCoords.length - 1);
+            }
+          }
+        }
+
+        // Sub-pane right Y-axis ticks (3 ticks: min, mid, max)
+        {
+          const tickCount = 3;
+          for (let t = 0; t < tickCount; t++) {
+            const frac = t / (tickCount - 1);
+            const tickVal = minVal + frac * spRange;
+            const tickY = Math.round(spValueToY(tickVal));
+            if (tickY < spTop || tickY > spBottom) continue;
+            ctx.fillStyle = inkA(0.35);
+            ctx.font = '9px monospace';
+            ctx.textAlign = 'left';
+            const label = Math.abs(tickVal) >= 1000
+              ? tickVal.toFixed(0)
+              : Math.abs(tickVal) >= 10
+                ? tickVal.toFixed(1)
+                : tickVal.toFixed(2);
+            ctx.fillText(label, chartWidth + 5, tickY + 3);
           }
         }
 
@@ -2046,7 +2136,9 @@ export function TradingChart({
     const onWheel = (e: WheelEvent) => {
       if (!(e.ctrlKey || e.metaKey)) return;
       e.preventDefault();
-      handleZoom(e.deltaY < 0 ? 'in' : 'out', 0.12);
+      const rect = canvas.getBoundingClientRect();
+      const cursorRatio = (e.clientX - rect.left) / rect.width;
+      handleZoom(e.deltaY < 0 ? 'in' : 'out', 0.12, cursorRatio);
     };
     canvas.addEventListener('wheel', onWheel, { passive: false });
     return () => canvas.removeEventListener('wheel', onWheel);

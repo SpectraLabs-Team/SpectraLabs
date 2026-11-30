@@ -818,9 +818,9 @@ export function computeIndicatorSeries(
       return { values: res };
     }
     case 'MACD': {
-      const fastP = p.fast_period || 12;
-      const slowP = p.slow_period || 26;
-      const sigP = p.signal_period || 9;
+      const fastP = p.fast || p.fast_period || 12;
+      const slowP = p.slow || p.slow_period || 26;
+      const sigP = p.signal || p.signal_period || 9;
       const fastEma = calcEMA(closes, fastP);
       const slowEma = calcEMA(closes, slowP);
       const macdLine: (number | null)[] = new Array(n).fill(null);
@@ -847,9 +847,9 @@ export function computeIndicatorSeries(
       return { series: { macd: macdLine, signal: sigLine, histogram: hist } };
     }
     case 'STOCH': {
-      const kP = p.k_period || 14;
-      const dP = p.d_period || 3;
-      const slowP = p.slowing || 3;
+      const kP = p.k || p.k_period || 14;
+      const dP = p.d || p.d_period || 3;
+      const slowP = p.slow_d || p.slowing || 3;
       const rawK: number[] = [];
       const kIndices: number[] = [];
       for (let i = kP - 1; i < n; i++) {

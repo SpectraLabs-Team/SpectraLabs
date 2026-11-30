@@ -32,6 +32,10 @@ pub static WEB_MIGRATIONS: &[(&str, &str)] = &[
     ("013_admin_activity.sql", include_str!("../../../web/frontend/db/migrations/013_admin_activity.sql")),
     ("014_terms_consent.sql", include_str!("../../../web/frontend/db/migrations/014_terms_consent.sql")),
     (
+        "015_google_identities.sql",
+        include_str!("../../../web/frontend/db/migrations/015_google_identities.sql"),
+    ),
+    (
         "016_background_checks.sql",
         include_str!("../../../web/frontend/db/migrations/016_background_checks.sql"),
     ),

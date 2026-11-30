@@ -54,7 +54,7 @@ export type UserRow = {
   id: string;
   email: string;
   name: string;
-  password_hash: string;
+  password_hash: string | null;
   platform_role: 'admin' | 'user';
   status: 'active' | 'disabled';
   two_factor: boolean;
@@ -64,12 +64,43 @@ export type UserRow = {
 
 export const USER_COLUMNS = 'id, email, name, password_hash, platform_role, status, two_factor, created_at, password_changed_at';
 
+/** Look up a user linked to an external provider's stable subject identifier. */
+export async function findUserByIdentity(provider: 'google', providerSubject: string): Promise<UserRecord | null> {
+  const rows = await query<UserRow>(
+    `SELECT ${USER_COLUMNS}
+       FROM users u
+       JOIN auth_identities i ON i.user_id = u.id
+      WHERE i.provider = $1 AND i.provider_subject = $2
+      LIMIT 1`,
+    [provider, providerSubject],
+  );
+  return rows[0] ? toUser(rows[0]) : null;
+}
+
+/** Record a provider identity after an explicit, verified OAuth callback. */
+export async function linkIdentity(input: { userId: string; provider: 'google'; providerSubject: string; providerEmail: string }): Promise<void> {
+  await query(
+    `INSERT INTO auth_identities (user_id, provider, provider_subject, provider_email, last_login_at)
+     VALUES ($1, $2, $3, $4, now())
+     ON CONFLICT (provider, provider_subject) DO UPDATE
+       SET provider_email = EXCLUDED.provider_email, last_login_at = now()`,
+    [input.userId, input.provider, input.providerSubject, normEmail(input.providerEmail)],
+  );
+}
+
+export async function createGoogleUser(email: string, name: string, providerSubject: string): Promise<UserRecord> {
+  const existing = await findUser(email);
+  const user = existing ?? await createUser(email, await hashPassword(crypto.randomBytes(32).toString('base64url')), name, true);
+  await linkIdentity({ userId: user.id, provider: 'google', providerSubject, providerEmail: email });
+  return user;
+}
+
 export function toUser(r: UserRow): UserRecord {
   return {
     id: r.id,
     email: r.email,
     name: r.name,
-    passwordHash: r.password_hash,
+    passwordHash: r.password_hash ?? '',
     role: r.platform_role,
     status: r.status,
     twoFactor: r.two_factor,

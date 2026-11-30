@@ -102,8 +102,32 @@ export interface IndianOptionChainResponse {
   payoff: MultiLegPayoffPoint[] | null;
 }
 
+export interface IndianBrokerAccountSummary {
+  broker: IndianBrokerId;
+  connected: boolean;
+  execution_mode: 'paper' | 'live';
+  equity: number;
+  available_cash: number;
+  utilised_margin: number;
+  currency: string;
+  status: string;
+  message: string;
+}
+
 export async function getIndianBrokerStatus(): Promise<IndianBrokerStatus> {
   return apiFetch<IndianBrokerStatus>('/api/engine/api/v1/broker/indian/status');
+}
+
+export async function getIndianBrokerAccount(broker: IndianBrokerId): Promise<IndianBrokerAccountSummary> {
+  return apiFetch<IndianBrokerAccountSummary>(`/api/engine/api/v1/broker/indian/account?broker=${encodeURIComponent(broker)}`);
+}
+
+export async function triggerIndianKillSwitch(broker?: IndianBrokerId): Promise<{ ok: boolean; status: string; cancelled_orders: number; message: string }> {
+  return apiFetch('/api/engine/api/v1/broker/indian/kill-switch', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ broker }),
+  });
 }
 
 export async function connectIndianBroker(

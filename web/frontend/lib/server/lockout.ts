@@ -82,6 +82,6 @@ export async function shouldSendLockoutEmail(userId: string): Promise<boolean> {
 
 /** "Locked for 12 more minutes" style text. */
 export function lockMessage(until: number): string {
-  const mins = Math.max(1, Math.ceil((until - Date.now()) / 60_000));
+  const mins = Math.max(1, Math.min(15, Math.ceil((until - Date.now()) / 60_000)));
   return `Too many failed sign-in attempts. This account is locked for ${mins} more minute${mins === 1 ? '' : 's'}. Reset your password to unlock it now.`;
 }

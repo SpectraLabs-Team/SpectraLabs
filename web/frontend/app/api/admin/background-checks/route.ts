@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/server/db';
-import { requireAdmin } from '@/lib/server/requireUser';
+import { requireAdmin, requireRecentAuth } from '@/lib/server/requireUser';
 import { record as audit, requestMeta } from '@/lib/server/audit';
 
 export const dynamic = 'force-dynamic';
@@ -16,6 +16,8 @@ export async function GET(req: Request) {
 export async function PATCH(req: Request) {
   const { auth, res } = await requireAdmin();
   if (res) return res;
+  const recent = requireRecentAuth(auth.session);
+  if (recent) return recent;
   const body = await req.json().catch(() => null) as { userId?: string; status?: string } | null;
   if (!body?.userId || !['submitted', 'reviewing', 'complete'].includes(body.status || '')) return NextResponse.json({ ok: false, error: 'Invalid status update.' }, { status: 400 });
   await query(`UPDATE background_checks SET status = $2, updated_at = now() WHERE user_id = $1`, [body.userId, body.status]);

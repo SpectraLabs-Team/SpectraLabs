@@ -29,6 +29,30 @@ import { loadAllSampleDatasets, loadSampleDataset, SAMPLE_DATASETS, sampleInfo, 
 import { ConfigFields, Field, NumberInput, ParamFields } from './Fields';
 import { int } from './format';
 import { SaveVersion } from './SaveVersion';
+import { useSubscriptionTier } from '@/lib/useSubscriptionTier';
+
+function getDailyRunsKey() {
+  return `spectra_daily_runs_${new Date().toISOString().slice(0, 10)}`;
+}
+
+function getDailyRuns(): number {
+  try {
+    const raw = localStorage.getItem(getDailyRunsKey());
+    return raw ? parseInt(raw, 10) || 0 : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function recordDailyRun(): number {
+  try {
+    const next = getDailyRuns() + 1;
+    localStorage.setItem(getDailyRunsKey(), next.toString());
+    return next;
+  } catch {
+    return 1;
+  }
+}
 
 const SAMPLE_OHLCV_CSV = `timestamp,open,high,low,close,volume
 2024-01-02T09:30:00Z,185.20,186.40,184.80,185.90,1250000
@@ -58,6 +82,16 @@ function slotFor(catalog: Catalog, name: string, weightPct: number, params?: Par
 const toWeight = (pct: number) => Math.round(pct * 1e6) / 1e8;
 
 export function BacktestForm({ catalog, datasets, canRun, onCreated, prefill, onDatasetsChanged }: { catalog: Catalog; datasets: DatasetVersion[]; canRun: boolean; onCreated: (b: Backtest) => void; prefill?: Prefill | null; onDatasetsChanged?: () => void }) {
+  const { tier: currentTier, limits } = useSubscriptionTier();
+  const [dailyRunsUsed, setDailyRunsUsed] = useState(0);
+
+  useEffect(() => {
+    setDailyRunsUsed(getDailyRuns());
+  }, []);
+
+  const dailyLimit = limits.dailyBacktests;
+  const isQuotaExceeded = dailyLimit !== Infinity && dailyRunsUsed >= dailyLimit;
+
   const { success, error: toastError } = useToast();
   const [sampleBusy, setSampleBusy] = useState<string | null>(null);
   const [sampleKind, setSampleKind] = useState<SampleKind | 'all'>('all');
@@ -262,11 +296,18 @@ export function BacktestForm({ catalog, datasets, canRun, onCreated, prefill, on
 
   const submit = async () => {
     if (!body) return;
+    if (isQuotaExceeded) {
+      setError(`Daily simulation limit reached (${dailyRunsUsed}/${dailyLimit} runs). Upgrade to Plus (50/day) or Pro (Unlimited) to continue.`);
+      return;
+    }
     setBusy(true);
     setErrors({});
     setError('');
     try {
-      onCreated(await createBacktest(body));
+      const res = await createBacktest(body);
+      const nextCount = recordDailyRun();
+      setDailyRunsUsed(nextCount);
+      onCreated(res);
     } catch (e) {
       if (e instanceof ApiError && e.status === 422) {
         const f = fieldErrors(e.message);
@@ -289,13 +330,35 @@ export function BacktestForm({ catalog, datasets, canRun, onCreated, prefill, on
     }
   };
 
-  const disabled = !canRun || busy;
+  const disabled = !canRun || busy || isQuotaExceeded;
 
   return (
     <GlassCard as="section" className="p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold text-ink">New backtest</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-sm font-semibold text-ink">New backtest</h2>
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-bold tracking-wider ${
+                isQuotaExceeded
+                  ? 'border border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400'
+                  : 'border border-ink/10 bg-ink/[0.04] text-ink/70'
+              }`}
+              title="Daily backtest runs used today"
+            >
+              Quota: {dailyRunsUsed} / {dailyLimit === Infinity ? '∞' : dailyLimit} runs ({currentTier.toUpperCase()})
+            </span>
+            {currentTier === 'free' && (
+              <a
+                href="/settings/billing"
+                className="text-[10.5px] font-semibold text-accent hover:underline flex items-center gap-1"
+                title="Upgrade to unlock higher daily quotas"
+              >
+                <Sparkles className="h-3 w-3" />
+                Upgrade
+              </a>
+            )}
+          </div>
           <p className="mt-0.5 text-xs text-ink/50">Simulations execute in background workers with full artifact and trade history retention.</p>
         </div>
         <Segmented
@@ -309,6 +372,27 @@ export function BacktestForm({ catalog, datasets, canRun, onCreated, prefill, on
           ]}
         />
       </div>
+
+      {isQuotaExceeded && (
+        <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div>
+            <p className="font-semibold text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+              <Sparkles className="h-4 w-4" />
+              Daily Simulation Limit Reached ({dailyRunsUsed} / {dailyLimit} runs)
+            </p>
+            <p className="text-ink/70 mt-1 leading-relaxed">
+              Free Starter accounts are allocated 5 backtest simulations per calendar day. Upgrade to <strong>Plus Trader (50 runs/day)</strong> or <strong>Pro Trader (Unlimited)</strong> for high-throughput computation and priority engine queues.
+            </p>
+          </div>
+          <a
+            href="/settings/billing"
+            className="btn-primary shrink-0 py-2 px-3.5 text-xs flex items-center gap-1.5 shadow-sm"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>Upgrade to Plus (₹499)</span>
+          </a>
+        </div>
+      )}
 
       <div className="mt-4 space-y-5">
         {/* Dataset */}

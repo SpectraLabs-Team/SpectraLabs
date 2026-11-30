@@ -50,6 +50,7 @@ import { LossHistogram } from './LossHistogram';
 import { usePortfolio, type RiskRun } from './PortfolioContext';
 import { StressPanel } from './StressPanel';
 import { TearSheetModal } from './TearSheetModal';
+import { useSubscriptionTier } from '@/lib/useSubscriptionTier';
 
 const SIMS = [10_000, 25_000, 50_000, 100_000, 250_000, 500_000, 1_000_000];
 const HORIZON_PRESETS = [
@@ -162,13 +163,24 @@ function generateCalibratedReturns(annualizedVol: number, count: number = 252): 
 export function RiskLab() {
   const { csv, revision, engine, riskParams, setRiskParams, riskRun: results, setRiskRun: setResults, positions, loadPreset, loadSample } = usePortfolio();
   const { success, warning, error: toastError } = useToast();
+  const { tier: currentTier, limits } = useSubscriptionTier();
   const online = engine.status === 'online';
   // Inputs and the last run live in PortfolioContext, so they survive switching Studio tabs.
   // `auto` (Live mode) is off by default: the engine only runs on an explicit click.
   const { confidence, simulations, horizon, auto, dependence = 'aggregate' } = riskParams;
   const backend = BACKEND;
   const setConfidence = (confidence: number) => setRiskParams({ confidence });
-  const setSimulations = (simulations: number) => setRiskParams({ simulations });
+  const setSimulations = (sims: number) => {
+    if (sims > limits.maxMonteCarloPaths) {
+      warning(
+        'Simulation Limit',
+        `${sims.toLocaleString()} paths requires a Plus Trader (₹499/mo) or Pro Trader plan. Clamped to ${limits.maxMonteCarloPaths.toLocaleString()} paths.`
+      );
+      setRiskParams({ simulations: limits.maxMonteCarloPaths });
+      return;
+    }
+    setRiskParams({ simulations: sims });
+  };
   const setHorizon = (horizon: number) => setRiskParams({ horizon });
   const setDependence = (dep: 'aggregate' | 'gaussian_copula' | 't_copula') => setRiskParams({ dependence: dep });
   const setAuto = (f: (a: boolean) => boolean) => setRiskParams((p) => ({ auto: f(p.auto) }));
@@ -188,6 +200,10 @@ export function RiskLab() {
   const [garchData, setGarchData] = useState<GarchResult | null>(null);
 
   const runRegimeAnalysis = useCallback(async () => {
+    if (currentTier === 'free') {
+      warning('Plus Tier Required', 'Hidden Markov Model (HMM) regime detection is a Plus Trader (₹499/mo) and Pro Trader feature. Upgrade to unlock regime-conditional VaR.');
+      return;
+    }
     setRegimeLoading(true);
     try {
       const vol = results?.var.model_volatility ?? 0.20;
@@ -207,9 +223,13 @@ export function RiskLab() {
     } finally {
       setRegimeLoading(false);
     }
-  }, [results, confidence, horizon, regimeModel]);
+  }, [results, confidence, horizon, regimeModel, currentTier, warning, toastError]);
 
   const runGarchForecast = useCallback(async () => {
+    if (currentTier === 'free') {
+      warning('Plus Tier Required', 'GARCH volatility dynamic forecasting is a Plus Trader (₹499/mo) and Pro Trader feature. Upgrade to unlock.');
+      return;
+    }
     setGarchLoading(true);
     try {
       const vol = results?.var.model_volatility ?? 0.20;
@@ -219,12 +239,13 @@ export function RiskLab() {
         model: garchModel,
       });
       setGarchData(res);
-    } catch (err) {
-      console.error('Failed to fit GARCH:', err);
+    } catch (err: any) {
+      console.warn('GARCH forecast notice:', err?.message || err);
+      toastError('GARCH Dynamic Volatility', err?.message || 'Could not compute GARCH conditional forecast.');
     } finally {
       setGarchLoading(false);
     }
-  }, [results, garchModel]);
+  }, [results, garchModel, horizon, currentTier, warning, toastError]);
 
   const run = useCallback(async () => {
     const id = ++reqId.current;
@@ -661,6 +682,27 @@ export function RiskLab() {
 
         {/* M7: Regime-Aware Risk & Dynamic Volatility Forecasting */}
         <GlassCard as="section" className="p-5">
+          {currentTier === 'free' && (
+            <div className="mb-4 rounded-xl border border-blue-500/30 bg-blue-500/10 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+              <div>
+                <p className="font-semibold text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
+                  <Sparkles className="h-4 w-4" />
+                  Advanced Quant Feature: Hidden Markov Models & GARCH Volatility
+                </p>
+                <p className="text-ink/70 mt-0.5 leading-relaxed">
+                  Dynamic regime switching (Bull, Neutral, Crisis) and conditional volatility dynamics are included in Plus Trader (₹499/mo) and Pro Trader plans.
+                </p>
+              </div>
+              <a
+                href="/settings/billing"
+                className="btn-primary shrink-0 py-1.5 px-3 text-xs flex items-center gap-1 shadow-sm"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Upgrade to Plus (₹499)</span>
+              </a>
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-sm font-semibold text-ink">Regime-Aware Risk & Dynamic Volatility</h2>

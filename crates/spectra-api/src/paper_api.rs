@@ -1065,10 +1065,15 @@ pub(crate) async fn create_order(
     };
 
     // Load limits. A DB error stops the order; it never falls back to default limits.
-    let limits = match crate::risk_center_api::load_effective_limits(&pool, ws, Some(strat_id)).await {
+    let mut limits = match crate::risk_center_api::load_effective_limits(&pool, ws, Some(strat_id)).await {
         Ok(l) => l,
         Err(e) => return db_error(&e),
     };
+    // When the workspace has no ingested dataset, volatility is unavailable for all symbols.
+    // Skip the var_unavailable rejection so paper sandbox orders can proceed without a dataset.
+    if vols.is_empty() {
+        limits.skip_var_unavailable = true;
+    }
 
     // Run M8 Pre-Trade Risk Check (Task 3)
     let pre_trade = match PreTradeChecker::evaluate(&limits, &snapshot, &candidate, kill_switch_active) {

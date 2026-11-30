@@ -27,6 +27,10 @@ pub struct RiskLimits {
     pub max_var_pct: f64,
     /// If true, orders that breach limits are reduced to the maximum permissible size rather than rejected.
     pub size_reduction_enabled: bool,
+    /// If true, the `var_unavailable` breach is suppressed: orders are allowed when volatility data is
+    /// absent (e.g. a fresh paper sandbox with no ingested dataset). VaR limit violations are still
+    /// enforced when volatility IS available.
+    pub skip_var_unavailable: bool,
 }
 
 impl Default for RiskLimits {
@@ -41,6 +45,7 @@ impl Default for RiskLimits {
             max_daily_loss: 25_000.0,
             max_var_pct: 0.05,
             size_reduction_enabled: false,
+            skip_var_unavailable: false,
         }
     }
 }
@@ -760,14 +765,17 @@ impl PreTradeChecker {
             Some(_) => {}
             None if reduces_exposure => {}
             None => {
-                breaches.push(RiskBreach {
-                    code: "var_unavailable".into(),
-                    limit: limits.max_var_pct,
-                    projected: 0.0,
-                    message: "VaR cannot be computed because a position has no volatility (no dataset with \
-                              enough bars). Orders that add exposure are rejected until data is loaded."
-                        .into(),
-                });
+                if !limits.skip_var_unavailable {
+                    breaches.push(RiskBreach {
+                        code: "var_unavailable".into(),
+                        limit: limits.max_var_pct,
+                        projected: 0.0,
+                        message:
+                            "VaR cannot be computed because a position has no volatility (no dataset with \
+                                  enough bars). Orders that add exposure are rejected until data is loaded."
+                                .into(),
+                    });
+                }
             }
         }
 

@@ -29,6 +29,7 @@ pub const GST_RATE_PERCENT: f64 = 18.0;
 #[serde(rename_all = "snake_case")]
 pub enum PlanTier {
     Free,
+    Plus,
     Pro,
     Institutional,
 }
@@ -37,6 +38,7 @@ impl PlanTier {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Free => "free",
+            Self::Plus => "plus",
             Self::Pro => "pro",
             Self::Institutional => "institutional",
         }
@@ -45,6 +47,7 @@ impl PlanTier {
     pub fn parse(s: &str) -> Option<Self> {
         match s {
             "free" => Some(Self::Free),
+            "plus" => Some(Self::Plus),
             "pro" => Some(Self::Pro),
             "institutional" => Some(Self::Institutional),
             _ => None,
@@ -54,6 +57,7 @@ impl PlanTier {
     pub fn display_name(self) -> &'static str {
         match self {
             Self::Free => "Free Tier",
+            Self::Plus => "Plus Trader",
             Self::Pro => "Pro Quant",
             Self::Institutional => "Institutional / PMS",
         }
@@ -152,6 +156,26 @@ pub fn get_plans_catalog() -> Vec<PlanCatalogItem> {
                 "5 Backtests per day with daily candles".to_string(),
                 "Access to Standard Charting & Technical Overlays".to_string(),
                 "Community Discord support".to_string(),
+            ],
+            recommended: false,
+        },
+        PlanCatalogItem {
+            id: "plan_plus".to_string(),
+            tier: PlanTier::Plus,
+            name: "Plus Trader".to_string(),
+            description: "Expanded computation limits, 15-minute intraday bars, 1,000 Monte Carlo paths, and custom indicator scripting".to_string(),
+            monthly_price_paisa: 49_900, // ₹499.00
+            yearly_price_paisa: 499_000, // ₹4,990.00 (~17% off / 2 months free)
+            currency: "INR".to_string(),
+            features: vec![
+                "50 Backtests per day with 15-minute & EOD candles".to_string(),
+                "3 Years historical Parquet tick & candle data".to_string(),
+                "1,000 Monte Carlo simulation paths per portfolio".to_string(),
+                "2 concurrent backtest execution slots".to_string(),
+                "NSE & BSE Equities + Top 50 Index F&O contracts".to_string(),
+                "Custom Formula Indicator Language (up to 10 saved formulas)".to_string(),
+                "Live market streaming for 10 watchlist tickers".to_string(),
+                "Standard email support (24-hour turnaround)".to_string(),
             ],
             recommended: false,
         },

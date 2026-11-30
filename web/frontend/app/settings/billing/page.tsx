@@ -16,6 +16,8 @@ import {
   loadRazorpayCheckoutScript,
 } from '@/lib/billing';
 import { GstInvoiceViewer } from '@/components/billing/GstInvoiceViewer';
+import { PlanComparisonTable } from '@/components/billing/PlanComparisonTable';
+import { RazorpayCheckoutModal, CheckoutOrderData } from '@/components/billing/RazorpayCheckoutModal';
 import { Footer } from '@/components/landing/Footer';
 import {
   CreditCard,
@@ -57,6 +59,9 @@ export default function BillingSettingsPage() {
 
   // Active invoice for viewing
   const [selectedInvoice, setSelectedInvoice] = useState<InvoiceRecord | null>(null);
+
+  // Active Razorpay checkout order
+  const [checkoutOrder, setCheckoutOrder] = useState<CheckoutOrderData | null>(null);
 
   // Profile form state
   const [profileSaving, setProfileSaving] = useState(false);
@@ -168,11 +173,6 @@ export default function BillingSettingsPage() {
       setActionLoading(true);
       setStatusMessage(null);
 
-      const scriptLoaded = await loadRazorpayCheckoutScript();
-      if (!scriptLoaded) {
-        throw new Error('Razorpay Checkout failed to load. Please verify your internet connection.');
-      }
-
       // Create subscription order via backend
       const res = await fetch('/api/engine/api/v1/billing/subscription/create', {
         method: 'POST',
@@ -190,34 +190,23 @@ export default function BillingSettingsPage() {
 
       const checkoutData = await res.json();
 
-      // Configure Razorpay modal
-      const options = {
-        key: checkoutData.key_id,
+      // Open unified checkout modal with tax breakdown & payment options
+      const orderData: CheckoutOrderData = {
         subscription_id: checkoutData.subscription_id,
-        name: 'SpectraLabs',
-        description: `SpectraLabs ${planTier.toUpperCase()} Plan (${billingInterval})`,
-        handler: async (response: { razorpay_payment_id?: string; razorpay_subscription_id?: string; razorpay_signature?: string }) => {
-          setStatusMessage({
-            type: 'success',
-            text: `Payment authorized! Subscription activated. Reference: ${response.razorpay_payment_id || response.razorpay_subscription_id}`,
-          });
-          fetchBillingData();
-        },
-        prefill: {
-          name: gstProfile.business_name || 'SpectraLabs Trader',
-        },
-        notes: {
-          tier: planTier,
-          interval: billingInterval,
-          customer_state_code: gstProfile.state_code,
-        },
-        theme: {
-          color: '#10B981', // Accent emerald
-        },
+        razorpay_key_id: checkoutData.razorpay_key_id || 'rzp_test_spectra_india',
+        plan_tier: checkoutData.plan_tier || planTier,
+        plan_name: checkoutData.plan_name || `SpectraLabs ${planTier.toUpperCase()}`,
+        billing_interval: checkoutData.billing_interval || billingInterval,
+        subtotal_paisa: checkoutData.subtotal_paisa || (planTier === 'plus' ? 49900 : planTier === 'pro' ? 249900 : 999900),
+        estimated_gst_paisa: checkoutData.estimated_gst_paisa || 0,
+        estimated_total_paisa: checkoutData.estimated_total_paisa || 0,
+        currency: checkoutData.currency || 'INR',
+        customer_name: checkoutData.customer_name || gstProfile.business_name || 'SpectraLabs Trader',
+        customer_email: checkoutData.customer_email || 'trader@spectralabs.in',
+        customer_phone: checkoutData.customer_phone || '+919876543210',
       };
 
-      const rzp = new (window as unknown as { Razorpay: new (opts: unknown) => { open: () => void } }).Razorpay(options);
-      rzp.open();
+      setCheckoutOrder(orderData);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Error starting checkout';
       setStatusMessage({ type: 'error', text: msg });
@@ -415,7 +404,7 @@ export default function BillingSettingsPage() {
             </div>
 
             {/* Pricing Cards */}
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {PLANS_CATALOG.map((plan) => {
                 const isCurrent = currentTier === plan.tier;
                 const priceInr = billingInterval === 'monthly' ? plan.monthlyPriceInr : plan.yearlyPriceInr;
@@ -508,6 +497,15 @@ export default function BillingSettingsPage() {
                   </div>
                 );
               })}
+            </div>
+
+            {/* Plan Features & Computation Limits Deep Comparison Table */}
+            <div className="mt-12">
+              <PlanComparisonTable
+                currentTier={currentTier as PlanTier}
+                actionLoading={actionLoading}
+                onUpgrade={handleUpgrade}
+              />
             </div>
           </div>
         )}
@@ -763,6 +761,24 @@ export default function BillingSettingsPage() {
       </main>
 
       <Footer className="mt-20" />
+
+      {/* Razorpay Unified Checkout Modal */}
+      {checkoutOrder && (
+        <RazorpayCheckoutModal
+          order={checkoutOrder}
+          gstProfile={gstProfile}
+          billingInterval={billingInterval}
+          onClose={() => setCheckoutOrder(null)}
+          onSuccess={(invoice) => {
+            setCheckoutOrder(null);
+            setStatusMessage({
+              type: 'success',
+              text: `Plan successfully upgraded to ${checkoutOrder.plan_tier.toUpperCase()}! Active entitlement unlocked.`,
+            });
+            fetchBillingData();
+          }}
+        />
+      )}
 
       {/* Invoice Modal Viewer */}
       {selectedInvoice && <GstInvoiceViewer invoice={selectedInvoice} onClose={() => setSelectedInvoice(null)} />}

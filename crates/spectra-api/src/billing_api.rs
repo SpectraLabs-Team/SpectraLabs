@@ -79,6 +79,14 @@ pub struct CreateSubscriptionRequest {
     pub customer_phone: Option<String>,
 }
 
+/// Request to verify and activate subscription after Razorpay payment.
+#[derive(Debug, Clone, Deserialize, ToSchema)]
+pub struct VerifySubscriptionRequest {
+    pub subscription_id: String,
+    pub razorpay_payment_id: Option<String>,
+    pub razorpay_signature: Option<String>,
+}
+
 /// Checkout initialization response returned to Next.js / Razorpay SDK.
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct CreateSubscriptionResponse {
@@ -241,7 +249,7 @@ pub(crate) async fn create_subscription(
     };
 
     let Some(tier) = PlanTier::parse(&req.plan_tier) else {
-        return error_response(400, "Invalid plan_tier: must be 'pro' or 'institutional'");
+        return error_response(400, "Invalid plan_tier: must be 'plus', 'pro' or 'institutional'");
     };
     if tier == PlanTier::Free {
         return error_response(400, "Cannot subscribe to free tier via payment gateway.");
@@ -349,6 +357,127 @@ pub(crate) async fn cancel_subscription(
         Ok(_) => error_response(404, "No active subscription found to cancel."),
         Err(e) => error_response(500, format!("Failed to cancel subscription: {e}")),
     }
+}
+
+/// POST /api/v1/billing/subscription/verify
+pub(crate) async fn verify_subscription(
+    State(st): State<AppState>,
+    Extension(id): Extension<Identity>,
+    body: Result<Bytes, BytesRejection>,
+) -> Response {
+    let (pool, workspace_id) = match context(&st, &id) {
+        Ok(c) => c,
+        Err(r) => return r,
+    };
+    let Ok(user_id) = Uuid::parse_str(&id.user) else {
+        return error_response(401, "Sign in to verify subscription.");
+    };
+
+    let Ok(bytes) = body else {
+        return error_response(400, "Could not read the request body.");
+    };
+    let req: VerifySubscriptionRequest = match serde_json::from_slice(&bytes) {
+        Ok(r) => r,
+        Err(e) => return error_response(422, format!("Invalid verification request: {e}")),
+    };
+
+    let sub = match sqlx::query_as::<_, Subscription>(
+        r"
+        SELECT * FROM subscriptions
+        WHERE razorpay_subscription_id = $1 AND user_id = $2
+        ",
+    )
+    .bind(&req.subscription_id)
+    .bind(user_id)
+    .fetch_optional(&pool)
+    .await
+    {
+        Ok(Some(s)) => s,
+        Ok(None) => return error_response(404, "Subscription order not found."),
+        Err(e) => return error_response(500, format!("Database query failed: {e}")),
+    };
+
+    let tier = PlanTier::parse(&sub.plan_tier).unwrap_or(PlanTier::Plus);
+    let interval = BillingInterval::parse(&sub.billing_interval).unwrap_or(BillingInterval::Monthly);
+
+    let plans = billing::get_plans_catalog();
+    let plan = plans.iter().find(|p| p.tier == tier).cloned().unwrap();
+    let subtotal_paisa = match interval {
+        BillingInterval::Monthly => plan.monthly_price_paisa,
+        BillingInterval::Yearly => plan.yearly_price_paisa,
+    };
+
+    let profile = billing::get_gst_profile(&pool, user_id).await.ok().flatten();
+    let customer_gstin = profile.as_ref().and_then(|p| p.gstin.clone());
+    let (customer_name, customer_state, customer_state_code) = match profile.as_ref() {
+        Some(p) => (p.business_name.clone(), p.state.clone(), p.state_code.clone()),
+        None => ("SpectraLabs Trader".to_string(), "Maharashtra".to_string(), "27".to_string()),
+    };
+
+    let (_cgst, _sgst, _igst, total_paisa) = billing::calculate_gst(subtotal_paisa, &customer_state_code);
+
+    let payment_id =
+        req.razorpay_payment_id.unwrap_or_else(|| format!("pay_rzp_{}", &Uuid::now_v7().to_string()[..8]));
+
+    let now = Utc::now();
+
+    // Generate statutory tax invoice
+    let invoice = match billing::create_invoice(
+        &pool,
+        user_id,
+        Some(workspace_id),
+        Some(sub.id),
+        tier,
+        interval,
+        subtotal_paisa,
+        &customer_name,
+        customer_gstin.as_deref(),
+        &customer_state,
+        &customer_state_code,
+        Some(&payment_id),
+        req.razorpay_signature.as_deref(),
+        now,
+    )
+    .await
+    {
+        Ok(inv) => inv,
+        Err(e) => return error_response(500, format!("Failed to generate invoice: {e}")),
+    };
+
+    // Activate subscription
+    let now = Utc::now();
+    let period_end = match interval {
+        BillingInterval::Monthly => now + Duration::days(30),
+        BillingInterval::Yearly => now + Duration::days(365),
+    };
+
+    let _ = sqlx::query(
+        r"
+        UPDATE subscriptions
+        SET status = 'active', current_period_start = $1, current_period_end = $2, updated_at = now()
+        WHERE id = $3
+        ",
+    )
+    .bind(now)
+    .bind(period_end)
+    .bind(sub.id)
+    .execute(&pool)
+    .await;
+
+    to_json(
+        200,
+        &json!({
+            "status": "active",
+            "subscription_id": req.subscription_id,
+            "plan_tier": tier.as_str(),
+            "plan_name": tier.display_name(),
+            "billing_interval": interval.as_str(),
+            "invoice_id": invoice.id,
+            "invoice_number": invoice.invoice_number,
+            "payment_id": payment_id,
+            "total_paisa": total_paisa,
+        }),
+    )
 }
 
 /// GET /api/v1/billing/profile

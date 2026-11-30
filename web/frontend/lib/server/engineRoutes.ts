@@ -261,6 +261,7 @@ export const ENGINE_ROUTES: Record<string, EngineRoute> = {
   'api/v1/billing/plans': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
   'api/v1/billing/subscription': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
   'api/v1/billing/subscription/create': { method: 'POST', minRole: 'editor', timeoutMs: 20_000 },
+  'api/v1/billing/subscription/verify': { method: 'POST', minRole: 'editor', timeoutMs: 20_000 },
   'api/v1/billing/subscription/cancel': { method: 'POST', minRole: 'editor', timeoutMs: 20_000 },
   'api/v1/billing/profile': { method: ['GET', 'POST'], minRole: 'viewer', methodRoles: { POST: 'editor' }, timeoutMs: 15_000 },
   'api/v1/billing/invoices': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },

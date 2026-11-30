@@ -22,15 +22,15 @@ export function buildCsp({ nonce, dev, https, captcha = false, tradingview = fal
   const directives: [string, ...string[]][] = [
     ['default-src', "'self'"],
     // Next's dev server evaluates modules with eval(); production never needs it.
-    ['script-src', "'self'", `'nonce-${nonce}'`, "'strict-dynamic'", ...(captcha ? ['https://challenges.cloudflare.com'] : []), ...(tradingview ? ['https://*.tradingview.com', 'https://s3.tradingview.com', 'https://static.tradingview.com'] : []), ...(dev ? ["'unsafe-eval'"] : [])],
+    ['script-src', "'self'", `'nonce-${nonce}'`, "'strict-dynamic'", 'https://checkout.razorpay.com', ...(captcha ? ['https://challenges.cloudflare.com'] : []), ...(tradingview ? ['https://*.tradingview.com', 'https://s3.tradingview.com', 'https://static.tradingview.com'] : []), ...(dev ? ["'unsafe-eval'"] : [])],
     ['style-src', "'self'", "'unsafe-inline'"],
-    ['img-src', "'self'", 'data:', 'blob:', ...(tradingview ? ['https://*.tradingview.com'] : [])],
+    ['img-src', "'self'", 'data:', 'blob:', 'https://*.razorpay.com', ...(tradingview ? ['https://*.tradingview.com'] : [])],
     ['font-src', "'self'", 'data:'],
     // Hot reload talks to the dev server over a WebSocket.
-    ['connect-src', "'self'", ...(captcha ? ['https://challenges.cloudflare.com'] : []), ...(dev ? ['ws:', 'wss:'] : []), ...(tradingview ? ['https://*.tradingview.com', 'https://*.tradingview-widget.com', 'wss://*.tradingview.com', 'wss://ws-feed.exchange.coinbase.com'] : [])],
+    ['connect-src', "'self'", 'https://lumberjack.razorpay.com', 'https://api.razorpay.com', ...(captcha ? ['https://challenges.cloudflare.com'] : []), ...(dev ? ['ws:', 'wss:'] : []), ...(tradingview ? ['https://*.tradingview.com', 'https://*.tradingview-widget.com', 'wss://*.tradingview.com', 'wss://ws-feed.exchange.coinbase.com'] : [])],
     ['worker-src', "'self'", 'blob:'],
     ['manifest-src', "'self'"],
-    ['frame-src', ...(captcha ? ['https://challenges.cloudflare.com'] : []), ...(tradingview ? ['https://*.tradingview.com', 'https://*.tradingview-widget.com', 'https://www.tradingview-widget.com', 'https://www.tradingview.com', 'https://s.tradingview.com'] : []), ...(!captcha && !tradingview ? ["'none'"] : [])],
+    ['frame-src', 'https://api.razorpay.com', 'https://checkout.razorpay.com', ...(captcha ? ['https://challenges.cloudflare.com'] : []), ...(tradingview ? ['https://*.tradingview.com', 'https://*.tradingview-widget.com', 'https://www.tradingview-widget.com', 'https://www.tradingview.com', 'https://s.tradingview.com'] : [])],
     ['frame-ancestors', "'none'"],
     ['object-src', "'none'"],
     ['base-uri', "'self'"],

@@ -15,13 +15,23 @@ use spectra_db::billing::{
 #[test]
 fn test_plan_catalog_integrity() {
     let plans = get_plans_catalog();
-    assert_eq!(plans.len(), 3, "Expected 3 pricing tiers: Free, Pro, Institutional");
+    assert_eq!(plans.len(), 4, "Expected 4 pricing tiers: Free, Plus, Pro, Institutional");
 
     let free = plans.iter().find(|p| p.tier == PlanTier::Free).expect("Free plan exists");
     assert_eq!(free.monthly_price_paisa, 0);
     assert_eq!(free.yearly_price_paisa, 0);
     assert_eq!(free.currency, "INR");
     assert!(!free.recommended);
+
+    let plus = plans.iter().find(|p| p.tier == PlanTier::Plus).expect("Plus plan exists");
+    assert_eq!(plus.monthly_price_paisa, 49_900, "Plus plan is ₹499/mo (49900 paisa)");
+    assert_eq!(
+        plus.yearly_price_paisa, 499_000,
+        "Plus plan yearly is ₹4,990/yr (499000 paisa - 2 months free)"
+    );
+    assert_eq!(plus.currency, "INR");
+    assert!(!plus.recommended);
+    assert!(plus.features.iter().any(|f| f.contains("50 Backtests")));
 
     let pro = plans.iter().find(|p| p.tier == PlanTier::Pro).expect("Pro plan exists");
     assert_eq!(pro.monthly_price_paisa, 119_900, "Pro plan is ₹1,199/mo (119900 paisa)");

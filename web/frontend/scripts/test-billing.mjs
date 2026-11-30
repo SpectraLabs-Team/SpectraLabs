@@ -34,15 +34,24 @@ const {
 
 describe('M47 Billing, Razorpay & Statutory GST Engine Tests', () => {
   it('PLANS_CATALOG contains valid tiers with accurate Indian pricing', () => {
-    assert.strictEqual(PLANS_CATALOG.length, 3, 'Must support 3 tiers: Free, Pro, Institutional');
+    assert.strictEqual(PLANS_CATALOG.length, 4, 'Must support 4 tiers: Free, Plus, Pro, Institutional');
     
-    const [free, pro, inst] = PLANS_CATALOG;
+    const [free, plus, pro, inst] = PLANS_CATALOG;
 
     // Free tier
     assert.strictEqual(free.tier, 'free');
     assert.strictEqual(free.monthlyPriceInr, 0);
     assert.strictEqual(free.yearlyPriceInr, 0);
     assert.ok(free.features.length >= 4);
+
+    // Plus tier (INR 499 / mo)
+    assert.strictEqual(plus.tier, 'plus');
+    assert.strictEqual(plus.monthlyPriceInr, 499);
+    assert.strictEqual(plus.yearlyPriceInr, 4990);
+    assert.strictEqual(plus.monthlyPricePaisa, 49900);
+    assert.strictEqual(plus.yearlyPricePaisa, 499000);
+    assert.strictEqual(plus.recommended, false);
+    assert.ok(plus.features.some((f) => f.includes('50 backtests')));
 
     // Pro tier (INR 1,199 / mo)
     assert.strictEqual(pro.tier, 'pro');

@@ -1389,6 +1389,7 @@ fn billing_protected_routes() -> Router<AppState> {
         .route("/api/v1/billing/plans", only(get(billing_api::get_plans)))
         .route("/api/v1/billing/subscription", only(get(billing_api::get_subscription)))
         .route("/api/v1/billing/subscription/create", only(post(billing_api::create_subscription)))
+        .route("/api/v1/billing/subscription/verify", only(post(billing_api::verify_subscription)))
         .route("/api/v1/billing/subscription/cancel", only(post(billing_api::cancel_subscription)))
         .route(
             "/api/v1/billing/profile",

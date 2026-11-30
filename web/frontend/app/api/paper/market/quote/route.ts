@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
 import { requireWorkspace } from '@/lib/server/requireUser';
-import { getBaselineTickerPrice } from '@/lib/marketStatus';
 
 export const dynamic = 'force-dynamic';
 
@@ -113,64 +112,99 @@ export async function GET(req: Request) {
           low: Math.round(low * 100) / 100,
           volume: Math.round(volume),
           source: 'Binance Live (24/7 Feed)',
+          simulated: false,
           timestamp: Date.now(),
         });
       }
     } catch (e) {
       console.warn('[Market API] Binance quote error:', e);
     }
-  }
 
-  // 2. US Equities & Futures Live Quote via Yahoo Finance
-  try {
-    const cleanSym = symbol.replace(/[^A-Z0-9.=-]/g, '');
-    const yfResp = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(cleanSym)}?range=1d&interval=1m`, {
-      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' },
-      cache: 'no-store',
-    });
-
-    if (yfResp.ok) {
-      const yfData = await yfResp.json();
-      const meta = yfData?.chart?.result?.[0]?.meta;
-      if (meta) {
-        const price = meta.regularMarketPrice || meta.chartPreviousClose || 100;
-        const prevClose = meta.chartPreviousClose || meta.previousClose || price;
-        const change = price - prevClose;
-        const changePct = prevClose > 0 ? (change / prevClose) * 100 : 0;
-        const high = meta.regularMarketDayHigh || meta.dayHigh || price;
-        const low = meta.regularMarketDayLow || meta.dayLow || price;
-        const volume = meta.regularMarketVolume || 0;
+    // 1c. Binance USD-M Futures Ticker Fallback for crypto perps
+    try {
+      const fapiResp = await fetch(`https://fapi.binance.com/fapi/v1/ticker/24hr?symbol=${base}USDT`, {
+        cache: 'no-store',
+      });
+      if (fapiResp.ok) {
+        const b = await fapiResp.json();
+        const price = parseFloat(b.lastPrice);
+        const change = parseFloat(b.priceChange);
+        const changePct = parseFloat(b.priceChangePercent);
+        const high = parseFloat(b.highPrice);
+        const low = parseFloat(b.lowPrice);
+        const volume = parseFloat(b.volume);
 
         return NextResponse.json({
           ok: true,
-          symbol: cleanSym,
+          symbol: `${base}/USD`,
           price: Math.round(price * 100) / 100,
           change: Math.round(change * 100) / 100,
           changePct: Math.round(changePct * 100) / 100,
           high: Math.round(high * 100) / 100,
           low: Math.round(low * 100) / 100,
-          volume,
-          source: 'Real-Time Market Feed',
+          volume: Math.round(volume),
+          source: 'Binance US-M Perpetuals',
+          simulated: false,
           timestamp: Date.now(),
         });
       }
+    } catch (e) {
+      console.warn('[Market API] Binance Futures quote error:', e);
     }
-  } catch (e) {
-    console.warn('[Market API] Yahoo Finance quote error:', e);
   }
 
-  // 3. Fallback Quote
-  const baseline = getBaselineTickerPrice(symbol);
-  return NextResponse.json({
-    ok: true,
-    symbol,
-    price: baseline,
-    change: 0,
-    changePct: 0,
-    high: baseline * 1.01,
-    low: baseline * 0.99,
-    volume: 100000,
-    source: 'Synthetic Market Feed',
-    timestamp: Date.now(),
-  });
+  // 2. US Equities, Global Indices, Commodities & FX Live Quote via Yahoo Finance
+  const cleanSym = symbol.replace(/[^A-Z0-9.=-]/g, '');
+  for (const host of ['query1.finance.yahoo.com', 'query2.finance.yahoo.com']) {
+    try {
+      const yfResp = await fetch(`https://${host}/v8/finance/chart/${encodeURIComponent(cleanSym)}?range=1d&interval=1m`, {
+        headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' },
+        cache: 'no-store',
+      });
+
+      if (yfResp.ok) {
+        const yfData = await yfResp.json();
+        const meta = yfData?.chart?.result?.[0]?.meta;
+        if (meta) {
+          const price = meta.regularMarketPrice || meta.chartPreviousClose || 0;
+          if (price > 0) {
+            const prevClose = meta.chartPreviousClose || meta.previousClose || price;
+            const change = price - prevClose;
+            const changePct = prevClose > 0 ? (change / prevClose) * 100 : 0;
+            const high = meta.regularMarketDayHigh || meta.dayHigh || price;
+            const low = meta.regularMarketDayLow || meta.dayLow || price;
+            const volume = meta.regularMarketVolume || 0;
+
+            return NextResponse.json({
+              ok: true,
+              symbol: cleanSym,
+              price: Math.round(price * 100) / 100,
+              change: Math.round(change * 100) / 100,
+              changePct: Math.round(changePct * 100) / 100,
+              high: Math.round(high * 100) / 100,
+              low: Math.round(low * 100) / 100,
+              volume,
+              source: 'Real-Time Market Feed (Yahoo Finance)',
+              simulated: false,
+              timestamp: Date.now(),
+            });
+          }
+        }
+      }
+    } catch (e) {
+      console.warn(`[Market API] Yahoo Finance (${host}) quote error:`, e);
+    }
+  }
+
+  // 3. Error - Simulated Data Prohibited
+  return NextResponse.json(
+    {
+      ok: false,
+      error: `Live market quote unreachable for ${symbol}. Simulated or synthetic data is strictly disabled for live trading integrity.`,
+      symbol,
+      simulated: false,
+      timestamp: Date.now(),
+    },
+    { status: 502 },
+  );
 }

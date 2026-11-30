@@ -198,6 +198,7 @@ impl From<&RiskLimitsView> for RiskLimits {
             max_daily_loss: v.max_daily_loss,
             max_var_pct: v.max_var_pct,
             size_reduction_enabled: v.size_reduction_enabled,
+            skip_var_unavailable: false,
         }
     }
 }
@@ -367,6 +368,7 @@ impl From<StoredRiskLimits> for RiskLimits {
             max_daily_loss: s.max_daily_loss,
             max_var_pct: s.max_var_pct,
             size_reduction_enabled: s.size_reduction_enabled,
+            skip_var_unavailable: false,
         }
     }
 }

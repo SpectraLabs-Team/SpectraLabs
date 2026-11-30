@@ -609,6 +609,11 @@ pub(crate) async fn run_portfolio(
     if let Err(r) = ensure_can_edit(&pool, ws, &id).await {
         return r;
     }
+    if let Err(r) =
+        crate::billing_api::require_plan_tier(&st, &id, spectra_db::billing::PlanTier::Institutional).await
+    {
+        return r;
+    }
     let req: RunPortfolioBody = match serde_json::from_slice(&bytes) {
         Ok(r) => r,
         Err(e) => return error_response(422, format!("Invalid portfolio run: {e}")),
@@ -812,6 +817,11 @@ pub(crate) async fn portfolio_run_report(
         Err(r) => return r,
     };
     if let Err(r) = ensure_can_edit(&pool, ws, &id).await {
+        return r;
+    }
+    if let Err(r) =
+        crate::billing_api::require_plan_tier(&st, &id, spectra_db::billing::PlanTier::Institutional).await
+    {
         return r;
     }
     let result = match parsed_result(&row) {

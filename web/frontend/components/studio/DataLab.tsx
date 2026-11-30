@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Database, Layers, Zap } from 'lucide-react';
+import { Database, Layers, Lock, Zap } from 'lucide-react';
 import { listDatasetSummaries, type DatasetSummary, type IngestResult } from '@/lib/datasets';
 import { loadAllSampleDatasets, SAMPLE_DATASETS } from '@/lib/sampleData';
 import { useToast } from '@/components/ui/StudioToast';
 import { GlassCard } from '@/components/ui/primitives';
+import { TierGate } from '@/components/ui/TierGate';
+import { useSubscriptionTier } from '@/lib/useSubscriptionTier';
 import { DatasetDetail } from './data/DatasetDetail';
 import { DatasetList } from './data/DatasetList';
 import { ProvidersManager } from './data/ProvidersManager';
@@ -30,6 +32,7 @@ export function DataLab() {
   const [uploading, setUploading] = useState(false);
   const [loadingSamples, setLoadingSamples] = useState(false);
   const { success, error: toastError } = useToast();
+  const { isTierAllowed, limits } = useSubscriptionTier();
   const [selected, setSelected] = useState<string | null>(() => {
     const d = params.get('dataset');
     return d && UUID.test(d) ? d : null;
@@ -137,6 +140,7 @@ export function DataLab() {
         >
           <Layers className="h-4 w-4 text-emerald-400" />
           Multi-Asset Instruments & Contracts
+          {!isTierAllowed('plus') && <Lock className="h-3 w-3 text-sky-400" />}
         </button>
         <button
           type="button"
@@ -149,20 +153,55 @@ export function DataLab() {
         >
           <Zap className="h-4 w-4 text-amber-400" />
           Market Feeds & Connectors
+          {!isTierAllowed('pro') && <Lock className="h-3 w-3 text-amber-400" />}
         </button>
       </div>
 
       {subTab === 'instruments' ? (
-        <InstrumentsManager />
+        <TierGate
+          requiredTier="plus"
+          featureName="Multi-Asset Instruments & F&O Contracts"
+          description="Register custom Futures, Options, FX, and Commodity contracts and probe real-time exchange feed connectivity."
+          highlights={[
+            'NSE/BSE Equities & Top 50 Index F&O Contracts',
+            'Real-Time Exchange Feed Connectivity Probe',
+            'Custom Tick Size & Contract Multiplier Specs',
+            'Commodity & FX Spot Instruments',
+          ]}
+        >
+          <InstrumentsManager />
+        </TierGate>
       ) : subTab === 'providers' ? (
-        <ProvidersManager
-          canEdit={canEdit}
-          onDatasetCreated={load}
-          onViewDatasets={() => setSubTab('datasets')}
-        />
+        <TierGate
+          requiredTier="pro"
+          featureName="Live Market Feeds & 1-Click Ingestion"
+          description="Connect directly to Binance Spot/Perpetuals, Coinbase, and Yahoo Finance Global to ingest live historical bars into your dataset store."
+          highlights={[
+            '1-Click Live Market Dataset Ingestion',
+            'Binance, Coinbase & Yahoo Finance Global Feeds',
+            '1-Minute & Sub-Hour Historical Bars',
+            'Zero-Simulation Real-Time Quote Probes',
+          ]}
+        >
+          <ProvidersManager
+            canEdit={canEdit}
+            onDatasetCreated={load}
+            onViewDatasets={() => setSubTab('datasets')}
+          />
+        </TierGate>
       ) : (
         <>
-          {uploading && (
+          {uploading && !limits.csvUploadAllowed && (
+            <TierGate
+              requiredTier="plus"
+              compact
+              featureName="Custom CSV Dataset Upload"
+              description="Free tier includes 3 curated sample datasets. Upgrade to Plus Trader (₹499/mo) to upload custom CSV bar files with automated quality reports."
+            >
+              <></>
+            </TierGate>
+          )}
+          {uploading && limits.csvUploadAllowed && (
             <UploadWizard
               datasetNames={(items ?? []).map((d) => d.name)}
               onClose={() => setUploading(false)}

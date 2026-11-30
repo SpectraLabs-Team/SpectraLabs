@@ -23,6 +23,7 @@ import { NotificationToastsContainer } from '@/components/alerts/NotificationToa
 import { MacroIndicatorsBar } from './macro/MacroIndicatorsBar';
 import { GlobalMacroMatrix } from './macro/GlobalMacroMatrix';
 import { Footer } from '@/components/landing/Footer';
+import { TAB_TIER_REQUIREMENTS, TIER_META, useSubscriptionTier } from '@/lib/useSubscriptionTier';
 
 export type StudioTab = 'overview' | 'alpha' | 'risk' | 'risk-center' | 'paper' | 'screener' | 'research' | 'portfolio' | 'data' | 'strategies' | 'backtests' | 'optimization' | 'benchmark' | 'registry' | 'settings';
 
@@ -50,6 +51,8 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate }: { tab: Studi
   const { account, paper, engine } = usePortfolio();
   const { user } = useAuth();
   const { startTour } = useTour();
+  const { tier, isTierAllowed, loading: tierLoading } = useSubscriptionTier();
+  const tierMeta = TIER_META[tier];
   const levPct = Math.min(1, account.grossLeverage / Math.max(paper.leverageLimit, 1e-9));
   const online = engine.status === 'online';
 
@@ -89,8 +92,8 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate }: { tab: Studi
           {!collapsed && (
             <div className="min-w-0">
               <p className="truncate text-sm font-medium text-ink">{user ? displayName(user) : 'Research Workspace'}</p>
-              <span className="mt-0.5 inline-flex items-center rounded-full border border-accent/30 bg-accent/10 px-1.5 py-px text-[10px] font-medium text-accent">
-                {user?.role === 'admin' ? 'Admin' : 'Quant'} · v0.7.0
+              <span className={cn('mt-0.5 inline-flex items-center rounded-full border px-1.5 py-px text-[10px] font-medium', tierMeta.badgeClass)}>
+                {tierMeta.label} · {user?.role === 'admin' ? 'Admin' : 'v0.7.0'}
               </span>
             </div>
           )}
@@ -170,6 +173,9 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate }: { tab: Studi
           {!collapsed && <p className="mb-2 px-1 font-mono text-[10px] uppercase tracking-[0.16em] text-ink/40">Workspaces</p>}
           {TABS.map((t) => {
             const active = t.id === tab;
+            const reqTier = TAB_TIER_REQUIREMENTS[t.id] || 'free';
+            const isLocked = !tierLoading && !isTierAllowed(reqTier);
+            const reqMeta = TIER_META[reqTier];
             return (
               <button
                 key={t.id}
@@ -180,16 +186,26 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate }: { tab: Studi
                 }}
                 aria-current={active ? 'page' : undefined}
                 data-tour={`nav-${t.id}`}
-                title={collapsed ? t.label : undefined}
+                title={collapsed ? (isLocked ? `${t.label} (${reqMeta.label})` : t.label) : undefined}
                 className={cn(
                   'relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[13px] transition-colors',
                   collapsed && 'justify-center px-0',
-                  active ? 'bg-accent/10 text-ink' : 'text-ink/60 hover:bg-ink/[0.04] hover:text-ink',
+                  active ? 'bg-accent/10 text-ink' : isLocked ? 'text-ink/45 hover:bg-ink/[0.03] hover:text-ink/80' : 'text-ink/60 hover:bg-ink/[0.04] hover:text-ink',
                 )}
               >
                 {active && <motion.span layoutId="studio-nav" className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-accent shadow-glow" />}
-                <t.icon className={cn('h-4 w-4 shrink-0', active && 'text-accent')} />
-                {!collapsed && <span className="leading-tight">{t.label}</span>}
+                <t.icon className={cn('h-4 w-4 shrink-0', active && 'text-accent', isLocked && !active && 'opacity-65')} />
+                {!collapsed && (
+                  <span className="flex flex-1 items-center justify-between gap-1.5 leading-tight">
+                    <span className="truncate">{t.label}</span>
+                    {isLocked && (
+                      <span className={cn('inline-flex shrink-0 items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase', reqMeta.badgeClass)}>
+                        <Lock className="h-2.5 w-2.5" />
+                        {reqMeta.short}
+                      </span>
+                    )}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -249,6 +265,7 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate }: { tab: Studi
 export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (t: StudioTab) => void; children: ReactNode }) {
   const { stats, positions, engine } = usePortfolio();
   const { user, logout } = useAuth();
+  const { isTierAllowed } = useSubscriptionTier();
   const signOut = () => logout('/');
   const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -343,7 +360,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
           </div>
         </header>
 
-        <MacroIndicatorsBar onOpenMatrix={() => setMacroMatrixOpen(true)} />
+        {isTierAllowed('pro') && <MacroIndicatorsBar onOpenMatrix={() => setMacroMatrixOpen(true)} />}
 
         <SignOutConfirmModal
           isOpen={showSignOutConfirm}
@@ -369,7 +386,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
       </div>
       <NotificationDrawer />
       <NotificationToastsContainer />
-      <GlobalMacroMatrix isOpen={macroMatrixOpen} onClose={() => setMacroMatrixOpen(false)} />
+      {isTierAllowed('pro') && <GlobalMacroMatrix isOpen={macroMatrixOpen} onClose={() => setMacroMatrixOpen(false)} />}
     </NotificationProvider>
   );
 }

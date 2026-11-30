@@ -24,35 +24,67 @@ export interface TierComputationLimits {
   liveWatchlistTickers: number;
   factorAttributionAllowed: boolean;
   concurrentSlots: number;
+  maxSymbolComparison: number;
+  csvUploadAllowed: boolean;
+  liveFeedsAllowed: boolean;
+  exportCsvAllowed: boolean;
+  exportPdfAllowed: boolean;
+  maxCompareRuns: number;
+  indianBrokersAllowed: boolean;
+  gapAnalysisAllowed: boolean;
 }
 
 export const TIER_LIMITS: Record<PlanTier, TierComputationLimits> = {
   free: {
     dailyBacktests: 5,
-    maxMonteCarloPaths: 50_000,
+    maxMonteCarloPaths: 0,
     intradayBarsAllowed: false,
     customFormulasAllowed: 0,
     liveWatchlistTickers: 0,
     factorAttributionAllowed: false,
     concurrentSlots: 1,
+    maxSymbolComparison: 0,
+    csvUploadAllowed: false,
+    liveFeedsAllowed: false,
+    exportCsvAllowed: false,
+    exportPdfAllowed: false,
+    maxCompareRuns: 0,
+    indianBrokersAllowed: false,
+    gapAnalysisAllowed: false,
   },
   plus: {
     dailyBacktests: 50,
-    maxMonteCarloPaths: 250_000,
+    maxMonteCarloPaths: 1_000,
     intradayBarsAllowed: true,
     customFormulasAllowed: 10,
     liveWatchlistTickers: 10,
-    factorAttributionAllowed: true,
+    factorAttributionAllowed: false,
     concurrentSlots: 2,
+    maxSymbolComparison: 2,
+    csvUploadAllowed: true,
+    liveFeedsAllowed: true,
+    exportCsvAllowed: true,
+    exportPdfAllowed: false,
+    maxCompareRuns: 2,
+    indianBrokersAllowed: false,
+    gapAnalysisAllowed: false,
   },
   pro: {
     dailyBacktests: Infinity,
-    maxMonteCarloPaths: 1_000_000,
+    maxMonteCarloPaths: 50_000,
     intradayBarsAllowed: true,
     customFormulasAllowed: Infinity,
     liveWatchlistTickers: Infinity,
     factorAttributionAllowed: true,
     concurrentSlots: 5,
+    maxSymbolComparison: 5,
+    csvUploadAllowed: true,
+    liveFeedsAllowed: true,
+    exportCsvAllowed: true,
+    exportPdfAllowed: true,
+    maxCompareRuns: 5,
+    indianBrokersAllowed: true,
+    gapAnalysisAllowed: true,
   },
   institutional: {
     dailyBacktests: Infinity,
@@ -62,6 +94,59 @@ export const TIER_LIMITS: Record<PlanTier, TierComputationLimits> = {
     liveWatchlistTickers: Infinity,
     factorAttributionAllowed: true,
     concurrentSlots: 20,
+    maxSymbolComparison: Infinity,
+    csvUploadAllowed: true,
+    liveFeedsAllowed: true,
+    exportCsvAllowed: true,
+    exportPdfAllowed: true,
+    maxCompareRuns: Infinity,
+    indianBrokersAllowed: true,
+    gapAnalysisAllowed: true,
+  },
+};
+
+export const TAB_TIER_REQUIREMENTS: Record<string, PlanTier> = {
+  overview: 'free',
+  screener: 'free',
+  strategies: 'free',
+  backtests: 'free',
+  data: 'free',
+  settings: 'free',
+  research: 'plus',
+  risk: 'plus',
+  paper: 'plus',
+  'risk-center': 'pro',
+  alpha: 'pro',
+  optimization: 'pro',
+  portfolio: 'institutional',
+  registry: 'institutional',
+  benchmark: 'institutional',
+};
+
+export const TIER_META: Record<PlanTier, { label: string; short: string; price: string; badgeClass: string }> = {
+  free: {
+    label: 'Free Starter',
+    short: 'Free',
+    price: '₹0/mo',
+    badgeClass: 'border-ink/15 bg-ink/5 text-ink/60',
+  },
+  plus: {
+    label: 'Plus Trader',
+    short: 'Plus',
+    price: '₹499/mo',
+    badgeClass: 'border-sky-500/30 bg-sky-500/10 text-sky-400',
+  },
+  pro: {
+    label: 'Pro Quant',
+    short: 'Pro',
+    price: '₹1,199/mo',
+    badgeClass: 'border-amber-500/30 bg-amber-500/10 text-amber-400',
+  },
+  institutional: {
+    label: 'Institutional / PMS',
+    short: 'Inst',
+    price: '₹7,999/mo',
+    badgeClass: 'border-purple-500/30 bg-purple-500/10 text-purple-400',
   },
 };
 

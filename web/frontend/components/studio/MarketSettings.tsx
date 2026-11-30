@@ -13,6 +13,7 @@ import { Badge, GlassCard, Spinner } from '@/components/ui/primitives';
 import { WorkspaceActivity } from '@/components/audit/WorkspaceActivity';
 import { ApiTokens } from './ApiTokens';
 import { BrokerKeys } from './BrokerKeys';
+import { TierGate } from '@/components/ui/TierGate';
 import { WorkspaceMembers } from './WorkspaceMembers';
 import { usePortfolio } from './PortfolioContext';
 
@@ -159,7 +160,14 @@ export function MarketSettings() {
           <h3 className="mb-2.5 flex items-center gap-2 text-[12.5px] font-semibold text-ink">
             <KeyRound className="h-3.5 w-3.5 text-ink/50" /> Broker API keys
           </h3>
-          <BrokerKeys />
+          <TierGate
+            requiredTier="plus"
+            compact
+            featureName="Encrypted Broker Vault (Alpaca / Zerodha / DhanHQ)"
+            description="Upgrade to Plus Trader (₹499/mo) to store Alpaca Paper keys, or Pro Quant (₹1,199/mo) for Zerodha Kite & DhanHQ BYOK credentials."
+          >
+            <BrokerKeys />
+          </TierGate>
         </div>
       </GlassCard>
 
@@ -225,14 +233,28 @@ export function MarketSettings() {
             <p className="text-ink/55">Manage team members, broker keys, API tokens &amp; billing.</p>
           </div>
         </div>
-        <WorkspaceMembers />
+        <TierGate
+          requiredTier="institutional"
+          compact
+          featureName="Multi-Seat Team Workspace & RBAC"
+          description="Upgrade to Institutional / PMS (₹7,999/mo) to invite team members with Viewer, Editor, and Owner roles."
+        >
+          <WorkspaceMembers />
+        </TierGate>
       </GlassCard>
       <GlassCard as="section" className="p-5 xl:col-span-2">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
           <Terminal className="h-4 w-4 text-accent" /> API tokens
         </h2>
         <p className="mb-4 mt-1 text-xs leading-5 text-ink/50">Call the engine from scripts and notebooks with <code className="font-mono">Authorization: Bearer &lt;token&gt;</code>. Tokens can read, or read and run computations; they never manage members, keys or settings. Every use is logged.</p>
-        <ApiTokens />
+        <TierGate
+          requiredTier="institutional"
+          compact
+          featureName="Direct REST & WebSocket Engine API Tokens"
+          description="Upgrade to Institutional / PMS (₹7,999/mo) to generate scoped Bearer API tokens for scripts, notebooks, and automated pipelines."
+        >
+          <ApiTokens />
+        </TierGate>
       </GlassCard>
       <GlassCard as="section" className="p-5 xl:col-span-2">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">

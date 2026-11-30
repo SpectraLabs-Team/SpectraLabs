@@ -213,7 +213,7 @@ const toPending = (r: CodeRow): PendingOtp => ({
 async function setCode(kind: CodeKind, email: string, code: string, passwordHash = '', name = '', twoFactor?: boolean, termsVersion?: string) {
   await query(
     `INSERT INTO email_codes (kind, email, code_hash, expires_at, attempts, password_hash, name, two_factor, terms_version, terms_accepted_at)
-     VALUES ($1, $2, $3, now() + $4 * interval '1 millisecond', 0, $5, $6, $7, $8, CASE WHEN $8 IS NULL THEN NULL ELSE now() END)
+     VALUES ($1, $2, $3, now() + $4 * interval '1 millisecond', 0, $5, $6, $7, $8::text, CASE WHEN $8::text IS NULL THEN NULL ELSE now() END)
      ON CONFLICT (kind, email) DO UPDATE SET
        code_hash = EXCLUDED.code_hash, expires_at = EXCLUDED.expires_at, attempts = 0,
        password_hash = EXCLUDED.password_hash, name = EXCLUDED.name, two_factor = EXCLUDED.two_factor,

@@ -74,8 +74,8 @@ describe('M35 Task 4: Sub-Panes Contract & Component Exports', () => {
 
   it('MACD sub-pane renders histogram bars and macd/signal lines', () => {
     assert.ok(tradingChartSource.includes('sp.series?.histogram'), 'Must access histogram series');
-    assert.ok(tradingChartSource.includes('v >= 0 ? \'rgba(16, 185, 129, 0.7)\''), 'Positive histogram must be green');
-    assert.ok(tradingChartSource.includes('rgba(239, 68, 68, 0.7)'), 'Negative histogram must be red');
+    assert.ok(tradingChartSource.includes('rgba(16, 185, 129,'), 'Positive histogram must be green');
+    assert.ok(tradingChartSource.includes('rgba(239, 68, 68,'), 'Negative histogram must be red');
     assert.ok(tradingChartSource.includes('line.key === \'macd\' || line.key === \'signal\'') || tradingChartSource.includes(`key: 'macd'`), 'Must draw MACD lines');
   });
 

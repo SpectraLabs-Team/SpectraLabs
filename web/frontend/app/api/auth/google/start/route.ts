@@ -16,5 +16,8 @@ export async function GET(req: Request) {
   url.searchParams.set('state', state);
   const res = NextResponse.redirect(url);
   res.cookies.set('google_oauth_state', state, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', maxAge: 600, path: '/' });
+  if (new URL(req.url).searchParams.get('termsAccepted') === '1') {
+    res.cookies.set('google_terms_accepted', '1', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', maxAge: 600, path: '/' });
+  }
   return res;
 }

@@ -205,6 +205,8 @@ export type PendingOtp = {
   name: string;
   /** Sign-up only: the 2FA choice made on the form, applied when the account is created. */
   twoFactor?: boolean;
+  termsVersion?: string;
+  termsAcceptedAt?: number;
   expiresAt: number;
   attempts: number;
 };
@@ -214,6 +216,8 @@ type CodeRow = {
   password_hash: string | null;
   name: string | null;
   two_factor: boolean | null;
+  terms_version: string | null;
+  terms_accepted_at: Date | null;
   expires_at: Date;
   attempts: number;
 };
@@ -223,20 +227,23 @@ const toPending = (r: CodeRow): PendingOtp => ({
   passwordHash: r.password_hash ?? '',
   name: r.name ?? '',
   twoFactor: r.two_factor ?? undefined,
+  termsVersion: r.terms_version ?? undefined,
+  termsAcceptedAt: r.terms_accepted_at?.getTime(),
   expiresAt: r.expires_at.getTime(),
   attempts: r.attempts,
 });
 
 /** Issue (or replace) the code for this kind + email. Expiry uses the database clock. */
-async function setCode(kind: CodeKind, email: string, code: string, passwordHash = '', name = '', twoFactor?: boolean) {
+async function setCode(kind: CodeKind, email: string, code: string, passwordHash = '', name = '', twoFactor?: boolean, termsVersion?: string) {
   await query(
-    `INSERT INTO email_codes (kind, email, code_hash, expires_at, attempts, password_hash, name, two_factor)
-     VALUES ($1, $2, $3, now() + $4 * interval '1 millisecond', 0, $5, $6, $7)
+    `INSERT INTO email_codes (kind, email, code_hash, expires_at, attempts, password_hash, name, two_factor, terms_version, terms_accepted_at)
+     VALUES ($1, $2, $3, now() + $4 * interval '1 millisecond', 0, $5, $6, $7, $8::text, CASE WHEN $8::text IS NULL THEN NULL ELSE now() END)
      ON CONFLICT (kind, email) DO UPDATE SET
        code_hash = EXCLUDED.code_hash, expires_at = EXCLUDED.expires_at, attempts = 0,
        password_hash = EXCLUDED.password_hash, name = EXCLUDED.name, two_factor = EXCLUDED.two_factor,
+       terms_version = EXCLUDED.terms_version, terms_accepted_at = EXCLUDED.terms_accepted_at,
        created_at = now()`,
-    [kind, normEmail(email), hashCode(code), OTP_TTL_MS, passwordHash || null, name || null, twoFactor ?? null],
+    [kind, normEmail(email), hashCode(code), OTP_TTL_MS, passwordHash || null, name || null, twoFactor ?? null, termsVersion || null],
   );
   // Housekeeping: expired codes are useless; drop them so the table stays small.
   await query(`DELETE FROM email_codes WHERE expires_at < now() - interval '1 hour'`);
@@ -244,7 +251,7 @@ async function setCode(kind: CodeKind, email: string, code: string, passwordHash
 
 async function getCode(kind: CodeKind, email: string): Promise<PendingOtp | undefined> {
   const [row] = await query<CodeRow>(
-    'SELECT code_hash, password_hash, name, two_factor, expires_at, attempts FROM email_codes WHERE kind = $1 AND email = $2 AND expires_at > now()',
+    'SELECT code_hash, password_hash, name, two_factor, terms_version, terms_accepted_at, expires_at, attempts FROM email_codes WHERE kind = $1 AND email = $2 AND expires_at > now()',
     [kind, normEmail(email)],
   );
   return row ? toPending(row) : undefined;
@@ -267,7 +274,7 @@ async function checkCode(kind: CodeKind, email: string, code: string): Promise<{
   const [row] = await query<CodeRow>(
     `UPDATE email_codes SET attempts = attempts + 1
      WHERE kind = $1 AND email = $2 AND expires_at > now()
-     RETURNING code_hash, password_hash, name, two_factor, expires_at, attempts`,
+     RETURNING code_hash, password_hash, name, two_factor, terms_version, terms_accepted_at, expires_at, attempts`,
     [kind, key],
   );
   if (!row) return { result: 'missing' };
@@ -281,7 +288,7 @@ async function checkCode(kind: CodeKind, email: string, code: string): Promise<{
 
   const [redeemed] = await query<CodeRow>(
     `DELETE FROM email_codes WHERE kind = $1 AND email = $2 AND code_hash = $3
-     RETURNING code_hash, password_hash, name, two_factor, expires_at, attempts`,
+     RETURNING code_hash, password_hash, name, two_factor, terms_version, terms_accepted_at, expires_at, attempts`,
     [kind, key, row.code_hash],
   );
   if (!redeemed) return { result: 'missing' }; // another request redeemed it first
@@ -289,8 +296,8 @@ async function checkCode(kind: CodeKind, email: string, code: string): Promise<{
 }
 
 // Sign-up codes (carry the hashed password + name until the code is confirmed)
-export const setPendingOtp = (email: string, code: string, passwordHash: string, name = '', twoFactor = true) =>
-  setCode('signup', email, code, passwordHash, name, twoFactor);
+export const setPendingOtp = (email: string, code: string, passwordHash: string, name = '', twoFactor = true, termsVersion?: string) =>
+  setCode('signup', email, code, passwordHash, name, twoFactor, termsVersion);
 export const getPendingOtp = (email: string) => getCode('signup', email);
 export const checkSignupCode = (email: string, code: string) => checkCode('signup', email, code);
 

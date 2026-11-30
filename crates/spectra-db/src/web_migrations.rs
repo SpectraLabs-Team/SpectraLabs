@@ -30,6 +30,7 @@ pub static WEB_MIGRATIONS: &[(&str, &str)] = &[
     ),
     ("012_onboarding.sql", include_str!("../../../web/frontend/db/migrations/012_onboarding.sql")),
     ("013_admin_activity.sql", include_str!("../../../web/frontend/db/migrations/013_admin_activity.sql")),
+    ("014_terms_consent.sql", include_str!("../../../web/frontend/db/migrations/014_terms_consent.sql")),
 ];
 
 fn sha256_hex(text: &str) -> String {

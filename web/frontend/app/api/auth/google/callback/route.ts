@@ -27,11 +27,16 @@ export async function GET(req: Request) {
   if (!profileRes.ok) return NextResponse.redirect(new URL('/?authError=google_profile', req.url));
   const profile = await profileRes.json() as { sub?: string; email?: string; email_verified?: boolean; name?: string };
   if (!profile.sub || !profile.email || profile.email_verified !== true) return NextResponse.redirect(new URL('/?authError=google_unverified', req.url));
-  const linked = await findUserByIdentity('google', profile.sub);
-  if (!linked && jar.get('google_terms_accepted')?.value !== '1') return NextResponse.redirect(new URL('/terms?google=1', req.url));
-  jar.delete('google_terms_accepted');
-  const user = linked || await createGoogleUser(profile.email, profile.name || profile.email.split('@')[0], profile.sub);
-  await linkIdentity({ userId: user.id, provider: 'google', providerSubject: profile.sub, providerEmail: profile.email });
-  await startSession(user, req);
-  return NextResponse.redirect(new URL('/studio', req.url));
+  try {
+    const linked = await findUserByIdentity('google', profile.sub);
+    if (!linked && jar.get('google_terms_accepted')?.value !== '1') return NextResponse.redirect(new URL('/terms?google=1', req.url));
+    jar.delete('google_terms_accepted');
+    const user = linked || await createGoogleUser(profile.email, profile.name || profile.email.split('@')[0], profile.sub);
+    await linkIdentity({ userId: user.id, provider: 'google', providerSubject: profile.sub, providerEmail: profile.email });
+    await startSession(user, req);
+    return NextResponse.redirect(new URL('/studio', req.url));
+  } catch (err) {
+    console.error('[GOOGLE CALLBACK ERROR]', err);
+    return NextResponse.redirect(new URL('/?authError=google_server', req.url));
+  }
 }

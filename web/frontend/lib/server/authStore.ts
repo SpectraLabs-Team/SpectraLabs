@@ -67,7 +67,7 @@ export const USER_COLUMNS = 'id, email, name, password_hash, platform_role, stat
 /** Look up a user linked to an external provider's stable subject identifier. */
 export async function findUserByIdentity(provider: 'google', providerSubject: string): Promise<UserRecord | null> {
   const rows = await query<UserRow>(
-    `SELECT ${USER_COLUMNS}
+    `SELECT ${USER_COLUMNS.split(', ').map((c) => `u.${c}`).join(', ')}
        FROM users u
        JOIN auth_identities i ON i.user_id = u.id
       WHERE i.provider = $1 AND i.provider_subject = $2

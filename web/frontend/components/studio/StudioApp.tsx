@@ -22,6 +22,7 @@ import { StrategyStudio } from './StrategyStudio';
 import { OnboardingProvider } from '@/components/onboarding/OnboardingTour';
 import { TierGate } from '@/components/ui/TierGate';
 import { StudioShell, TABS, type StudioTab } from './StudioShell';
+import { ProfileCompletionGate } from '@/components/auth/ProfileCompletionGate';
 
 const TAB_IDS = TABS.map((t) => t.id);
 
@@ -36,6 +37,8 @@ export function StudioApp() {
   const selectRun = useCallback((runId: string) => router.replace(`${pathname}?tab=backtests&run=${encodeURIComponent(runId)}`, { scroll: false }), [router, pathname]);
 
   return (
+    <>
+    <ProfileCompletionGate />
     <PortfolioProvider>
       <OnboardingProvider tab={tab} tabs={TAB_IDS} onTab={setTab}>
       <StudioShell tab={tab} onTab={setTab}>
@@ -173,5 +176,6 @@ export function StudioApp() {
       </StudioShell>
       </OnboardingProvider>
     </PortfolioProvider>
+    </>
   );
 }

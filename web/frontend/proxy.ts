@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { buildCsp, CSP_REPORT_PATH, cspMode, isCrossSite, newNonce } from '@/lib/csp';
 import { looksLikeSessionToken } from '@/lib/sessionEdge';
 
-const PROTECTED = ['/studio', '/admin', '/account'];
+const PROTECTED = ['/studio', '/admin', '/account', '/settings'];
 const isProtected = (p: string) => PROTECTED.some((base) => p === base || p.startsWith(`${base}/`));
 
 /**

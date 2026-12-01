@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { AlertHistory } from '@/components/alerts/AlertHistory';
 import { AlertRulesTable } from '@/components/studio/alerts/AlertRulesTable';
 import { Footer } from '@/components/landing/Footer';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { isWebPushSupported, registerPushSubscription, unregisterPushSubscription } from '@/lib/webpush';
 import { Bell, MessageSquare, Send, CheckCircle2, AlertCircle, ExternalLink, ShieldCheck, Smartphone, RefreshCw } from 'lucide-react';
 
@@ -411,12 +412,18 @@ function NotificationsContent() {
     <div className="min-h-screen bg-[#040711] text-white p-6 md:p-12">
       <div className="max-w-3xl mx-auto">
         <div className="mb-6">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
             <span className="text-xs uppercase tracking-wider text-[#00F2FE] font-mono">Settings</span>
             <span className="text-xs text-[#64748B]">/</span>
             <Link href="/studio" className="text-xs text-[#94A3B8] hover:text-white underline">
               Back to Studio
             </Link>
+            </div>
+            <div className="flex items-center gap-2 text-xs text-[#94A3B8]">
+              <span>Appearance</span>
+              <ThemeToggle />
+            </div>
           </div>
           <h1 className="text-2xl font-bold mt-2 text-white">Alerts & Notifications</h1>
           <p className="text-sm text-[#94A3B8] mt-1">

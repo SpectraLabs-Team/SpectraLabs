@@ -22,7 +22,7 @@ export function Footer({ className }: { className?: string }) {
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[12px] text-ink/50">
           <Link href="/terms" className="transition hover:text-ink">Terms</Link>
           <Link href="/privacy" className="transition hover:text-ink">Privacy</Link>
-          <a href="mailto:ipracticejava@gmail.com?subject=Spectra%20Labs%20Contact" className="transition hover:text-ink">Contact us</a>
+          <a href="mailto:spectralabs.team@gmail.com?subject=Spectra%20Labs%20Contact" className="transition hover:text-ink">Contact us</a>
           <span>v0.7.0</span>
           <span>Proprietary · all rights reserved</span>
         </div>

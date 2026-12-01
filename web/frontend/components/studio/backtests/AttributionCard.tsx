@@ -149,13 +149,13 @@ export function Glossary({
   return (
     <div
       ref={dialogRef}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 dark:bg-black/65"
       role="dialog"
       aria-modal="true"
       aria-labelledby="attribution-glossary-title"
       onKeyDown={(e) => e.key === 'Escape' && onClose()}
     >
-      <div className="relative flex max-h-[85vh] w-full max-w-2xl flex-col rounded-2xl border border-ink/10 bg-surface shadow-2xl overflow-hidden">
+      <div className="relative flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-ink/15 bg-panel shadow-2xl ring-1 ring-white/10">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-ink/10 px-5 py-3.5">
           <div className="flex items-center gap-2">

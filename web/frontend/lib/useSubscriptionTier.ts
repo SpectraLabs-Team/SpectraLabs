@@ -152,12 +152,18 @@ export const TIER_META: Record<PlanTier, { label: string; short: string; price: 
 
 interface SubscriptionCacheState {
   tier: PlanTier;
+  isTrial: boolean;
+  trialEligible: boolean;
+  trialEndsAt: string | null;
   loading: boolean;
   lastFetchedAt: number | null;
 }
 
 let cachedState: SubscriptionCacheState = {
   tier: 'free',
+  isTrial: false,
+  trialEligible: true,
+  trialEndsAt: null,
   loading: true,
   lastFetchedAt: null,
 };
@@ -187,6 +193,9 @@ export async function fetchCurrentSubscriptionTier(force = false): Promise<PlanT
       const validTier: PlanTier = (rawTier in TIER_WEIGHTS) ? rawTier : 'free';
       cachedState = {
         tier: validTier,
+        isTrial: Boolean(data?.is_trial),
+        trialEligible: data?.trial_eligible ?? validTier === 'free',
+        trialEndsAt: data?.is_trial ? (data?.current_period_end ?? null) : null,
         loading: false,
         lastFetchedAt: Date.now(),
       };
@@ -205,6 +214,24 @@ export async function fetchCurrentSubscriptionTier(force = false): Promise<PlanT
   return cachedState.tier;
 }
 
+export async function startFreeTrial(planTier: 'plus' | 'pro' = 'pro'): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await fetch('/api/engine/api/v1/billing/subscription/trial', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ plan_tier: planTier }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      return { ok: false, error: data?.message || data?.error || 'Could not start free trial.' };
+    }
+    await fetchCurrentSubscriptionTier(true);
+    return { ok: true };
+  } catch (err: unknown) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Network error starting free trial.' };
+  }
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => {
@@ -216,12 +243,17 @@ function getSnapshot(): SubscriptionCacheState {
   return cachedState;
 }
 
+const SERVER_SNAPSHOT: SubscriptionCacheState = {
+  tier: 'free',
+  isTrial: false,
+  trialEligible: true,
+  trialEndsAt: null,
+  loading: false,
+  lastFetchedAt: null,
+};
+
 export function useSubscriptionTier() {
-  const state = useSyncExternalStore(subscribe, getSnapshot, () => ({
-    tier: 'free' as PlanTier,
-    loading: false,
-    lastFetchedAt: null,
-  }));
+  const state = useSyncExternalStore(subscribe, getSnapshot, () => SERVER_SNAPSHOT);
 
   useEffect(() => {
     if (!cachedState.lastFetchedAt) {
@@ -238,6 +270,9 @@ export function useSubscriptionTier() {
 
   return {
     tier: currentTier,
+    isTrial: state.isTrial,
+    trialEligible: state.trialEligible,
+    trialEndsAt: state.trialEndsAt,
     loading: state.loading,
     isFree: currentTier === 'free',
     isPlusOrHigher: isTierAtLeast(currentTier, 'plus'),

@@ -635,7 +635,7 @@ pub struct StressRequest {
         (name = "paper", description = "Simulated paper trading accounts, orders and fills"),
         (name = "reports", description = "Versioned, run-linked reports (M16)"),
         (name = "user-state", description = "Per-user saved state, sandbox orders and run history (M25)"),
-        (name = "alpha", description = "Alpha Workbench: signal tests, IC decay, quantile spread, and sentiment gate (M12)"),
+        (name = "alpha", description = "Alpha Workbench: signal tests, IC decay, quantile spread, and sentiment gate"),
         (name = "indicators", description = "Technical indicator engine series calculations (M35)"),
         (name = "fundamentals", description = "Point-in-time company fundamentals from SEC EDGAR (M34)"),
         (name = "company", description = "Company research: statements, tie-outs, ratios, peers, valuation history, health scorecard (M38)"),

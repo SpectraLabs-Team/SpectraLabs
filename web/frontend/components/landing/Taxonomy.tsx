@@ -115,7 +115,7 @@ export function Taxonomy() {
                 </div>
               </div>
             </div>
-            <Link href="/architecture" className="btn-secondary shrink-0 border-accent/40 text-accent hover:border-accent">
+            <Link href="/#architecture" className="btn-secondary shrink-0 border-accent/40 text-accent hover:border-accent">
               View Architecture &amp; Parity <ArrowRight className="h-4 w-4" />
             </Link>
           </div>

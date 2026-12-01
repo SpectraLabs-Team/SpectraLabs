@@ -48,7 +48,7 @@ export function StudioApp() {
             {tab === 'alpha' && (
               <TierGate
                 requiredTier="pro"
-                featureName="Alpha Workbench (M12)"
+                featureName="Alpha Workbench"
                 description="Evaluate historical factor predictive power via Information Coefficients (IC), quantile spreads, decay half-life, and feature orthogonalization."
                 highlights={[
                   'Cross-sectional Information Coefficient (IC / Rank IC)',

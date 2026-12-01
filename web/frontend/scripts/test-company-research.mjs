@@ -157,7 +157,7 @@ describe('M38 Company Research', () => {
       const d = disclaimer('company_scorecard');
       assert.match(d.text, /Past results do not guarantee future results\./);
       assert.match(d.text, /This is not investment advice or a recommendation to buy or sell\./);
-      assert.equal(d.counselApproved, false, 'interim until M33 counsel signs off');
+      assert.equal(d.counselApproved, false, 'interim until counsel signs off');
     });
 
     it('the scorecard shows it from the library, not inline', () => {

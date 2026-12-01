@@ -15,7 +15,7 @@ const isProtected = (p: string) => PROTECTED.some((base) => p === base || p.star
  *   redirected to the landing page, which opens Log In. (The real session and role checks are
  *   database lookups in the API routes.)
  */
-export function middleware(req: NextRequest) {
+export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   if (pathname.startsWith('/api/')) {

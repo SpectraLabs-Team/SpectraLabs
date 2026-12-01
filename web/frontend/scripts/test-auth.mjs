@@ -1938,7 +1938,7 @@ test('security headers: HSTS only over HTTPS; API responses can never run or be 
 
 test('csp wiring: middleware sets the nonce and header; layout scripts carry it; reports are redacted', () => {
   const src = (f) => fs.readFileSync(path.join(root, f), 'utf8');
-  const mw = src('middleware.ts');
+    const mw = src('proxy.ts');
   assert.ok(mw.includes("requestHeaders.set('x-nonce', nonce)") && mw.includes("requestHeaders.set('content-security-policy', csp)"));
   assert.ok(mw.includes("'Content-Security-Policy-Report-Only'") && mw.includes("'Content-Security-Policy'"));
   assert.ok(mw.includes('pathname !== CSP_REPORT_PATH'), 'reports are exempt from the cross-site guard');
@@ -2793,7 +2793,7 @@ test('uploads: spooled to a temp file while hashed, refused past the limit, name
 });
 
 test('uploads skip the middleware (it cuts bodies at 10 MB), and only that route does', () => {
-  const text = fs.readFileSync(path.join(root, 'middleware.ts'), 'utf8');
+  const text = fs.readFileSync(path.join(root, 'proxy.ts'), 'utf8');
   // The matcher is a single-quoted string literal; as JSON it reads the same.
   const literal = /matcher: \['((?:[^'\\]|\\.)+)'\]/.exec(text)[1];
   const re = new RegExp(`^${JSON.parse(`"${literal}"`)}$`);

@@ -19,7 +19,7 @@ const legacy = [
 ];
 
 // Security headers for every response (lib/securityHeaders.js). The Content-Security-Policy is
-// set per request in middleware.ts, because it carries a nonce.
+// set per request in proxy.ts, because it carries a nonce.
 const { pageHeaders, apiHeaders } = require('./lib/securityHeaders');
 
 const nextConfig = {

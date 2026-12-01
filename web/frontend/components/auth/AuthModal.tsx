@@ -180,6 +180,7 @@ export function AuthModal() {
   const [name, setName] = useState('');
   const [twoFactor, setTwoFactor] = useState(true);
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [touched, setTouched] = useState<Record<string, boolean>>({});
@@ -226,6 +227,8 @@ export function AuthModal() {
     setTouched({});
     setCaptchaToken('');
     setCaptchaRequired(false);
+    setTermsAccepted(false);
+    setTermsOpen(false);
     focusEmail();
   }, [isAuthModalOpen, authMode]);
 
@@ -525,6 +528,24 @@ export function AuthModal() {
   const icon = view === 'login' ? <LogIn className="h-5 w-5" /> : view === 'signup' ? <UserPlus className="h-5 w-5" /> : <KeyRound className="h-5 w-5" />;
   const busyCode = verifying;
 
+  const termsPanel = (
+    <div className="mt-4 rounded-xl border border-cyan-500/25 bg-cyan-500/[0.04] p-3 text-[11.5px] leading-5 text-ink/70 dark:text-slate-300">
+      <button type="button" onClick={() => setTermsOpen((open) => !open)} className="font-semibold text-cyan-700 hover:underline dark:text-cyan-300">
+        {termsOpen ? 'Hide Terms and Conditions' : 'View Terms and Conditions'}
+      </button>
+      {termsOpen && (
+        <div className="mt-2 max-h-44 space-y-2 overflow-y-auto border-t border-cyan-500/15 pt-2">
+          <p><strong>Agreement.</strong> By creating an account or using Spectra Labs, you agree to these Terms and our Privacy Policy.</p>
+          <p><strong>Acceptable use.</strong> Use the service lawfully, protect your credentials, and do not bypass access controls or upload malicious content.</p>
+          <p><strong>Research only.</strong> Backtests, signals, analytics, and other outputs are informational research tools—not financial, legal, tax, or investment advice.</p>
+          <p><strong>Your content.</strong> You retain your content and grant us only the permissions needed to host, process, secure, and display it.</p>
+          <p><strong>Availability.</strong> Features may change, and updated Terms take effect when posted with a new version.</p>
+          <p><a href="/privacy" className="font-semibold text-cyan-700 hover:underline dark:text-cyan-300">Read the Privacy Policy</a> · Effective November 30, 2026.</p>
+        </div>
+      )}
+    </div>
+  );
+
   const emailField = (
     <Field id="auth-email" label="Email" icon={<Mail className="h-4 w-4" />} error={touched.email && email.length > 0 && !emailOk && 'Enter a valid email address.'}>
       <input
@@ -662,6 +683,7 @@ export function AuthModal() {
                   <button type="submit" disabled={busy} className={cn(primaryBtn, 'mt-6')}>
                     {busy ? <><Loader2 className="h-4 w-4 animate-spin" /> Logging in…</> : <>Log In <ArrowRight className="h-4 w-4" /></>}
                   </button>
+                  {termsPanel}
                   <a href="/api/auth/google/start" className="mt-3 flex w-full items-center justify-center rounded-xl border border-ink/15 px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-ink/5">Continue with Google</a>
                   {switcher("Don't have an account?", 'Sign Up', 'signup')}
                 </motion.form>
@@ -705,7 +727,7 @@ export function AuthModal() {
                       required
                     />
                     <span>
-                      I agree to the <a href="/terms" target="_blank" rel="noreferrer" className="font-semibold text-cyan-600 hover:underline dark:text-cyan-300">Terms and Conditions</a> and <a href="/privacy" target="_blank" rel="noreferrer" className="font-semibold text-cyan-600 hover:underline dark:text-cyan-300">Privacy Policy</a>.
+                      I agree to the Terms and Conditions and Privacy Policy. <button type="button" onClick={() => setTermsOpen(true)} className="font-semibold text-cyan-600 hover:underline dark:text-cyan-300">Review them here</button>
                     </span>
                   </label>
                   <label
@@ -737,7 +759,8 @@ export function AuthModal() {
                   <button type="submit" disabled={busy} className={cn(primaryBtn, 'mt-6')}>
                     {busy ? <><Loader2 className="h-4 w-4 animate-spin" /> Sending code…</> : <>Send Verification Code <ArrowRight className="h-4 w-4" /></>}
                   </button>
-                  <a href="/terms?google=1" className="mt-3 flex w-full items-center justify-center rounded-xl border border-ink/15 px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-ink/5">Sign up with Google</a>
+                  <button type="button" disabled={!termsAccepted || busy} onClick={() => { window.location.href = '/api/auth/google/start?termsAccepted=1'; }} className="mt-3 flex w-full items-center justify-center rounded-xl border border-ink/15 px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-ink/5 disabled:cursor-not-allowed disabled:opacity-50">Sign up with Google</button>
+                  {termsPanel}
                   {switcher('Already have an account?', 'Log In', 'login')}
                 </motion.form>
               )}

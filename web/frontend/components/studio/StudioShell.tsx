@@ -51,7 +51,7 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate }: { tab: Studi
   const { account, paper, engine } = usePortfolio();
   const { user } = useAuth();
   const { startTour } = useTour();
-  const { tier, isTierAllowed, loading: tierLoading } = useSubscriptionTier();
+  const { tier, isTierAllowed, loading: tierLoading, trialEligible } = useSubscriptionTier();
   const tierMeta = TIER_META[tier];
   const levPct = Math.min(1, account.grossLeverage / Math.max(paper.leverageLimit, 1e-9));
   const online = engine.status === 'online';
@@ -226,7 +226,16 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate }: { tab: Studi
             className={cn('mt-1.5 flex w-full items-center gap-3 rounded-lg border border-dashed border-ink/[0.09] px-3 py-2 text-left text-[13px] text-ink/60 transition-colors hover:border-accent/30 hover:bg-accent/[0.04] hover:text-ink', collapsed && 'justify-center px-0')}
           >
             <CreditCard className="h-4 w-4 shrink-0 text-accent/80" />
-            {!collapsed && <span className="leading-tight">Billing & Plans</span>}
+            {!collapsed && (
+              <span className="flex flex-1 items-center justify-between gap-1.5 leading-tight">
+                <span>Billing & Plans</span>
+                {!tierLoading && tier === 'free' && trialEligible && (
+                  <span className="rounded border border-emerald-500/35 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase text-emerald-400">
+                    7d Trial
+                  </span>
+                )}
+              </span>
+            )}
           </Link>
           <button
             type="button"

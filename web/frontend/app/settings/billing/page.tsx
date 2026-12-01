@@ -370,6 +370,48 @@ export default function BillingSettingsPage() {
         {/* Tab 1: Plans Catalog */}
         {activeTab === 'plans' && (
           <div className="space-y-8">
+            {/* 7-Day Free Trial Banner (when eligible on Free tier) */}
+            {trialEligible && currentTier === 'free' && (
+              <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] p-5 backdrop-blur-md">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/15 text-emerald-400">
+                      <Clock className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-emerald-300">
+                          No Card Required
+                        </span>
+                        <h2 className="text-sm font-bold text-ink">Start Your 7-Day Free Trial</h2>
+                      </div>
+                      <p className="mt-1 text-xs text-ink/70">
+                        Unlock <strong>Plus Trader</strong> (15m bars, Company Research, Alpaca Paper) or <strong>Pro Quant</strong> (Alpha Workbench, Optimization Lab, Zerodha/Dhan, 1m bars) free for 7 days.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      disabled={actionLoading}
+                      onClick={() => handleStartTrial('plus')}
+                      className="rounded-xl border border-emerald-500/35 bg-panel px-3.5 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/10 transition disabled:opacity-50"
+                    >
+                      Try Plus (7 Days Free)
+                    </button>
+                    <button
+                      type="button"
+                      disabled={actionLoading}
+                      onClick={() => handleStartTrial('pro')}
+                      className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-md hover:bg-emerald-500 transition disabled:opacity-50"
+                    >
+                      Try Pro Quant (7 Days Free)
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Active Subscription Overview Card */}
             {subscription && currentTier !== 'free' && (
               <div className="rounded-2xl border border-accent/20 bg-accent/[0.03] p-6 backdrop-blur-md">

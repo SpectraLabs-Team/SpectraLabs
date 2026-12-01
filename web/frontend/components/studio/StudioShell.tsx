@@ -334,9 +334,9 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
             </span>
             <NotificationBell />
             <Link
-              href="/settings/notifications"
+              href="/settings"
               className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-ink/65 transition hover:bg-ink/[0.05] hover:text-ink md:inline-flex"
-              title="Notifications and account settings"
+              title="Account and workspace settings"
             >
               <Sliders className="h-4 w-4" /> Settings
             </Link>

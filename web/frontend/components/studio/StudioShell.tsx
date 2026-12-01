@@ -23,6 +23,7 @@ import { NotificationToastsContainer } from '@/components/alerts/NotificationToa
 import { MacroIndicatorsBar } from './macro/MacroIndicatorsBar';
 import { GlobalMacroMatrix } from './macro/GlobalMacroMatrix';
 import { Footer } from '@/components/landing/Footer';
+import { FreeTierWelcomeModal } from '@/components/ui/FreeTierWelcomeModal';
 import { TAB_TIER_REQUIREMENTS, TIER_META, useSubscriptionTier } from '@/lib/useSubscriptionTier';
 
 export type StudioTab = 'overview' | 'alpha' | 'risk' | 'risk-center' | 'paper' | 'screener' | 'research' | 'portfolio' | 'data' | 'strategies' | 'backtests' | 'optimization' | 'benchmark' | 'registry' | 'settings';
@@ -275,7 +276,12 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
   const { stats, positions, engine } = usePortfolio();
   const { user, logout } = useAuth();
   const { isTierAllowed } = useSubscriptionTier();
-  const signOut = () => logout('/');
+  const signOut = () => {
+    try {
+      if (user?.email) sessionStorage.removeItem(`spectra_free_tier_popup_shown_${user.email}`);
+    } catch {}
+    return logout('/');
+  };
   const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -395,6 +401,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
       </div>
       <NotificationDrawer />
       <NotificationToastsContainer />
+      <FreeTierWelcomeModal />
       {isTierAllowed('pro') && <GlobalMacroMatrix isOpen={macroMatrixOpen} onClose={() => setMacroMatrixOpen(false)} />}
     </NotificationProvider>
   );

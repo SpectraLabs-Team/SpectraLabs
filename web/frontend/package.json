@@ -60,6 +60,9 @@
     "smoke": "node scripts/smoke-tabs.mjs",
     "smoke:login": "node scripts/smoke-tabs.mjs --login"
   },
+  "overrides": {
+    "cross-spawn": "7.1.2"
+  },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",
     "@react-three/drei": "^10.0.0",

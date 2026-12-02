@@ -2211,6 +2211,7 @@ const ROUTE_RULES = {
   'auth/reset POST': 'public',
   'auth/send-otp POST': 'public',
   'auth/session GET': 'session',
+  'auth/terms/accept POST': 'user',
   'auth/sessions GET': 'user',
   'auth/sessions DELETE': 'user',
   'auth/totp GET': 'user',

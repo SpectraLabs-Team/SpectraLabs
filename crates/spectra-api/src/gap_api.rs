@@ -153,11 +153,6 @@ pub(crate) async fn handle_analyze_gap(
     Extension(identity): Extension<Identity>,
     body: Result<Bytes, BytesRejection>,
 ) -> Response {
-    if let Err(r) =
-        crate::billing_api::require_plan_tier(&st, &identity, spectra_db::billing::PlanTier::Pro).await
-    {
-        return r;
-    }
     let (pool, ws) = match context(&st, &identity) {
         Ok(c) => c,
         Err(r) => return r,

@@ -7,6 +7,7 @@ import { getCatalog, listDatasets, type Backtest, type Catalog, type DatasetVers
 import { ErrorNote, GlassCard, Spinner } from '@/components/ui/primitives';
 import { BacktestForm, type Prefill } from './backtests/BacktestForm';
 import { CompareRuns } from './backtests/CompareRuns';
+import { TierGate } from '@/components/ui/TierGate';
 import { RunDetail } from './backtests/RunDetail';
 import { RunList } from './backtests/RunList';
 
@@ -191,13 +192,20 @@ export function BacktestLab() {
 
       <div ref={detailRef} data-tour="backtest-results" className="scroll-mt-20">
         {isComparing && compareIds.length >= 2 ? (
-          <CompareRuns
-            runIds={compareIds}
-            catalog={catalog}
-            onSelectRun={(id) => select(id)}
-            onRemoveRun={removeCompareId}
-            onClose={() => setIsComparing(false)}
-          />
+          <TierGate
+            requiredTier="plus"
+            compact
+            featureName="Multi-Run & Multi-Stock Comparison"
+            description="Free Starter allows 1 backtest/stock at a time. Upgrade to Plus Trader (₹499/mo) to compare multiple backtests or stocks side by side."
+          >
+            <CompareRuns
+              runIds={compareIds}
+              catalog={catalog}
+              onSelectRun={(id) => select(id)}
+              onRemoveRun={removeCompareId}
+              onClose={() => setIsComparing(false)}
+            />
+          </TierGate>
         ) : selected ? (
           <RunDetail
             key={selected}

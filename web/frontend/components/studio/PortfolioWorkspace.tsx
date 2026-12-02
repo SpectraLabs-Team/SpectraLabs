@@ -3,7 +3,6 @@
 import { useCallback } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Briefcase, PieChart } from 'lucide-react';
-import { TierGate } from '@/components/ui/TierGate';
 import { PortfolioLab } from './PortfolioLab';
 import { PortfolioStudio } from './PortfolioStudio';
 
@@ -41,24 +40,12 @@ export function PortfolioWorkspace() {
     </button>
   );
   return (
-    <TierGate
-      requiredTier="institutional"
-      featureName="Institutional Portfolio Studio"
-      description="Construct multi-asset baskets with Mean-Variance Optimization, Hierarchical Risk Parity, Dividend Corporate Actions Calendar, and TDS Cashflow Projections."
-      highlights={[
-        'Mean-Variance & Risk Parity Optimization',
-        'Multi-Asset Basket Rebalancing',
-        'Dividend Calendar & TDS Cashflow Projections',
-        'White-Labeled Client Performance Tear-Sheets',
-      ]}
-    >
-      <div className="space-y-5">
-        <div data-tour="portfolio-tabs" className="flex items-center gap-2 border-b border-ink/10 pb-3">
-          {tab('positions', 'Positions & Risk', PieChart)}
-          {tab('saved', 'Saved Portfolios & Backtests', Briefcase)}
-        </div>
-        {view === 'saved' ? <PortfolioLab /> : <PortfolioStudio />}
+    <div className="space-y-5">
+      <div data-tour="portfolio-tabs" className="flex items-center gap-2 border-b border-ink/10 pb-3">
+        {tab('positions', 'Positions & Risk', PieChart)}
+        {tab('saved', 'Saved Portfolios & Backtests', Briefcase)}
       </div>
-    </TierGate>
+      {view === 'saved' ? <PortfolioLab /> : <PortfolioStudio />}
+    </div>
   );
 }

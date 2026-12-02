@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlphaWorkbench } from './AlphaWorkbench';
@@ -26,6 +26,7 @@ import { ProfileCompletionGate } from '@/components/auth/ProfileCompletionGate';
 const TAB_IDS = TABS.map((t) => t.id);
 
 export function StudioApp() {
+  const [profileComplete, setProfileComplete] = useState(false);
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -37,9 +38,9 @@ export function StudioApp() {
 
   return (
     <>
-    <ProfileCompletionGate />
+    <ProfileCompletionGate onComplete={() => setProfileComplete(true)} />
     <PortfolioProvider>
-      <OnboardingProvider tab={tab} tabs={TAB_IDS} onTab={setTab}>
+      <OnboardingProvider tab={tab} tabs={TAB_IDS} onTab={setTab} enabled={profileComplete}>
       <StudioShell tab={tab} onTab={setTab}>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={tab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.18 }}>

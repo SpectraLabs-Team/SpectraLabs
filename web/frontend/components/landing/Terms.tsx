@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ArrowLeft, FileText, Lock, ShieldCheck } from 'lucide-react';
 import { GlassCard } from '@/components/ui/primitives';
+import { GoogleTermsAcceptance } from './GoogleTermsAcceptance';
 
 export function Terms() {
   return (
@@ -23,11 +24,7 @@ export function Terms() {
       </div>
 
       <div className="space-y-8 text-sm leading-7 text-ink/75">
-        <GlassCard className="border-accent/30 bg-accent/5 p-5">
-          <h2 className="text-base font-bold text-ink">Ready to create your account?</h2>
-          <p className="mt-1 text-sm text-ink/65">By continuing with Google, you confirm that you have read and accept these Terms and the Privacy Policy.</p>
-          <Link href="/api/auth/google/start?termsAccepted=1" className="mt-4 inline-flex rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:brightness-110">Continue with Google</Link>
-        </GlassCard>
+        <GoogleTermsAcceptance />
         <section><h2 className="text-xl font-bold text-ink">1. Agreement</h2><p className="mt-2">By creating an account or using Spectra Labs, you agree to these Terms and our <Link className="text-accent hover:underline" href="/privacy">Privacy &amp; Data Retention Policy</Link>. If you do not agree, do not use the service.</p></section>
         <section><h2 className="text-xl font-bold text-ink">2. Accounts and security</h2><p className="mt-2">You must provide accurate account information, keep authentication factors confidential, and promptly report unauthorized access. You are responsible for activity performed through your account.</p></section>
         <section><h2 className="text-xl font-bold text-ink">3. Acceptable use</h2><p className="mt-2">Do not misuse the service, circumvent access controls, upload malicious content, violate another person&apos;s rights, or use outputs to make decisions where professional advice or legally required review is needed.</p></section>

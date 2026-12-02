@@ -92,7 +92,7 @@ function Dialog({ labelledBy, onEscape, children }: { labelledBy: string; onEsca
  * rendered; never again after the user finishes or dismisses it. It only highlights and explains:
  * the highlighted element cannot be clicked while a step is shown, and no step submits anything.
  */
-export function OnboardingProvider({ tab, tabs, onTab, children }: { tab: StudioTab; tabs: readonly StudioTab[]; onTab: (t: StudioTab) => void; children: ReactNode }) {
+export function OnboardingProvider({ tab, tabs, onTab, children, enabled = true }: { tab: StudioTab; tabs: readonly StudioTab[]; onTab: (t: StudioTab) => void; children: ReactNode; enabled?: boolean }) {
   const { user } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
@@ -246,7 +246,7 @@ export function OnboardingProvider({ tab, tabs, onTab, children }: { tab: Studio
   const tourParamHandled = useRef(false);
   const wantsTour = params.get('tour') === '1';
   useEffect(() => {
-    if (!ready || !wantsTour || tourParamHandled.current) return;
+    if (!enabled || !ready || !wantsTour || tourParamHandled.current) return;
     tourParamHandled.current = true;
     setDecided(true);
     const next = new URLSearchParams(params.toString());
@@ -254,11 +254,11 @@ export function OnboardingProvider({ tab, tabs, onTab, children }: { tab: Studio
     const qs = next.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
     window.setTimeout(() => startTour(true), 300);
-  }, [ready, wantsTour, params, pathname, router, startTour]);
+  }, [enabled, ready, wantsTour, params, pathname, router, startTour]);
 
   // First visit: decide once the user's tour state is known and the Studio has rendered.
   useEffect(() => {
-    if (!ready || decided || wantsTour || tourParamHandled.current) return;
+    if (!enabled || !ready || decided || wantsTour || tourParamHandled.current) return;
     if (!shouldAutoStart(state)) {
       setDecided(true);
       return;
@@ -280,7 +280,7 @@ export function OnboardingProvider({ tab, tabs, onTab, children }: { tab: Studio
     return () => {
       cancelled = true;
     };
-  }, [ready, decided, wantsTour, state, startTour]);
+  }, [enabled, ready, decided, wantsTour, state, startTour]);
 
   // Leaving the Studio mid-tour: tidy up the overlay (the progress already saved stays).
   useEffect(() => () => stop(), [stop]);

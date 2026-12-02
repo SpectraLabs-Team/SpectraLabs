@@ -759,7 +759,7 @@ export function AuthModal() {
                   <button type="submit" disabled={busy} className={cn(primaryBtn, 'mt-6')}>
                     {busy ? <><Loader2 className="h-4 w-4 animate-spin" /> Sending code…</> : <>Send Verification Code <ArrowRight className="h-4 w-4" /></>}
                   </button>
-                  <button type="button" disabled={!termsAccepted || busy} onClick={() => { window.location.href = '/api/auth/google/start?termsAccepted=1'; }} className="mt-3 flex w-full items-center justify-center rounded-xl border border-ink/15 px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-ink/5 disabled:cursor-not-allowed disabled:opacity-50">Sign up with Google</button>
+                      <button type="button" disabled={busy} onClick={() => { window.location.href = '/api/auth/google/start'; }} className="mt-3 flex w-full items-center justify-center rounded-xl border border-ink/15 px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-ink/5 disabled:cursor-not-allowed disabled:opacity-50">Sign up with Google</button>
                   {termsPanel}
                   {switcher('Already have an account?', 'Log In', 'login')}
                 </motion.form>

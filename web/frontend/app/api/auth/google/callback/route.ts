@@ -31,11 +31,13 @@ export async function GET(req: Request) {
   if (!profile.sub || !profile.email || profile.email_verified !== true) return NextResponse.redirect(new URL('/?authError=google_unverified', appOrigin));
   try {
     const linked = await findUserByIdentity('google', profile.sub);
-    if (!linked && jar.get('google_terms_accepted')?.value !== '1') return NextResponse.redirect(new URL('/terms?google=1', appOrigin));
-    jar.delete('google_terms_accepted');
     const user = linked || await createGoogleUser(profile.email, profile.name || profile.email.split('@')[0], profile.sub);
     await linkIdentity({ userId: user.id, provider: 'google', providerSubject: profile.sub, providerEmail: profile.email });
     await startSession(user, req);
+    jar.delete('google_terms_accepted');
+    // New Google users must accept the current terms after Google verifies their identity,
+    // then complete their profile before Studio/onboarding can appear.
+    if (!linked) return NextResponse.redirect(new URL('/terms?google=1', appOrigin));
     return NextResponse.redirect(new URL('/studio', appOrigin));
   } catch (err) {
     console.error('[GOOGLE CALLBACK ERROR]', err);

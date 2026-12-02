@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { useAuth } from '@/lib/auth';
 
-export function ProfileCompletionGate() {
+export function ProfileCompletionGate({ onComplete }: { onComplete?: () => void }) {
   const { user, isLoading } = useAuth();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -17,6 +17,7 @@ export function ProfileCompletionGate() {
     fetch('/api/auth/profile-completion', { cache: 'no-store' }).then((r) => r.json()).then((data) => {
       if (!active) return;
       setDone(Boolean(data.complete));
+      if (data.complete) onComplete?.();
       setForm((f) => ({ ...f, name: data.name || user.name || '', ...(data.profile || {}) }));
     }).catch(() => active && setError('Could not load your profile. Please refresh.')).finally(() => active && setLoading(false));
     return () => { active = false; };
@@ -28,7 +29,7 @@ export function ProfileCompletionGate() {
     e.preventDefault(); setSaving(true); setError('');
     const response = await fetch('/api/auth/profile-completion', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(form) });
     const data = await response.json();
-    if (!response.ok) setError(data.error || 'Could not save your profile.'); else setDone(true);
+    if (!response.ok) setError(data.error || 'Could not save your profile.'); else { setDone(true); onComplete?.(); }
     setSaving(false);
   };
   return <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">

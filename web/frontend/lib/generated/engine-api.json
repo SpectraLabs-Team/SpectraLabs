@@ -11244,6 +11244,7 @@
         "description": "Checkout initialization response returned to Next.js / Razorpay SDK.",
         "required": [
           "subscription_id",
+          "gateway_mode",
           "razorpay_key_id",
           "plan_tier",
           "plan_name",
@@ -11280,6 +11281,21 @@
             "type": "integer",
             "format": "int64"
           },
+          "gateway_mode": {
+            "type": "string"
+          },
+          "merchant_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "merchant_upi_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "plan_name": {
             "type": "string"
           },
@@ -11289,12 +11305,24 @@
           "razorpay_key_id": {
             "type": "string"
           },
+          "razorpay_order_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "subscription_id": {
             "type": "string"
           },
           "subtotal_paisa": {
             "type": "integer",
             "format": "int64"
+          },
+          "upi_uri": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -18860,6 +18888,9 @@
           "id": {
             "type": "string"
           },
+          "is_trial": {
+            "type": "boolean"
+          },
           "plan_name": {
             "type": "string"
           },
@@ -18868,6 +18899,9 @@
           },
           "status": {
             "type": "string"
+          },
+          "trial_eligible": {
+            "type": "boolean"
           }
         }
       },

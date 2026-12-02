@@ -3695,12 +3695,17 @@ export interface components {
             estimated_gst_paisa: number;
             /** Format: int64 */
             estimated_total_paisa: number;
+            gateway_mode: string;
+            merchant_name?: string | null;
+            merchant_upi_id?: string | null;
             plan_name: string;
             plan_tier: string;
             razorpay_key_id: string;
+            razorpay_order_id?: string | null;
             subscription_id: string;
             /** Format: int64 */
             subtotal_paisa: number;
+            upi_uri?: string | null;
         };
         CreateSweepRequest: {
             /** Format: uuid */
@@ -6655,9 +6660,11 @@ export interface components {
             current_period_start: string;
             features: string[];
             id: string;
+            is_trial?: boolean;
             plan_name: string;
             plan_tier: string;
             status: string;
+            trial_eligible?: boolean;
         };
         /** @description Suggested header name per field. */
         SuggestedColumns: {

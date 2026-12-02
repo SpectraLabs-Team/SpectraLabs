@@ -27,6 +27,7 @@ const TAB_IDS = TABS.map((t) => t.id);
 
 export function StudioApp() {
   const [profileComplete, setProfileComplete] = useState(false);
+  const markProfileComplete = useCallback(() => setProfileComplete(true), []);
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -38,7 +39,7 @@ export function StudioApp() {
 
   return (
     <>
-    <ProfileCompletionGate onComplete={() => setProfileComplete(true)} />
+    <ProfileCompletionGate onComplete={markProfileComplete} />
     <PortfolioProvider>
       <OnboardingProvider tab={tab} tabs={TAB_IDS} onTab={setTab} enabled={profileComplete}>
       <StudioShell tab={tab} onTab={setTab}>

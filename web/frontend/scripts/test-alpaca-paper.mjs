@@ -274,22 +274,13 @@ describe('5. Order Execution Flow, Confirmation & Idempotency', () => {
   });
 });
 
-describe('6. TradingView Pro Real-Time Chart & Coinbase Live Streaming', () => {
-  it('TradingViewWidget component embeds official advanced chart widget and maps symbols', () => {
+describe('6. Spectra Engine Real-Time Chart & Coinbase Live Streaming', () => {
+  it('PaperLab uses proprietary TradingChart directly without TradingViewWidget', () => {
     const tvPath = path.resolve(root, 'components/studio/TradingViewWidget.tsx');
-    assert.ok(fs.existsSync(tvPath), 'TradingViewWidget component must exist');
-    const tvSource = fs.readFileSync(tvPath, 'utf8');
-    assert.ok(tvSource.includes('embed-widget-advanced-chart.js'), 'Must load official TradingView advanced chart embed');
-    assert.ok(tvSource.includes('toTradingViewSymbol'), 'Must export toTradingViewSymbol');
-    assert.ok(tvSource.includes('COINBASE:SOLUSD'), 'Must map SOL to COINBASE:SOLUSD');
-    assert.ok(tvSource.includes('ORCL') && tvSource.includes('NYSE:'), 'Must map ORCL to NYSE exchange');
-  });
-
-  it('PaperLab supports switching between TradingView and Spectra engines', () => {
+    assert.ok(!fs.existsSync(tvPath), 'TradingViewWidget component must be removed');
     const labSource = fs.readFileSync(path.resolve(root, 'components/studio/PaperLab.tsx'), 'utf8');
-    assert.ok(labSource.includes('TradingViewWidget'), 'PaperLab must import TradingViewWidget');
-    assert.ok(labSource.includes('chartEngine'), 'PaperLab must manage chartEngine state');
-    assert.ok(labSource.includes('TradingView Pro'), 'PaperLab must offer TradingView Pro mode');
+    assert.ok(labSource.includes('<TradingChart'), 'PaperLab must render TradingChart');
+    assert.ok(!labSource.includes('TradingViewWidget'), 'PaperLab must not import TradingViewWidget');
   });
 
   it('PaperLab connects to Coinbase WebSocket for sub-second real crypto ticks', () => {

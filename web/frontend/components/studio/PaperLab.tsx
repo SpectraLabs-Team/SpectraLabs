@@ -67,7 +67,6 @@ import { Badge, ErrorNote, GlassCard, Spinner } from '@/components/ui/primitives
 import { useToast } from '@/components/ui/StudioToast';
 import { cn, formatCurrency, formatPercent } from '@/lib/utils';
 import { TradingChart, type ComparisonSeries } from './TradingChart';
-import { TradingViewWidget } from './TradingViewWidget';
 import { BacktestToPaperGap } from './BacktestToPaperGap';
 import { IndianBrokerPanel } from './IndianBrokerPanel';
 import { PaperReportPanel } from './ReportPanel';
@@ -343,7 +342,6 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
   const [chartTimeframe, setChartTimeframe] = useState('1Day');
   const [chartLoading, setChartLoading] = useState(false);
   const [chartDataStatus, setChartDataStatus] = useState('Alpaca Paper (IEX Feed)');
-  const [chartEngine, setChartEngine] = useState<'tradingview' | 'spectra'>('spectra');
   const [liveStreamPrice, setLiveStreamPrice] = useState<number | null>(null);
 
   // Upgraded Order Ticket state
@@ -1895,72 +1893,28 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                 </span>
-                {chartEngine === 'tradingview' ? 'TradingView Pro (Live Exchange)' : chartDataStatus}
+                {chartDataStatus}
               </span>
               <span className="rounded bg-ink/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-ink/60">
                 {selectedSymbol}
               </span>
             </div>
-
-            {/* Engine Controls */}
-            <div className="flex items-center gap-2">
-              {/* Engine Switcher */}
-              <div className="flex items-center gap-1 rounded-lg border border-ink/10 bg-ink/[0.04] p-0.5 text-[11px]">
-                <button
-                  type="button"
-                  onClick={() => setChartEngine('spectra')}
-                  className={cn(
-                    'flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold transition',
-                    chartEngine === 'spectra'
-                      ? 'bg-panel text-accent shadow-sm'
-                      : 'text-ink/60 hover:text-ink'
-                  )}
-                  title="Spectra Canvas Chart Engine"
-                >
-                  <BarChart2 className="h-3 w-3" />
-                  Spectra Engine
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setChartEngine('tradingview')}
-                  className={cn(
-                    'flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold transition',
-                    chartEngine === 'tradingview'
-                      ? 'bg-panel text-accent shadow-sm'
-                      : 'text-ink/60 hover:text-ink'
-                  )}
-                  title="TradingView Real-Time Chart with live exchange quotes and indicators"
-                >
-                  <Activity className="h-3 w-3 text-emerald-400" />
-                  TradingView Pro
-                </button>
-              </div>
-            </div>
           </div>
 
-          {chartEngine === 'tradingview' ? (
-            <TradingViewWidget
-              symbol={selectedSymbol}
-              theme="dark"
-              interval={chartTimeframe}
-              height={chartHeightMode === 'tall' ? 760 : 620}
-            />
-          ) : (
-            <TradingChart
-              symbol={selectedSymbol}
-              bars={chartBars}
-              currentPrice={currentSymbolPrice}
-              timeframe={chartTimeframe}
-              onTimeframeChange={(tf) => setChartTimeframe(tf)}
-              dataStatus={chartDataStatus}
-              loading={chartLoading}
-              onRefresh={() => loadBars(selectedSymbol, chartTimeframe, isConnected)}
-              priceFlash={priceTickFlash}
-              comparisons={comparisons}
-              onAddComparison={handleAddComparison}
-              onRemoveComparison={handleRemoveComparison}
-            />
-          )}
+          <TradingChart
+            symbol={selectedSymbol}
+            bars={chartBars}
+            currentPrice={currentSymbolPrice}
+            timeframe={chartTimeframe}
+            onTimeframeChange={(tf) => setChartTimeframe(tf)}
+            dataStatus={chartDataStatus}
+            loading={chartLoading}
+            onRefresh={() => loadBars(selectedSymbol, chartTimeframe, isConnected)}
+            priceFlash={priceTickFlash}
+            comparisons={comparisons}
+            onAddComparison={handleAddComparison}
+            onRemoveComparison={handleRemoveComparison}
+          />
         </div>
 
         {/* RIGHT PANEL: Institutional Order Ticket */}

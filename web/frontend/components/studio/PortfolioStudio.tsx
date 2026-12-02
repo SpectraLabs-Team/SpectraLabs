@@ -17,6 +17,8 @@ import { PresetMenu } from './PresetMenu';
 import { usePortfolio } from './PortfolioContext';
 import { AddPositionModal } from './AddPositionModal';
 import { getEstimatedAssetVolatility } from '@/lib/marketStatus';
+import { TierGate } from '@/components/ui/TierGate';
+import { useSubscriptionTier } from '@/lib/useSubscriptionTier';
 
 const PALETTE = ['#22D3EE', '#38BDF8', '#818CF8', '#34D399', '#F472B6', '#FBBF24', '#A78BFA', '#2DD4BF'];
 
@@ -63,7 +65,8 @@ function NumberCell({ value, onCommit, placeholder, decimals, className }: { val
 
 export function PortfolioStudio() {
   const { positions, stats, csv, source, engine, setPositions, loadSample, loadPreset, importCsv, revision } = usePortfolio();
-  const { success } = useToast();
+  const { success, error: toastError } = useToast();
+  const { limits } = useSubscriptionTier();
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'value', dir: -1 });
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasteText, setPasteText] = useState('');
@@ -118,6 +121,13 @@ export function PortfolioStudio() {
       setPositions(next, 'edited');
       success('Position updated', `Added ${pos.quantity} shares of ${pos.symbol} at ${formatCurrency(pos.price)}`);
     } else {
+      if (limits.maxPortfolioAssets !== Infinity && positions.length >= limits.maxPortfolioAssets) {
+        toastError(
+          'Single-Stock Portfolio Limit',
+          `Free Starter allows ${limits.maxPortfolioAssets} stock at a time. Upgrade to Plus (5 stocks) or Pro (25 stocks) to build multi-stock portfolios.`,
+        );
+        return;
+      }
       setPositions([...positions, pos], 'edited');
       success('Position added', `Added ${pos.symbol} (${pos.quantity} @ ${formatCurrency(pos.price)}) to portfolio`);
     }
@@ -250,6 +260,17 @@ export function PortfolioStudio() {
             </button>
           </div>
         </div>
+
+        {limits.maxPortfolioAssets !== Infinity && positions.length >= limits.maxPortfolioAssets && (
+          <TierGate
+            requiredTier="plus"
+            compact
+            featureName={`Multi-Stock Portfolio Limit (${limits.maxPortfolioAssets} Stock on Free)`}
+            description="Free Starter allows 1 stock at a time in Portfolio Studio. Upgrade to Plus (5 stocks), Pro (25 stocks), or Institutional (Unlimited)."
+          >
+            {null}
+          </TierGate>
+        )}
 
         <AnimatePresence>
           {pasteOpen && (

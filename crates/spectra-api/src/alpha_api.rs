@@ -239,11 +239,6 @@ pub(crate) async fn handle_run_signal_test(
     Extension(identity): Extension<Identity>,
     body: Result<Bytes, BytesRejection>,
 ) -> Response {
-    if let Err(r) =
-        crate::billing_api::require_plan_tier(&st, &identity, spectra_db::billing::PlanTier::Pro).await
-    {
-        return r;
-    }
     let (pool_opt, ws) = if let Some(pool) = st.db.clone() {
         let Some(ws) = identity.workspace else {
             return error_with_code(400, "no_workspace", "This account has no workspace yet.");

@@ -24,7 +24,7 @@ import { MacroIndicatorsBar } from './macro/MacroIndicatorsBar';
 import { GlobalMacroMatrix } from './macro/GlobalMacroMatrix';
 import { Footer } from '@/components/landing/Footer';
 import { FreeTierWelcomeModal } from '@/components/ui/FreeTierWelcomeModal';
-import { TAB_TIER_REQUIREMENTS, TIER_META, useSubscriptionTier } from '@/lib/useSubscriptionTier';
+import { TIER_META, useSubscriptionTier } from '@/lib/useSubscriptionTier';
 
 export type StudioTab = 'overview' | 'alpha' | 'risk' | 'risk-center' | 'paper' | 'screener' | 'research' | 'portfolio' | 'data' | 'strategies' | 'backtests' | 'optimization' | 'benchmark' | 'registry' | 'settings';
 
@@ -174,9 +174,6 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate }: { tab: Studi
           {!collapsed && <p className="mb-2 px-1 font-mono text-[10px] uppercase tracking-[0.16em] text-ink/40">Workspaces</p>}
           {TABS.map((t) => {
             const active = t.id === tab;
-            const reqTier = TAB_TIER_REQUIREMENTS[t.id] || 'free';
-            const isLocked = !tierLoading && !isTierAllowed(reqTier);
-            const reqMeta = TIER_META[reqTier];
             return (
               <button
                 key={t.id}
@@ -187,26 +184,16 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate }: { tab: Studi
                 }}
                 aria-current={active ? 'page' : undefined}
                 data-tour={`nav-${t.id}`}
-                title={collapsed ? (isLocked ? `${t.label} (${reqMeta.label})` : t.label) : undefined}
+                title={collapsed ? t.label : undefined}
                 className={cn(
                   'relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[13px] transition-colors',
                   collapsed && 'justify-center px-0',
-                  active ? 'bg-accent/10 text-ink' : isLocked ? 'text-ink/45 hover:bg-ink/[0.03] hover:text-ink/80' : 'text-ink/60 hover:bg-ink/[0.04] hover:text-ink',
+                  active ? 'bg-accent/10 text-ink' : 'text-ink/60 hover:bg-ink/[0.04] hover:text-ink',
                 )}
               >
                 {active && <motion.span layoutId="studio-nav" className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-accent shadow-glow" />}
-                <t.icon className={cn('h-4 w-4 shrink-0', active && 'text-accent', isLocked && !active && 'opacity-65')} />
-                {!collapsed && (
-                  <span className="flex flex-1 items-center justify-between gap-1.5 leading-tight">
-                    <span className="truncate">{t.label}</span>
-                    {isLocked && (
-                      <span className={cn('inline-flex shrink-0 items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase', reqMeta.badgeClass)}>
-                        <Lock className="h-2.5 w-2.5" />
-                        {reqMeta.short}
-                      </span>
-                    )}
-                  </span>
-                )}
+                <t.icon className={cn('h-4 w-4 shrink-0', active && 'text-accent')} />
+                {!collapsed && <span className="leading-tight">{t.label}</span>}
               </button>
             );
           })}

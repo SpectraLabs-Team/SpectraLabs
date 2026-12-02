@@ -60,17 +60,9 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate }: { tab: Studi
   return (
     <div className="flex h-full flex-col">
       <div className={cn('flex h-14 items-center border-b border-ink/[0.06] px-3', collapsed ? 'justify-center' : 'justify-between')}>
-        <button
-          type="button"
-          onClick={() => {
-            onTab('overview');
-            if (onNavigate) onNavigate();
-          }}
-          aria-label="Workspace overview"
-          className="flex items-center text-left transition hover:opacity-85"
-        >
+        <Link href="/" aria-label="Spectra Labs home" onClick={onNavigate} className="flex items-center text-left transition hover:opacity-85">
           <Logo compact={collapsed} />
-        </button>
+        </Link>
         {onCollapse && !collapsed && (
           <button type="button" onClick={onCollapse} className="rounded-md p-1.5 text-ink/40 transition hover:bg-ink/5 hover:text-ink" aria-label="Collapse sidebar">
             <ChevronsLeft className="h-4 w-4" />
@@ -335,6 +327,14 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
               <span className="num text-ink/90">{formatCompactCurrency(stats.netValue)}</span>· {positions.length} positions
             </span>
             <NotificationBell />
+            <Link
+              href="/settings"
+              className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-ink/65 transition hover:bg-ink/[0.05] hover:text-ink md:inline-flex"
+              title="Account and workspace settings"
+            >
+              <Sliders className="h-4 w-4" /> Settings
+            </Link>
+            <ThemeToggle className="hidden md:flex" />
             <HelpMenu tab={tab} />
             {user && <RolePill user={user} className="hidden sm:flex shrink-0" />}
             <Link

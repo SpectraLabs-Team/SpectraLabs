@@ -56,7 +56,7 @@ export const PLANS_CATALOG: PlanItem[] = [
       '1,000 Monte Carlo simulation paths per portfolio',
       '2 concurrent backtest execution slots',
       'NSE/BSE Equities + Nifty & BankNifty F&O contracts',
-      'Up to 10 saved custom formula indicators (M39)',
+      'Up to 10 saved custom formula indicators',
       'Live market streaming for 10 watchlist tickers',
       'Standard email support (24-hour turnaround)',
     ],
@@ -348,7 +348,7 @@ export const PLAN_LIMITS_COMPARISON: PlanLimitComparisonRow[] = [
     institutional: 'Direct low-latency WebSocket feed',
   },
   {
-    feature: 'GIFT Nifty Pre-Market Card (M18)',
+    feature: 'GIFT Nifty Pre-Market Card',
     category: 'Market Data & Feeds',
     tooltip: 'Daily early morning macro and overnight gap directional sentiment.',
     free: false,
@@ -366,7 +366,7 @@ export const PLAN_LIMITS_COMPARISON: PlanLimitComparisonRow[] = [
     institutional: 'Multi-broker sandbox & audit trail',
   },
   {
-    feature: 'BYOK Live Broker Routing (M46)',
+    feature: 'BYOK Live Broker Routing',
     category: 'Execution & Broker Integration',
     tooltip: 'Direct 1-click execution through Zerodha Kite, DhanHQ, or AngelOne.',
     free: false,
@@ -376,7 +376,7 @@ export const PLAN_LIMITS_COMPARISON: PlanLimitComparisonRow[] = [
   },
   // Analytics & Scripting
   {
-    feature: 'Custom Formula Language (M39)',
+    feature: 'Custom Formula Language',
     category: 'Analytics & Scripting',
     tooltip: 'Create custom indicators using mathematical and time-series syntax.',
     free: 'Built-in library only',
@@ -385,7 +385,7 @@ export const PLAN_LIMITS_COMPARISON: PlanLimitComparisonRow[] = [
     institutional: 'Custom Python / Rust WASM plugins',
   },
   {
-    feature: 'Scheduled Scanner Daemon (M41)',
+    feature: 'Scheduled Scanner Daemon',
     category: 'Analytics & Scripting',
     tooltip: 'Automated EOD screening of 2,000+ NSE symbols against your formulas.',
     free: false,
@@ -394,12 +394,12 @@ export const PLAN_LIMITS_COMPARISON: PlanLimitComparisonRow[] = [
     institutional: 'Sub-minute continuous scanner cluster',
   },
   {
-    feature: 'Portfolio Studio & Rebalancing (M15/M42)',
+    feature: 'Portfolio Studio & Rebalancing',
     category: 'Analytics & Scripting',
     free: 'Basic VaR only',
     plus: 'Factor Attribution & Regimes',
     pro: 'Full Mean-Variance & Rebalancing',
-    institutional: 'White-labeled PDF Tear-Sheets (M16)',
+    institutional: 'White-labeled PDF Tear-Sheets',
   },
   // Workspaces & Support
   {

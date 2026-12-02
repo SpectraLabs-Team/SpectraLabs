@@ -153,7 +153,7 @@ export function Privacy() {
       <section className="space-y-3">
         <div className="flex items-center gap-2">
           <FileText className="h-5 w-5 text-accent" />
-          <h2 className="text-xl font-bold text-ink">Legal Review &amp; Compliance Notes (M33 Alignment)</h2>
+          <h2 className="text-xl font-bold text-ink">Legal Review &amp; Compliance Notes</h2>
         </div>
         <div className="rounded-xl border border-ink/10 bg-panel/30 p-5 text-xs leading-relaxed text-ink/70 space-y-2">
           <p>
@@ -163,7 +163,7 @@ export function Privacy() {
             <strong>Legitimate Interests &amp; Legal Compliance:</strong> Security audit logs are maintained permanently under legitimate interests for fraud detection, unauthorized access auditing, and regulatory compliance obligations.
           </p>
           <p>
-            <strong>Policy Approvals:</strong> Formal data retention policy (M28 Decisions 1–6) approved on October 30, 2026. Statutory legal review (GDPR Art. 5(1)(e) &amp; UK DPA 2018) completed and signed on November 6, 2026.
+            <strong>Policy Approvals:</strong> Formal data retention policy decisions 1–6 approved on October 30, 2026. Statutory legal review (GDPR Art. 5(1)(e) &amp; UK DPA 2018) completed and signed on November 6, 2026.
           </p>
         </div>
       </section>

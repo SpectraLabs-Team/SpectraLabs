@@ -2,7 +2,7 @@ export const NAV: { href: string; label: string; external?: boolean }[] = [
   { href: '/#features', label: 'Features' },
   { href: '/#taxonomy', label: 'Taxonomy' },
   { href: '/#benchmarks', label: 'Benchmarks' },
-  { href: '/architecture', label: 'Architecture' },
+  { href: '/#architecture', label: 'Architecture' },
   { href: '/learn', label: 'Learn' },
 ];
 

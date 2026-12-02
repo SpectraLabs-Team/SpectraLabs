@@ -9,7 +9,7 @@ export function Footer({ className }: { className?: string }) {
     <footer className={cn('border-t border-ink/[0.07] bg-panel/40', className)}>
       <div className="mx-auto flex max-w-[1320px] flex-col gap-6 px-5 py-8 sm:px-8 lg:flex-row lg:items-center">
         <div>
-          <Logo />
+          <Link href="/" aria-label="Spectra Labs home"><Logo /></Link>
           <p className="mt-1.5 pl-[38px] text-xs text-ink/50">Evidence-First Quantitative Research</p>
         </div>
         <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2 lg:mx-auto">
@@ -22,6 +22,7 @@ export function Footer({ className }: { className?: string }) {
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[12px] text-ink/50">
           <Link href="/terms" className="transition hover:text-ink">Terms</Link>
           <Link href="/privacy" className="transition hover:text-ink">Privacy</Link>
+          <a href="mailto:spectralabs.team@gmail.com?subject=Spectra%20Labs%20Contact" className="transition hover:text-ink">Contact us</a>
           <span>v0.7.0</span>
           <span>Proprietary · all rights reserved</span>
         </div>

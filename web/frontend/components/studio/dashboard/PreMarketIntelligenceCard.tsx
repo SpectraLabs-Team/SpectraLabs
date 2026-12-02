@@ -82,6 +82,7 @@ const CUSTOM_CHECKLIST_STORAGE_KEY = 'spectra_premarket_custom_checklist';
 const DELETED_DEFAULTS_KEY = 'spectra_premarket_deleted_defaults';
 const CUSTOM_LABELS_KEY = 'spectra_premarket_custom_labels';
 const HIDE_DONE_KEY = 'spectra_premarket_hide_done';
+const workspaceStorageKey = (workspaceId: string, key: string) => `${key}:${workspaceId}`;
 
 interface ChecklistItem {
   id: string;
@@ -113,6 +114,7 @@ export function PreMarketIntelligenceCard() {
   const [countdown, setCountdown] = useState<number>(0);
 
   const [showMacroMatrix, setShowMacroMatrix] = useState(false);
+  const [workspaceId, setWorkspaceId] = useState<string | null>(null);
 
   // Interactive Checklist (9:00 AM Daily Readiness Workflow)
   const [checkedItems, setCheckedItems] = useState<Record<string, boolean>>(DEFAULT_CHECKED_STATE);
@@ -126,43 +128,52 @@ export function PreMarketIntelligenceCard() {
   const editInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    fetch('/api/auth/session', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((session) => setWorkspaceId(session?.workspace?.id ?? null))
+      .catch(() => setWorkspaceId(null));
+  }, []);
+
+  useEffect(() => {
+    if (!workspaceId) return;
+    const key = (name: string) => workspaceStorageKey(workspaceId, name);
     try {
-      const stored = localStorage.getItem(CHECKLIST_STORAGE_KEY);
+      const stored = localStorage.getItem(key(CHECKLIST_STORAGE_KEY));
       if (stored) {
         const parsed = JSON.parse(stored);
         if (parsed && typeof parsed === 'object') {
           setCheckedItems({ ...DEFAULT_CHECKED_STATE, ...parsed });
         }
       }
-      const storedCustom = localStorage.getItem(CUSTOM_CHECKLIST_STORAGE_KEY);
+      const storedCustom = localStorage.getItem(key(CUSTOM_CHECKLIST_STORAGE_KEY));
       if (storedCustom) {
         const parsedCustom = JSON.parse(storedCustom);
         if (Array.isArray(parsedCustom)) {
           setCustomItems(parsedCustom.filter((item) => item && typeof item.id === 'string' && typeof item.label === 'string'));
         }
       }
-      const storedDeleted = localStorage.getItem(DELETED_DEFAULTS_KEY);
+      const storedDeleted = localStorage.getItem(key(DELETED_DEFAULTS_KEY));
       if (storedDeleted) {
         const parsedDeleted = JSON.parse(storedDeleted);
         if (Array.isArray(parsedDeleted)) {
           setDeletedDefaults(new Set(parsedDeleted));
         }
       }
-      const storedLabels = localStorage.getItem(CUSTOM_LABELS_KEY);
+      const storedLabels = localStorage.getItem(key(CUSTOM_LABELS_KEY));
       if (storedLabels) {
         const parsedLabels = JSON.parse(storedLabels);
         if (parsedLabels && typeof parsedLabels === 'object') {
           setCustomLabels(parsedLabels);
         }
       }
-      const storedHideDone = localStorage.getItem(HIDE_DONE_KEY);
+      const storedHideDone = localStorage.getItem(key(HIDE_DONE_KEY));
       if (storedHideDone) {
         setHideDone(storedHideDone === 'true');
       }
     } catch {
       // ignore
     }
-  }, []);
+  }, [workspaceId]);
 
   const allChecklistItems = useMemo(
     () => [
@@ -176,7 +187,7 @@ export function PreMarketIntelligenceCard() {
 
   const persistChecked = (updated: Record<string, boolean>) => {
     try {
-      localStorage.setItem(CHECKLIST_STORAGE_KEY, JSON.stringify(updated));
+      if (workspaceId) localStorage.setItem(workspaceStorageKey(workspaceId, CHECKLIST_STORAGE_KEY), JSON.stringify(updated));
     } catch {
       // ignore
     }
@@ -184,7 +195,7 @@ export function PreMarketIntelligenceCard() {
 
   const persistCustom = (updated: ChecklistItem[]) => {
     try {
-      localStorage.setItem(CUSTOM_CHECKLIST_STORAGE_KEY, JSON.stringify(updated));
+      if (workspaceId) localStorage.setItem(workspaceStorageKey(workspaceId, CUSTOM_CHECKLIST_STORAGE_KEY), JSON.stringify(updated));
     } catch {
       // ignore
     }
@@ -239,19 +250,19 @@ export function PreMarketIntelligenceCard() {
 
   const persistDeleted = (updated: Set<string>) => {
     try {
-      localStorage.setItem(DELETED_DEFAULTS_KEY, JSON.stringify([...updated]));
+      if (workspaceId) localStorage.setItem(workspaceStorageKey(workspaceId, DELETED_DEFAULTS_KEY), JSON.stringify([...updated]));
     } catch { /* ignore */ }
   };
 
   const persistCustomLabels = (updated: Record<string, string>) => {
     try {
-      localStorage.setItem(CUSTOM_LABELS_KEY, JSON.stringify(updated));
+      if (workspaceId) localStorage.setItem(workspaceStorageKey(workspaceId, CUSTOM_LABELS_KEY), JSON.stringify(updated));
     } catch { /* ignore */ }
   };
 
   const persistHideDone = (val: boolean) => {
     try {
-      localStorage.setItem(HIDE_DONE_KEY, String(val));
+      if (workspaceId) localStorage.setItem(workspaceStorageKey(workspaceId, HIDE_DONE_KEY), String(val));
     } catch { /* ignore */ }
   };
 

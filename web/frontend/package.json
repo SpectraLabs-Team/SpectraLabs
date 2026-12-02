@@ -8,7 +8,7 @@
     "build": "next build --webpack",
     "prestart": "node scripts/db-migrate.mjs",
     "start": "next start",
-    "lint": "eslint app components lib middleware.ts next.config.js",
+    "lint": "eslint app components lib proxy.ts next.config.js",
     "setup": "node scripts/setup-env.mjs",
     "db:migrate": "node scripts/db-migrate.mjs",
     "db:import-users": "node scripts/import-users.mjs",
@@ -59,6 +59,9 @@
     "test:format": "node scripts/test-format.mjs",
     "smoke": "node scripts/smoke-tabs.mjs",
     "smoke:login": "node scripts/smoke-tabs.mjs --login"
+  },
+  "overrides": {
+    "cross-spawn": "7.1.2"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",

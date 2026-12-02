@@ -496,9 +496,6 @@ export function TradingChart({
   const [viewWindow, setViewWindow] = useState<{ start: number; end: number }>({ start: 0, end: 0 });
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [crosshair, setCrosshair] = useState<{ x: number; y: number; price: number } | null>(null);
-  const [yScaleFactor, setYScaleFactor] = useState<number>(1);
-  const yScaleDragRef = useRef<{ startY: number; startFactor: number } | null>(null);
-  const [priceAlerts, setPriceAlerts] = useState<{ id: string; price: number }[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const dragStartRef = useRef<{ x: number; startIdx: number; endIdx: number } | null>(null);
 
@@ -700,13 +697,11 @@ export function TradingChart({
       }
     }
 
-    // Add padding to price range (scaled by yScaleFactor around midpoint)
+    // Add padding to price range
     const priceRange = maxPrice - minPrice || 1;
-    const midPrice = (minPrice + maxPrice) / 2;
-    const halfSpan = (priceRange * 0.55) / Math.max(0.25, Math.min(4, yScaleFactor));
-    const paddedMin = Math.max(0.01, midPrice - halfSpan);
-    const paddedMax = midPrice + halfSpan;
-    const fullPriceRange = paddedMax - paddedMin || 1;
+    const paddedMin = Math.max(0.01, minPrice - priceRange * 0.05);
+    const paddedMax = maxPrice + priceRange * 0.05;
+    const fullPriceRange = paddedMax - paddedMin;
 
     const priceToY = (p: number) => {
       return candleChartHeight - ((p - paddedMin) / fullPriceRange) * candleChartHeight + 10;
@@ -1063,35 +1058,6 @@ export function TradingChart({
       ctx.font = "bold 10px -apple-system, BlinkMacSystemFont, sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(lastBar.c.toFixed(2), chartWidth + priceScaleWidth / 2, latestY + 3.5);
-    }
-
-    // Price Alert Lines (right-click to add/remove)
-    if (priceAlerts.length > 0) {
-      for (const alert of priceAlerts) {
-        if (alert.price < paddedMin || alert.price > paddedMax) continue;
-        const ay = Math.round(priceToY(alert.price)) + 0.5;
-        if (ay < 10 || ay > candleChartHeight + 10) continue;
-        ctx.save();
-        ctx.setLineDash([5, 4]);
-        ctx.strokeStyle = '#F59E0B';
-        ctx.lineWidth = 1.25;
-        ctx.beginPath();
-        ctx.moveTo(0, ay);
-        ctx.lineTo(chartWidth, ay);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.fillStyle = '#F59E0B';
-        const pillH = 16;
-        const pillY = ay - pillH / 2;
-        ctx.beginPath();
-        ctx.roundRect ? ctx.roundRect(chartWidth + 2, pillY, priceScaleWidth - 4, pillH, 3) : ctx.fillRect(chartWidth + 2, pillY, priceScaleWidth - 4, pillH);
-        ctx.fill();
-        ctx.fillStyle = '#0B0F17';
-        ctx.font = 'bold 9px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(alert.price.toFixed(2), chartWidth + priceScaleWidth / 2, ay + 3);
-        ctx.restore();
-      }
     }
 
     // Draw Crosshair (TradingView Pro sub-pixel dashed lines + rounded callout badges)
@@ -1852,8 +1818,6 @@ export function TradingChart({
     theme,
     effectiveOverlays,
     effectiveSubpanes,
-    yScaleFactor,
-    priceAlerts,
     localDrawings,
     inProgressDrawing,
     selectedDrawingId,
@@ -1902,21 +1866,7 @@ export function TradingChart({
         typeof bars[actualIdx]?.t === 'string'
           ? new Date(bars[actualIdx].t).getTime()
           : Number(bars[actualIdx]?.t || Date.now());
-      let clickedPrice = minP + ((10 + candleChartHeight - y) / candleChartHeight) * pRange;
-      // Magnet snap to nearest candle OHLC within ~8px
-      const snapBar = bars[actualIdx];
-      if (snapBar) {
-        const ohlc = [snapBar.o, snapBar.h, snapBar.l, snapBar.c];
-        let bestDistPx = 8;
-        for (const pVal of ohlc) {
-          const pY = 10 + candleChartHeight - ((pVal - minP) / pRange) * candleChartHeight;
-          const dist = Math.abs(pY - y);
-          if (dist <= bestDistPx) {
-            bestDistPx = dist;
-            clickedPrice = pVal;
-          }
-        }
-      }
+      const clickedPrice = minP + ((10 + candleChartHeight - y) / candleChartHeight) * pRange;
 
       if (activeDrawingTool === 'trendline') {
         if (!inProgressDrawing) {
@@ -2062,13 +2012,6 @@ export function TradingChart({
     const priceScaleWidth = 65;
     const chartWidth = rect.width - priceScaleWidth;
 
-    if (yScaleDragRef.current) {
-      const dy = e.clientY - yScaleDragRef.current.startY;
-      const nextFactor = Math.max(0.25, Math.min(4, yScaleDragRef.current.startFactor * Math.exp(-dy * 0.006)));
-      setYScaleFactor(nextFactor);
-      return;
-    }
-
     if (x <= chartWidth && x >= 0) {
       const { start, end } = viewWindow;
       const count = end - start + 1;
@@ -2100,15 +2043,6 @@ export function TradingChart({
   const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (bars.length === 0) return;
     const canvas = canvasRef.current;
-    if (canvas) {
-      const rect = canvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const chartWidth = rect.width - 65;
-      if (x > chartWidth && e.button === 0) {
-        yScaleDragRef.current = { startY: e.clientY, startFactor: yScaleFactor };
-        return;
-      }
-    }
     if (canvas && activeDrawingTool) {
       const rect = canvas.getBoundingClientRect();
       const x = e.clientX - rect.left;
@@ -2191,44 +2125,6 @@ export function TradingChart({
   const handleMouseUp = () => {
     setIsDragging(false);
     dragStartRef.current = null;
-    yScaleDragRef.current = null;
-  };
-
-  const handleContextMenu = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    e.preventDefault();
-    const canvas = canvasRef.current;
-    if (!canvas || bars.length === 0) return;
-    const rect = canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    const chartWidth = rect.width - 65;
-    if (x > chartWidth || x < 0) return;
-    const { start, end } = viewWindow;
-    const visibleBars = bars.slice(start, end + 1);
-    if (visibleBars.length === 0) return;
-    let minP = Infinity;
-    let maxP = -Infinity;
-    for (const b of visibleBars) {
-      if (b.l < minP) minP = b.l;
-      if (b.h > maxP) maxP = b.h;
-    }
-    const pRange = maxP - minP || 1;
-    const midP = (minP + maxP) / 2;
-    const halfSpan = (pRange * 0.55) / Math.max(0.25, Math.min(4, yScaleFactor));
-    const pMin = Math.max(0.01, midP - halfSpan);
-    const pMax = midP + halfSpan;
-    const subCount = (effectiveSubpanes || []).filter((s) => s.visible !== false).length;
-    const totalUsableHeight = rect.height - 24;
-    const subPaneHeight = subCount > 0 ? Math.min(110, Math.max(65, Math.floor((totalUsableHeight * 0.45) / subCount))) : 0;
-    const mainChartHeight = totalUsableHeight - subCount * subPaneHeight;
-    const candleChartHeight = mainChartHeight - Math.floor(mainChartHeight * 0.18) - 10;
-    if (y > candleChartHeight + 10) return;
-    const clickedPrice = pMin + ((candleChartHeight + 10 - y) / candleChartHeight) * (pMax - pMin);
-    setPriceAlerts((prev) => {
-      const existing = prev.find((a) => Math.abs(a.price - clickedPrice) / clickedPrice < 0.005);
-      if (existing) return prev.filter((a) => a.id !== existing.id);
-      return [...prev, { id: `alert_${Date.now()}`, price: clickedPrice }];
-    });
   };
 
   const handleMouseLeave = () => {
@@ -2569,11 +2465,6 @@ export function TradingChart({
                 onMouseMove={handleMouseMove}
                 onMouseDown={handleMouseDown}
                 onMouseUp={handleMouseUp}
-                onContextMenu={handleContextMenu}
-                onDoubleClick={(e) => {
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  if (e.clientX - rect.left > rect.width - 65) setYScaleFactor(1);
-                }}
                 onMouseLeave={handleMouseLeave}
                 onTouchStart={handleTouchStart}
                 onTouchMove={handleTouchMove}

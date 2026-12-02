@@ -3,7 +3,7 @@ name: ci
 # everything twice). A newer push cancels the run it replaces.
 on:
   push:
-    branches: [main]
+    branches: ['**']
   pull_request:
   workflow_dispatch:
 

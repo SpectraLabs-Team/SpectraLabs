@@ -4,7 +4,7 @@ import { Header } from '@/components/landing/Header';
 import { Privacy } from '@/components/landing/Privacy';
 
 export const metadata: Metadata = {
-  title: 'Privacy & Data Retention Policy | Spectra Labs',
+  title: 'Privacy & Data Retention Policy',
   description: 'Data retention schedules, privacy policies, and security commitments for the Spectra Labs quantitative platform.',
 };
 

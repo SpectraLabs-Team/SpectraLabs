@@ -1,10 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import type { ReactNode } from 'react';
-import { ArrowRight, CheckCircle2, Lock, Sparkles } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { ArrowRight, CheckCircle2, Clock, Lock, Sparkles } from 'lucide-react';
 import { GlassCard } from './primitives';
-import { TIER_META, useSubscriptionTier, type PlanTier } from '@/lib/useSubscriptionTier';
+import { startFreeTrial, TIER_META, useSubscriptionTier, type PlanTier } from '@/lib/useSubscriptionTier';
 import { cn } from '@/lib/utils';
 
 interface TierGateProps {
@@ -24,11 +24,24 @@ export function TierGate({
   children,
   compact = false,
 }: TierGateProps) {
-  const { tier, isTierAllowed, loading } = useSubscriptionTier();
+  const { tier, isTierAllowed, loading, trialEligible } = useSubscriptionTier();
+  const [startingTrial, setStartingTrial] = useState(false);
+  const [trialError, setTrialError] = useState<string | null>(null);
 
   if (loading || isTierAllowed(requiredTier)) {
     return <>{children}</>;
   }
+
+  const canStartTrial = tier === 'free' && trialEligible && (requiredTier === 'plus' || requiredTier === 'pro');
+  const handleStartTrial = async () => {
+    setStartingTrial(true);
+    setTrialError(null);
+    const res = await startFreeTrial(requiredTier === 'plus' ? 'plus' : 'pro');
+    if (!res.ok) {
+      setTrialError(res.error || 'Could not start free trial');
+    }
+    setStartingTrial(false);
+  };
 
   const reqMeta = TIER_META[requiredTier];
   const curMeta = TIER_META[tier];
@@ -51,14 +64,27 @@ export function TierGate({
               <p className="mt-1 text-xs text-ink/65">{description}</p>
             </div>
           </div>
-          <Link
-            href="/settings/billing"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 text-xs font-semibold text-white shadow-glow transition hover:opacity-95"
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            Upgrade to {reqMeta.short}
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {canStartTrial && (
+              <button
+                type="button"
+                disabled={startingTrial}
+                onClick={handleStartTrial}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25 transition disabled:opacity-50"
+              >
+                <Clock className="h-3.5 w-3.5" />
+                {startingTrial ? 'Activating...' : '7-Day Free Trial'}
+              </button>
+            )}
+            <Link
+              href="/settings/billing"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 text-xs font-semibold text-white shadow-glow transition hover:opacity-95"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Upgrade to {reqMeta.short}
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
         </div>
       </GlassCard>
     );
@@ -111,11 +137,28 @@ export function TierGate({
             </div>
           )}
 
+          {trialError && (
+            <p className="text-xs text-loss">{trialError}</p>
+          )}
+
           <div className="flex w-full flex-wrap items-center justify-between gap-3 border-t border-ink/[0.07] pt-5">
             <p className="text-xs text-ink/50">
-              Upgrade anytime with instant Razorpay activation (UPI, Cards, NetBanking) &amp; GST invoicing.
+              {canStartTrial
+                ? 'Try 7 days free with zero card required, or subscribe anytime via Razorpay / UPI.'
+                : 'Upgrade anytime with Razorpay Checkout (UPI QR, Cards, NetBanking) & GST invoicing.'}
             </p>
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
+              {canStartTrial && (
+                <button
+                  type="button"
+                  disabled={startingTrial}
+                  onClick={handleStartTrial}
+                  className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-2.5 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25 disabled:opacity-50"
+                >
+                  <Clock className="h-4 w-4" />
+                  {startingTrial ? 'Activating 7-Day Trial...' : `Start 7-Day Free Trial (${reqMeta.short})`}
+                </button>
+              )}
               <Link
                 href="/settings/billing"
                 className="inline-flex items-center gap-2 rounded-xl bg-accent-gradient px-5 py-2.5 text-xs font-semibold text-onaccent shadow-glow transition hover:opacity-95"

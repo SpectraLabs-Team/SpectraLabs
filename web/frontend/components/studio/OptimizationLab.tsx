@@ -43,8 +43,10 @@ import { listStrategies, type StrategySummary } from '@/lib/strategies';
 import { cn } from '@/lib/utils';
 import { InfoTip, MetricLabel } from '@/components/ui/MetricInfo';
 import { RunReports } from '@/components/studio/RunReports';
+import { useSubscriptionTier } from '@/lib/useSubscriptionTier';
 
 export function OptimizationLab() {
+  const { limits } = useSubscriptionTier();
   const [activeTab, setActiveTab] = useState<'sweeps' | 'walkforward' | 'overfitting' | 'holdout'>('sweeps');
   const [datasets, setDatasets] = useState<DatasetVersion[]>([]);
   const [strategies, setStrategies] = useState<StrategySummary[]>([]);
@@ -190,12 +192,18 @@ export function OptimizationLab() {
     setError(null);
     try {
       const grid = JSON.parse(sweepParamGridText);
+      const effectiveMaxTrials =
+        limits.maxOptimizationTrials === Infinity
+          ? sweepMethod === 'random'
+            ? sweepMaxTrials
+            : undefined
+          : Math.min(sweepMaxTrials, limits.maxOptimizationTrials);
       await queueSweep({
         dataset_version_id: sweepDatasetId,
         strategy: sweepStrategy,
         param_grid: grid,
-        method: sweepMethod,
-        max_trials: sweepMethod === 'random' ? sweepMaxTrials : undefined,
+        method: effectiveMaxTrials !== undefined && sweepMethod === 'grid' ? 'random' : sweepMethod,
+        max_trials: effectiveMaxTrials,
         objective: 'sharpe',
       });
       refreshSweeps();

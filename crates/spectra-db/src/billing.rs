@@ -458,6 +458,52 @@ pub async fn upsert_subscription(
     Ok(sub)
 }
 
+/// Checks whether a user has already used their one-time free trial.
+pub async fn has_used_free_trial(pool: &PgPool, user_id: Uuid) -> Result<bool, Error> {
+    let count: i64 = sqlx::query_scalar(
+        r"
+        SELECT COUNT(*)
+        FROM subscriptions
+        WHERE user_id = $1
+          AND razorpay_subscription_id LIKE 'trial_%'
+        ",
+    )
+    .bind(user_id)
+    .fetch_one(pool)
+    .await?;
+
+    Ok(count > 0)
+}
+
+/// Activates a one-time free trial for `tier` lasting `days` days.
+pub async fn start_free_trial(
+    pool: &PgPool,
+    user_id: Uuid,
+    workspace_id: Option<Uuid>,
+    tier: PlanTier,
+    days: i64,
+) -> Result<Subscription, Error> {
+    let now = Utc::now();
+    let period_end = now + chrono::Duration::days(days);
+    let trial_id = format!("trial_{}", user_id.simple());
+    let plan_id = format!("plan_{}_trial", tier.as_str());
+
+    upsert_subscription(
+        pool,
+        user_id,
+        workspace_id,
+        tier,
+        BillingInterval::Monthly,
+        SubscriptionStatus::Authenticated,
+        Some(&trial_id),
+        Some(&plan_id),
+        None,
+        now,
+        period_end,
+    )
+    .await
+}
+
 /// Fetches the user's GST billing profile.
 pub async fn get_gst_profile(pool: &PgPool, user_id: Uuid) -> Result<Option<GstBillingProfile>, Error> {
     let profile = sqlx::query_as::<_, GstBillingProfile>(

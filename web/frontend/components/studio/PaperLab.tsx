@@ -70,7 +70,6 @@ import { TradingChart, type ComparisonSeries } from './TradingChart';
 import { TradingViewWidget } from './TradingViewWidget';
 import { BacktestToPaperGap } from './BacktestToPaperGap';
 import { IndianBrokerPanel } from './IndianBrokerPanel';
-import { TierGate } from '@/components/ui/TierGate';
 import { PaperReportPanel } from './ReportPanel';
 import { InfoTip, MetricLabel } from '@/components/ui/MetricInfo';
 import { getKillSwitches } from '@/lib/riskCenter';
@@ -1543,19 +1542,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
       </div>
 
       {tradingMode === 'india_fo' ? (
-        <TierGate
-          requiredTier="pro"
-          featureName="Zerodha Kite & DhanHQ Indian F&O Routing"
-          description="Connect your own Zerodha Kite Connect or DhanHQ API keys for 1-click SEBI-compliant NSE/BSE/NFO order routing, live margin synchronization, and emergency kill-switch controls."
-          highlights={[
-            'BYOK Zerodha Kite & DhanHQ Execution',
-            '1-Click SEBI Safe-Harbor Confirmation',
-            'Real-Time Margin & Equity Synchronization',
-            'Pre-Trade Order Caps & Emergency Kill Switch',
-          ]}
-        >
-          <IndianBrokerPanel />
-        </TierGate>
+        <IndianBrokerPanel />
       ) : (
         <>
       {/* Emergency Kill Switch Active Banner */}
@@ -2950,17 +2937,10 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
         {/* Tab 5: Backtest-to-Paper Gap Analysis (M10) */}
         {bottomTab === 'gap' && (
           <div className="mt-4">
-            <TierGate
-              requiredTier="pro"
-              compact
-              featureName="Backtest-to-Paper Gap Verification"
-              description="Upgrade to Pro Quant (₹1,199/mo) to verify slippage drift, tracking error, and execution parity between paper fills and simulated backtests."
-            >
             <BacktestToPaperGap readOnly />
             <div className="mt-5">
               <PaperReportPanel />
             </div>
-            </TierGate>
           </div>
         )}
           </>

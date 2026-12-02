@@ -19,12 +19,14 @@ import { GstInvoiceViewer } from '@/components/billing/GstInvoiceViewer';
 import { PlanComparisonTable } from '@/components/billing/PlanComparisonTable';
 import { RazorpayCheckoutModal, CheckoutOrderData } from '@/components/billing/RazorpayCheckoutModal';
 import { Footer } from '@/components/landing/Footer';
+import { fetchCurrentSubscriptionTier, startFreeTrial } from '@/lib/useSubscriptionTier';
 import {
   CreditCard,
   Building2,
   FileText,
   CheckCircle2,
   AlertCircle,
+  Clock,
   ShieldCheck,
   Zap,
   ArrowRight,
@@ -190,14 +192,19 @@ export default function BillingSettingsPage() {
 
       const checkoutData = await res.json();
 
-      // Open unified checkout modal with tax breakdown & payment options
+      // Open unified checkout modal with tax breakdown & real payment options
       const orderData: CheckoutOrderData = {
         subscription_id: checkoutData.subscription_id,
-        razorpay_key_id: checkoutData.razorpay_key_id || 'rzp_test_spectra_india',
+        gateway_mode: checkoutData.gateway_mode || 'unconfigured',
+        razorpay_key_id: checkoutData.razorpay_key_id || '',
+        razorpay_order_id: checkoutData.razorpay_order_id || null,
+        merchant_upi_id: checkoutData.merchant_upi_id || null,
+        merchant_name: checkoutData.merchant_name || 'SpectraLabs',
+        upi_uri: checkoutData.upi_uri || null,
         plan_tier: checkoutData.plan_tier || planTier,
         plan_name: checkoutData.plan_name || `SpectraLabs ${planTier.toUpperCase()}`,
         billing_interval: checkoutData.billing_interval || billingInterval,
-        subtotal_paisa: checkoutData.subtotal_paisa || (planTier === 'plus' ? 49900 : planTier === 'pro' ? 249900 : 999900),
+        subtotal_paisa: checkoutData.subtotal_paisa || (planTier === 'plus' ? 49900 : planTier === 'pro' ? 119900 : 799900),
         estimated_gst_paisa: checkoutData.estimated_gst_paisa || 0,
         estimated_total_paisa: checkoutData.estimated_total_paisa || 0,
         currency: checkoutData.currency || 'INR',
@@ -210,6 +217,30 @@ export default function BillingSettingsPage() {
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Error starting checkout';
       setStatusMessage({ type: 'error', text: msg });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  // Start 7-day free trial (Plus or Pro)
+  const handleStartTrial = async (planTier: 'plus' | 'pro') => {
+    try {
+      setActionLoading(true);
+      setStatusMessage(null);
+      const res = await startFreeTrial(planTier);
+      if (!res.ok) {
+        throw new Error(res.error || 'Could not start 7-day free trial');
+      }
+      setStatusMessage({
+        type: 'success',
+        text: `Your 7-day ${planTier === 'pro' ? 'Pro Quant' : 'Plus Trader'} free trial is now active!`,
+      });
+      await fetchBillingData();
+    } catch (err: unknown) {
+      setStatusMessage({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Could not activate free trial',
+      });
     } finally {
       setActionLoading(false);
     }
@@ -245,6 +276,8 @@ export default function BillingSettingsPage() {
 
   const currentTier = subscription?.plan_tier || 'free';
   const isCanceled = subscription?.cancel_at_period_end || subscription?.status === 'canceled';
+  const isTrial = Boolean((subscription as SubscriptionInfo & { is_trial?: boolean } | null)?.is_trial);
+  const trialEligible = Boolean((subscription as SubscriptionInfo & { trial_eligible?: boolean } | null)?.trial_eligible);
 
   return (
     <div className="min-h-screen bg-canvas text-ink">
@@ -337,6 +370,48 @@ export default function BillingSettingsPage() {
         {/* Tab 1: Plans Catalog */}
         {activeTab === 'plans' && (
           <div className="space-y-8">
+            {/* 7-Day Free Trial Banner (when eligible on Free tier) */}
+            {trialEligible && currentTier === 'free' && (
+              <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] p-5 backdrop-blur-md">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/15 text-emerald-400">
+                      <Clock className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-emerald-300">
+                          No Card Required
+                        </span>
+                        <h2 className="text-sm font-bold text-ink">Start Your 7-Day Free Trial</h2>
+                      </div>
+                      <p className="mt-1 text-xs text-ink/70">
+                        Unlock <strong>Plus Trader</strong> (15m bars, Company Research, Alpaca Paper) or <strong>Pro Quant</strong> (Alpha Workbench, Optimization Lab, Zerodha/Dhan, 1m bars) free for 7 days.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      disabled={actionLoading}
+                      onClick={() => handleStartTrial('plus')}
+                      className="rounded-xl border border-emerald-500/35 bg-panel px-3.5 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/10 transition disabled:opacity-50"
+                    >
+                      Try Plus (7 Days Free)
+                    </button>
+                    <button
+                      type="button"
+                      disabled={actionLoading}
+                      onClick={() => handleStartTrial('pro')}
+                      className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-md hover:bg-emerald-500 transition disabled:opacity-50"
+                    >
+                      Try Pro Quant (7 Days Free)
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Active Subscription Overview Card */}
             {subscription && currentTier !== 'free' && (
               <div className="rounded-2xl border border-accent/20 bg-accent/[0.03] p-6 backdrop-blur-md">
@@ -461,14 +536,14 @@ export default function BillingSettingsPage() {
                       </ul>
                     </div>
 
-                    <div className="mt-8 pt-4">
+                    <div className="mt-8 pt-4 space-y-2">
                       {isCurrent ? (
                         <button
                           type="button"
                           disabled
                           className="w-full rounded-xl border border-ink/10 bg-ink/[0.03] py-2.5 text-xs font-semibold text-ink/40 cursor-default"
                         >
-                          Current Active Tier
+                          {isTrial ? 'Active 7-Day Trial' : 'Current Active Tier'}
                         </button>
                       ) : plan.tier === 'free' ? (
                         <button
@@ -479,19 +554,32 @@ export default function BillingSettingsPage() {
                           Default Tier
                         </button>
                       ) : (
-                        <button
-                          type="button"
-                          disabled={actionLoading}
-                          onClick={() => handleUpgrade(plan.tier)}
-                          className={`w-full rounded-xl py-2.5 text-xs font-semibold transition flex items-center justify-center gap-2 ${
-                            plan.recommended
-                              ? 'bg-accent text-white hover:bg-accent/90 shadow-md shadow-accent/20'
-                              : 'border border-ink/20 bg-ink/[0.05] text-ink hover:bg-ink/10'
-                          }`}
-                        >
-                          {actionLoading ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}
-                          Upgrade via UPI Autopay / Card
-                        </button>
+                        <>
+                          {trialEligible && (plan.tier === 'plus' || plan.tier === 'pro') && (
+                            <button
+                              type="button"
+                              disabled={actionLoading}
+                              onClick={() => handleStartTrial(plan.tier as 'plus' | 'pro')}
+                              className="w-full rounded-xl border border-emerald-500/40 bg-emerald-500/10 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20 transition flex items-center justify-center gap-1.5 disabled:opacity-50"
+                            >
+                              <Clock className="h-3.5 w-3.5" />
+                              Start 7-Day Free Trial
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            disabled={actionLoading}
+                            onClick={() => handleUpgrade(plan.tier)}
+                            className={`w-full rounded-xl py-2.5 text-xs font-semibold transition flex items-center justify-center gap-2 ${
+                              plan.recommended
+                                ? 'bg-accent text-white hover:bg-accent/90 shadow-md shadow-accent/20'
+                                : 'border border-ink/20 bg-ink/[0.05] text-ink hover:bg-ink/10'
+                            }`}
+                          >
+                            {actionLoading ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}
+                            Pay via Razorpay / UPI QR
+                          </button>
+                        </>
                       )}
                     </div>
                   </div>
@@ -769,12 +857,13 @@ export default function BillingSettingsPage() {
           gstProfile={gstProfile}
           billingInterval={billingInterval}
           onClose={() => setCheckoutOrder(null)}
-          onSuccess={(invoice) => {
+          onSuccess={() => {
             setCheckoutOrder(null);
             setStatusMessage({
               type: 'success',
               text: `Plan successfully upgraded to ${checkoutOrder.plan_tier.toUpperCase()}! Active entitlement unlocked.`,
             });
+            fetchCurrentSubscriptionTier(true);
             fetchBillingData();
           }}
         />

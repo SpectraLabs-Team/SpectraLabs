@@ -82,41 +82,47 @@ describe('Subscription Tier Limits & Gating Specifications', () => {
     assert.ok(content.includes('Advanced Quant Feature: Hidden Markov Models'), 'Must render Plus tier feature notice banner');
   });
 
-  it('useSubscriptionTier.ts defines hierarchical tier weights and limits', () => {
+  it('useSubscriptionTier.ts defines hierarchical tier weights and granular simulation limits', () => {
     assert.ok(fs.existsSync(subTierPath), 'useSubscriptionTier.ts must exist');
     const content = fs.readFileSync(subTierPath, 'utf8');
 
     assert.ok(content.includes('TIER_WEIGHTS'), 'Must define TIER_WEIGHTS');
     assert.ok(content.includes('TIER_LIMITS'), 'Must define TIER_LIMITS');
-    assert.ok(content.includes('TAB_TIER_REQUIREMENTS'), 'Must define TAB_TIER_REQUIREMENTS');
     assert.ok(content.includes('dailyBacktests: 5'), 'Free tier must have 5 daily backtests');
     assert.ok(content.includes('dailyBacktests: 50'), 'Plus tier must have 50 daily backtests');
+    assert.ok(content.includes('maxMonteCarloPaths: 1_000'), 'Free tier must limit Monte Carlo paths to 1,000');
+    assert.ok(content.includes('maxOptimizationTrials: 10'), 'Free tier must limit optimization trials to 10');
+    assert.ok(content.includes('maxPortfolioAssets: 1'), 'Free tier must limit portfolio to 1 stock at a time');
+    assert.ok(content.includes('maxSymbolComparison: 0'), 'Free tier must disallow multi-stock comparison');
   });
 
-  it('StudioShell.tsx and StudioApp.tsx enforce workspace tab locks and TierGate upgrades', () => {
+  it('StudioShell.tsx and StudioApp.tsx keep all workspaces accessible without tab lockouts', () => {
     const shell = fs.readFileSync(path.resolve(root, 'components/studio/StudioShell.tsx'), 'utf8');
     const app = fs.readFileSync(path.resolve(root, 'components/studio/StudioApp.tsx'), 'utf8');
     const gate = fs.readFileSync(path.resolve(root, 'components/ui/TierGate.tsx'), 'utf8');
 
     assert.ok(gate.includes('/settings/billing'), 'TierGate links to billing page');
-    assert.ok(shell.includes('TAB_TIER_REQUIREMENTS'), 'StudioShell reads TAB_TIER_REQUIREMENTS');
-    assert.ok(shell.includes('isLocked'), 'StudioShell renders lock indicators on locked tabs');
+    assert.ok(!shell.includes('isLocked'), 'StudioShell must not lock out workspace tabs');
     for (const tab of ['alpha', 'risk', 'risk-center', 'paper', 'research', 'portfolio', 'optimization', 'benchmark', 'registry']) {
       assert.ok(app.includes(`tab === '${tab}'`), `StudioApp renders tab ${tab}`);
     }
-    assert.ok(app.includes('<TierGate'), 'StudioApp wraps paid tabs in TierGate');
+    assert.ok(!app.includes('<TierGate'), 'StudioApp must not wrap entire tabs in TierGate');
   });
 
-  it('DataLab, PaperLab, TradingChart, and MarketSettings enforce sub-feature tier gates', () => {
+  it('Workspaces enforce granular simulation, comparison, and single-stock limits', () => {
+    const backtestLab = fs.readFileSync(path.resolve(root, 'components/studio/BacktestLab.tsx'), 'utf8');
+    const optLab = fs.readFileSync(path.resolve(root, 'components/studio/OptimizationLab.tsx'), 'utf8');
+    const portfolioStudio = fs.readFileSync(path.resolve(root, 'components/studio/PortfolioStudio.tsx'), 'utf8');
     const dataLab = fs.readFileSync(path.resolve(root, 'components/studio/DataLab.tsx'), 'utf8');
-    const paperLab = fs.readFileSync(path.resolve(root, 'components/studio/PaperLab.tsx'), 'utf8');
     const chart = fs.readFileSync(path.resolve(root, 'components/studio/TradingChart.tsx'), 'utf8');
     const settings = fs.readFileSync(path.resolve(root, 'components/studio/MarketSettings.tsx'), 'utf8');
 
+    assert.ok(backtestLab.includes('Multi-Run & Multi-Stock Comparison'), 'BacktestLab gates multi-run comparison');
+    assert.ok(optLab.includes('maxOptimizationTrials'), 'OptimizationLab enforces maxOptimizationTrials');
+    assert.ok(portfolioStudio.includes('maxPortfolioAssets'), 'PortfolioStudio enforces single-stock limit on Free');
     assert.ok(dataLab.includes('csvUploadAllowed'), 'DataLab gates CSV upload behind Plus');
-    assert.ok(dataLab.includes('TierGate'), 'DataLab gates Instruments and Market Feeds');
-    assert.ok(paperLab.includes('Zerodha Kite & DhanHQ'), 'PaperLab gates Indian brokers behind Pro');
     assert.ok(chart.includes("minTier: 'pro'") && chart.includes("minTier: 'plus'"), 'TradingChart gates intraday timeframes');
+    assert.ok(chart.includes('Multi-Symbol Overlay Comparison'), 'TradingChart enforces single-stock comparison limit');
     assert.ok(settings.includes('Multi-Seat Team Workspace & RBAC'), 'MarketSettings gates team workspace behind Institutional');
     assert.ok(settings.includes('Direct REST & WebSocket Engine API Tokens'), 'MarketSettings gates API tokens behind Institutional');
   });

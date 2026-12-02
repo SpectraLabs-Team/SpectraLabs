@@ -19,6 +19,8 @@ export function isTierAtLeast(current: PlanTier, required: PlanTier): boolean {
 export interface TierComputationLimits {
   dailyBacktests: number;
   maxMonteCarloPaths: number;
+  maxOptimizationTrials: number;
+  maxPortfolioAssets: number;
   intradayBarsAllowed: boolean;
   customFormulasAllowed: number;
   liveWatchlistTickers: number;
@@ -37,28 +39,32 @@ export interface TierComputationLimits {
 export const TIER_LIMITS: Record<PlanTier, TierComputationLimits> = {
   free: {
     dailyBacktests: 5,
-    maxMonteCarloPaths: 0,
+    maxMonteCarloPaths: 1_000,
+    maxOptimizationTrials: 10,
+    maxPortfolioAssets: 1,
     intradayBarsAllowed: false,
     customFormulasAllowed: 0,
-    liveWatchlistTickers: 0,
+    liveWatchlistTickers: 3,
     factorAttributionAllowed: false,
     concurrentSlots: 1,
     maxSymbolComparison: 0,
     csvUploadAllowed: false,
-    liveFeedsAllowed: false,
+    liveFeedsAllowed: true,
     exportCsvAllowed: false,
     exportPdfAllowed: false,
     maxCompareRuns: 0,
-    indianBrokersAllowed: false,
-    gapAnalysisAllowed: false,
+    indianBrokersAllowed: true,
+    gapAnalysisAllowed: true,
   },
   plus: {
     dailyBacktests: 50,
-    maxMonteCarloPaths: 1_000,
+    maxMonteCarloPaths: 25_000,
+    maxOptimizationTrials: 100,
+    maxPortfolioAssets: 5,
     intradayBarsAllowed: true,
     customFormulasAllowed: 10,
     liveWatchlistTickers: 10,
-    factorAttributionAllowed: false,
+    factorAttributionAllowed: true,
     concurrentSlots: 2,
     maxSymbolComparison: 2,
     csvUploadAllowed: true,
@@ -66,12 +72,14 @@ export const TIER_LIMITS: Record<PlanTier, TierComputationLimits> = {
     exportCsvAllowed: true,
     exportPdfAllowed: false,
     maxCompareRuns: 2,
-    indianBrokersAllowed: false,
-    gapAnalysisAllowed: false,
+    indianBrokersAllowed: true,
+    gapAnalysisAllowed: true,
   },
   pro: {
     dailyBacktests: Infinity,
-    maxMonteCarloPaths: 50_000,
+    maxMonteCarloPaths: 250_000,
+    maxOptimizationTrials: 1_000,
+    maxPortfolioAssets: 25,
     intradayBarsAllowed: true,
     customFormulasAllowed: Infinity,
     liveWatchlistTickers: Infinity,
@@ -89,6 +97,8 @@ export const TIER_LIMITS: Record<PlanTier, TierComputationLimits> = {
   institutional: {
     dailyBacktests: Infinity,
     maxMonteCarloPaths: 1_000_000,
+    maxOptimizationTrials: Infinity,
+    maxPortfolioAssets: Infinity,
     intradayBarsAllowed: true,
     customFormulasAllowed: Infinity,
     liveWatchlistTickers: Infinity,
@@ -152,12 +162,18 @@ export const TIER_META: Record<PlanTier, { label: string; short: string; price: 
 
 interface SubscriptionCacheState {
   tier: PlanTier;
+  isTrial: boolean;
+  trialEligible: boolean;
+  trialEndsAt: string | null;
   loading: boolean;
   lastFetchedAt: number | null;
 }
 
 let cachedState: SubscriptionCacheState = {
   tier: 'free',
+  isTrial: false,
+  trialEligible: true,
+  trialEndsAt: null,
   loading: true,
   lastFetchedAt: null,
 };
@@ -187,6 +203,9 @@ export async function fetchCurrentSubscriptionTier(force = false): Promise<PlanT
       const validTier: PlanTier = (rawTier in TIER_WEIGHTS) ? rawTier : 'free';
       cachedState = {
         tier: validTier,
+        isTrial: Boolean(data?.is_trial),
+        trialEligible: data?.trial_eligible ?? validTier === 'free',
+        trialEndsAt: data?.is_trial ? (data?.current_period_end ?? null) : null,
         loading: false,
         lastFetchedAt: Date.now(),
       };
@@ -205,6 +224,24 @@ export async function fetchCurrentSubscriptionTier(force = false): Promise<PlanT
   return cachedState.tier;
 }
 
+export async function startFreeTrial(planTier: 'plus' | 'pro' = 'pro'): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await fetch('/api/engine/api/v1/billing/subscription/trial', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ plan_tier: planTier }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      return { ok: false, error: data?.message || data?.error || 'Could not start free trial.' };
+    }
+    await fetchCurrentSubscriptionTier(true);
+    return { ok: true };
+  } catch (err: unknown) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Network error starting free trial.' };
+  }
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => {
@@ -216,12 +253,17 @@ function getSnapshot(): SubscriptionCacheState {
   return cachedState;
 }
 
+const SERVER_SNAPSHOT: SubscriptionCacheState = {
+  tier: 'free',
+  isTrial: false,
+  trialEligible: true,
+  trialEndsAt: null,
+  loading: false,
+  lastFetchedAt: null,
+};
+
 export function useSubscriptionTier() {
-  const state = useSyncExternalStore(subscribe, getSnapshot, () => ({
-    tier: 'free' as PlanTier,
-    loading: false,
-    lastFetchedAt: null,
-  }));
+  const state = useSyncExternalStore(subscribe, getSnapshot, () => SERVER_SNAPSHOT);
 
   useEffect(() => {
     if (!cachedState.lastFetchedAt) {
@@ -238,6 +280,9 @@ export function useSubscriptionTier() {
 
   return {
     tier: currentTier,
+    isTrial: state.isTrial,
+    trialEligible: state.trialEligible,
+    trialEndsAt: state.trialEndsAt,
     loading: state.loading,
     isFree: currentTier === 'free',
     isPlusOrHigher: isTierAtLeast(currentTier, 'plus'),

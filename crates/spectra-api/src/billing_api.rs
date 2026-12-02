@@ -67,6 +67,10 @@ pub struct SubscriptionSummaryResponse {
     pub current_period_end: String,
     pub cancel_at_period_end: bool,
     pub features: Vec<String>,
+    #[serde(default)]
+    pub is_trial: bool,
+    #[serde(default)]
+    pub trial_eligible: bool,
 }
 
 /// Request to initiate a Razorpay subscription / mandate order.
@@ -79,19 +83,32 @@ pub struct CreateSubscriptionRequest {
     pub customer_phone: Option<String>,
 }
 
-/// Request to verify and activate subscription after Razorpay payment.
+/// Request to start a 7-day free trial of Plus or Pro.
+#[derive(Debug, Clone, Deserialize, ToSchema)]
+pub struct StartFreeTrialRequest {
+    pub plan_tier: Option<String>,
+}
+
+/// Request to verify and activate subscription after Razorpay payment or UPI UTR.
 #[derive(Debug, Clone, Deserialize, ToSchema)]
 pub struct VerifySubscriptionRequest {
     pub subscription_id: String,
+    pub razorpay_order_id: Option<String>,
     pub razorpay_payment_id: Option<String>,
     pub razorpay_signature: Option<String>,
+    pub utr_number: Option<String>,
 }
 
 /// Checkout initialization response returned to Next.js / Razorpay SDK.
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct CreateSubscriptionResponse {
     pub subscription_id: String,
+    pub gateway_mode: String,
     pub razorpay_key_id: String,
+    pub razorpay_order_id: Option<String>,
+    pub merchant_upi_id: Option<String>,
+    pub merchant_name: Option<String>,
+    pub upi_uri: Option<String>,
     pub plan_tier: String,
     pub plan_name: String,
     pub billing_interval: String,
@@ -192,6 +209,8 @@ pub(crate) async fn get_subscription(
                     current_period_end: (now + chrono::Duration::days(365)).to_rfc3339(),
                     cancel_at_period_end: false,
                     features,
+                    is_trial: false,
+                    trial_eligible: true,
                 },
             );
         }
@@ -206,7 +225,15 @@ pub(crate) async fn get_subscription(
         Err(e) => return error_response(500, format!("Failed to load subscription: {e}")),
     };
 
-    let tier = PlanTier::parse(&sub.plan_tier).unwrap_or(PlanTier::Free);
+    let is_trial = sub.razorpay_subscription_id.as_deref().is_some_and(|s| s.starts_with("trial_"));
+    let trial_expired = is_trial && sub.current_period_end < Utc::now();
+    let tier = if trial_expired {
+        PlanTier::Free
+    } else {
+        PlanTier::parse(&sub.plan_tier).unwrap_or(PlanTier::Free)
+    };
+    let used_trial = billing::has_used_free_trial(&pool, user_id).await.unwrap_or(false);
+    let trial_eligible = !used_trial && tier == PlanTier::Free;
     let plans = billing::get_plans_catalog();
     let features = plans.iter().find(|p| p.tier == tier).map(|p| p.features.clone()).unwrap_or_default();
 
@@ -214,14 +241,16 @@ pub(crate) async fn get_subscription(
         200,
         &SubscriptionSummaryResponse {
             id: sub.id.to_string(),
-            plan_tier: sub.plan_tier,
+            plan_tier: tier.as_str().to_string(),
             plan_name: tier.display_name().to_string(),
             billing_interval: sub.billing_interval,
-            status: sub.status,
+            status: if trial_expired { "expired".to_string() } else { sub.status },
             current_period_start: sub.current_period_start.to_rfc3339(),
             current_period_end: sub.current_period_end.to_rfc3339(),
             cancel_at_period_end: sub.cancel_at_period_end,
             features,
+            is_trial: is_trial && !trial_expired,
+            trial_eligible,
         },
     )
 }
@@ -273,10 +302,72 @@ pub(crate) async fn create_subscription(
     let (cgst, sgst, igst, total_paisa) = billing::calculate_gst(subtotal_paisa, &state_code);
     let gst_paisa = cgst + sgst + igst;
 
-    // Razorpay Key configuration
-    let rzp_key = std::env::var("RAZORPAY_KEY_ID").unwrap_or_else(|_| "rzp_test_spectra_india".to_string());
-    // Create deterministic or external subscription ID
-    let sub_id = format!("sub_rzp_{}_{}", tier.as_str(), &Uuid::now_v7().to_string()[..8]);
+    // Determine payment gateway mode:
+    // 1) Razorpay Orders API if RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET are configured
+    // 2) Direct Merchant UPI VPA if MERCHANT_UPI_ID / SPECTRA_UPI_ID is configured
+    // 3) Unconfigured (explicitly blocked on checkout until merchant keys/VPA are set)
+    let rzp_key = std::env::var("RAZORPAY_KEY_ID").ok().filter(|s| !s.trim().is_empty());
+    let rzp_secret = std::env::var("RAZORPAY_KEY_SECRET").ok().filter(|s| !s.trim().is_empty());
+    let merchant_upi = std::env::var("MERCHANT_UPI_ID")
+        .or_else(|_| std::env::var("SPECTRA_UPI_ID"))
+        .ok()
+        .filter(|s| !s.trim().is_empty());
+    let merchant_name = std::env::var("MERCHANT_NAME").unwrap_or_else(|_| "SpectraLabs".to_string());
+
+    let mut sub_id = format!("sub_rzp_{}_{}", tier.as_str(), &Uuid::now_v7().to_string()[..8]);
+    let mut gateway_mode = "unconfigured".to_string();
+    let mut razorpay_order_id: Option<String> = None;
+    let mut upi_uri: Option<String> = None;
+
+    if let (Some(key_id), Some(key_secret)) = (rzp_key.as_ref(), rzp_secret.as_ref()) {
+        let client = reqwest::Client::new();
+        let order_payload = json!({
+            "amount": total_paisa,
+            "currency": "INR",
+            "receipt": sub_id,
+            "notes": {
+                "user_id": user_id.to_string(),
+                "workspace_id": workspace_id.to_string(),
+                "plan_tier": tier.as_str(),
+                "billing_interval": interval.as_str(),
+            }
+        });
+        match client
+            .post("https://api.razorpay.com/v1/orders")
+            .basic_auth(key_id, Some(key_secret))
+            .json(&order_payload)
+            .send()
+            .await
+        {
+            Ok(resp) if resp.status().is_success() => {
+                if let Ok(val) = resp.json::<serde_json::Value>().await {
+                    if let Some(oid) = val.get("id").and_then(|v| v.as_str()) {
+                        gateway_mode = "razorpay".to_string();
+                        razorpay_order_id = Some(oid.to_string());
+                        sub_id = oid.to_string();
+                    }
+                }
+            }
+            Ok(resp) => {
+                let err_txt = resp.text().await.unwrap_or_default();
+                return error_response(502, format!("Razorpay order creation failed: {err_txt}"));
+            }
+            Err(e) => {
+                return error_response(502, format!("Could not reach Razorpay API: {e}"));
+            }
+        }
+    } else if let Some(vpa) = merchant_upi.as_ref() {
+        gateway_mode = "upi_direct".to_string();
+        let amount_inr = (total_paisa as f64) / 100.0;
+        let encoded_name = merchant_name.replace(' ', "%20");
+        upi_uri = Some(format!(
+            "upi://pay?pa={}&pn={}&am={:.2}&cu=INR&tn={}",
+            vpa.trim(),
+            encoded_name,
+            amount_inr,
+            sub_id
+        ));
+    }
 
     // Record pending subscription in database
     let now = Utc::now();
@@ -307,7 +398,12 @@ pub(crate) async fn create_subscription(
         200,
         &CreateSubscriptionResponse {
             subscription_id: sub_id,
-            razorpay_key_id: rzp_key,
+            gateway_mode,
+            razorpay_key_id: rzp_key.unwrap_or_default(),
+            razorpay_order_id,
+            merchant_upi_id: merchant_upi,
+            merchant_name: Some(merchant_name),
+            upi_uri,
             plan_tier: tier.as_str().to_string(),
             plan_name: tier.display_name().to_string(),
             billing_interval: interval.as_str().to_string(),
@@ -416,8 +512,47 @@ pub(crate) async fn verify_subscription(
 
     let (_cgst, _sgst, _igst, total_paisa) = billing::calculate_gst(subtotal_paisa, &customer_state_code);
 
-    let payment_id =
-        req.razorpay_payment_id.unwrap_or_else(|| format!("pay_rzp_{}", &Uuid::now_v7().to_string()[..8]));
+    // Strictly verify real payment proof (Razorpay HMAC signature OR Direct UPI 12-digit UTR)
+    let rzp_secret = std::env::var("RAZORPAY_KEY_SECRET").ok().filter(|s| !s.trim().is_empty());
+    let merchant_upi = std::env::var("MERCHANT_UPI_ID")
+        .or_else(|_| std::env::var("SPECTRA_UPI_ID"))
+        .ok()
+        .filter(|s| !s.trim().is_empty());
+
+    let payment_id = if let Some(secret) = rzp_secret.as_ref() {
+        let Some(order_id) = req.razorpay_order_id.as_deref().filter(|s| !s.trim().is_empty()) else {
+            return error_response(400, "Missing razorpay_order_id for payment verification.");
+        };
+        let Some(pay_id) = req.razorpay_payment_id.as_deref().filter(|s| !s.trim().is_empty()) else {
+            return error_response(400, "Missing razorpay_payment_id for payment verification.");
+        };
+        let Some(sig) = req.razorpay_signature.as_deref().filter(|s| !s.trim().is_empty()) else {
+            return error_response(400, "Missing razorpay_signature for payment verification.");
+        };
+        let payload = format!("{order_id}|{pay_id}");
+        let expected_sig =
+            spectra_core::sha256::to_hex(&crate::auth::hmac_sha256(secret.as_bytes(), payload.as_bytes()));
+        if !expected_sig.eq_ignore_ascii_case(sig) {
+            return error_response(400, "Invalid Razorpay payment signature. Payment not verified.");
+        }
+        pay_id.to_string()
+    } else if merchant_upi.is_some() {
+        let Some(utr) = req.utr_number.as_deref().map(str::trim).filter(|s| s.len() >= 12) else {
+            return error_response(
+                400,
+                "Please enter a valid 12-digit UPI Transaction Reference (UTR) after scanning and paying.",
+            );
+        };
+        if !utr.chars().all(|c| c.is_ascii_alphanumeric()) {
+            return error_response(400, "UTR must contain only alphanumeric characters.");
+        }
+        format!("UPI_UTR_{utr}")
+    } else {
+        return error_response(
+            503,
+            "Payment gateway is not configured (set RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET, or MERCHANT_UPI_ID in environment).",
+        );
+    };
 
     let now = Utc::now();
 
@@ -744,6 +879,67 @@ pub(crate) async fn handle_razorpay_webhook(
     to_json(200, &json!({ "status": "received", "event": payload.event }))
 }
 
+/// POST /api/v1/billing/subscription/trial
+/// Activates a one-time 7-day free trial of Plus or Pro (default Pro) without requiring payment.
+pub(crate) async fn start_free_trial(
+    State(st): State<AppState>,
+    Extension(id): Extension<Identity>,
+    body: Result<Bytes, BytesRejection>,
+) -> Response {
+    let (pool, workspace_id) = match context(&st, &id) {
+        Ok(c) => c,
+        Err(r) => return r,
+    };
+    let Ok(user_id) = Uuid::parse_str(&id.user) else {
+        return error_response(401, "Sign in to start a free trial.");
+    };
+
+    let req: StartFreeTrialRequest = body
+        .ok()
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .unwrap_or(StartFreeTrialRequest { plan_tier: None });
+
+    let tier = match req.plan_tier.as_deref().unwrap_or("pro") {
+        "plus" => PlanTier::Plus,
+        "pro" => PlanTier::Pro,
+        _ => return error_response(400, "Free trial is available for 'plus' or 'pro' plans."),
+    };
+
+    match billing::has_used_free_trial(&pool, user_id).await {
+        Ok(true) => {
+            return error_response(400, "Your one-time 7-day free trial has already been used.");
+        }
+        Ok(false) => {}
+        Err(e) => return error_response(500, format!("Failed to check trial eligibility: {e}")),
+    }
+
+    let sub = match billing::start_free_trial(&pool, user_id, Some(workspace_id), tier, 7).await {
+        Ok(s) => s,
+        Err(e) => return error_response(500, format!("Failed to activate free trial: {e}")),
+    };
+
+    let plans = billing::get_plans_catalog();
+    let features = plans.iter().find(|p| p.tier == tier).map(|p| p.features.clone()).unwrap_or_default();
+
+    to_json(
+        200,
+        &SubscriptionSummaryResponse {
+            id: sub.id.to_string(),
+            plan_tier: tier.as_str().to_string(),
+            plan_name: format!("{} (7-Day Trial)", tier.display_name()),
+            billing_interval: sub.billing_interval,
+            status: sub.status,
+            current_period_start: sub.current_period_start.to_rfc3339(),
+            current_period_end: sub.current_period_end.to_rfc3339(),
+            cancel_at_period_end: false,
+            features,
+            is_trial: true,
+            trial_eligible: false,
+        },
+    )
+}
+
+#[allow(dead_code)]
 fn tier_weight(tier: PlanTier) -> u8 {
     match tier {
         PlanTier::Free => 0,
@@ -756,7 +952,7 @@ fn tier_weight(tier: PlanTier) -> u8 {
 /// Resolves the caller's active subscription tier from PostgreSQL and rejects with
 /// 403 Forbidden if below `required`. When running without DB or with non-UUID test
 /// identities, skips enforcement so stateless unit tests remain unaffected.
-#[allow(clippy::result_large_err)]
+#[allow(dead_code, clippy::result_large_err)]
 pub(crate) async fn require_plan_tier(
     st: &AppState,
     id: &Identity,
@@ -768,9 +964,9 @@ pub(crate) async fn require_plan_tier(
     let Ok(user_id) = Uuid::parse_str(&id.user) else {
         return Ok(required);
     };
-    let row: Option<(String,)> = sqlx::query_as(
+    let row: Option<(String, Option<String>, chrono::DateTime<Utc>)> = sqlx::query_as(
         r"
-        SELECT plan_tier
+        SELECT plan_tier, razorpay_subscription_id, current_period_end
         FROM subscriptions
         WHERE user_id = $1
         ORDER BY created_at DESC
@@ -783,10 +979,16 @@ pub(crate) async fn require_plan_tier(
     .ok()
     .flatten();
 
-    let Some((plan_tier_str,)) = row else {
+    let Some((plan_tier_str, sub_ref, period_end)) = row else {
         return Ok(required);
     };
-    let current = PlanTier::parse(&plan_tier_str).unwrap_or(PlanTier::Free);
+    let is_expired_trial =
+        sub_ref.as_deref().is_some_and(|s| s.starts_with("trial_")) && period_end < Utc::now();
+    let current = if is_expired_trial {
+        PlanTier::Free
+    } else {
+        PlanTier::parse(&plan_tier_str).unwrap_or(PlanTier::Free)
+    };
     if tier_weight(current) < tier_weight(required) {
         return Err(to_json(
             403,
@@ -816,9 +1018,9 @@ pub(crate) async fn enforce_daily_backtest_quota(st: &AppState, id: &Identity) -
     let Ok(user_id) = Uuid::parse_str(&id.user) else {
         return Ok(());
     };
-    let row: Option<(String,)> = sqlx::query_as(
+    let row: Option<(String, Option<String>, chrono::DateTime<Utc>)> = sqlx::query_as(
         r"
-        SELECT plan_tier
+        SELECT plan_tier, razorpay_subscription_id, current_period_end
         FROM subscriptions
         WHERE user_id = $1
         ORDER BY created_at DESC
@@ -831,10 +1033,16 @@ pub(crate) async fn enforce_daily_backtest_quota(st: &AppState, id: &Identity) -
     .ok()
     .flatten();
 
-    let Some((plan_tier_str,)) = row else {
+    let Some((plan_tier_str, sub_ref, period_end)) = row else {
         return Ok(());
     };
-    let current = PlanTier::parse(&plan_tier_str).unwrap_or(PlanTier::Free);
+    let is_expired_trial =
+        sub_ref.as_deref().is_some_and(|s| s.starts_with("trial_")) && period_end < Utc::now();
+    let current = if is_expired_trial {
+        PlanTier::Free
+    } else {
+        PlanTier::parse(&plan_tier_str).unwrap_or(PlanTier::Free)
+    };
     let daily_limit: i64 = match current {
         PlanTier::Free => 5,
         PlanTier::Plus => 50,

@@ -977,28 +977,24 @@ pub(crate) async fn create_order(
     let data_dir = st.cfg.data_dir.as_deref().unwrap_or(&default_dir);
 
     let eval_price = if order_type_str == "market" {
-        // If a fill_price is provided (e.g. from real-time market feed), use it directly.
-        // Otherwise fall back to the latest close in the workspace dataset.
-        if let (Some(_), Some(p)) = (req.dataset_version_id, req.fill_price) {
+        if let Some(p) = req.fill_price.filter(|p| *p > 0.0 && p.is_finite()) {
             p
         } else {
-            match crate::dataset_prices::latest_prices(
-                &pool,
-                ws,
-                data_dir,
-                req.dataset_version_id,
-                &[&symbol],
-            )
-            .await
-            {
-                Ok(prices) => match prices.get(&symbol) {
-                    Some(&p) => p,
-                    None => return error_response(422, format!("no bars for {symbol}")),
-                },
-                Err(e) if req.fill_price.is_some() && e == "no dataset version to price fills from" => {
-                    req.fill_price.expect("checked above")
-                }
-                Err(e) => return error_response(422, e),
+            let ds_price =
+                crate::dataset_prices::latest_prices(&pool, ws, data_dir, req.dataset_version_id, &[&symbol])
+                    .await
+                    .ok()
+                    .and_then(|prices| prices.get(&symbol).copied());
+
+            if let Some(p) = ds_price {
+                p
+            } else if let Some(live_p) = crate::broker_api::resolve_live_symbol_price(&symbol, None).await {
+                live_p
+            } else {
+                return error_response(
+                    422,
+                    format!("Could not resolve live market price or dataset bar for {symbol}."),
+                );
             }
         }
     } else {
@@ -1016,7 +1012,7 @@ pub(crate) async fn create_order(
         syms_to_lookup.push(&p.symbol);
     }
 
-    let vols = match crate::risk_center_api::lookup_portfolio_volatilities(
+    let mut vols = match crate::risk_center_api::lookup_portfolio_volatilities(
         &pool,
         ws,
         data_dir,
@@ -1028,6 +1024,13 @@ pub(crate) async fn create_order(
         Ok(v) => v,
         Err(e) => return error_response(422, format!("Pre-trade risk check failed: {e}")),
     };
+    for sym in &syms_to_lookup {
+        if !vols.contains_key(*sym) {
+            if let Some(v) = crate::broker_api::resolve_live_symbol_volatility(sym, None).await {
+                vols.insert((*sym).to_string(), v);
+            }
+        }
+    }
 
     let mut positions_map = HashMap::new();
     for p in &account.positions {
@@ -1079,7 +1082,14 @@ pub(crate) async fn create_order(
     }
 
     // Run M8 Pre-Trade Risk Check (Task 3)
-    let pre_trade = match PreTradeChecker::evaluate(&limits, &snapshot, &candidate, kill_switch_active) {
+    let corr_pairs = crate::broker_api::resolve_live_correlation_pairs(&syms_to_lookup, None).await;
+    let pre_trade = match PreTradeChecker::evaluate_with_correlations(
+        &limits,
+        &snapshot,
+        &candidate,
+        kill_switch_active,
+        Some(&corr_pairs),
+    ) {
         Ok(r) => r,
         Err(e) => return error_response(422, format!("Pre-trade risk check failed: {e}")),
     };

@@ -328,9 +328,44 @@ export function computeAlpacaStartTime(timeframe = '1Day', limit = 100): string 
   return new Date(now - ms).toISOString();
 }
 
+export function isNonAlpacaMarketSymbol(symbol: string): boolean {
+  const s = symbol.toUpperCase().trim();
+  return s.endsWith('.NS') || s.endsWith('.BO') || s.startsWith('^') || s.includes('=');
+}
+
 export async function getRealtimeQuote(symbol: string): Promise<RealtimeQuote | null> {
+  const sym = symbol.toUpperCase().trim();
+  if (!isCryptoPair(sym) && !isNonAlpacaMarketSymbol(sym)) {
+    try {
+      const snap = await engineRequest<{
+        latestTrade?: { p?: number };
+        dailyBar?: { h?: number; l?: number; v?: number; o?: number; c?: number };
+        prevDailyBar?: { c?: number };
+      }>(`data/v2/stocks/${encodeURIComponent(sym)}/snapshot?feed=iex`);
+      const price = snap?.latestTrade?.p || snap?.dailyBar?.c || 0;
+      if (price > 0) {
+        const prevClose = snap?.prevDailyBar?.c || snap?.dailyBar?.o || price;
+        const change = price - prevClose;
+        const changePct = prevClose > 0 ? (change / prevClose) * 100 : 0;
+        return {
+          symbol: sym,
+          price: Math.round(price * 100) / 100,
+          change: Math.round(change * 100) / 100,
+          changePct: Math.round(changePct * 100) / 100,
+          high: snap?.dailyBar?.h ?? price,
+          low: snap?.dailyBar?.l ?? price,
+          volume: snap?.dailyBar?.v ?? 0,
+          source: 'Alpaca Market Data (Live IEX)',
+          timestamp: Date.now(),
+        };
+      }
+    } catch {
+      // Fall back to public market quote feed when Alpaca keys are not connected
+    }
+  }
+
   try {
-    const res = await fetch(`/api/paper/market/quote?symbol=${encodeURIComponent(symbol.toUpperCase().trim())}`, {
+    const res = await fetch(`/api/paper/market/quote?symbol=${encodeURIComponent(sym)}`, {
       method: 'GET',
       credentials: 'same-origin',
       cache: 'no-store',
@@ -356,7 +391,24 @@ export async function getAlpacaBars(
   const isCrypto = isCryptoPair(sym);
   const start = computeAlpacaStartTime(timeframe, limit);
 
-  // Query Dedicated Real-Time Market Data Provider (Coinbase 24/7 for Crypto, Yahoo Finance / Alpaca for Stocks)
+  if (!isCrypto && !isNonAlpacaMarketSymbol(sym)) {
+    try {
+      const alpacaRes = await engineRequest<{ bars?: CandleBar[] }>(
+        `data/v2/stocks/${encodeURIComponent(sym)}/bars?timeframe=${encodeURIComponent(timeframe)}&limit=${limit}&start=${encodeURIComponent(start)}&feed=iex`
+      );
+      if (alpacaRes && Array.isArray(alpacaRes.bars) && alpacaRes.bars.length > 0) {
+        return {
+          bars: alpacaRes.bars,
+          symbol: sym,
+          source: 'Alpaca Market Data (IEX Live)',
+        };
+      }
+    } catch {
+      // Fall back to /api/paper/market/bars when Alpaca keys are not connected
+    }
+  }
+
+  // Query Dedicated Real-Time Market Data Provider (Coinbase 24/7 for Crypto, Yahoo Finance for Stocks)
   try {
     const res = await fetch(
       `/api/paper/market/bars?symbol=${encodeURIComponent(sym)}&timeframe=${encodeURIComponent(timeframe)}&limit=${limit}&start=${encodeURIComponent(start)}`,

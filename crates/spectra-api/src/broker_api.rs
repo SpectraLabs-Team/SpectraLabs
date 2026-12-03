@@ -27,6 +27,7 @@ use crate::risk_center_api::{fail_closed_response, user_of, RiskLimitsView};
 use crate::{error_response, error_with_code, json_response, AppState, Identity};
 
 const ALPACA_PAPER_BASE_URL: &str = "https://paper-api.alpaca.markets";
+const ALPACA_DATA_BASE_URL: &str = "https://data.alpaca.markets";
 const FORBIDDEN_VIEWER: &str = "Viewers have read-only access to broker routes.";
 
 #[allow(clippy::result_large_err)]
@@ -50,6 +51,7 @@ pub struct AlpacaOrderRequest {
     pub order_type: Option<String>,
     pub time_in_force: Option<String>,
     pub limit_price: Option<JsonValue>,
+    pub stop_price: Option<JsonValue>,
     pub client_order_id: Option<String>,
 }
 
@@ -64,6 +66,14 @@ impl AlpacaOrderRequest {
 
     fn parse_limit_price(&self) -> Option<f64> {
         match &self.limit_price {
+            Some(JsonValue::Number(n)) => n.as_f64(),
+            Some(JsonValue::String(s)) => s.trim().parse::<f64>().ok(),
+            _ => None,
+        }
+    }
+
+    fn parse_stop_price(&self) -> Option<f64> {
+        match &self.stop_price {
             Some(JsonValue::Number(n)) => n.as_f64(),
             Some(JsonValue::String(s)) => s.trim().parse::<f64>().ok(),
             _ => None,
@@ -160,6 +170,33 @@ pub(crate) async fn alpaca_proxy(
         (Method::DELETE, p) if p.starts_with("orders/") || p.starts_with("v2/orders/") => {
             let order_id = p.rsplit('/').next().unwrap_or_default();
             handle_cancel_order(order_id, creds.as_ref()).await
+        }
+        (Method::GET, p) if p.starts_with("data/") => {
+            if let Some((key_id, secret_key)) = creds {
+                let data_sub = p.trim_start_matches("data/");
+                let target = if query_str.is_empty() {
+                    format!("{ALPACA_DATA_BASE_URL}/{data_sub}")
+                } else {
+                    format!("{ALPACA_DATA_BASE_URL}/{data_sub}?{query_str}")
+                };
+                let client = reqwest::Client::new();
+                match client
+                    .get(&target)
+                    .header("APCA-API-KEY-ID", &key_id)
+                    .header("APCA-API-SECRET-KEY", &secret_key)
+                    .send()
+                    .await
+                {
+                    Ok(resp) => {
+                        let status = StatusCode::from_u16(resp.status().as_u16()).unwrap_or(StatusCode::OK);
+                        let body = resp.bytes().await.unwrap_or_default();
+                        (status, [("content-type", "application/json")], body).into_response()
+                    }
+                    Err(e) => error_response(502, format!("Could not reach Alpaca Data API: {e}")),
+                }
+            } else {
+                error_response(401, "Alpaca API keys are not connected for this workspace.")
+            }
         }
         _ => {
             // Forward other GET requests to Alpaca if credentials exist, else 404
@@ -260,6 +297,257 @@ async fn handle_get_positions(
     }
 
     json_response(200, "[]".to_string())
+}
+
+/// Resolves the latest tradable price from Alpaca Market Data API (using workspace keys) or Yahoo Finance fallback.
+pub(crate) async fn resolve_live_symbol_price(
+    broker_symbol: &str,
+    creds: Option<&(String, String)>,
+) -> Option<f64> {
+    let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(6)).build().ok()?;
+    let sym = broker_symbol.trim().to_uppercase();
+    let is_crypto = sym.contains('/') || sym.ends_with("USDT");
+
+    if let Some((key_id, secret_key)) = creds {
+        if is_crypto {
+            let pair =
+                if sym.contains('/') { sym.clone() } else { format!("{}/USD", sym.trim_end_matches("USDT")) };
+            let url = format!("{ALPACA_DATA_BASE_URL}/v1beta3/crypto/us/latest/trades?symbols={pair}");
+            if let Ok(resp) = client
+                .get(&url)
+                .header("APCA-API-KEY-ID", key_id)
+                .header("APCA-API-SECRET-KEY", secret_key)
+                .send()
+                .await
+            {
+                if let Ok(val) = resp.json::<JsonValue>().await {
+                    if let Some(p) = val["trades"][&pair]["p"].as_f64().filter(|p| *p > 0.0) {
+                        return Some(p);
+                    }
+                }
+            }
+        } else {
+            for endpoint in [
+                format!("{ALPACA_DATA_BASE_URL}/v2/stocks/{sym}/trades/latest"),
+                format!("{ALPACA_DATA_BASE_URL}/v2/stocks/{sym}/bars/latest?feed=iex"),
+            ] {
+                if let Ok(resp) = client
+                    .get(&endpoint)
+                    .header("APCA-API-KEY-ID", key_id)
+                    .header("APCA-API-SECRET-KEY", secret_key)
+                    .send()
+                    .await
+                {
+                    if let Ok(val) = resp.json::<JsonValue>().await {
+                        if let Some(p) = val["trade"]["p"]
+                            .as_f64()
+                            .or_else(|| val["bar"]["c"].as_f64())
+                            .filter(|p| *p > 0.0)
+                        {
+                            return Some(p);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Fallback to Yahoo Finance public quote
+    let yf_sym = if is_crypto { sym.replace('/', "-") } else { sym };
+    let yf_url = format!("https://query1.finance.yahoo.com/v8/finance/chart/{yf_sym}?range=1d&interval=1m");
+    if let Ok(resp) = client.get(&yf_url).header("User-Agent", "Mozilla/5.0").send().await {
+        if let Ok(val) = resp.json::<JsonValue>().await {
+            let meta = &val["chart"]["result"][0]["meta"];
+            if let Some(p) = meta["regularMarketPrice"]
+                .as_f64()
+                .or_else(|| meta["chartPreviousClose"].as_f64())
+                .filter(|p| *p > 0.0)
+            {
+                return Some(p);
+            }
+        }
+    }
+
+    None
+}
+
+/// Fetches account cash and equity from Alpaca Paper API when Risk Center balance is not yet seeded.
+async fn resolve_alpaca_account_balance(creds: Option<&(String, String)>) -> Option<(f64, f64, f64, f64)> {
+    let (key_id, secret_key) = creds?;
+    let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(6)).build().ok()?;
+    let resp = client
+        .get(format!("{ALPACA_PAPER_BASE_URL}/v2/account"))
+        .header("APCA-API-KEY-ID", key_id)
+        .header("APCA-API-SECRET-KEY", secret_key)
+        .send()
+        .await
+        .ok()?;
+    if !resp.status().is_success() {
+        return None;
+    }
+    let val: JsonValue = resp.json().await.ok()?;
+    let parse_str_f64 = |k: &str| -> Option<f64> {
+        val[k].as_str().and_then(|s| s.parse::<f64>().ok()).or_else(|| val[k].as_f64())
+    };
+    let equity = parse_str_f64("equity").or_else(|| parse_str_f64("portfolio_value"))?;
+    let cash = parse_str_f64("cash").unwrap_or(equity);
+    let last_equity = parse_str_f64("last_equity").unwrap_or(equity);
+    Some((cash, equity, equity.max(last_equity), last_equity))
+}
+
+/// Fetches up to 60 daily close prices from Alpaca Data API or Yahoo Finance fallback.
+async fn fetch_live_daily_closes(symbol: &str, creds: Option<&(String, String)>) -> Vec<f64> {
+    let Ok(client) = reqwest::Client::builder().timeout(std::time::Duration::from_secs(6)).build() else {
+        return Vec::new();
+    };
+    let sym = symbol.trim().to_uppercase();
+    let is_crypto = sym.contains('/') || sym.ends_with("USDT");
+    let mut closes: Vec<f64> = Vec::new();
+
+    if let Some((key_id, secret_key)) = creds {
+        let start = (chrono::Utc::now() - chrono::Duration::days(100)).to_rfc3339();
+        if is_crypto {
+            let pair =
+                if sym.contains('/') { sym.clone() } else { format!("{}/USD", sym.trim_end_matches("USDT")) };
+            let url = format!(
+                "{ALPACA_DATA_BASE_URL}/v1beta3/crypto/us/bars?symbols={pair}&timeframe=1Day&limit=60&start={start}"
+            );
+            if let Ok(resp) = client
+                .get(&url)
+                .header("APCA-API-KEY-ID", key_id)
+                .header("APCA-API-SECRET-KEY", secret_key)
+                .send()
+                .await
+            {
+                if let Ok(val) = resp.json::<JsonValue>().await {
+                    if let Some(arr) = val["bars"][&pair].as_array() {
+                        closes.extend(arr.iter().filter_map(|b| b["c"].as_f64()).filter(|p| *p > 0.0));
+                    }
+                }
+            }
+        } else {
+            let url = format!(
+                "{ALPACA_DATA_BASE_URL}/v2/stocks/{sym}/bars?timeframe=1Day&limit=60&start={start}&feed=iex"
+            );
+            if let Ok(resp) = client
+                .get(&url)
+                .header("APCA-API-KEY-ID", key_id)
+                .header("APCA-API-SECRET-KEY", secret_key)
+                .send()
+                .await
+            {
+                if let Ok(val) = resp.json::<JsonValue>().await {
+                    if let Some(arr) = val["bars"].as_array() {
+                        closes.extend(arr.iter().filter_map(|b| b["c"].as_f64()).filter(|p| *p > 0.0));
+                    }
+                }
+            }
+        }
+    }
+
+    if closes.len() < 10 {
+        closes.clear();
+        let yf_sym = if is_crypto { sym.replace('/', "-") } else { sym };
+        let yf_url =
+            format!("https://query1.finance.yahoo.com/v8/finance/chart/{yf_sym}?range=3mo&interval=1d");
+        if let Ok(resp) = client.get(&yf_url).header("User-Agent", "Mozilla/5.0").send().await {
+            if let Ok(val) = resp.json::<JsonValue>().await {
+                if let Some(arr) = val["chart"]["result"][0]["indicators"]["quote"][0]["close"].as_array() {
+                    closes.extend(arr.iter().filter_map(JsonValue::as_f64).filter(|p| *p > 0.0));
+                }
+            }
+        }
+    }
+
+    closes
+}
+
+/// Computes annualized historical volatility from live daily bars (Alpaca Data API with Yahoo Finance fallback).
+pub(crate) async fn resolve_live_symbol_volatility(
+    symbol: &str,
+    creds: Option<&(String, String)>,
+) -> Option<f64> {
+    let closes = fetch_live_daily_closes(symbol, creds).await;
+    if closes.len() < 5 {
+        return None;
+    }
+
+    let log_rets: Vec<f64> =
+        closes.windows(2).filter(|&w| w[0] > 0.0 && w[1] > 0.0).map(|w| (w[1] / w[0]).ln()).collect();
+    if log_rets.len() < 2 {
+        return None;
+    }
+    #[allow(clippy::cast_precision_loss)]
+    let n = log_rets.len() as f64;
+    let mean = log_rets.iter().sum::<f64>() / n;
+    let var = log_rets.iter().map(|r| (r - mean).powi(2)).sum::<f64>() / (n - 1.0);
+    let ann_vol = var.sqrt() * 252.0_f64.sqrt();
+    (ann_vol.is_finite() && ann_vol > 0.0).then_some(ann_vol)
+}
+
+/// Computes empirical pairwise Pearson correlations on daily log returns for multi-asset VaR.
+pub(crate) async fn resolve_live_correlation_pairs(
+    symbols: &[&str],
+    creds: Option<&(String, String)>,
+) -> HashMap<(String, String), f64> {
+    let mut unique: Vec<String> = symbols.iter().map(|s| (*s).to_string()).collect();
+    unique.sort();
+    unique.dedup();
+
+    let mut pairs = HashMap::new();
+    if unique.len() <= 1 {
+        return pairs;
+    }
+
+    let mut returns_map: HashMap<String, Vec<f64>> = HashMap::new();
+    for sym in &unique {
+        let closes = fetch_live_daily_closes(sym, creds).await;
+        let rets: Vec<f64> =
+            closes.windows(2).filter(|&w| w[0] > 0.0 && w[1] > 0.0).map(|w| (w[1] / w[0]).ln()).collect();
+        if rets.len() >= 5 {
+            returns_map.insert(sym.clone(), rets);
+        }
+    }
+
+    for i in 0..unique.len() {
+        for j in (i + 1)..unique.len() {
+            let (s_a, s_b) = (&unique[i], &unique[j]);
+            let rho = if let (Some(ra), Some(rb)) = (returns_map.get(s_a), returns_map.get(s_b)) {
+                let len = ra.len().min(rb.len());
+                if len >= 5 {
+                    let xa = &ra[ra.len() - len..];
+                    let xb = &rb[rb.len() - len..];
+                    #[allow(clippy::cast_precision_loss)]
+                    let n = len as f64;
+                    let ma = xa.iter().sum::<f64>() / n;
+                    let mb = xb.iter().sum::<f64>() / n;
+                    let mut cov = 0.0;
+                    let mut va = 0.0;
+                    let mut vb = 0.0;
+                    for k in 0..len {
+                        let da = xa[k] - ma;
+                        let db = xb[k] - mb;
+                        cov += da * db;
+                        va += da * da;
+                        vb += db * db;
+                    }
+                    let denom = (va * vb).sqrt();
+                    if denom > 1e-12 {
+                        (cov / denom).clamp(-0.99, 0.99)
+                    } else {
+                        0.0
+                    }
+                } else {
+                    0.0
+                }
+            } else {
+                0.0
+            };
+            pairs.insert((s_a.clone(), s_b.clone()), rho);
+        }
+    }
+
+    pairs
 }
 
 /// Task 8: Live and paper order pre-trade verification flow.
@@ -442,11 +730,15 @@ async fn handle_create_order(
     };
 
     let limit_px = order_req.parse_limit_price();
-    let mut resolved_price = limit_px;
+    let stop_px = order_req.parse_stop_price();
+    let mut resolved_price = limit_px.or(stop_px);
     for p in &db_positions {
         if p.symbol == order_req.symbol && resolved_price.is_none() && p.price > 0.0 {
             resolved_price = Some(p.price);
         }
+    }
+    if resolved_price.is_none() {
+        resolved_price = resolve_live_symbol_price(&broker_symbol, creds).await;
     }
     let Some(symbol_price) = resolved_price else {
         return error_response(
@@ -467,7 +759,7 @@ async fn handle_create_order(
     for p in &db_positions {
         syms_to_lookup.push(&p.symbol);
     }
-    let vols = match crate::risk_center_api::lookup_portfolio_volatilities(
+    let mut vols = match crate::risk_center_api::lookup_portfolio_volatilities(
         pool,
         ws,
         data_dir,
@@ -481,6 +773,13 @@ async fn handle_create_order(
             return error_response(422, format!("Broker risk check failed: {e}"));
         }
     };
+    for sym in &syms_to_lookup {
+        if !vols.contains_key(*sym) {
+            if let Some(v) = resolve_live_symbol_volatility(sym, creds).await {
+                vols.insert((*sym).to_string(), v);
+            }
+        }
+    }
 
     let mut positions = HashMap::new();
     for p in &db_positions {
@@ -497,14 +796,16 @@ async fn handle_create_order(
         price: symbol_price * mult(&order_req.symbol),
         volatility: cand_vol,
     });
-    let Some(b) = db_balance else {
+    let (cash, equity, peak_equity, daily_start_equity) = if let Some(b) = db_balance {
+        (b.cash, b.equity, b.peak_equity, b.daily_start_equity)
+    } else if let Some(alpaca_bal) = resolve_alpaca_account_balance(creds).await {
+        alpaca_bal
+    } else {
         return error_response(
             422,
             "Broker risk check failed: no portfolio balance initialized in database.",
         );
     };
-    let (cash, equity, peak_equity, daily_start_equity) =
-        (b.cash, b.equity, b.peak_equity, b.daily_start_equity);
     let portfolio = PortfolioSnapshot { cash, equity, peak_equity, daily_start_equity, positions };
 
     // 4. Run pre-trade check
@@ -514,7 +815,14 @@ async fn handle_create_order(
         qty,
         price: symbol_price * mult(&order_req.symbol),
     };
-    let eval_res = match PreTradeChecker::evaluate(&limits, &portfolio, &candidate, kill_switch_active) {
+    let corr_pairs = resolve_live_correlation_pairs(&syms_to_lookup, creds).await;
+    let eval_res = match PreTradeChecker::evaluate_with_correlations(
+        &limits,
+        &portfolio,
+        &candidate,
+        kill_switch_active,
+        Some(&corr_pairs),
+    ) {
         Ok(r) => r,
         Err(e) => {
             return error_response(422, format!("Pre-trade risk check failed: {e}"));
@@ -621,15 +929,23 @@ async fn handle_create_order(
     // 5. Forward to broker or execute simulated paper fill
     if let Some((key_id, secret_key)) = creds {
         let client = reqwest::Client::new();
-        let forward_body = json!({
-            "symbol": &broker_symbol,
-            "qty": approved_qty.to_string(),
-            "side": &order_req.side,
-            "type": order_req.order_type.as_deref().unwrap_or("market"),
-            "time_in_force": order_req.time_in_force.as_deref().unwrap_or("day"),
-            "limit_price": order_req.parse_limit_price().map(|p| p.to_string()),
-            "client_order_id": &order_req.client_order_id,
-        });
+        let mut forward_map = serde_json::Map::new();
+        forward_map.insert("symbol".into(), json!(&broker_symbol));
+        forward_map.insert("qty".into(), json!(approved_qty.to_string()));
+        forward_map.insert("side".into(), json!(&order_req.side));
+        forward_map.insert("type".into(), json!(order_req.order_type.as_deref().unwrap_or("market")));
+        forward_map
+            .insert("time_in_force".into(), json!(order_req.time_in_force.as_deref().unwrap_or("day")));
+        if let Some(lp) = limit_px {
+            forward_map.insert("limit_price".into(), json!(lp.to_string()));
+        }
+        if let Some(sp) = stop_px {
+            forward_map.insert("stop_price".into(), json!(sp.to_string()));
+        }
+        if let Some(ref cid) = order_req.client_order_id {
+            forward_map.insert("client_order_id".into(), json!(cid));
+        }
+        let forward_body = JsonValue::Object(forward_map);
 
         match client
             .post(format!("{ALPACA_PAPER_BASE_URL}/v2/orders"))

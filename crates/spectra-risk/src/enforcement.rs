@@ -272,12 +272,14 @@ impl PortfolioSnapshot {
                 for j in (i + 1)..n {
                     let s_i = active_syms[i].to_string();
                     let s_j = active_syms[j].to_string();
-                    let rho = pairs
+                    let clamped = match pairs
                         .get(&(s_i.clone(), s_j.clone()))
                         .or_else(|| pairs.get(&(s_j, s_i)))
                         .copied()
-                        .unwrap_or(0.0);
-                    let clamped = if rho.is_finite() { rho.clamp(-0.99, 0.99) } else { 0.0 };
+                    {
+                        Some(rho) if rho.is_finite() => rho.clamp(-0.99, 0.99),
+                        _ => 0.0,
+                    };
                     corr_matrix[i][j] = clamped;
                     corr_matrix[j][i] = clamped;
                 }

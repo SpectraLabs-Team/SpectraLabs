@@ -1189,6 +1189,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
           qty: qtyNum,
           limitPrice: limitPx,
           stopPrice: stopPx,
+          fillPrice: orderPrice > 0 ? orderPrice : undefined,
         });
       } catch (e) {
         toastError('Invalid Order Size', e instanceof Error ? e.message : 'Please specify a positive quantity.');

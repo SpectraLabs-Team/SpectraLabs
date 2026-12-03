@@ -977,25 +977,17 @@ pub(crate) async fn create_order(
     let data_dir = st.cfg.data_dir.as_deref().unwrap_or(&default_dir);
 
     let eval_price = if order_type_str == "market" {
-        if let Some(p) = req.fill_price.filter(|p| *p > 0.0 && p.is_finite()) {
-            p
-        } else {
-            let ds_price =
-                crate::dataset_prices::latest_prices(&pool, ws, data_dir, req.dataset_version_id, &[&symbol])
-                    .await
-                    .ok()
-                    .and_then(|prices| prices.get(&symbol).copied());
-
-            if let Some(p) = ds_price {
-                p
-            } else if let Some(live_p) = crate::broker_api::resolve_live_symbol_price(&symbol, None).await {
-                live_p
-            } else {
-                return error_response(
-                    422,
-                    format!("Could not resolve live market price or dataset bar for {symbol}."),
-                );
+        match crate::dataset_prices::latest_prices(&pool, ws, data_dir, req.dataset_version_id, &[&symbol])
+            .await
+        {
+            Ok(prices) => match prices.get(&symbol) {
+                Some(&p) => p,
+                None => return error_response(422, format!("no bars for {symbol}")),
+            },
+            Err(e) if req.fill_price.is_some() && e == "no dataset version to price fills from" => {
+                req.fill_price.expect("checked above")
             }
+            Err(e) => return error_response(422, e),
         }
     } else {
         let Some(p) = req.fill_price.or(req.limit_price).or(current_sym_price) else {

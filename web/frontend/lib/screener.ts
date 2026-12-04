@@ -237,7 +237,7 @@ export function evaluateMockScreen(
     let pass = true;
 
     // Synthetic metrics for curated assets
-    const isTech = asset.category === 'tech';
+    const isTech = asset.category === 'stocks';
     const pe = isTech ? 28.5 + (price % 15) : asset.category === 'crypto' ? null : 18.2;
     const margin = isTech ? 0.22 + (price % 5) / 100 : asset.category === 'crypto' ? null : 0.12;
     const rsi = 45 + (price % 30);

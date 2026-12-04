@@ -387,7 +387,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
         return {
           symbol: sym.toUpperCase(),
           name: `${sym.toUpperCase()} Stock`,
-          category: 'tech' as const,
+          category: 'stocks' as const,
           defaultPrice: getBaselineTickerPrice(sym),
           changePct: 0.0,
         };

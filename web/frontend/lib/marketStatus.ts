@@ -18,7 +18,7 @@ export interface MarketSessionInfo {
 export interface CuratedAsset {
   symbol: string;
   name: string;
-  category: 'crypto' | 'tech' | 'etfs' | 'volatility';
+  category: 'crypto' | 'stocks' | 'etfs' | 'volatility';
   defaultPrice: number;
   changePct: number;
 }
@@ -32,14 +32,47 @@ export const CURATED_WATCHLIST_ITEMS: CuratedAsset[] = [
   { symbol: 'AVAX/USD', name: 'Avalanche', category: 'crypto', defaultPrice: 28.4, changePct: 1.8 },
   { symbol: 'LINK/USD', name: 'Chainlink', category: 'crypto', defaultPrice: 12.1, changePct: -1.2 },
 
-  // Mega-Cap Tech
-  { symbol: 'AAPL', name: 'Apple Inc.', category: 'tech', defaultPrice: 185.0, changePct: 1.24 },
-  { symbol: 'NVDA', name: 'NVIDIA Corporation', category: 'tech', defaultPrice: 180.0, changePct: 3.42 },
-  { symbol: 'MSFT', name: 'Microsoft Corporation', category: 'tech', defaultPrice: 425.0, changePct: 0.88 },
-  { symbol: 'GOOGL', name: 'Alphabet Inc.', category: 'tech', defaultPrice: 178.5, changePct: -0.42 },
-  { symbol: 'AMZN', name: 'Amazon.com Inc.', category: 'tech', defaultPrice: 210.0, changePct: 1.15 },
-  { symbol: 'META', name: 'Meta Platforms Inc.', category: 'tech', defaultPrice: 650.0, changePct: 2.18 },
-  { symbol: 'TSLA', name: 'Tesla Inc.', category: 'tech', defaultPrice: 330.0, changePct: -1.75 },
+  // Common US Equities (36 Stocks)
+  { symbol: 'AAPL', name: 'Apple Inc.', category: 'stocks', defaultPrice: 185.0, changePct: 1.24 },
+  { symbol: 'NVDA', name: 'NVIDIA Corporation', category: 'stocks', defaultPrice: 180.0, changePct: 3.42 },
+  { symbol: 'MSFT', name: 'Microsoft Corporation', category: 'stocks', defaultPrice: 425.0, changePct: 0.88 },
+  { symbol: 'GOOGL', name: 'Alphabet Inc.', category: 'stocks', defaultPrice: 178.5, changePct: -0.42 },
+  { symbol: 'AMZN', name: 'Amazon.com Inc.', category: 'stocks', defaultPrice: 210.0, changePct: 1.15 },
+  { symbol: 'META', name: 'Meta Platforms Inc.', category: 'stocks', defaultPrice: 650.0, changePct: 2.18 },
+  { symbol: 'TSLA', name: 'Tesla Inc.', category: 'stocks', defaultPrice: 330.0, changePct: -1.75 },
+  { symbol: 'AVGO', name: 'Broadcom Inc.', category: 'stocks', defaultPrice: 175.0, changePct: 1.65 },
+  { symbol: 'ORCL', name: 'Oracle Corporation', category: 'stocks', defaultPrice: 168.0, changePct: 0.92 },
+  { symbol: 'CRM', name: 'Salesforce Inc.', category: 'stocks', defaultPrice: 315.0, changePct: 0.54 },
+  { symbol: 'ADBE', name: 'Adobe Inc.', category: 'stocks', defaultPrice: 510.0, changePct: -0.35 },
+  { symbol: 'NFLX', name: 'Netflix Inc.', category: 'stocks', defaultPrice: 890.0, changePct: 1.42 },
+  { symbol: 'AMD', name: 'Advanced Micro Devices', category: 'stocks', defaultPrice: 142.0, changePct: 2.05 },
+  { symbol: 'INTC', name: 'Intel Corporation', category: 'stocks', defaultPrice: 24.5, changePct: -0.82 },
+  { symbol: 'QCOM', name: 'Qualcomm Inc.', category: 'stocks', defaultPrice: 162.0, changePct: 0.74 },
+  { symbol: 'CSCO', name: 'Cisco Systems Inc.', category: 'stocks', defaultPrice: 58.2, changePct: 0.31 },
+  { symbol: 'JPM', name: 'JPMorgan Chase & Co.', category: 'stocks', defaultPrice: 245.0, changePct: 0.68 },
+  { symbol: 'V', name: 'Visa Inc.', category: 'stocks', defaultPrice: 312.0, changePct: 0.45 },
+  { symbol: 'MA', name: 'Mastercard Inc.', category: 'stocks', defaultPrice: 525.0, changePct: 0.52 },
+  { symbol: 'BAC', name: 'Bank of America Corp.', category: 'stocks', defaultPrice: 46.5, changePct: 0.38 },
+  { symbol: 'GS', name: 'Goldman Sachs Group', category: 'stocks', defaultPrice: 590.0, changePct: 0.95 },
+  { symbol: 'MS', name: 'Morgan Stanley', category: 'stocks', defaultPrice: 132.0, changePct: 0.61 },
+  { symbol: 'BRK.B', name: 'Berkshire Hathaway Inc.', category: 'stocks', defaultPrice: 472.0, changePct: 0.28 },
+  { symbol: 'UNH', name: 'UnitedHealth Group', category: 'stocks', defaultPrice: 585.0, changePct: -0.45 },
+  { symbol: 'LLY', name: 'Eli Lilly and Co.', category: 'stocks', defaultPrice: 795.0, changePct: 1.12 },
+  { symbol: 'JNJ', name: 'Johnson & Johnson', category: 'stocks', defaultPrice: 155.0, changePct: 0.18 },
+  { symbol: 'MRK', name: 'Merck & Co. Inc.', category: 'stocks', defaultPrice: 102.0, changePct: -0.25 },
+  { symbol: 'ABBV', name: 'AbbVie Inc.', category: 'stocks', defaultPrice: 182.0, changePct: 0.41 },
+  { symbol: 'WMT', name: 'Walmart Inc.', category: 'stocks', defaultPrice: 92.5, changePct: 0.76 },
+  { symbol: 'COST', name: 'Costco Wholesale Corp.', category: 'stocks', defaultPrice: 965.0, changePct: 0.84 },
+  { symbol: 'HD', name: 'Home Depot Inc.', category: 'stocks', defaultPrice: 418.0, changePct: 0.33 },
+  { symbol: 'PG', name: 'Procter & Gamble Co.', category: 'stocks', defaultPrice: 174.0, changePct: 0.19 },
+  { symbol: 'KO', name: 'Coca-Cola Company', category: 'stocks', defaultPrice: 64.5, changePct: 0.12 },
+  { symbol: 'PEP', name: 'PepsiCo Inc.', category: 'stocks', defaultPrice: 162.0, changePct: -0.15 },
+  { symbol: 'MCD', name: "McDonald's Corp.", category: 'stocks', defaultPrice: 295.0, changePct: 0.27 },
+  { symbol: 'DIS', name: 'Walt Disney Co.', category: 'stocks', defaultPrice: 114.0, changePct: 0.64 },
+  { symbol: 'NKE', name: 'Nike Inc.', category: 'stocks', defaultPrice: 78.5, changePct: -0.58 },
+  { symbol: 'XOM', name: 'Exxon Mobil Corp.', category: 'stocks', defaultPrice: 118.0, changePct: 0.49 },
+  { symbol: 'BA', name: 'Boeing Company', category: 'stocks', defaultPrice: 154.0, changePct: -0.92 },
+  { symbol: 'CAT', name: 'Caterpillar Inc.', category: 'stocks', defaultPrice: 398.0, changePct: 0.71 },
 
   // Indices & ETFs
   { symbol: 'SPY', name: 'SPDR S&P 500 ETF Trust', category: 'etfs', defaultPrice: 602.5, changePct: 0.65 },

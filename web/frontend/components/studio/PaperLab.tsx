@@ -331,7 +331,7 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
 
   // Watchlist & Search state
   const [watchlist, setWatchlist] = useState<string[]>(INITIAL_WATCHLIST);
-  const [watchlistCategory, setWatchlistCategory] = useState<'my' | 'crypto' | 'tech' | 'etfs' | 'volatility'>('my');
+  const [watchlistCategory, setWatchlistCategory] = useState<'my' | 'stocks' | 'crypto' | 'tech' | 'etfs' | 'volatility'>('my');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSymbol, setSelectedSymbol] = useState('AAPL');
   const [marketSession, setMarketSession] = useState(getMarketSession());
@@ -1714,7 +1714,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
           {/* Quick-Pick Watchlist Category Tabs */}
           <div className="mb-2 flex items-center justify-between border-b border-ink/10 pb-1.5 font-mono text-[11px] uppercase tracking-wider text-ink/55">
             <div className="flex gap-1 overflow-x-auto pb-0.5">
-              {(['my', 'crypto', 'tech', 'etfs', 'volatility'] as const).map((cat) => (
+              {(['my', 'stocks', 'crypto', 'tech', 'etfs', 'volatility'] as const).map((cat) => (
                 <button
                   key={cat}
                   type="button"
@@ -1727,7 +1727,9 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
                   )}
                 >
                   {cat === 'my'
-                    ? `My (${watchlist.length})`
+                    ? `Watchlist (${watchlist.length})`
+                    : cat === 'stocks'
+                    ? 'Stocks'
                     : cat === 'crypto'
                     ? 'Crypto'
                     : cat === 'tech'
@@ -1812,7 +1814,11 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
                 })
               )
             ) : (
-              CURATED_WATCHLIST_ITEMS.filter((item) => item.category === watchlistCategory).map((item) => {
+              CURATED_WATCHLIST_ITEMS.filter((item) =>
+                watchlistCategory === 'stocks'
+                  ? item.category !== 'crypto' && item.category !== 'etfs'
+                  : item.category === watchlistCategory
+              ).map((item) => {
                 const isSelected = selectedSymbol === item.symbol;
                 const isStarred = watchlist.includes(item.symbol);
                 const pos = effectivePositions.find((p) => p.symbol === item.symbol);

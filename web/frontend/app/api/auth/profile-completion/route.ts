@@ -13,7 +13,7 @@ type ProfileRow = { phone: string; country: string; purpose: string; experience:
 const shape = (row?: ProfileRow) => ({
   phone: row?.phone ?? '', country: row?.country ?? '', purpose: row?.purpose ?? '', experience: row?.experience ?? '',
 });
-const complete = (p: ReturnType<typeof shape>) => Boolean(p.phone && p.country && PURPOSES.has(p.purpose) && EXPERIENCE.has(p.experience));
+const complete = (p: ReturnType<typeof shape>) => Boolean(p.country && PURPOSES.has(p.purpose) && EXPERIENCE.has(p.experience));
 
 export async function GET() {
   const { record, res } = await requireUser();
@@ -34,7 +34,7 @@ export async function PUT(req: Request) {
     const purpose = typeof body?.purpose === 'string' ? body.purpose : '';
     const experience = typeof body?.experience === 'string' ? body.experience : '';
     if (!name || name.length < MIN_NAME || name.length > MAX_NAME) return NextResponse.json({ ok: false, error: `Name must be ${MIN_NAME}–${MAX_NAME} characters.` }, { status: 400 });
-    if (!phone || phone.replace(/\D/g, '').length < 7) return NextResponse.json({ ok: false, error: 'Enter a valid phone number.' }, { status: 400 });
+    if (phone && phone.replace(/\D/g, '').length < 7) return NextResponse.json({ ok: false, error: 'Enter a valid phone number.' }, { status: 400 });
     if (!country || country.length > 80) return NextResponse.json({ ok: false, error: 'Enter your country.' }, { status: 400 });
     if (!PURPOSES.has(purpose) || !EXPERIENCE.has(experience)) return NextResponse.json({ ok: false, error: 'Choose your purpose and experience level.' }, { status: 400 });
     const updated = await updateName(record.email, name);

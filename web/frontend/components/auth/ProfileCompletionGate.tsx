@@ -38,7 +38,7 @@ export function ProfileCompletionGate({ onComplete }: { onComplete?: () => void 
       <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">Tell us a little about yourself before entering Studio. This is required for every sign-in method.</p>
       <div className="mt-5 grid gap-3">
         <input required value={form.name} onChange={(e) => update('name', e.target.value)} placeholder="Full name" className="rounded-lg border p-3" />
-        <input required value={form.phone} onChange={(e) => update('phone', e.target.value)} placeholder="Phone number" className="rounded-lg border p-3" />
+        <input value={form.phone} onChange={(e) => update('phone', e.target.value)} placeholder="Phone number (optional)" className="rounded-lg border p-3" />
         <input required value={form.country} onChange={(e) => update('country', e.target.value)} placeholder="Country" className="rounded-lg border p-3" />
         <select required value={form.purpose} onChange={(e) => update('purpose', e.target.value)} className="rounded-lg border p-3"><option value="">What will you use SpectraLabs for?</option><option value="personal_research">Personal research</option><option value="education">Education</option><option value="professional_research">Professional research</option><option value="other">Other</option></select>
         <select required value={form.experience} onChange={(e) => update('experience', e.target.value)} className="rounded-lg border p-3"><option value="">Experience level</option><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select>

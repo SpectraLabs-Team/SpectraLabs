@@ -136,6 +136,7 @@ jobs:
         run: node scripts/test-backup-restore.mjs
       - name: Generated API types are current
         run: |
+          rm -rf target/release
           scripts/generate-typescript-client.sh
           if git ls-files --error-unmatch web/frontend/lib/generated/engine-api.ts >/dev/null 2>&1; then
             git diff --exit-code web/frontend/lib/generated \

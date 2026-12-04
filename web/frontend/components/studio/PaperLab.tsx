@@ -617,11 +617,7 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
       } else {
         const reason = accResult.reason instanceof Error ? accResult.reason.message : 'Failed to reach Alpaca paper account.';
         if (manual) {
-          // Keep user in Alpaca Broker mode on explicit Sync Alpaca and report the error
           toastError('Alpaca Sync Failed', reason);
-        } else if (tradingModeRef.current === 'alpaca') {
-          // On background/initial load while in Alpaca mode, fallback gracefully to sandbox
-          setTradingMode('sandbox');
         }
       }
 
@@ -1191,6 +1187,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
           qty: qtyNum,
           limitPrice: limitPx,
           stopPrice: stopPx,
+          fillPrice: orderPrice > 0 ? orderPrice : undefined,
         });
       } catch (e) {
         toastError('Invalid Order Size', e instanceof Error ? e.message : 'Please specify a positive quantity.');

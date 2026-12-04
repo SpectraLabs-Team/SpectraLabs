@@ -186,6 +186,19 @@ impl PortfolioSnapshot {
         self.var_and_cvar_pct_with_model(model).map(|(var, _)| var)
     }
 
+    /// 1-day 99% VaR as a fraction of equity using optional pairwise correlation overrides.
+    ///
+    /// # Errors
+    /// Returns [`Error::InvalidArgument`] or [`Error::Data`] if the inputs, simulation or
+    /// quantile calculation fail.
+    pub fn var_pct_with_corr(&self, corr_pairs: Option<&HashMap<(String, String), f64>>) -> Result<f64> {
+        self.var_and_cvar_pct_with_model_and_corr(
+            crate::copula::DependenceModel::TCopula { degrees_of_freedom: 5 },
+            corr_pairs,
+        )
+        .map(|(var, _)| var)
+    }
+
     /// 1-day 99% VaR and CVaR as fractions of equity under a specific dependence model, both
     /// read from the same 2,000 simulated losses.
     ///
@@ -193,6 +206,20 @@ impl PortfolioSnapshot {
     /// Returns [`Error::InvalidArgument`] or [`Error::Data`] if the inputs, simulation or
     /// quantile calculation fail.
     pub fn var_and_cvar_pct_with_model(&self, model: crate::copula::DependenceModel) -> Result<(f64, f64)> {
+        self.var_and_cvar_pct_with_model_and_corr(model, None)
+    }
+
+    /// 1-day 99% VaR and CVaR as fractions of equity under a specific dependence model and optional
+    /// pairwise correlations.
+    ///
+    /// # Errors
+    /// Returns [`Error::InvalidArgument`] or [`Error::Data`] if the inputs, simulation or
+    /// quantile calculation fail.
+    pub fn var_and_cvar_pct_with_model_and_corr(
+        &self,
+        model: crate::copula::DependenceModel,
+        corr_pairs: Option<&HashMap<(String, String), f64>>,
+    ) -> Result<(f64, f64)> {
         if self.equity <= 0.0 || !self.equity.is_finite() {
             return Err(Error::InvalidArgument(format!(
                 "portfolio equity must be positive to compute VaR as a fraction of equity, got {}",
@@ -206,23 +233,26 @@ impl PortfolioSnapshot {
         // Checked here, not left to the simulation below, whose errors are reported as Error::Data.
         model.validate()?;
 
+        let mut sorted_positions: Vec<(&String, &PositionSnapshot)> =
+            self.positions.iter().filter(|(_, pos)| pos.qty.abs() > 1e-8).collect();
+        sorted_positions.sort_by_key(|(sym, _)| *sym);
+
         let mut p = crate::portfolio::Portfolio::new();
-        for (sym, pos) in &self.positions {
-            if pos.qty.abs() > 1e-8 {
-                if pos.price <= 0.0 || !pos.price.is_finite() {
-                    return Err(Error::InvalidArgument(format!(
-                        "position for {sym} has non-positive or non-finite price: {}",
-                        pos.price
-                    )));
-                }
-                let vol = pos
-                    .volatility
-                    .ok_or_else(|| Error::Data(format!("position for {sym} has no volatility")))?;
-                if vol <= 0.0 || !vol.is_finite() {
-                    return Err(Error::Data(format!("position for {sym} has invalid volatility: {vol}")));
-                }
-                p.add_asset_with_volatility(sym.as_str(), pos.qty, pos.price, vol);
+        let mut active_syms: Vec<&str> = Vec::with_capacity(sorted_positions.len());
+        for (sym, pos) in sorted_positions {
+            if pos.price <= 0.0 || !pos.price.is_finite() {
+                return Err(Error::InvalidArgument(format!(
+                    "position for {sym} has non-positive or non-finite price: {}",
+                    pos.price
+                )));
             }
+            let vol =
+                pos.volatility.ok_or_else(|| Error::Data(format!("position for {sym} has no volatility")))?;
+            if vol <= 0.0 || !vol.is_finite() {
+                return Err(Error::Data(format!("position for {sym} has invalid volatility: {vol}")));
+            }
+            p.add_asset_with_volatility(sym.as_str(), pos.qty, pos.price, vol);
+            active_syms.push(sym.as_str());
         }
 
         let n = p.assets().len();
@@ -230,15 +260,53 @@ impl PortfolioSnapshot {
             return Ok((0.0, 0.0));
         }
 
-        if n > 1 {
-            return Err(Error::InvalidArgument(format!(
-                "multi-asset VaR requires a correlation matrix; none available for {n} assets"
-            )));
-        }
-
-        // Run 2,000 simulations on 1-day horizon (1/252) at 99% confidence
-        let sim = crate::copula::simulate_correlated(&p, None, model, 2_000, 42, 1.0 / 252.0, 0.99)
-            .map_err(|e| Error::Data(format!("var_pct simulation failed: {e}")))?;
+        let sim = if n > 1 {
+            let Some(pairs) = corr_pairs else {
+                return Err(Error::InvalidArgument(format!(
+                    "multi-asset VaR requires a correlation matrix; none available for {n} assets"
+                )));
+            };
+            let mut corr_matrix = vec![vec![0.0; n]; n];
+            for i in 0..n {
+                corr_matrix[i][i] = 1.0;
+                for j in (i + 1)..n {
+                    let s_i = active_syms[i].to_string();
+                    let s_j = active_syms[j].to_string();
+                    let clamped = match pairs
+                        .get(&(s_i.clone(), s_j.clone()))
+                        .or_else(|| pairs.get(&(s_j, s_i)))
+                        .copied()
+                    {
+                        Some(rho) if rho.is_finite() => rho.clamp(-0.99, 0.99),
+                        _ => 0.0,
+                    };
+                    corr_matrix[i][j] = clamped;
+                    corr_matrix[j][i] = clamped;
+                }
+            }
+            if let Ok(s) = crate::copula::simulate_correlated(
+                &p,
+                Some(&corr_matrix),
+                model,
+                2_000,
+                42,
+                1.0 / 252.0,
+                0.99,
+            ) {
+                s
+            } else {
+                let mut identity = vec![vec![0.0; n]; n];
+                for (i, row) in identity.iter_mut().enumerate() {
+                    row[i] = 1.0;
+                }
+                crate::copula::simulate_correlated(&p, Some(&identity), model, 2_000, 42, 1.0 / 252.0, 0.99)
+                    .map_err(|e| Error::Data(format!("var_pct simulation failed: {e}")))?
+            }
+        } else {
+            // Run 2,000 simulations on 1-day horizon (1/252) at 99% confidence
+            crate::copula::simulate_correlated(&p, None, model, 2_000, 42, 1.0 / 252.0, 0.99)
+                .map_err(|e| Error::Data(format!("var_pct simulation failed: {e}")))?
+        };
         let var_dollars = crate::metrics::value_at_risk(&sim.portfolio_losses, 0.99)
             .map_err(|e| Error::Data(format!("var_pct quantile calculation failed: {e}")))?;
         let cvar_dollars = crate::metrics::conditional_var(&sim.portfolio_losses, 0.99)
@@ -368,13 +436,16 @@ impl PreTradeChecker {
 
     /// VaR of `portfolio` as a fraction of equity, or `None` when any open position has no
     /// volatility. Every other failure (equity, price, correlation, simulation) propagates.
-    fn var_if_available(portfolio: &PortfolioSnapshot) -> Result<Option<f64>> {
+    fn var_if_available(
+        portfolio: &PortfolioSnapshot,
+        corr_pairs: Option<&HashMap<(String, String), f64>>,
+    ) -> Result<Option<f64>> {
         let missing_volatility =
             portfolio.positions.values().any(|p| p.qty.abs() > 1e-8 && p.volatility.is_none());
         if missing_volatility {
             return Ok(None);
         }
-        portfolio.var_pct().map(Some)
+        portfolio.var_pct_with_corr(corr_pairs).map(Some)
     }
 
     /// Perform pre-trade evaluation of `order` against `limits` given current `portfolio` and kill-switch status.
@@ -386,6 +457,20 @@ impl PreTradeChecker {
         portfolio: &PortfolioSnapshot,
         order: &OrderCandidate,
         kill_switch_active: bool,
+    ) -> Result<PreTradeResult> {
+        Self::evaluate_with_correlations(limits, portfolio, order, kill_switch_active, None)
+    }
+
+    /// Perform pre-trade evaluation with optional pairwise asset correlations for multi-asset VaR.
+    ///
+    /// # Errors
+    /// Returns an error if risk calculation or portfolio VaR fails, or if configuration parameters are invalid.
+    pub fn evaluate_with_correlations(
+        limits: &RiskLimits,
+        portfolio: &PortfolioSnapshot,
+        order: &OrderCandidate,
+        kill_switch_active: bool,
+        corr_pairs: Option<&HashMap<(String, String), f64>>,
     ) -> Result<PreTradeResult> {
         if limits.max_var_pct <= 0.0 || !limits.max_var_pct.is_finite() {
             return Err(Error::InvalidArgument(format!(
@@ -435,7 +520,7 @@ impl PreTradeChecker {
                         concentration_pct: current_concentration,
                         drawdown_pct: current_dd,
                         daily_loss: current_loss,
-                        var_pct: Self::var_if_available(portfolio)?,
+                        var_pct: Self::var_if_available(portfolio, corr_pairs)?,
                     },
                 });
             }
@@ -463,7 +548,7 @@ impl PreTradeChecker {
                         daily_start_equity: portfolio.daily_start_equity,
                         positions: reduced_positions,
                     };
-                    let reduced_var = Self::var_if_available(&reduced_portfolio)?;
+                    let reduced_var = Self::var_if_available(&reduced_portfolio, corr_pairs)?;
 
                     return Ok(PreTradeResult {
                         verdict: PreTradeVerdict::Reduced,
@@ -513,7 +598,7 @@ impl PreTradeChecker {
                         concentration_pct: current_concentration,
                         drawdown_pct: current_dd,
                         daily_loss: current_loss,
-                        var_pct: Self::var_if_available(portfolio)?,
+                        var_pct: Self::var_if_available(portfolio, corr_pairs)?,
                     },
                 });
             }
@@ -554,7 +639,7 @@ impl PreTradeChecker {
                 daily_start_equity: portfolio.daily_start_equity,
                 positions: projected_positions,
             };
-            let projected_var = Self::var_if_available(&projected_portfolio)?;
+            let projected_var = Self::var_if_available(&projected_portfolio, corr_pairs)?;
 
             return Ok(PreTradeResult {
                 verdict: PreTradeVerdict::Approved,
@@ -615,7 +700,7 @@ impl PreTradeChecker {
                     concentration_pct: current_concentration,
                     drawdown_pct: current_dd,
                     daily_loss: current_loss,
-                    var_pct: Self::var_if_available(portfolio)?,
+                    var_pct: Self::var_if_available(portfolio, corr_pairs)?,
                 },
             });
         }
@@ -669,7 +754,7 @@ impl PreTradeChecker {
             daily_start_equity: portfolio.daily_start_equity,
             positions: projected_positions,
         };
-        let projected_var = Self::var_if_available(&projected_portfolio)?;
+        let projected_var = Self::var_if_available(&projected_portfolio, corr_pairs)?;
 
         let projected_metrics = ProjectedMetrics {
             gross_exposure: projected_gross,

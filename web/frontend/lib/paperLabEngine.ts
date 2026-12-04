@@ -74,6 +74,7 @@ export interface TradeInput {
   qty: number;
   limitPrice?: number;
   stopPrice?: number;
+  fillPrice?: number;
 }
 
 /** The engine request for a trade. Market orders fill now at the dataset close; others wait. */
@@ -95,6 +96,7 @@ export function orderRequest(t: TradeInput): CreatePaperOrderRequest {
     qty: t.qty,
     limit_price: needsLimit ? t.limitPrice : undefined,
     stop_price: needsStop ? t.stopPrice : undefined,
+    fill_price: t.fillPrice !== undefined && t.fillPrice > 0 && Number.isFinite(t.fillPrice) ? t.fillPrice : undefined,
     fill_now: t.type === 'market',
   };
 }

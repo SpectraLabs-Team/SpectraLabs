@@ -55,7 +55,7 @@ test('paper trading watchlist and market status', async (t) => {
   await t.test('curated watchlist items cover required asset categories', () => {
     assert.ok(CURATED_WATCHLIST_ITEMS.length >= 15, 'Has extensive curated catalog');
     const categories = new Set(CURATED_WATCHLIST_ITEMS.map((c) => c.category));
-    assert.ok(categories.has('tech'), 'Includes mega-cap tech');
+    assert.ok(categories.has('stocks'), 'Includes US stocks');
     assert.ok(categories.has('etfs'), 'Includes index ETFs');
     assert.ok(categories.has('volatility'), 'Includes high-beta names');
 

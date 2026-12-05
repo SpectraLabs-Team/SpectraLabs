@@ -979,17 +979,15 @@ pub(crate) async fn require_plan_tier(
     .ok()
     .flatten();
 
-    let current = match row {
-        Some((plan_tier_str, sub_ref, period_end)) => {
-            let is_expired_trial =
-                sub_ref.as_deref().is_some_and(|s| s.starts_with("trial_")) && period_end < Utc::now();
-            if is_expired_trial {
-                PlanTier::Free
-            } else {
-                PlanTier::parse(&plan_tier_str).unwrap_or(PlanTier::Free)
-            }
-        }
-        None => PlanTier::Free,
+    let Some((plan_tier_str, sub_ref, period_end)) = row else {
+        return Ok(required);
+    };
+    let is_expired_trial =
+        sub_ref.as_deref().is_some_and(|s| s.starts_with("trial_")) && period_end < Utc::now();
+    let current = if is_expired_trial {
+        PlanTier::Free
+    } else {
+        PlanTier::parse(&plan_tier_str).unwrap_or(PlanTier::Free)
     };
     if tier_weight(current) < tier_weight(required) {
         return Err(to_json(
@@ -1035,17 +1033,15 @@ pub(crate) async fn enforce_daily_backtest_quota(st: &AppState, id: &Identity) -
     .ok()
     .flatten();
 
-    let current = match row {
-        Some((plan_tier_str, sub_ref, period_end)) => {
-            let is_expired_trial =
-                sub_ref.as_deref().is_some_and(|s| s.starts_with("trial_")) && period_end < Utc::now();
-            if is_expired_trial {
-                PlanTier::Free
-            } else {
-                PlanTier::parse(&plan_tier_str).unwrap_or(PlanTier::Free)
-            }
-        }
-        None => PlanTier::Free,
+    let Some((plan_tier_str, sub_ref, period_end)) = row else {
+        return Ok(());
+    };
+    let is_expired_trial =
+        sub_ref.as_deref().is_some_and(|s| s.starts_with("trial_")) && period_end < Utc::now();
+    let current = if is_expired_trial {
+        PlanTier::Free
+    } else {
+        PlanTier::parse(&plan_tier_str).unwrap_or(PlanTier::Free)
     };
     let daily_limit: i64 = match current {
         PlanTier::Free => 5,

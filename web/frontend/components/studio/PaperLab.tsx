@@ -690,14 +690,14 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
   const loadBars = useCallback(async (sym: string, tf: string, connected: boolean, silent = false) => {
     if (!silent) setChartLoading(true);
     try {
-      const res = connected ? await getAlpacaBars(sym, tf, 100) : null;
-      let bars = res?.bars;
+      const res = await getAlpacaBars(sym, tf, 100);
+      let bars = res.bars;
       if (bars && bars.length > 0) {
         if (bars.length < 30) {
           bars = backfillHistoricalBars(sym, tf, bars);
         }
         setChartBars(bars);
-        setChartDataStatus(res?.source || (isCryptoPair(sym) ? 'Coinbase Pro (24/7 Feed)' : 'Real-Time Market Feed'));
+        setChartDataStatus(res.source || (isCryptoPair(sym) ? 'Coinbase Pro (24/7 Feed)' : 'Real-Time Market Feed'));
         // Pre-fill limit price with current close
         const last = bars[bars.length - 1];
         if (last && !silent) setLimitPrice(last.c.toFixed(2));
@@ -883,7 +883,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
 
     const tickInterval = setInterval(async () => {
       try {
-        const quote = isConnected ? await getRealtimeQuote(selectedSymbol) : null;
+        const quote = await getRealtimeQuote(selectedSymbol);
         if (!isMounted) return;
         if (quote && quote.price > 0) {
           setLiveStreamPrice((prev) => {

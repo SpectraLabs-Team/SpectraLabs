@@ -1381,7 +1381,7 @@ export function TradingChart({
 
         // Sub-pane top-left label
         const activeIdx = hoveredIdx !== null ? hoveredIdx : (bars.length > 0 ? bars.length - 1 : null);
-        ctx.fillStyle = inkA(0.85);
+        ctx.fillStyle = '#d1d4dc';
         ctx.font = 'bold 10px monospace';
         ctx.textAlign = 'left';
 

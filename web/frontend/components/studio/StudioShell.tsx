@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { BookOpen, Briefcase, Building2, ChevronsLeft, ChevronsRight, Compass, Cpu, CreditCard, Database, FileCode2, FlaskConical, LayoutDashboard, LineChart, Lock, LogOut, Menu, PlugZap, ShieldAlert, ShieldCheck, Sliders, TrendingUp, X } from 'lucide-react';
+import { BookOpen, Briefcase, Building2, ChevronsLeft, ChevronsRight, Compass, Cpu, CreditCard, Database, Eye, EyeOff, FileCode2, FlaskConical, LayoutDashboard, LineChart, Lock, LogOut, Menu, PlugZap, RotateCcw, ShieldAlert, ShieldCheck, Sliders, Sparkles, TrendingUp, X } from 'lucide-react';
 import { RolePill } from '@/components/landing/Header';
 import { HelpMenu } from '@/components/onboarding/HelpMenu';
 import { useTour } from '@/components/onboarding/OnboardingTour';
@@ -25,6 +25,14 @@ import { GlobalMacroMatrix } from './macro/GlobalMacroMatrix';
 import { Footer } from '@/components/landing/Footer';
 import { FreeTierWelcomeModal } from '@/components/ui/FreeTierWelcomeModal';
 import { TIER_META, useSubscriptionTier } from '@/lib/useSubscriptionTier';
+import {
+  PERSONA_PRESETS,
+  loadWorkspacePrefs,
+  saveWorkspacePrefs,
+  type PersonaId,
+  type StudioTabId,
+  type WorkspacePrefs,
+} from '@/lib/workspacePersona';
 
 export type StudioTab = 'overview' | 'alpha' | 'risk' | 'risk-center' | 'paper' | 'screener' | 'research' | 'portfolio' | 'data' | 'strategies' | 'backtests' | 'optimization' | 'benchmark' | 'registry' | 'settings';
 
@@ -48,7 +56,7 @@ export const TABS: { id: StudioTab; label: string; short: string; icon: typeof C
 
 const COLLAPSE_KEY = 'spectra-sidebar-collapsed';
 
-function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate }: { tab: StudioTab; onTab: (t: StudioTab) => void; collapsed: boolean; onCollapse?: () => void; onNavigate?: () => void }) {
+function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, showAllTabs, onToggleShowAll, onOpenCustomize }: { tab: StudioTab; onTab: (t: StudioTab) => void; collapsed: boolean; onCollapse?: () => void; onNavigate?: () => void; visibleTabs: StudioTab[]; showAllTabs: boolean; onToggleShowAll: () => void; onOpenCustomize: () => void }) {
   const { account, paper, engine } = usePortfolio();
   const { user } = useAuth();
   const { startTour } = useTour();
@@ -164,7 +172,7 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate }: { tab: Studi
         {/* Navigation */}
         <nav aria-label="Studio" className="space-y-0.5">
           {!collapsed && <p className="mb-2 px-1 font-mono text-[10px] uppercase tracking-[0.16em] text-ink/40">Workspaces</p>}
-          {TABS.map((t) => {
+          {(showAllTabs ? TABS : TABS.filter((t) => visibleTabs.includes(t.id) || t.id === 'settings')).map((t) => {
             const active = t.id === tab;
             return (
               <button
@@ -199,6 +207,32 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate }: { tab: Studi
             <BookOpen className="h-4 w-4 shrink-0" />
             {!collapsed && <span className="leading-tight">Learning Center</span>}
           </Link>
+          <div className={cn('mt-2 flex gap-1.5', collapsed && 'flex-col')}>
+            <button
+              type="button"
+              onClick={onToggleShowAll}
+              title={showAllTabs ? 'Show preset tabs only' : `Show all ${TABS.length} tabs`}
+              className={cn(
+                'flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-ink/10 bg-ink/[0.03] px-2.5 py-1.5 text-[11px] font-medium text-ink/65 transition hover:border-accent/30 hover:text-ink',
+                collapsed && 'px-0'
+              )}
+            >
+              {showAllTabs ? <EyeOff className="h-3.5 w-3.5 shrink-0" /> : <Eye className="h-3.5 w-3.5 shrink-0" />}
+              {!collapsed && <span>{showAllTabs ? 'Preset' : `All (${TABS.length})`}</span>}
+            </button>
+            <button
+              type="button"
+              onClick={onOpenCustomize}
+              title="Customize visible sections"
+              className={cn(
+                'flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-ink/10 bg-ink/[0.03] px-2.5 py-1.5 text-[11px] font-medium text-ink/65 transition hover:border-accent/30 hover:text-ink',
+                collapsed && 'px-0'
+              )}
+            >
+              <Sliders className="h-3.5 w-3.5 shrink-0" />
+              {!collapsed && <span>Customize</span>}
+            </button>
+          </div>
           <Link
             href="/settings/billing"
             onClick={onNavigate}
@@ -265,7 +299,45 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [macroMatrixOpen, setMacroMatrixOpen] = useState(false);
+  const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [prefs, setPrefs] = useState<WorkspacePrefs>(() => loadWorkspacePrefs());
   const current = TABS.find((t) => t.id === tab)!;
+
+  useEffect(() => {
+    const onPrefsChanged = (e: Event) => {
+      const detail = (e as CustomEvent<WorkspacePrefs>).detail;
+      if (detail) setPrefs(detail);
+      else setPrefs(loadWorkspacePrefs());
+    };
+    window.addEventListener('spectra:workspace-prefs-changed', onPrefsChanged);
+    return () => window.removeEventListener('spectra:workspace-prefs-changed', onPrefsChanged);
+  }, []);
+
+  const updatePrefs = (next: WorkspacePrefs) => {
+    setPrefs(next);
+    saveWorkspacePrefs(next);
+    if (!next.showAllTabs && !next.visibleTabs.includes(tab as StudioTabId) && tab !== 'settings') {
+      const first = next.visibleTabs[0] || 'overview';
+      onTab(first as StudioTab);
+    }
+  };
+
+  const toggleTabVisibility = (id: StudioTabId) => {
+    if (id === 'settings') return;
+    const exists = prefs.visibleTabs.includes(id);
+    const nextTabs = exists
+      ? prefs.visibleTabs.filter((t) => t !== id)
+      : [...prefs.visibleTabs, id];
+    updatePrefs({ ...prefs, visibleTabs: nextTabs.length > 0 ? nextTabs : ['settings'] });
+  };
+
+  const applyPersona = (persona: PersonaId) => {
+    updatePrefs({
+      persona,
+      visibleTabs: [...PERSONA_PRESETS[persona].defaultTabs],
+      showAllTabs: false,
+    });
+  };
 
   useEffect(() => {
     try {
@@ -291,7 +363,16 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
 
       {/* Desktop sidebar */}
       <aside className={cn('fixed inset-y-0 left-0 z-30 hidden border-r border-ink/[0.07] bg-panel/80 backdrop-blur-xl transition-[width] duration-300 lg:block', collapsed ? 'w-[68px]' : 'w-[264px]')}>
-        <Sidebar tab={tab} onTab={onTab} collapsed={collapsed} onCollapse={toggleCollapse} />
+        <Sidebar
+          tab={tab}
+          onTab={onTab}
+          collapsed={collapsed}
+          onCollapse={toggleCollapse}
+          visibleTabs={prefs.visibleTabs as StudioTab[]}
+          showAllTabs={prefs.showAllTabs}
+          onToggleShowAll={() => updatePrefs({ ...prefs, showAllTabs: !prefs.showAllTabs })}
+          onOpenCustomize={() => setCustomizeOpen(true)}
+        />
       </aside>
 
       {/* Mobile sidebar */}
@@ -303,7 +384,19 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
               <button type="button" onClick={() => setMobileOpen(false)} className="absolute right-3 top-3.5 rounded-md p-1 text-ink/50" aria-label="Close menu">
                 <X className="h-5 w-5" />
               </button>
-              <Sidebar tab={tab} onTab={onTab} collapsed={false} onNavigate={() => setMobileOpen(false)} />
+              <Sidebar
+                tab={tab}
+                onTab={onTab}
+                collapsed={false}
+                onNavigate={() => setMobileOpen(false)}
+                visibleTabs={prefs.visibleTabs as StudioTab[]}
+                showAllTabs={prefs.showAllTabs}
+                onToggleShowAll={() => updatePrefs({ ...prefs, showAllTabs: !prefs.showAllTabs })}
+                onOpenCustomize={() => {
+                  setMobileOpen(false);
+                  setCustomizeOpen(true);
+                }}
+              />
             </motion.aside>
           </>
         )}
@@ -337,6 +430,18 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
             <ThemeToggle className="hidden md:flex" />
             <HelpMenu tab={tab} />
             {user && <RolePill user={user} className="hidden sm:flex shrink-0" />}
+            <button
+              type="button"
+              onClick={() => setCustomizeOpen(true)}
+              title="Your trading profile & workspace sections (click to customize)"
+              className={cn(
+                'hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition hover:brightness-110 sm:inline-flex',
+                PERSONA_PRESETS[prefs.persona].badgeClass
+              )}
+            >
+              <Sparkles className="h-3 w-3" />
+              {PERSONA_PRESETS[prefs.persona].label}
+            </button>
             <Link
               href="/settings/billing"
               className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-ink/65 transition hover:bg-ink/[0.05] hover:text-ink md:inline-flex"
@@ -363,6 +468,100 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
         </header>
 
         {isTierAllowed('pro') && <MacroIndicatorsBar onOpenMatrix={() => setMacroMatrixOpen(true)} />}
+
+        <AnimatePresence>
+          {customizeOpen && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+              <div className="max-h-[88vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-ink/15 bg-panel p-6 shadow-2xl">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-bold text-ink">Customize Workspace</h2>
+                    <p className="mt-0.5 text-xs text-ink/60">Pick a profile preset or toggle individual sections on/off anytime.</p>
+                  </div>
+                  <button type="button" onClick={() => setCustomizeOpen(false)} className="rounded-lg p-1 text-ink/50 hover:bg-ink/5 hover:text-ink">
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <div className="mt-4">
+                  <p className="mb-2 font-mono text-[10px] uppercase tracking-wider text-ink/50">Profile Tag</p>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    {(Object.keys(PERSONA_PRESETS) as PersonaId[]).map((pid) => {
+                      const p = PERSONA_PRESETS[pid];
+                      const active = prefs.persona === pid;
+                      return (
+                        <button
+                          key={pid}
+                          type="button"
+                          onClick={() => applyPersona(pid)}
+                          className={cn(
+                            'rounded-xl border p-2.5 text-left transition',
+                            active ? 'border-accent bg-accent/10' : 'border-ink/10 bg-ink/[0.02] hover:border-ink/25'
+                          )}
+                        >
+                          <div className="text-xs font-bold text-ink">{p.label}</div>
+                          <div className="mt-0.5 text-[10px] text-ink/55">{p.defaultTabs.length} tabs</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="mt-5">
+                  <div className="mb-2 flex items-center justify-between">
+                    <p className="font-mono text-[10px] uppercase tracking-wider text-ink/50">Visible Sections</p>
+                    <button
+                      type="button"
+                      onClick={() => applyPersona(prefs.persona)}
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-accent hover:underline"
+                    >
+                      <RotateCcw className="h-3 w-3" /> Reset to {PERSONA_PRESETS[prefs.persona].label}
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                    {TABS.map((t) => {
+                      const checked = prefs.visibleTabs.includes(t.id as StudioTabId) || t.id === 'settings';
+                      const locked = t.id === 'settings';
+                      return (
+                        <label
+                          key={t.id}
+                          className={cn(
+                            'flex cursor-pointer items-center justify-between rounded-lg border px-3 py-2 text-xs transition',
+                            checked ? 'border-accent/30 bg-accent/[0.06] text-ink' : 'border-ink/10 text-ink/60 hover:bg-ink/[0.03]',
+                            locked && 'cursor-not-allowed opacity-75'
+                          )}
+                        >
+                          <span className="flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              disabled={locked}
+                              onChange={() => toggleTabVisibility(t.id as StudioTabId)}
+                              className="rounded border-ink/30 text-accent focus:ring-accent"
+                            />
+                            <t.icon className="h-3.5 w-3.5 text-ink/60" />
+                            <span className="font-medium">{t.label}</span>
+                          </span>
+                          {locked && <span className="text-[10px] text-ink/45">Required</span>}
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="mt-5 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setCustomizeOpen(false)}
+                    className="rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white hover:brightness-110"
+                  >
+                    Done
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </AnimatePresence>
 
         <SignOutConfirmModal
           isOpen={showSignOutConfirm}

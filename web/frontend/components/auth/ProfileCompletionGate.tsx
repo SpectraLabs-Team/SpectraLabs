@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from 'react';
 import { useAuth } from '@/lib/auth';
+import { derivePersona, getDefaultPrefs, saveWorkspacePrefs } from '@/lib/workspacePersona';
 
 export function ProfileCompletionGate({ onComplete }: { onComplete?: () => void }) {
   const { user, isLoading } = useAuth();
@@ -29,7 +30,13 @@ export function ProfileCompletionGate({ onComplete }: { onComplete?: () => void 
     e.preventDefault(); setSaving(true); setError('');
     const response = await fetch('/api/auth/profile-completion', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(form) });
     const data = await response.json();
-    if (!response.ok) setError(data.error || 'Could not save your profile.'); else { setDone(true); onComplete?.(); }
+    if (!response.ok) setError(data.error || 'Could not save your profile.');
+    else {
+      const persona = derivePersona(form.experience, form.purpose);
+      saveWorkspacePrefs(getDefaultPrefs(persona));
+      setDone(true);
+      onComplete?.();
+    }
     setSaving(false);
   };
   return <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">

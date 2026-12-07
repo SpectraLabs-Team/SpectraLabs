@@ -690,7 +690,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
   const loadBars = useCallback(async (sym: string, tf: string, connected: boolean, silent = false) => {
     if (!silent) setChartLoading(true);
     try {
-      const res = connected ? await getAlpacaBars(sym, tf, 100) : null;
+      const res = await getAlpacaBars(sym, tf, 100);
       let bars = res?.bars;
       if (bars && bars.length > 0) {
         if (bars.length < 30) {
@@ -883,7 +883,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
 
     const tickInterval = setInterval(async () => {
       try {
-        const quote = isConnected ? await getRealtimeQuote(selectedSymbol) : null;
+        const quote = await getRealtimeQuote(selectedSymbol);
         if (!isMounted) return;
         if (quote && quote.price > 0) {
           setLiveStreamPrice((prev) => {

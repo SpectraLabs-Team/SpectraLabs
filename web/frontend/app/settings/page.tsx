@@ -1,8 +1,11 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Bell, CreditCard, KeyRound, Palette, ShieldCheck, UserRound, ArrowRight } from 'lucide-react';
+import { Bell, CreditCard, KeyRound, Palette, ShieldCheck, Sparkles, UserRound, ArrowRight } from 'lucide-react';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
+import { PERSONA_PRESETS, loadWorkspacePrefs, saveWorkspacePrefs, type PersonaId, type WorkspacePrefs } from '@/lib/workspacePersona';
+import { cn } from '@/lib/utils';
 
 const sections = [
   { href: '/settings/notifications', label: 'Notifications', description: 'Alerts, delivery channels, rules, and history.', icon: Bell },
@@ -13,6 +16,22 @@ const sections = [
 ];
 
 export default function SettingsPage() {
+  const [prefs, setPrefs] = useState<WorkspacePrefs>(() => loadWorkspacePrefs());
+
+  useEffect(() => {
+    setPrefs(loadWorkspacePrefs());
+  }, []);
+
+  const applyPersona = (persona: PersonaId) => {
+    const next: WorkspacePrefs = {
+      ...prefs,
+      persona,
+      visibleTabs: [...PERSONA_PRESETS[persona].defaultTabs],
+    };
+    setPrefs(next);
+    saveWorkspacePrefs(next);
+  };
+
   return (
     <main className="min-h-screen bg-canvas px-4 py-8 text-ink sm:px-6 lg:px-10">
       <div className="mx-auto max-w-5xl">
@@ -26,6 +45,45 @@ export default function SettingsPage() {
             <Palette className="h-4 w-4 text-accent" />
             <span>Appearance</span>
             <ThemeToggle />
+          </div>
+        </div>
+
+        <div className="mb-6 rounded-2xl border border-ink/10 bg-panel p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
+                <Sparkles className="h-4 w-4 text-accent" />
+                Experience Level &amp; Workspace Persona
+              </h2>
+              <p className="mt-0.5 text-xs text-ink/60">
+                Choose your trading profile to tailor visible Quant Studio workspaces and sidebar badge.
+              </p>
+            </div>
+            <span className="rounded-full border border-ink/15 bg-ink/[0.04] px-2.5 py-0.5 font-mono text-[11px] text-ink/75">
+              Active: {PERSONA_PRESETS[prefs.persona].label}
+            </span>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            {(Object.keys(PERSONA_PRESETS) as PersonaId[]).map((pid) => {
+              const p = PERSONA_PRESETS[pid];
+              const active = prefs.persona === pid;
+              return (
+                <button
+                  key={pid}
+                  type="button"
+                  onClick={() => applyPersona(pid)}
+                  className={cn(
+                    'rounded-xl border p-3 text-left transition',
+                    active
+                      ? 'border-accent bg-accent/10 shadow-sm'
+                      : 'border-ink/10 bg-canvas/50 hover:border-ink/25'
+                  )}
+                >
+                  <div className="text-xs font-semibold text-ink">{p.label}</div>
+                  <div className="mt-0.5 text-[11px] text-ink/55">{p.description}</div>
+                </button>
+              );
+            })}
           </div>
         </div>
 

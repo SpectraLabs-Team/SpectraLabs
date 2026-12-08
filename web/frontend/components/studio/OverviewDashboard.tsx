@@ -795,7 +795,10 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
         </button>
         <button
           type="button"
-          onClick={() => onTab('risk-center')}
+          onClick={() => {
+            window.history.replaceState(null, '', '/studio?tab=risk-center&section=limits');
+            onTab('risk-center');
+          }}
           className="flex flex-col items-start gap-1 rounded-xl border border-ink/[0.07] bg-ink/[0.02] p-3 text-left transition hover:border-rose-500/40 hover:bg-rose-500/[0.05]"
         >
           <ShieldAlert className="h-4 w-4 text-rose-500" />
@@ -1032,7 +1035,10 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
           )}
           <button
             type="button"
-            onClick={() => onTab('risk-center')}
+            onClick={() => {
+              window.history.replaceState(null, '', '/studio?tab=risk-center&section=audit');
+              onTab('risk-center');
+            }}
             className="text-xs font-medium text-accent hover:underline"
           >
             Risk Center <ArrowRight className="inline h-3 w-3" />

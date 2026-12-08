@@ -332,7 +332,7 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
 
   // Watchlist & Search state
   const [watchlist, setWatchlist] = useState<string[]>(INITIAL_WATCHLIST);
-  const { hidden: hidePnl } = usePrivacyMask();
+  const { hidden: hidePnl, toggle: toggleHidePnl } = usePrivacyMask();
   const [watchlistCategory, setWatchlistCategory] = useState<'my' | 'stocks' | 'crypto' | 'etfs' | 'volatility'>('my');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSymbol, setSelectedSymbol] = useState('AAPL');
@@ -1428,8 +1428,8 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-bold tracking-tight text-ink">Paper Trading & Execution</h1>
             {isSandbox ? (
-              <Badge tone="caution" className="flex items-center gap-1.5 text-[11px] font-semibold">
-                <span className="h-2 w-2 rounded-full bg-amber-400 animate-pulse" />
+              <Badge tone="accent" className="flex items-center gap-1.5 text-[11px] font-semibold">
+                <span className="h-2 w-2 rounded-full bg-accent animate-pulse" />
                 Spectra Paper Sandbox ($100k Demo)
               </Badge>
             ) : (
@@ -1503,6 +1503,22 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
               India F&O (BYOK)
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={toggleHidePnl}
+            title={hidePnl ? 'Show balances & P&L' : 'Hide balances & P&L'}
+            aria-label={hidePnl ? 'Show balances & P&L' : 'Hide balances & P&L'}
+            className={cn(
+              'flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition',
+              hidePnl
+                ? 'border-accent/40 bg-accent/10 text-accent'
+                : 'border-ink/10 bg-ink/[0.04] text-ink/75 hover:bg-ink/[0.07] hover:text-ink'
+            )}
+          >
+            {hidePnl ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+            <span>{hidePnl ? 'Show' : 'Hide'}</span>
+          </button>
 
           {isSandbox ? (
             <>
@@ -1632,30 +1648,60 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
           <WorkspacePaperAttributionPanel currency="USD" />
         )
       )}
-      {/* Main TradingView-Style 3-Column Dashboard */}
-      <div
-        className={cn(
-          'grid items-start gap-4',
-          ticketOpen
-            ? 'lg:grid-cols-[auto_minmax(0,1fr)] xl:grid-cols-[auto_minmax(0,1fr)_320px]'
-            : 'lg:grid-cols-[auto_minmax(0,1fr)] xl:grid-cols-[auto_minmax(0,1fr)_auto]'
-        )}
-      >
-        {/* LEFT PANEL: Stock Search & Watchlist */}
-        {!watchlistOpen ? (
-          <button
-            type="button"
-            onClick={toggleWatchlist}
-            data-tour="paper-search"
-            title="Show watchlist"
-            className="flex items-center gap-2 rounded-2xl border border-ink/10 bg-panel px-3 py-2 text-xs font-semibold text-ink/70 transition hover:text-ink lg:h-full lg:w-11 lg:flex-col lg:px-0 lg:py-4"
-          >
-            <PanelLeftOpen className="h-4 w-4" />
-            <span className="font-mono text-accent lg:[writing-mode:vertical-rl]">{selectedSymbol}</span>
-            <span className="lg:[writing-mode:vertical-rl]">Watchlist</span>
-          </button>
-        ) : (
-        <div data-tour="paper-search" className="flex flex-col lg:w-[240px] rounded-2xl border border-ink/10 bg-panel p-3 text-ink">
+      {/* Main Trading Dashboard: Full-width Chart on top, Search + Order Ticket parallel below */}
+      <div className="flex flex-col gap-4">
+        {/* Interactive Candlestick Chart */}
+        <div data-tour="paper-chart" className="flex flex-col gap-2">
+            {/* Chart Engine & Mode Header */}
+            <div className="flex items-center justify-between px-1">
+              <div className="flex items-center gap-2">
+                <span className="flex items-center gap-1.5 font-mono text-[11px] font-bold text-accent">
+                  <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                  </span>
+                  {chartDataStatus}
+                </span>
+                <span className="rounded bg-ink/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-ink/60">
+                  {selectedSymbol}
+                </span>
+              </div>
+            </div>
+
+            <TradingChart
+              symbol={selectedSymbol}
+              bars={chartBars}
+              currentPrice={currentSymbolPrice}
+              timeframe={chartTimeframe}
+              onTimeframeChange={(tf) => setChartTimeframe(tf)}
+              dataStatus={chartDataStatus}
+              loading={chartLoading}
+              onRefresh={() => loadBars(selectedSymbol, chartTimeframe, isConnected)}
+              priceFlash={priceTickFlash}
+              comparisons={comparisons}
+              onAddComparison={handleAddComparison}
+              onRemoveComparison={handleRemoveComparison}
+            />
+          </div>
+
+          {/* Stock Search & Watchlist + Order Ticket side-by-side */}
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+          {!watchlistOpen ? (
+            <button
+              type="button"
+              onClick={toggleWatchlist}
+              data-tour="paper-search"
+              title="Show watchlist"
+              className="flex items-center justify-between rounded-2xl border border-ink/10 bg-panel px-4 py-2.5 text-xs font-semibold text-ink/70 transition hover:text-ink"
+            >
+              <span className="inline-flex items-center gap-2">
+                <PanelLeftOpen className="h-4 w-4" />
+                <span>Show Watchlist &amp; Symbol Search</span>
+              </span>
+              <span className="font-mono text-accent">{selectedSymbol}</span>
+            </button>
+          ) : (
+          <div data-tour="paper-search" className="flex w-full flex-col rounded-2xl border border-ink/10 bg-panel p-3 text-ink">
           <div className="mb-2 flex items-center justify-between font-mono text-[11px] uppercase tracking-wider text-ink/55">
             <span>Symbol Search</span>
             <div className="flex items-center gap-1">
@@ -1884,40 +1930,6 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
           </div>
         </div>
         )}
-
-        {/* CENTER PANEL: Interactive Candlestick Chart */}
-        <div data-tour="paper-chart" className="flex flex-col gap-2">
-          {/* Chart Engine & Mode Header */}
-          <div className="flex items-center justify-between px-1">
-            <div className="flex items-center gap-2">
-              <span className="flex items-center gap-1.5 font-mono text-[11px] font-bold text-accent">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                </span>
-                {chartDataStatus}
-              </span>
-              <span className="rounded bg-ink/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-ink/60">
-                {selectedSymbol}
-              </span>
-            </div>
-          </div>
-
-          <TradingChart
-            symbol={selectedSymbol}
-            bars={chartBars}
-            currentPrice={currentSymbolPrice}
-            timeframe={chartTimeframe}
-            onTimeframeChange={(tf) => setChartTimeframe(tf)}
-            dataStatus={chartDataStatus}
-            loading={chartLoading}
-            onRefresh={() => loadBars(selectedSymbol, chartTimeframe, isConnected)}
-            priceFlash={priceTickFlash}
-            comparisons={comparisons}
-            onAddComparison={handleAddComparison}
-            onRemoveComparison={handleRemoveComparison}
-          />
-        </div>
 
         {/* RIGHT PANEL: Institutional Order Ticket */}
         {!ticketOpen ? (
@@ -2473,6 +2485,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
           </div>
         </div>
       )}
+      </div>
 
       {/* BOTTOM PANEL: Positions, Open Orders, Order History, Performance */}
       <div data-tour="paper-positions" className="rounded-2xl border border-ink/10 bg-panel p-4 text-ink">

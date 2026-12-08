@@ -410,7 +410,7 @@ export function PreMarketIntelligenceCard() {
                 data.market_hours.session_phase === 'pre_market'
                   ? 'border-profit/40 bg-profit/10 text-profit'
                   : data.market_hours.session_phase === 'overnight'
-                  ? 'border-amber-500/40 bg-amber-500/10 text-amber-500'
+                  ? 'border-ink/15 bg-ink/[0.04] text-ink/75'
                   : 'border-accent/40 bg-accent/10 text-accent'
               }`}
             >

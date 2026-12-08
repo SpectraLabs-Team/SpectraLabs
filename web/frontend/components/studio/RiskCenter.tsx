@@ -3,6 +3,7 @@
 import { InfoTip, MetricLabel } from '@/components/ui/MetricInfo';
 import { RiskSourceNote } from './RiskSourceNote';
 import { useState, useEffect, useCallback, useId } from 'react';
+import { useSearchParams } from 'next/navigation';
 import {
   ShieldAlert,
   ShieldCheck,
@@ -56,7 +57,20 @@ import {
 import { cn, formatCurrency } from '@/lib/utils';
 
 export function RiskCenter() {
-  const [activeTab, setActiveTab] = useState<'overview' | 'simulator' | 'limits' | 'audit'>('overview');
+  const searchParams = useSearchParams();
+  const sectionParam = searchParams.get('section');
+  const [activeTab, setActiveTab] = useState<'overview' | 'simulator' | 'limits' | 'audit'>(() => {
+    if (sectionParam === 'limits' || sectionParam === 'audit' || sectionParam === 'simulator' || sectionParam === 'overview') {
+      return sectionParam;
+    }
+    return 'overview';
+  });
+
+  useEffect(() => {
+    if (sectionParam === 'limits' || sectionParam === 'audit' || sectionParam === 'simulator' || sectionParam === 'overview') {
+      setActiveTab(sectionParam);
+    }
+  }, [sectionParam]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);

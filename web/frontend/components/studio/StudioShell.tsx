@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { BookOpen, Briefcase, Building2, ChevronsLeft, ChevronsRight, Compass, Cpu, CreditCard, Database, Eye, EyeOff, FileCode2, FlaskConical, LayoutDashboard, LineChart, Lock, LogOut, Menu, PlugZap, RotateCcw, ShieldAlert, ShieldCheck, Sliders, Sparkles, TrendingUp, X } from 'lucide-react';
+import { BookOpen, Briefcase, Building2, ChevronDown, ChevronsLeft, ChevronsRight, Compass, Cpu, CreditCard, Database, Eye, EyeOff, FileCode2, FlaskConical, LayoutDashboard, LineChart, Lock, LogOut, Menu, PlugZap, RotateCcw, ShieldAlert, ShieldCheck, Sliders, Sparkles, TrendingUp, X } from 'lucide-react';
 import { RolePill } from '@/components/landing/Header';
 import { HelpMenu } from '@/components/onboarding/HelpMenu';
 import { useTour } from '@/components/onboarding/OnboardingTour';
@@ -57,7 +57,7 @@ export const TABS: { id: StudioTab; label: string; short: string; icon: typeof C
 
 const COLLAPSE_KEY = 'spectra-sidebar-collapsed';
 
-function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, showAllTabs, onToggleShowAll, onOpenCustomize }: { tab: StudioTab; onTab: (t: StudioTab) => void; collapsed: boolean; onCollapse?: () => void; onNavigate?: () => void; visibleTabs: StudioTab[]; showAllTabs: boolean; onToggleShowAll: () => void; onOpenCustomize: () => void }) {
+function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, showAllTabs, onToggleShowAll, onOpenCustomize, personaLabel }: { tab: StudioTab; onTab: (t: StudioTab) => void; collapsed: boolean; onCollapse?: () => void; onNavigate?: () => void; visibleTabs: StudioTab[]; showAllTabs: boolean; onToggleShowAll: () => void; onOpenCustomize: () => void; personaLabel?: string }) {
   const { account, paper, engine } = usePortfolio();
   const { user } = useAuth();
   const { startTour } = useTour();
@@ -73,11 +73,6 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
         <Link href="/" aria-label="Spectra Labs home" onClick={onNavigate} className="flex items-center text-left transition hover:opacity-85">
           <Logo compact={collapsed} />
         </Link>
-        {onCollapse && !collapsed && (
-          <button type="button" onClick={onCollapse} className="rounded-md p-1.5 text-ink/40 transition hover:bg-ink/5 hover:text-ink" aria-label="Collapse sidebar">
-            <ChevronsLeft className="h-4 w-4" />
-          </button>
-        )}
       </div>
 
       <div className="flex-1 space-y-5 overflow-y-auto p-3">
@@ -95,8 +90,8 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
           {!collapsed && (
             <div className="min-w-0">
               <p className="truncate text-sm font-medium text-ink">{user ? displayName(user) : 'Research Workspace'}</p>
-              <span className={cn('mt-0.5 inline-flex items-center rounded-full border px-1.5 py-px text-[10px] font-medium', tierMeta.badgeClass)}>
-                {tierMeta.label} · {user?.role === 'admin' ? 'Admin' : 'v0.7.0'}
+              <span className="mt-0.5 inline-flex items-center rounded-full border border-ink/15 bg-ink/[0.05] px-1.5 py-px text-[10px] font-medium text-ink/75">
+                {personaLabel ?? tierMeta.label} · {user?.role === 'admin' ? 'Admin' : 'v0.7.0'}
               </span>
             </div>
           )}
@@ -287,11 +282,6 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
         </span>
         <div className={cn('flex items-center gap-1.5', collapsed && 'flex-col')}>
           <ThemeToggle className="h-8 w-8" />
-          {onCollapse && collapsed && (
-            <button type="button" onClick={onCollapse} className="flex h-8 w-8 items-center justify-center rounded-lg border border-ink/10 text-ink/50 transition hover:text-ink" aria-label="Expand sidebar">
-              <ChevronsRight className="h-4 w-4" />
-            </button>
-          )}
         </div>
       </div>
     </div>
@@ -313,6 +303,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
   const [mobileOpen, setMobileOpen] = useState(false);
   const [macroMatrixOpen, setMacroMatrixOpen] = useState(false);
   const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [prefs, setPrefs] = useState<WorkspacePrefs>(() => loadWorkspacePrefs());
   const { hidden: hidePnl, toggle: toggleHidePnl } = usePrivacyMask();
   const current = TABS.find((t) => t.id === tab)!;
@@ -370,13 +361,25 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
       return !c;
     });
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== '[' || e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable)) return;
+      e.preventDefault();
+      toggleCollapse();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   return (
     <NotificationProvider>
       <div className="relative min-h-screen">
         <div className="bg-dot-grid pointer-events-none fixed inset-0 opacity-60" />
 
       {/* Desktop sidebar */}
-      <aside className={cn('fixed inset-y-0 left-0 z-30 hidden border-r border-ink/[0.07] bg-panel/80 backdrop-blur-xl transition-[width] duration-300 lg:block', collapsed ? 'w-[68px]' : 'w-[264px]')}>
+      <aside className={cn('fixed inset-y-0 left-0 z-30 hidden border-r border-ink/[0.07] bg-panel transition-[width] duration-300 lg:block', collapsed ? 'w-[68px]' : 'w-[264px]')}>
         <Sidebar
           tab={tab}
           onTab={onTab}
@@ -386,7 +389,17 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
           showAllTabs={prefs.showAllTabs}
           onToggleShowAll={() => updatePrefs({ ...prefs, showAllTabs: !prefs.showAllTabs })}
           onOpenCustomize={() => setCustomizeOpen(true)}
+          personaLabel={PERSONA_PRESETS[prefs.persona].label}
         />
+        <button
+          type="button"
+          onClick={toggleCollapse}
+          title={collapsed ? 'Expand sidebar ([)' : 'Collapse sidebar ([)'}
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          className="absolute -right-3.5 top-1/2 z-40 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-ink/25 bg-panel text-ink/75 shadow-lg transition hover:border-accent hover:bg-accent hover:text-white"
+        >
+          {collapsed ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
+        </button>
       </aside>
 
       {/* Mobile sidebar */}
@@ -410,6 +423,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
                   setMobileOpen(false);
                   setCustomizeOpen(true);
                 }}
+                personaLabel={PERSONA_PRESETS[prefs.persona].label}
               />
             </motion.aside>
           </>
@@ -417,7 +431,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
       </AnimatePresence>
 
       <div className={cn('relative min-w-0 transition-[padding] duration-300', collapsed ? 'lg:pl-[68px]' : 'lg:pl-[264px]')}>
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-2.5 border-b border-ink/[0.06] bg-canvas/80 px-4 backdrop-blur-xl sm:px-6">
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-2.5 border-b border-ink/[0.06] bg-canvas px-4 sm:px-6">
           <button type="button" data-tour="mobile-menu" onClick={() => setMobileOpen(true)} className="-ml-1 shrink-0 rounded-md p-1.5 text-ink/60 lg:hidden" aria-label="Open menu">
             <Menu className="h-5 w-5" />
           </button>
@@ -434,38 +448,84 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
               <span className="num text-ink/90">{formatCompactCurrency(stats.netValue)}</span>· {positions.length} positions
             </span>
             <NotificationBell />
-            <Link
-              href="/settings"
-              className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-ink/65 transition hover:bg-ink/[0.05] hover:text-ink md:inline-flex"
-              title="Account and workspace settings"
-            >
-              <Sliders className="h-4 w-4" /> Settings
-            </Link>
             <ThemeToggle className="hidden md:flex" />
             <HelpMenu tab={tab} />
-            {user && <RolePill user={user} className="hidden sm:flex shrink-0" />}
-            <Link
-              href="/settings/billing"
-              className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-ink/65 transition hover:bg-ink/[0.05] hover:text-ink md:inline-flex"
-            >
-              <CreditCard className="h-4 w-4" /> Billing
-            </Link>
-            {user?.role === 'admin' && (
-              <Link
-                href="/admin"
-                data-tour="admin-link"
-                className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-ink/65 transition hover:bg-ink/[0.05] hover:text-ink md:inline-flex"
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setAccountMenuOpen((o) => !o)}
+                className="inline-flex shrink-0 items-center gap-2 rounded-full border border-ink/15 bg-ink/[0.03] py-1 pl-3 pr-2 text-xs transition hover:border-ink/25"
+                aria-expanded={accountMenuOpen}
+                aria-haspopup="menu"
               >
-                <LayoutDashboard className="h-4 w-4" /> Admin
-              </Link>
-            )}
-            <button
-              type="button"
-              onClick={() => setShowSignOutConfirm(true)}
-              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-ink/15 bg-ink/[0.03] px-3 py-1.5 text-[12.5px] font-semibold text-ink/80 transition hover:border-loss/40 hover:bg-loss/10 hover:text-loss"
-            >
-              <LogOut className="h-4 w-4" /> <span className="hidden sm:inline">Sign Out</span>
-            </button>
+                <span className="font-semibold text-ink">{user?.name || user?.email || 'Account'}</span>
+                {user?.role === 'admin' && (
+                  <span className="rounded-full bg-accent/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-accent">
+                    Admin
+                  </span>
+                )}
+                <ChevronDown className={cn('h-3.5 w-3.5 text-ink/55 transition-transform', accountMenuOpen && 'rotate-180')} />
+              </button>
+              {accountMenuOpen && (
+                <>
+                  <div className="fixed inset-0 z-40" onClick={() => setAccountMenuOpen(false)} />
+                  <div
+                    role="menu"
+                    className="absolute right-0 z-50 mt-2 w-52 rounded-xl border border-ink/15 bg-panel p-1.5 shadow-xl"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAccountMenuOpen(false);
+                        setCustomizeOpen(true);
+                      }}
+                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium text-ink/80 transition hover:bg-ink/[0.06] hover:text-ink"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <Sparkles className="h-3.5 w-3.5 text-accent" /> {PERSONA_PRESETS[prefs.persona].label}
+                      </span>
+                      <span className="font-mono text-[10px] text-ink/45">Edit</span>
+                    </button>
+                    <div className="my-1 border-t border-ink/10" />
+                    <Link
+                      href="/settings"
+                      onClick={() => setAccountMenuOpen(false)}
+                      className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-ink/80 transition hover:bg-ink/[0.06] hover:text-ink"
+                    >
+                      <Sliders className="h-3.5 w-3.5 text-ink/55" /> Settings
+                    </Link>
+                    <Link
+                      href="/settings/billing"
+                      onClick={() => setAccountMenuOpen(false)}
+                      className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-ink/80 transition hover:bg-ink/[0.06] hover:text-ink"
+                    >
+                      <CreditCard className="h-3.5 w-3.5 text-ink/55" /> Billing
+                    </Link>
+                    {user?.role === 'admin' && (
+                      <Link
+                        href="/admin"
+                        data-tour="admin-link"
+                        onClick={() => setAccountMenuOpen(false)}
+                        className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-ink/80 transition hover:bg-ink/[0.06] hover:text-ink"
+                      >
+                        <LayoutDashboard className="h-3.5 w-3.5 text-ink/55" /> Admin
+                      </Link>
+                    )}
+                    <div className="my-1 border-t border-ink/10" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAccountMenuOpen(false);
+                        setShowSignOutConfirm(true);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-semibold text-loss transition hover:bg-loss/10"
+                    >
+                      <LogOut className="h-3.5 w-3.5" /> Sign Out
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </header>
 

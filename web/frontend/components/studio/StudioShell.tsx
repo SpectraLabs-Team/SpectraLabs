@@ -441,11 +441,16 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
               <button
                 type="button"
                 onClick={() => setAccountMenuOpen((o) => !o)}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-ink/10 bg-ink/[0.03] px-2 py-1 text-xs transition hover:border-ink/25"
+                className="inline-flex shrink-0 items-center gap-2 rounded-full border border-ink/15 bg-ink/[0.03] py-1 pl-3 pr-2 text-xs transition hover:border-ink/25"
                 aria-expanded={accountMenuOpen}
                 aria-haspopup="menu"
               >
-                {user ? <RolePill user={user} className="shrink-0" /> : <span className="font-medium text-ink">Account</span>}
+                <span className="font-semibold text-ink">{user?.name || user?.email || 'Account'}</span>
+                {user?.role === 'admin' && (
+                  <span className="rounded-full bg-accent/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-accent">
+                    Admin
+                  </span>
+                )}
                 <ChevronDown className={cn('h-3.5 w-3.5 text-ink/55 transition-transform', accountMenuOpen && 'rotate-180')} />
               </button>
               {accountMenuOpen && (
@@ -453,8 +458,22 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
                   <div className="fixed inset-0 z-40" onClick={() => setAccountMenuOpen(false)} />
                   <div
                     role="menu"
-                    className="absolute right-0 z-50 mt-2 w-48 rounded-xl border border-ink/15 bg-panel p-1.5 shadow-xl backdrop-blur-md"
+                    className="absolute right-0 z-50 mt-2 w-52 rounded-xl border border-ink/15 bg-panel p-1.5 shadow-xl backdrop-blur-md"
                   >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAccountMenuOpen(false);
+                        setCustomizeOpen(true);
+                      }}
+                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium text-ink/80 transition hover:bg-ink/[0.06] hover:text-ink"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <Sparkles className="h-3.5 w-3.5 text-accent" /> {PERSONA_PRESETS[prefs.persona].label}
+                      </span>
+                      <span className="font-mono text-[10px] text-ink/45">Edit</span>
+                    </button>
+                    <div className="my-1 border-t border-ink/10" />
                     <Link
                       href="/settings"
                       onClick={() => setAccountMenuOpen(false)}

@@ -405,9 +405,9 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
           onClick={toggleCollapse}
           title={collapsed ? 'Expand sidebar ([)' : 'Collapse sidebar ([)'}
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="absolute -right-3 top-1/2 z-40 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full border border-ink/15 bg-panel text-ink/60 shadow-md transition hover:border-accent/50 hover:text-accent"
+          className="absolute -right-3.5 top-1/2 z-40 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-ink/25 bg-panel text-ink/75 shadow-lg transition hover:border-accent hover:bg-accent hover:text-white"
         >
-          {collapsed ? <ChevronsRight className="h-3.5 w-3.5" /> : <ChevronsLeft className="h-3.5 w-3.5" />}
+          {collapsed ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
         </button>
       </aside>
 

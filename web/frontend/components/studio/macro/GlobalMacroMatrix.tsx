@@ -96,7 +96,17 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [selectedSector, setSelectedSector] = useState<string>('all');
-  const [sortBy, setSortBy] = useState<'impact_desc' | 'impact_asc' | 'crude_desc' | 'yield_desc' | 'dxy_desc' | 'symbol_asc'>('impact_desc');
+  const [sortCol, setSortCol] = useState<'symbol' | 'sector' | 'beta_crude' | 'beta_yield' | 'beta_dxy' | 'simImpactBps' | 'regime_sensitivity'>('simImpactBps');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+
+  const handleSort = (col: typeof sortCol) => {
+    if (sortCol === col) {
+      setSortDir((d) => (d === 'desc' ? 'asc' : 'desc'));
+    } else {
+      setSortCol(col);
+      setSortDir(col === 'symbol' || col === 'sector' ? 'asc' : 'desc');
+    }
+  };
 
   // Scenario Simulator delta overrides
   const [simCrudeDeltaPct, setSimCrudeDeltaPct] = useState<number>(-0.8);
@@ -167,14 +177,16 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
       };
     });
     return mapped.sort((a, b) => {
-      if (sortBy === 'impact_asc') return a.simImpactBps - b.simImpactBps;
-      if (sortBy === 'impact_desc') return b.simImpactBps - a.simImpactBps;
-      if (sortBy === 'crude_desc') return b.beta_crude - a.beta_crude;
-      if (sortBy === 'yield_desc') return b.beta_yield - a.beta_yield;
-      if (sortBy === 'dxy_desc') return b.beta_dxy - a.beta_dxy;
-      return a.symbol.localeCompare(b.symbol);
+      const dir = sortDir === 'asc' ? 1 : -1;
+      if (sortCol === 'symbol') return dir * a.symbol.localeCompare(b.symbol);
+      if (sortCol === 'sector') return dir * a.sector.localeCompare(b.sector);
+      if (sortCol === 'regime_sensitivity') {
+        const rank = (s: string) => (s === 'High Sensitivity' ? 3 : s === 'Moderate' ? 2 : 1);
+        return dir * (rank(a.regime_sensitivity) - rank(b.regime_sensitivity));
+      }
+      return dir * (a[sortCol] - b[sortCol]);
     });
-  }, [filteredRows, simCrudeDeltaPct, simYieldDeltaBps, simDxyDeltaPct, sortBy]);
+  }, [filteredRows, simCrudeDeltaPct, simYieldDeltaBps, simDxyDeltaPct, sortCol, sortDir]);
 
   if (!isOpen && !embedded) return null;
 
@@ -366,7 +378,6 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
           <div className="relative flex items-center">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
             <input
@@ -377,34 +388,34 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
               className="h-8 w-52 rounded-lg border border-ink/10 bg-canvas/60 pl-8 pr-2.5 text-[11.5px] text-ink placeholder:text-ink-muted focus:border-accent/40 focus:outline-none"
             />
           </div>
-          <select
-            aria-label="Sort sensitivity matrix"
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-            className="h-8 rounded-lg border border-ink/10 bg-canvas/60 px-2.5 text-[11.5px] text-ink focus:border-accent/40 focus:outline-none"
-          >
-            <option value="impact_desc">Impact: High → Low</option>
-            <option value="impact_asc">Impact: Low → High</option>
-            <option value="crude_desc">β Crude: High → Low</option>
-            <option value="yield_desc">β US 10Y: High → Low</option>
-            <option value="dxy_desc">β DXY: High → Low</option>
-            <option value="symbol_asc">Symbol: A → Z</option>
-          </select>
-        </div>
       </div>
 
       {/* Sensitivity Heatmap Table */}
       <div className="overflow-x-auto rounded-lg border border-ink/10 bg-canvas/30">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-ink/10 bg-canvas/70 text-[10.5px] uppercase font-semibold text-ink-muted">
-              <th className="py-2.5 px-3">Symbol</th>
-              <th className="py-2.5 px-3">Sector</th>
-              <th className="py-2.5 px-3 text-right">β Crude</th>
-              <th className="py-2.5 px-3 text-right">β US 10Y</th>
-              <th className="py-2.5 px-3 text-right">β DXY</th>
-              <th className="py-2.5 px-3 text-right">Simulated Shock Impact</th>
-              <th className="py-2.5 px-3 text-center">Sensitivity Tier</th>
+            <tr className="border-b border-ink/10 bg-canvas/70 text-[10.5px] uppercase font-semibold text-ink-muted select-none">
+              <th className="py-2.5 px-3 cursor-pointer hover:text-ink transition-colors" onClick={() => handleSort('symbol')}>
+                Symbol {sortCol === 'symbol' ? (sortDir === 'asc' ? '↑' : '↓') : ''}
+              </th>
+              <th className="py-2.5 px-3 cursor-pointer hover:text-ink transition-colors" onClick={() => handleSort('sector')}>
+                Sector {sortCol === 'sector' ? (sortDir === 'asc' ? '↑' : '↓') : ''}
+              </th>
+              <th className="py-2.5 px-3 text-right cursor-pointer hover:text-ink transition-colors" onClick={() => handleSort('beta_crude')}>
+                β Crude {sortCol === 'beta_crude' ? (sortDir === 'asc' ? '↑' : '↓') : ''}
+              </th>
+              <th className="py-2.5 px-3 text-right cursor-pointer hover:text-ink transition-colors" onClick={() => handleSort('beta_yield')}>
+                β US 10Y {sortCol === 'beta_yield' ? (sortDir === 'asc' ? '↑' : '↓') : ''}
+              </th>
+              <th className="py-2.5 px-3 text-right cursor-pointer hover:text-ink transition-colors" onClick={() => handleSort('beta_dxy')}>
+                β DXY {sortCol === 'beta_dxy' ? (sortDir === 'asc' ? '↑' : '↓') : ''}
+              </th>
+              <th className="py-2.5 px-3 text-right cursor-pointer hover:text-ink transition-colors" onClick={() => handleSort('simImpactBps')}>
+                Simulated Shock Impact {sortCol === 'simImpactBps' ? (sortDir === 'asc' ? '↑' : '↓') : ''}
+              </th>
+              <th className="py-2.5 px-3 text-center cursor-pointer hover:text-ink transition-colors" onClick={() => handleSort('regime_sensitivity')}>
+                Sensitivity Tier {sortCol === 'regime_sensitivity' ? (sortDir === 'asc' ? '↑' : '↓') : ''}
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-ink/5">

@@ -99,15 +99,8 @@ export function MacroIndicatorsBar({ onOpenMatrix }: MacroIndicatorsBarProps) {
   }
 
   return (
-    <div className="flex min-h-[38px] w-full flex-wrap items-center justify-between gap-2 border-b border-ink/10 bg-canvas/60 px-3 py-1 text-xs backdrop-blur-md">
-      <div className="flex flex-wrap items-center gap-3">
-        {/* Macro Regime Pill */}
-        <div className="flex items-center gap-1.5 rounded-full border border-sky-500/20 bg-sky-500/10 px-2.5 py-0.5 text-[11px] font-medium text-sky-400">
-          <Globe className="h-3 w-3 text-sky-400" />
-          <span>Regime: Softening Crude + Steady Yields</span>
-          <span className="hidden sm:inline text-sky-300/60">•</span>
-          <span className="hidden sm:inline text-[10px] text-emerald-400 font-semibold">FII Bias: Neutral-to-Bullish</span>
-        </div>
+    <div className="flex min-h-[38px] w-full items-center justify-between gap-2 border-b border-ink/10 bg-canvas/60 px-3 py-1 text-xs backdrop-blur-md">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
 
         {/* Continuous Macro Ticker Tape (pauses on hover) */}
         <div className="relative min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_24px,black_calc(100%-24px),transparent)]">

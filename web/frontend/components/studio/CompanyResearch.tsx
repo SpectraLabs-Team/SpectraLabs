@@ -197,29 +197,44 @@ export function CompanyResearch() {
               />
             </label>
             {dropdownOpen && (
-              <div className="absolute left-0 right-0 top-full z-40 mt-1 max-h-64 overflow-y-auto rounded-xl border border-ink/15 bg-panel p-1 shadow-2xl">
-                {CURATED_WATCHLIST_ITEMS.filter((c) => c.category !== 'crypto')
-                  .filter((c) => {
-                    const q = symbolInput.trim().toLowerCase();
-                    if (!q) return true;
-                    return c.symbol.toLowerCase().includes(q) || c.name.toLowerCase().includes(q);
-                  })
-                  .slice(0, 25)
-                  .map((c) => (
-                    <button
-                      key={c.symbol}
-                      type="button"
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        setDropdownOpen(false);
-                        void openCompany(c.symbol);
-                      }}
-                      className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs transition hover:bg-accent/10"
-                    >
-                      <span className="font-mono font-semibold text-ink">{c.symbol}</span>
-                      <span className="truncate pl-3 text-ink/60">{c.name}</span>
-                    </button>
-                  ))}
+              <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-72 overflow-y-auto rounded-xl border border-ink/15 bg-panel p-1.5 shadow-2xl">
+                {(
+                  [
+                    { key: 'stocks', label: 'Stocks' },
+                    { key: 'etfs', label: 'Indices & ETFs' },
+                    { key: 'volatility', label: 'High Beta' },
+                  ] as const
+                ).map((group) => {
+                  const q = symbolInput.trim().toLowerCase();
+                  const items = CURATED_WATCHLIST_ITEMS.filter(
+                    (c) =>
+                      c.category === group.key &&
+                      (!q || c.symbol.toLowerCase().includes(q) || c.name.toLowerCase().includes(q))
+                  );
+                  if (items.length === 0) return null;
+                  return (
+                    <div key={group.key} className="mb-1 last:mb-0">
+                      <div className="sticky top-0 bg-panel/95 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-ink/45 backdrop-blur-sm">
+                        {group.label} ({items.length})
+                      </div>
+                      {items.map((c) => (
+                        <button
+                          key={c.symbol}
+                          type="button"
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            setDropdownOpen(false);
+                            void openCompany(c.symbol);
+                          }}
+                          className="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-left text-xs transition hover:bg-accent/10"
+                        >
+                          <span className="font-mono font-semibold text-ink">{c.symbol}</span>
+                          <span className="truncate pl-3 text-ink/60">{c.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>

@@ -57,7 +57,7 @@ export const TABS: { id: StudioTab; label: string; short: string; icon: typeof C
 
 const COLLAPSE_KEY = 'spectra-sidebar-collapsed';
 
-function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, showAllTabs, onToggleShowAll, onOpenCustomize }: { tab: StudioTab; onTab: (t: StudioTab) => void; collapsed: boolean; onCollapse?: () => void; onNavigate?: () => void; visibleTabs: StudioTab[]; showAllTabs: boolean; onToggleShowAll: () => void; onOpenCustomize: () => void }) {
+function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, showAllTabs, onToggleShowAll, onOpenCustomize, personaLabel }: { tab: StudioTab; onTab: (t: StudioTab) => void; collapsed: boolean; onCollapse?: () => void; onNavigate?: () => void; visibleTabs: StudioTab[]; showAllTabs: boolean; onToggleShowAll: () => void; onOpenCustomize: () => void; personaLabel?: string }) {
   const { account, paper, engine } = usePortfolio();
   const { user } = useAuth();
   const { startTour } = useTour();
@@ -96,7 +96,7 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
             <div className="min-w-0">
               <p className="truncate text-sm font-medium text-ink">{user ? displayName(user) : 'Research Workspace'}</p>
               <span className={cn('mt-0.5 inline-flex items-center rounded-full border px-1.5 py-px text-[10px] font-medium', tierMeta.badgeClass)}>
-                {tierMeta.label} · {user?.role === 'admin' ? 'Admin' : 'v0.7.0'}
+                {personaLabel ?? tierMeta.label} · {user?.role === 'admin' ? 'Admin' : 'v0.7.0'}
               </span>
             </div>
           )}
@@ -399,6 +399,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
           showAllTabs={prefs.showAllTabs}
           onToggleShowAll={() => updatePrefs({ ...prefs, showAllTabs: !prefs.showAllTabs })}
           onOpenCustomize={() => setCustomizeOpen(true)}
+          personaLabel={PERSONA_PRESETS[prefs.persona].label}
         />
         <button
           type="button"
@@ -432,6 +433,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
                   setMobileOpen(false);
                   setCustomizeOpen(true);
                 }}
+                personaLabel={PERSONA_PRESETS[prefs.persona].label}
               />
             </motion.aside>
           </>

@@ -225,46 +225,42 @@ export function CompanyResearch() {
                     </button>
                   ))}
                 </div>
-                <div className={dropdownCat === 'all' ? 'grid max-h-72 grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-3' : 'max-h-64 overflow-y-auto'}>
-                  {(
-                    [
-                      { key: 'stocks', label: 'Stocks' },
-                      { key: 'etfs', label: 'Indices & ETFs' },
-                      { key: 'volatility', label: 'High Beta' },
-                    ] as const
-                  )
-                    .filter((g) => dropdownCat === 'all' || dropdownCat === g.key)
-                    .map((group) => {
-                      const q = symbolInput.trim().toLowerCase();
-                      const items = CURATED_WATCHLIST_ITEMS.filter(
-                        (c) =>
-                          c.category === group.key &&
-                          (!q || c.symbol.toLowerCase().includes(q) || c.name.toLowerCase().includes(q))
-                      );
-                      if (items.length === 0) return null;
-                      return (
-                        <div key={group.key} className="mb-1 last:mb-0">
-                          <div className="sticky top-0 bg-panel/95 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-ink/45 backdrop-blur-sm">
-                            {group.label} ({items.length})
-                          </div>
-                          {items.map((c) => (
-                            <button
-                              key={c.symbol}
-                              type="button"
-                              onMouseDown={(e) => {
-                                e.preventDefault();
-                                setDropdownOpen(false);
-                                void openCompany(c.symbol);
-                              }}
-                              className="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-left text-xs transition hover:bg-accent/10"
-                            >
-                              <span className="font-mono font-semibold text-ink">{c.symbol}</span>
-                              <span className="truncate pl-3 text-ink/60">{c.name}</span>
-                            </button>
-                          ))}
-                        </div>
-                      );
-                    })}
+                <div className="max-h-72 overflow-y-auto divide-y divide-ink/[0.04]">
+                  {CURATED_WATCHLIST_ITEMS.filter(
+                    (c) =>
+                      c.category !== 'crypto' &&
+                      (dropdownCat === 'all' || c.category === dropdownCat) &&
+                      (!symbolInput.trim() ||
+                        c.symbol.toLowerCase().includes(symbolInput.trim().toLowerCase()) ||
+                        c.name.toLowerCase().includes(symbolInput.trim().toLowerCase()))
+                  ).map((c) => {
+                    const badge =
+                      c.category === 'etfs'
+                        ? 'ETF'
+                        : c.category === 'volatility'
+                        ? 'High Beta'
+                        : 'Stock';
+                    return (
+                      <button
+                        key={c.symbol}
+                        type="button"
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          setDropdownOpen(false);
+                          void openCompany(c.symbol);
+                        }}
+                        className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-xs transition hover:bg-accent/10"
+                      >
+                        <span className="flex min-w-0 items-center gap-3">
+                          <span className="w-14 shrink-0 font-mono font-bold text-ink">{c.symbol}</span>
+                          <span className="truncate text-ink/70">{c.name}</span>
+                        </span>
+                        <span className="shrink-0 rounded-md border border-ink/10 bg-ink/[0.03] px-1.5 py-0.5 font-mono text-[10px] text-ink/55">
+                          {badge}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}

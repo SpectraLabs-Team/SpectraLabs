@@ -52,8 +52,8 @@ export function Architecture() {
     <section id="architecture" className="scroll-mt-24" aria-labelledby="architecture-title">
       <div className="mx-auto max-w-[1320px] px-5 sm:px-8">
         <p className="font-mono text-[11.5px] font-medium uppercase tracking-[0.22em] text-ink/60">Architecture</p>
-        <h1 id="architecture-title" className="mt-3 text-3xl font-bold tracking-tight text-ink sm:text-[2.4rem]">Modular Architecture. Standard-Library Core Engines.</h1>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-ink/60">
+        <h2 id="architecture-title" className="mt-3 text-3xl font-bold tracking-tight text-ink sm:text-[2.15rem]">Modular Architecture. Standard-Library Core Engines.</h2>
+        <p className="mt-3 max-w-4xl text-sm leading-6 text-ink/60">
           Strict architectural boundary between quantitative execution and platform orchestration. The compute-critical engines (<code className="font-mono text-ink/80">spectra-core</code>, <code className="font-mono text-ink/80">spectra-engine</code>, <code className="font-mono text-ink/80">spectra-risk</code>, <code className="font-mono text-ink/80">spectra-research</code>) are built strictly with the Rust standard library (<code className="font-mono text-ink/80">unsafe_code = &quot;forbid&quot;</code>) and zero external runtime crates, guaranteeing bit-exact mathematical parity with frozen C++ reference golden files. Production services leverage asynchronous <code className="font-mono text-ink/80">Axum 0.8</code>, <code className="font-mono text-ink/80">Tokio</code>, and <code className="font-mono text-ink/80">PostgreSQL</code> for scalable job dispatch, streaming data uploads, and enterprise security.
         </p>
 
@@ -82,7 +82,7 @@ export function Architecture() {
                 <Terminal className="h-3.5 w-3.5" /> asynchronous job &amp; execution pipeline
               </div>
               <p className="text-ink/60">
-                <span className="text-accent">studio (Next.js)</span> → POST /api/engine/backtests → <span className="text-accent">spectra-api (Axum 0.8)</span> → PostgreSQL job queue (<span className="text-accent">spectra-db</span>) → <span className="text-accent">spectra-worker</span> claims job → <span className="text-accent">BacktestEngine</span> (std-only) → streaming progress heartbeats → artifact store &amp; hash-chained registry
+                <span className="text-accent">studio (Next.js)</span> → POST /api/engine/backtests → <span className="text-accent">spectra-api (Axum 0.8)</span> → PostgreSQL job queue (<span className="text-accent">spectra-db</span>) → <span className="text-accent">spectra-worker</span> claims job → <span className="whitespace-nowrap"><span className="text-accent">BacktestEngine</span> (std-only)</span> → streaming progress heartbeats → artifact store &amp; hash-chained registry
               </p>
             </div>
           </div>

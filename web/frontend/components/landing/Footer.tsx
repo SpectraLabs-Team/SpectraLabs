@@ -13,7 +13,7 @@ export function Footer({ className }: { className?: string }) {
           <p className="mt-1.5 pl-[38px] text-xs text-ink/50">Evidence-First Quantitative Research</p>
         </div>
         <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2 lg:mx-auto">
-          {[...NAV, ...DEV_LINKS].map((l) => (
+          {[...NAV, ...DEV_LINKS].filter((l) => l.label !== 'Privacy').map((l) => (
             <NavLink key={l.label} href={l.href} external={l.external} className="text-[13px] text-ink/60 transition hover:text-ink">
               {l.label}
             </NavLink>

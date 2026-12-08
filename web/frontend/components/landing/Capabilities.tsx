@@ -15,6 +15,7 @@ const CARDS: { title: string; body: ReactNode; icon: typeof Activity; tile: stri
     icon: Target,
     tile: 'from-cyan-400/25 to-sky-500/10 text-accent ring-accent/30',
     href: '/studio?tab=risk',
+    badge: '37M+ paths/sec · Rust std',
   },
   {
     title: 'Event-Driven Backtester',
@@ -22,6 +23,7 @@ const CARDS: { title: string; body: ReactNode; icon: typeof Activity; tile: stri
     icon: Activity,
     tile: 'from-sky-400/25 to-cyan-500/10 text-accent-ice ring-accent-ice/30',
     href: '/studio?tab=backtests',
+    badge: 'Zero Look-Ahead · LOB',
   },
   {
     title: 'Overfitting & Validation Lab',
@@ -29,6 +31,7 @@ const CARDS: { title: string; body: ReactNode; icon: typeof Activity; tile: stri
     icon: BarChart3,
     tile: 'from-violet-500/30 to-fuchsia-500/10 text-violet-500 ring-violet-500/30 dark:text-violet-400',
     href: '/studio?tab=backtests',
+    badge: 'DSR · CSCV · PBO',
   },
   {
     title: 'Brokerage & Execution Layer',

@@ -82,6 +82,21 @@ const EXTRA_GLOBAL_SYMBOLS: SymbolMacroSensitivity[] = [
   { symbol: 'BAJFINANCE', sector: 'Banking & Financials', beta_crude: -0.28, beta_yield: -0.52, beta_dxy: -0.45, regime_sensitivity: 'High Sensitivity', net_regime_impact: 0 },
   { symbol: 'KOTAKBANK', sector: 'Banking & Financials', beta_crude: -0.30, beta_yield: -0.42, beta_dxy: -0.52, regime_sensitivity: 'Moderate', net_regime_impact: 0 },
   { symbol: 'MARUTI', sector: 'Automotive', beta_crude: -0.42, beta_yield: -0.28, beta_dxy: -0.32, regime_sensitivity: 'High Sensitivity', net_regime_impact: 0 },
+  { symbol: 'PLTR', sector: 'US Mega-Cap Tech', beta_crude: -0.04, beta_yield: -0.92, beta_dxy: -0.36, regime_sensitivity: 'High Sensitivity', net_regime_impact: 0 },
+  { symbol: 'SNOW', sector: 'US Mega-Cap Tech', beta_crude: -0.05, beta_yield: -0.88, beta_dxy: -0.32, regime_sensitivity: 'High Sensitivity', net_regime_impact: 0 },
+  { symbol: 'SHOP', sector: 'Consumer & Retail', beta_crude: -0.08, beta_yield: -0.84, beta_dxy: -0.34, regime_sensitivity: 'High Sensitivity', net_regime_impact: 0 },
+  { symbol: 'UBER', sector: 'Consumer & Retail', beta_crude: -0.22, beta_yield: -0.66, beta_dxy: -0.24, regime_sensitivity: 'Moderate', net_regime_impact: 0 },
+  { symbol: 'PYPL', sector: 'Banking & Financials', beta_crude: -0.05, beta_yield: -0.68, beta_dxy: -0.28, regime_sensitivity: 'Moderate', net_regime_impact: 0 },
+  { symbol: 'COIN', sector: 'Banking & Financials', beta_crude: 0.08, beta_yield: -0.95, beta_dxy: -0.62, regime_sensitivity: 'High Sensitivity', net_regime_impact: 0 },
+  { symbol: 'ARM', sector: 'Semiconductors & Global', beta_crude: -0.06, beta_yield: -0.86, beta_dxy: -0.40, regime_sensitivity: 'High Sensitivity', net_regime_impact: 0 },
+  { symbol: 'MU', sector: 'Semiconductors & Global', beta_crude: -0.08, beta_yield: -0.74, beta_dxy: -0.36, regime_sensitivity: 'High Sensitivity', net_regime_impact: 0 },
+  { symbol: 'AMAT', sector: 'Semiconductors & Global', beta_crude: -0.09, beta_yield: -0.72, beta_dxy: -0.38, regime_sensitivity: 'High Sensitivity', net_regime_impact: 0 },
+  { symbol: 'LRCX', sector: 'Semiconductors & Global', beta_crude: -0.08, beta_yield: -0.75, beta_dxy: -0.40, regime_sensitivity: 'High Sensitivity', net_regime_impact: 0 },
+  { symbol: 'HON', sector: 'Capital Goods & Infrastructure', beta_crude: 0.10, beta_yield: -0.24, beta_dxy: -0.18, regime_sensitivity: 'Defensive', net_regime_impact: 0 },
+  { symbol: 'LMT', sector: 'Capital Goods & Infrastructure', beta_crude: 0.18, beta_yield: -0.14, beta_dxy: -0.08, regime_sensitivity: 'Defensive', net_regime_impact: 0 },
+  { symbol: 'RTX', sector: 'Capital Goods & Infrastructure', beta_crude: 0.16, beta_yield: -0.18, beta_dxy: -0.10, regime_sensitivity: 'Defensive', net_regime_impact: 0 },
+  { symbol: 'UPS', sector: 'Capital Goods & Infrastructure', beta_crude: -0.34, beta_yield: -0.32, beta_dxy: -0.15, regime_sensitivity: 'Moderate', net_regime_impact: 0 },
+  { symbol: 'FDX', sector: 'Capital Goods & Infrastructure', beta_crude: -0.36, beta_yield: -0.34, beta_dxy: -0.18, regime_sensitivity: 'Moderate', net_regime_impact: 0 },
 ];
 
 interface GlobalMacroMatrixProps {
@@ -378,15 +393,18 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
             </button>
           ))}
         </div>
-          <div className="relative flex items-center">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
-            <input
-              type="text"
-              placeholder="Search ticker or sector..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="h-8 w-52 rounded-lg border border-ink/10 bg-canvas/60 pl-8 pr-2.5 text-[11.5px] text-ink placeholder:text-ink-muted focus:border-accent/40 focus:outline-none"
-            />
+          <div className="flex items-center gap-2">
+            <div className="relative flex items-center">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
+              <input
+                type="text"
+                placeholder="Search ticker or sector..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="h-8 w-52 rounded-lg border border-ink/10 bg-canvas/60 pl-8 pr-2.5 text-[11.5px] text-ink placeholder:text-ink-muted focus:border-accent/40 focus:outline-none"
+              />
+            </div>
+            <span className="font-mono text-[11px] text-ink-muted">{simulatedImpactRows.length} stocks</span>
           </div>
       </div>
 

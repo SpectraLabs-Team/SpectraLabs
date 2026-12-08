@@ -207,23 +207,32 @@ export function CompanyResearch() {
                       { key: 'etfs', label: 'Indices & ETFs' },
                       { key: 'volatility', label: 'High Beta' },
                     ] as const
-                  ).map((tab) => (
-                    <button
-                      key={tab.key}
-                      type="button"
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        setDropdownCat(tab.key);
-                      }}
-                      className={`rounded-md px-2 py-0.5 text-[10.5px] font-semibold transition ${
-                        dropdownCat === tab.key
-                          ? 'bg-accent/15 text-accent'
-                          : 'text-ink/55 hover:bg-ink/[0.04] hover:text-ink'
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  ))}
+                  ).map((tab) => {
+                    const q = symbolInput.trim().toLowerCase();
+                    const count = CURATED_WATCHLIST_ITEMS.filter(
+                      (c) =>
+                        c.category !== 'crypto' &&
+                        (tab.key === 'all' || c.category === tab.key) &&
+                        (!q || c.symbol.toLowerCase().includes(q) || c.name.toLowerCase().includes(q))
+                    ).length;
+                    return (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          setDropdownCat(tab.key);
+                        }}
+                        className={`rounded-md px-2 py-0.5 text-[10.5px] font-semibold transition ${
+                          dropdownCat === tab.key
+                            ? 'bg-accent/15 text-accent'
+                            : 'text-ink/55 hover:bg-ink/[0.04] hover:text-ink'
+                        }`}
+                      >
+                        {tab.label} ({count})
+                      </button>
+                    );
+                  })}
                 </div>
                 <div className="max-h-72 overflow-y-auto divide-y divide-ink/[0.04]">
                   {CURATED_WATCHLIST_ITEMS.filter(

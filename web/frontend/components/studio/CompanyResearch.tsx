@@ -255,8 +255,8 @@ export function CompanyResearch() {
                         type="button"
                         onMouseDown={(e) => {
                           e.preventDefault();
+                          setSymbolInput(c.symbol);
                           setDropdownOpen(false);
-                          void openCompany(c.symbol);
                         }}
                         className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-xs transition hover:bg-accent/10"
                       >

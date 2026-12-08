@@ -57,7 +57,7 @@ export function Architecture() {
           Strict architectural boundary between quantitative execution and platform orchestration. The compute-critical engines (<code className="font-mono text-ink/80">spectra-core</code>, <code className="font-mono text-ink/80">spectra-engine</code>, <code className="font-mono text-ink/80">spectra-risk</code>, <code className="font-mono text-ink/80">spectra-research</code>) are built strictly with the Rust standard library (<code className="font-mono text-ink/80">unsafe_code = &quot;forbid&quot;</code>) and zero external runtime crates, guaranteeing bit-exact mathematical parity with frozen C++ reference golden files. Production services leverage asynchronous <code className="font-mono text-ink/80">Axum 0.8</code>, <code className="font-mono text-ink/80">Tokio</code>, and <code className="font-mono text-ink/80">PostgreSQL</code> for scalable job dispatch, streaming data uploads, and enterprise security.
         </p>
 
-        <div className="mt-10 grid gap-5 lg:grid-cols-[1.3fr_0.7fr]">
+        <div className="mt-10 grid gap-6 grid-cols-1">
           <div className="glass p-5 sm:p-7">
             <div className="flex items-center gap-2 text-sm font-semibold text-ink">
               <Boxes className="h-4 w-4 text-accent" /> Workspace map
@@ -92,15 +92,15 @@ export function Architecture() {
             <p className="mt-1.5 text-xs leading-5 text-ink/50">
               Reference C++ quant engines were frozen, and golden output generators (<code className="font-mono text-ink/70">parity/cpp/*.cpp</code>) produced canonical golden baselines on Linux (<code className="font-mono text-ink/70">glibc/fdlibm</code>). Rust test suites verify byte-for-byte and bit-for-bit identical outputs for every ledger entry, data parse, simulation path, and research metric. Mutation tests ensure that any arithmetic or rounding drift triggers immediate test failures.
             </p>
-            <ul className="mt-5 divide-y divide-ink/[0.06]">
+            <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {parity.map(([area, scope, result]) => (
-                <li key={area} className="flex gap-3 py-2.5">
+                <li key={area} className="flex gap-3 rounded-lg border border-ink/[0.08] bg-canvas/50 p-3.5">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-profit" />
                   <div className="min-w-0">
-                    <p className="text-[13px] text-ink/90">
-                      {area} <span className="font-mono text-[11px] text-ink/45">· {scope}</span>
+                    <p className="text-[13px] font-medium text-ink/90">
+                      {area} <span className="font-mono text-[11px] font-normal text-ink/45">· {scope}</span>
                     </p>
-                    <p className="text-[11.5px] text-ink/50">{result}</p>
+                    <p className="mt-1 text-[11.5px] leading-4 text-ink/50">{result}</p>
                   </div>
                 </li>
               ))}

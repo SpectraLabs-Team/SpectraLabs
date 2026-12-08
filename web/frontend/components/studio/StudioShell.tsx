@@ -379,7 +379,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
         <div className="bg-dot-grid pointer-events-none fixed inset-0 opacity-60" />
 
       {/* Desktop sidebar */}
-      <aside className={cn('fixed inset-y-0 left-0 z-30 hidden border-r border-ink/[0.07] bg-panel/80 backdrop-blur-xl transition-[width] duration-300 lg:block', collapsed ? 'w-[68px]' : 'w-[264px]')}>
+      <aside className={cn('fixed inset-y-0 left-0 z-30 hidden border-r border-ink/[0.07] bg-panel transition-[width] duration-300 lg:block', collapsed ? 'w-[68px]' : 'w-[264px]')}>
         <Sidebar
           tab={tab}
           onTab={onTab}
@@ -431,7 +431,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
       </AnimatePresence>
 
       <div className={cn('relative min-w-0 transition-[padding] duration-300', collapsed ? 'lg:pl-[68px]' : 'lg:pl-[264px]')}>
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-2.5 border-b border-ink/[0.06] bg-canvas/80 px-4 backdrop-blur-xl sm:px-6">
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-2.5 border-b border-ink/[0.06] bg-canvas px-4 sm:px-6">
           <button type="button" data-tour="mobile-menu" onClick={() => setMobileOpen(true)} className="-ml-1 shrink-0 rounded-md p-1.5 text-ink/60 lg:hidden" aria-label="Open menu">
             <Menu className="h-5 w-5" />
           </button>
@@ -471,7 +471,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
                   <div className="fixed inset-0 z-40" onClick={() => setAccountMenuOpen(false)} />
                   <div
                     role="menu"
-                    className="absolute right-0 z-50 mt-2 w-52 rounded-xl border border-ink/15 bg-panel p-1.5 shadow-xl backdrop-blur-md"
+                    className="absolute right-0 z-50 mt-2 w-52 rounded-xl border border-ink/15 bg-panel p-1.5 shadow-xl"
                   >
                     <button
                       type="button"

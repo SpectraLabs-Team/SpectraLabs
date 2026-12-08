@@ -1428,8 +1428,8 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-bold tracking-tight text-ink">Paper Trading & Execution</h1>
             {isSandbox ? (
-              <Badge tone="caution" className="flex items-center gap-1.5 text-[11px] font-semibold">
-                <span className="h-2 w-2 rounded-full bg-amber-400 animate-pulse" />
+              <Badge tone="accent" className="flex items-center gap-1.5 text-[11px] font-semibold">
+                <span className="h-2 w-2 rounded-full bg-accent animate-pulse" />
                 Spectra Paper Sandbox ($100k Demo)
               </Badge>
             ) : (

@@ -49,6 +49,7 @@ const RATIO_GROUPS: { key: RatioView['group']; title: string }[] = [
 export function CompanyResearch() {
   const [symbolInput, setSymbolInput] = useState('');
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [dropdownCat, setDropdownCat] = useState<'all' | 'stocks' | 'etfs' | 'volatility'>('all');
   const [asOfInput, setAsOfInput] = useState('');
   const [peersInput, setPeersInput] = useState('');
   const [multiple, setMultiple] = useState<string>('pe_ratio');
@@ -177,7 +178,7 @@ export function CompanyResearch() {
 
   return (
     <div className="space-y-5">
-      <GlassCard data-tour="research-search" className="p-5">
+      <GlassCard data-tour="research-search" className="relative z-50 overflow-visible p-5">
         <form onSubmit={open} className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="relative flex-1">
             <label className="block text-xs font-medium text-ink/60">
@@ -197,28 +198,74 @@ export function CompanyResearch() {
               />
             </label>
             {dropdownOpen && (
-              <div className="absolute left-0 right-0 top-full z-40 mt-1 max-h-64 overflow-y-auto rounded-xl border border-ink/15 bg-panel p-1 shadow-2xl">
-                {CURATED_WATCHLIST_ITEMS.filter((c) => c.category !== 'crypto')
-                  .filter((c) => {
-                    const q = symbolInput.trim().toLowerCase();
-                    if (!q) return true;
-                    return c.symbol.toLowerCase().includes(q) || c.name.toLowerCase().includes(q);
-                  })
-                  .map((c) => (
+              <div className="absolute left-0 right-0 top-full z-50 mt-1 rounded-xl border border-ink/15 bg-panel p-1.5 shadow-2xl">
+                <div className="mb-1.5 flex flex-wrap gap-1 border-b border-ink/10 px-1 pb-1.5">
+                  {(
+                    [
+                      { key: 'all', label: 'All' },
+                      { key: 'stocks', label: 'Stocks' },
+                      { key: 'etfs', label: 'Indices & ETFs' },
+                      { key: 'volatility', label: 'High Beta' },
+                    ] as const
+                  ).map((tab) => (
                     <button
-                      key={c.symbol}
+                      key={tab.key}
                       type="button"
                       onMouseDown={(e) => {
                         e.preventDefault();
-                        setDropdownOpen(false);
-                        void openCompany(c.symbol);
+                        setDropdownCat(tab.key);
                       }}
-                      className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs transition hover:bg-accent/10"
+                      className={`rounded-md px-2 py-0.5 text-[10.5px] font-semibold transition ${
+                        dropdownCat === tab.key
+                          ? 'bg-accent/15 text-accent'
+                          : 'text-ink/55 hover:bg-ink/[0.04] hover:text-ink'
+                      }`}
                     >
-                      <span className="font-mono font-semibold text-ink">{c.symbol}</span>
-                      <span className="truncate pl-3 text-ink/60">{c.name}</span>
+                      {tab.label}
                     </button>
                   ))}
+                </div>
+                <div className="max-h-64 overflow-y-auto">
+                  {(
+                    [
+                      { key: 'stocks', label: 'Stocks' },
+                      { key: 'etfs', label: 'Indices & ETFs' },
+                      { key: 'volatility', label: 'High Beta' },
+                    ] as const
+                  )
+                    .filter((g) => dropdownCat === 'all' || dropdownCat === g.key)
+                    .map((group) => {
+                      const q = symbolInput.trim().toLowerCase();
+                      const items = CURATED_WATCHLIST_ITEMS.filter(
+                        (c) =>
+                          c.category === group.key &&
+                          (!q || c.symbol.toLowerCase().includes(q) || c.name.toLowerCase().includes(q))
+                      );
+                      if (items.length === 0) return null;
+                      return (
+                        <div key={group.key} className="mb-1 last:mb-0">
+                          <div className="sticky top-0 bg-panel/95 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-ink/45 backdrop-blur-sm">
+                            {group.label} ({items.length})
+                          </div>
+                          {items.map((c) => (
+                            <button
+                              key={c.symbol}
+                              type="button"
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                setDropdownOpen(false);
+                                void openCompany(c.symbol);
+                              }}
+                              className="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-left text-xs transition hover:bg-accent/10"
+                            >
+                              <span className="font-mono font-semibold text-ink">{c.symbol}</span>
+                              <span className="truncate pl-3 text-ink/60">{c.name}</span>
+                            </button>
+                          ))}
+                        </div>
+                      );
+                    })}
+                </div>
               </div>
             )}
           </div>
@@ -303,7 +350,7 @@ export function CompanyResearch() {
           <Ratios profile={profile} />
           <Scorecard profile={profile} />
 
-          <GlassCard data-tour="research-search" className="p-5">
+          <GlassCard data-tour="research-search" className="relative z-50 overflow-visible p-5">
             <SectionTitle>Peer table</SectionTitle>
             <form onSubmit={comparePeers} className="mt-3 flex flex-col gap-2 sm:flex-row">
               <input
@@ -324,7 +371,7 @@ export function CompanyResearch() {
             {peers && <PeerTable peers={peers} />}
           </GlassCard>
 
-          <GlassCard data-tour="research-search" className="p-5">
+          <GlassCard data-tour="research-search" className="relative z-50 overflow-visible p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <SectionTitle>Valuation history</SectionTitle>
               <Segmented

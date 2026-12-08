@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { BookOpen, Briefcase, Building2, ChevronsLeft, ChevronsRight, Compass, Cpu, CreditCard, Database, Eye, EyeOff, FileCode2, FlaskConical, LayoutDashboard, LineChart, Lock, LogOut, Menu, PlugZap, RotateCcw, ShieldAlert, ShieldCheck, Sliders, Sparkles, TrendingUp, X } from 'lucide-react';
+import { BookOpen, Briefcase, Building2, ChevronDown, ChevronsLeft, ChevronsRight, Compass, Cpu, CreditCard, Database, Eye, EyeOff, FileCode2, FlaskConical, LayoutDashboard, LineChart, Lock, LogOut, Menu, PlugZap, RotateCcw, ShieldAlert, ShieldCheck, Sliders, Sparkles, TrendingUp, X } from 'lucide-react';
 import { RolePill } from '@/components/landing/Header';
 import { HelpMenu } from '@/components/onboarding/HelpMenu';
 import { useTour } from '@/components/onboarding/OnboardingTour';
@@ -313,6 +313,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
   const [mobileOpen, setMobileOpen] = useState(false);
   const [macroMatrixOpen, setMacroMatrixOpen] = useState(false);
   const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [prefs, setPrefs] = useState<WorkspacePrefs>(() => loadWorkspacePrefs());
   const { hidden: hidePnl, toggle: toggleHidePnl } = usePrivacyMask();
   const current = TABS.find((t) => t.id === tab)!;
@@ -434,38 +435,65 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
               <span className="num text-ink/90">{formatCompactCurrency(stats.netValue)}</span>· {positions.length} positions
             </span>
             <NotificationBell />
-            <Link
-              href="/settings"
-              className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-ink/65 transition hover:bg-ink/[0.05] hover:text-ink md:inline-flex"
-              title="Account and workspace settings"
-            >
-              <Sliders className="h-4 w-4" /> Settings
-            </Link>
             <ThemeToggle className="hidden md:flex" />
             <HelpMenu tab={tab} />
-            {user && <RolePill user={user} className="hidden sm:flex shrink-0" />}
-            <Link
-              href="/settings/billing"
-              className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-ink/65 transition hover:bg-ink/[0.05] hover:text-ink md:inline-flex"
-            >
-              <CreditCard className="h-4 w-4" /> Billing
-            </Link>
-            {user?.role === 'admin' && (
-              <Link
-                href="/admin"
-                data-tour="admin-link"
-                className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-ink/65 transition hover:bg-ink/[0.05] hover:text-ink md:inline-flex"
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setAccountMenuOpen((o) => !o)}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-ink/10 bg-ink/[0.03] px-2 py-1 text-xs transition hover:border-ink/25"
+                aria-expanded={accountMenuOpen}
+                aria-haspopup="menu"
               >
-                <LayoutDashboard className="h-4 w-4" /> Admin
-              </Link>
-            )}
-            <button
-              type="button"
-              onClick={() => setShowSignOutConfirm(true)}
-              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-ink/15 bg-ink/[0.03] px-3 py-1.5 text-[12.5px] font-semibold text-ink/80 transition hover:border-loss/40 hover:bg-loss/10 hover:text-loss"
-            >
-              <LogOut className="h-4 w-4" /> <span className="hidden sm:inline">Sign Out</span>
-            </button>
+                {user ? <RolePill user={user} className="shrink-0" /> : <span className="font-medium text-ink">Account</span>}
+                <ChevronDown className={cn('h-3.5 w-3.5 text-ink/55 transition-transform', accountMenuOpen && 'rotate-180')} />
+              </button>
+              {accountMenuOpen && (
+                <>
+                  <div className="fixed inset-0 z-40" onClick={() => setAccountMenuOpen(false)} />
+                  <div
+                    role="menu"
+                    className="absolute right-0 z-50 mt-2 w-48 rounded-xl border border-ink/15 bg-panel p-1.5 shadow-xl backdrop-blur-md"
+                  >
+                    <Link
+                      href="/settings"
+                      onClick={() => setAccountMenuOpen(false)}
+                      className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-ink/80 transition hover:bg-ink/[0.06] hover:text-ink"
+                    >
+                      <Sliders className="h-3.5 w-3.5 text-ink/55" /> Settings
+                    </Link>
+                    <Link
+                      href="/settings/billing"
+                      onClick={() => setAccountMenuOpen(false)}
+                      className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-ink/80 transition hover:bg-ink/[0.06] hover:text-ink"
+                    >
+                      <CreditCard className="h-3.5 w-3.5 text-ink/55" /> Billing
+                    </Link>
+                    {user?.role === 'admin' && (
+                      <Link
+                        href="/admin"
+                        data-tour="admin-link"
+                        onClick={() => setAccountMenuOpen(false)}
+                        className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-ink/80 transition hover:bg-ink/[0.06] hover:text-ink"
+                      >
+                        <LayoutDashboard className="h-3.5 w-3.5 text-ink/55" /> Admin
+                      </Link>
+                    )}
+                    <div className="my-1 border-t border-ink/10" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAccountMenuOpen(false);
+                        setShowSignOutConfirm(true);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-semibold text-loss transition hover:bg-loss/10"
+                    >
+                      <LogOut className="h-3.5 w-3.5" /> Sign Out
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </header>
 

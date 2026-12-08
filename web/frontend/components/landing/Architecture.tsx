@@ -66,7 +66,7 @@ export function Architecture() {
               {layers.map((layer, li) => (
                 <motion.div key={layer.label} initial={reduce ? false : { opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: li * 0.1, duration: 0.45 }} className="grid gap-3 sm:grid-cols-[110px_1fr] sm:items-center">
                   <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink/45">{layer.label}</span>
-                  <div className={cn('grid gap-2 sm:grid-cols-2', layer.crates.length === 5 ? 'xl:grid-cols-5' : 'xl:grid-cols-4')}>
+                  <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
                     {layer.crates.map((c) => (
                       <div key={c.name} className={cn('rounded-lg border px-3 py-2.5', c.hi ? 'border-accent/30 bg-accent/[0.06]' : 'border-ink/[0.08] bg-canvas/60')}>
                         <p className={cn('font-mono text-[12px] font-medium', c.hi ? 'text-accent' : 'text-ink/85')}>{c.name}</p>

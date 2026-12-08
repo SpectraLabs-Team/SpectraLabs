@@ -683,6 +683,7 @@ function PeerTable({ peers }: { peers: PeersView }) {
 }
 
 function HistoryChart({ history }: { history: ValuationHistoryView }) {
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const width = 640;
   const height = 180;
   const geo = historyPath(history.points, width, height);
@@ -705,31 +706,76 @@ function HistoryChart({ history }: { history: ValuationHistoryView }) {
           <span className="font-mono font-semibold text-ink">{history.percentile === null ? DASH : `${history.percentile.toFixed(0)}th`}</span>
         </span>
       </div>
-      <svg viewBox={`0 0 ${width} ${height}`} className="mt-3 h-48 w-full overflow-visible" role="img" aria-label={`${label} over ${history.window_years} years`} preserveAspectRatio="none">
-        <defs>
-          <linearGradient id="val-area-grad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="rgb(var(--accent))" stopOpacity="0.24" />
-            <stop offset="100%" stopColor="rgb(var(--accent))" stopOpacity="0.01" />
-          </linearGradient>
-        </defs>
-        {[0.25, 0.5, 0.75].map((frac) => (
-          <line
-            key={frac}
-            x1={0}
-            y1={height * frac}
-            x2={width}
-            y2={height * frac}
-            stroke="currentColor"
-            strokeDasharray="4 4"
-            className="text-ink/10"
-            vectorEffect="non-scaling-stroke"
-          />
-        ))}
-        <path d={`${geo.d} L ${geo.lastX} ${height} L 0 ${height} Z`} fill="url(#val-area-grad)" />
-        <path d={geo.d} fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinejoin="round" className="text-accent" vectorEffect="non-scaling-stroke" />
-        <circle cx={geo.lastX} cy={geo.lastY} r={7} className="fill-accent/20" />
-        <circle cx={geo.lastX} cy={geo.lastY} r={4} className="fill-accent" />
-      </svg>
+      <div
+        className="relative mt-3"
+        onMouseLeave={() => setHoverIdx(null)}
+        onMouseMove={(e) => {
+          const rect = e.currentTarget.getBoundingClientRect();
+          const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+          const idx = Math.round(frac * (history.points.length - 1));
+          setHoverIdx(idx);
+        }}
+      >
+        <svg viewBox={`0 0 ${width} ${height}`} className="h-48 w-full overflow-visible" role="img" aria-label={`${label} over ${history.window_years} years`} preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="val-area-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="rgb(var(--accent))" stopOpacity="0.24" />
+              <stop offset="100%" stopColor="rgb(var(--accent))" stopOpacity="0.01" />
+            </linearGradient>
+          </defs>
+          {[0.25, 0.5, 0.75].map((frac) => (
+            <line
+              key={frac}
+              x1={0}
+              y1={height * frac}
+              x2={width}
+              y2={height * frac}
+              stroke="currentColor"
+              strokeDasharray="4 4"
+              className="text-ink/10"
+              vectorEffect="non-scaling-stroke"
+            />
+          ))}
+          <path d={`${geo.d} L ${geo.lastX} ${height} L 0 ${height} Z`} fill="url(#val-area-grad)" />
+          <path d={geo.d} fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinejoin="round" className="text-accent" vectorEffect="non-scaling-stroke" />
+          {hoverIdx !== null && history.points[hoverIdx] && (
+            <line
+              x1={(hoverIdx / Math.max(1, history.points.length - 1)) * width}
+              y1={0}
+              x2={(hoverIdx / Math.max(1, history.points.length - 1)) * width}
+              y2={height}
+              stroke="currentColor"
+              strokeDasharray="3 3"
+              className="text-ink/35"
+              vectorEffect="non-scaling-stroke"
+            />
+          )}
+        </svg>
+        {/* Crisp circular end marker (HTML overlay avoids SVG preserveAspectRatio="none" oval distortion) */}
+        <span
+          aria-hidden
+          style={{
+            left: `${(geo.lastX / width) * 100}%`,
+            top: `${(geo.lastY / height) * 100}%`,
+          }}
+          className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 h-2.5 w-2.5 rounded-full bg-accent ring-4 ring-accent/20"
+        />
+        {hoverIdx !== null && history.points[hoverIdx] && (
+          <div
+            style={{
+              left: `${Math.min(82, Math.max(18, (hoverIdx / Math.max(1, history.points.length - 1)) * 100))}%`,
+            }}
+            className="pointer-events-none absolute top-1 -translate-x-1/2 rounded-lg border border-ink/15 bg-panel/95 px-2.5 py-1 font-mono text-[11px] text-ink shadow-lg backdrop-blur-md"
+          >
+            <span className="text-ink/55">{history.points[hoverIdx].date.slice(0, 7)}</span>
+            {' · '}
+            <span className="font-semibold text-accent">{formatRatio(history.multiple, history.points[hoverIdx].value)}</span>
+            {history.points[hoverIdx].price != null && (
+              <span className="text-ink/60"> · ${history.points[hoverIdx].price?.toFixed(2)}</span>
+            )}
+          </div>
+        )}
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 font-mono text-[11px] text-ink/45">
         <span>{history.points[0].date.slice(0, 7)}</span>
         <span className="order-last w-full text-center sm:order-none sm:w-auto">

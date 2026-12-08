@@ -25,6 +25,7 @@ import { GlobalMacroMatrix } from './macro/GlobalMacroMatrix';
 import { Footer } from '@/components/landing/Footer';
 import { FreeTierWelcomeModal } from '@/components/ui/FreeTierWelcomeModal';
 import { TIER_META, useSubscriptionTier } from '@/lib/useSubscriptionTier';
+import { maskValue, usePrivacyMask } from '@/lib/usePrivacyMask';
 import {
   PERSONA_PRESETS,
   loadWorkspacePrefs,
@@ -61,6 +62,7 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
   const { user } = useAuth();
   const { startTour } = useTour();
   const { tier, isTierAllowed, loading: tierLoading, trialEligible } = useSubscriptionTier();
+  const { hidden: hidePnl } = usePrivacyMask();
   const tierMeta = TIER_META[tier];
   const levPct = Math.min(1, account.grossLeverage / Math.max(paper.leverageLimit, 1e-9));
   const online = engine.status === 'online';
@@ -149,7 +151,7 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
                 <dt className="text-ink/55">
                   <MetricLabel metric="buying_power">Buying power</MetricLabel>
                 </dt>
-                <dd className="num text-ink">{formatCurrency(account.buyingPower)}</dd>
+                <dd className="num text-ink">{maskValue(formatCurrency(account.buyingPower), hidePnl)}</dd>
               </div>
               <div>
                 <div className="flex justify-between gap-2">
@@ -165,7 +167,7 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
                 </div>
               </div>
             </dl>
-            <p className="mt-2.5 text-[10.5px] leading-4 text-ink/40">Total portfolio equity: {formatCompactCurrency(account.equity)}.</p>
+            <p className="mt-2.5 text-[10.5px] leading-4 text-ink/40">Total portfolio equity: {maskValue(formatCompactCurrency(account.equity), hidePnl)}.</p>
           </div>
         )}
 
@@ -301,6 +303,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
   const [macroMatrixOpen, setMacroMatrixOpen] = useState(false);
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [prefs, setPrefs] = useState<WorkspacePrefs>(() => loadWorkspacePrefs());
+  const { hidden: hidePnl, toggle: toggleHidePnl } = usePrivacyMask();
   const current = TABS.find((t) => t.id === tab)!;
 
   useEffect(() => {
@@ -428,6 +431,20 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
               <Sliders className="h-4 w-4" /> Settings
             </Link>
             <ThemeToggle className="hidden md:flex" />
+            <button
+              type="button"
+              onClick={toggleHidePnl}
+              title={hidePnl ? 'Show P&L and balances' : 'Hide P&L and balances'}
+              aria-label={hidePnl ? 'Show P&L and balances' : 'Hide P&L and balances'}
+              className={cn(
+                'inline-flex shrink-0 items-center justify-center rounded-lg border p-1.5 transition',
+                hidePnl
+                  ? 'border-accent/40 bg-accent/10 text-accent'
+                  : 'border-ink/10 bg-ink/[0.03] text-ink/65 hover:border-ink/25 hover:text-ink'
+              )}
+            >
+              {hidePnl ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
             <HelpMenu tab={tab} />
             {user && <RolePill user={user} className="hidden sm:flex shrink-0" />}
             <button

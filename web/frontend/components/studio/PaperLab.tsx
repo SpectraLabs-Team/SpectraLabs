@@ -66,6 +66,7 @@ import {
 import { Badge, ErrorNote, GlassCard, Spinner } from '@/components/ui/primitives';
 import { useToast } from '@/components/ui/StudioToast';
 import { cn, formatCurrency, formatPercent } from '@/lib/utils';
+import { maskValue, usePrivacyMask } from '@/lib/usePrivacyMask';
 import { TradingChart, type ComparisonSeries } from './TradingChart';
 import { BacktestToPaperGap } from './BacktestToPaperGap';
 import { IndianBrokerPanel } from './IndianBrokerPanel';
@@ -331,6 +332,7 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
 
   // Watchlist & Search state
   const [watchlist, setWatchlist] = useState<string[]>(INITIAL_WATCHLIST);
+  const { hidden: hidePnl } = usePrivacyMask();
   const [watchlistCategory, setWatchlistCategory] = useState<'my' | 'stocks' | 'crypto' | 'etfs' | 'volatility'>('my');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSymbol, setSelectedSymbol] = useState('AAPL');
@@ -1567,7 +1569,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
             <Wallet className="h-4 w-4 text-accent" />
           </div>
           <p className="mt-2 font-mono text-2xl font-bold text-ink">
-            {formatCurrency(effectiveEquity)}
+            {maskValue(formatCurrency(effectiveEquity), hidePnl)}
           </p>
           <p className="mt-1 text-[11px] text-ink/55">
             {isSandbox ? 'Sandbox Portfolio Value' : `Account #${account?.account_number || 'Paper'}`}
@@ -1582,7 +1584,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
             <DollarSign className="h-4 w-4 text-profit" />
           </div>
           <p className="mt-2 font-mono text-2xl font-bold text-ink">
-            {formatCurrency(effectiveCash)}
+            {maskValue(formatCurrency(effectiveCash), hidePnl)}
           </p>
           <p className="mt-1 text-[11px] text-ink/55">Available settle funds</p>
         </GlassCard>
@@ -1595,7 +1597,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
             <Activity className="h-4 w-4 text-purple-400" />
           </div>
           <p className="mt-2 font-mono text-2xl font-bold text-ink">
-            {formatCurrency(effectiveBuyingPower)}
+            {maskValue(formatCurrency(effectiveBuyingPower), hidePnl)}
           </p>
           <p className="mt-1 text-[11px] text-ink/55">Margin & Daytrading power</p>
         </GlassCard>
@@ -1614,11 +1616,10 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
           <p
             className={cn(
               'mt-2 font-mono text-2xl font-bold',
-              totalUnrealizedPl >= 0 ? 'text-profit' : 'text-loss'
+              hidePnl ? 'text-ink' : totalUnrealizedPl >= 0 ? 'text-profit' : 'text-loss'
             )}
           >
-            {totalUnrealizedPl >= 0 ? '+' : ''}
-            {formatCurrency(totalUnrealizedPl)}
+            {hidePnl ? '••••••' : `${totalUnrealizedPl >= 0 ? '+' : ''}${formatCurrency(totalUnrealizedPl)}`}
           </p>
           <p className="mt-1 text-[11px] text-ink/55">Across {effectivePositions.length} active positions</p>
         </GlassCard>

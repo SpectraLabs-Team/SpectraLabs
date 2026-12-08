@@ -1648,30 +1648,67 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
           <WorkspacePaperAttributionPanel currency="USD" />
         )
       )}
-      {/* Main TradingView-Style 3-Column Dashboard */}
+      {/* Main 2-Column Trading Dashboard: Chart + Watchlist on left, Order Ticket on right */}
       <div
         className={cn(
           'grid items-start gap-4',
           ticketOpen
-            ? 'lg:grid-cols-[auto_minmax(0,1fr)] xl:grid-cols-[auto_minmax(0,1fr)_320px]'
-            : 'lg:grid-cols-[auto_minmax(0,1fr)] xl:grid-cols-[auto_minmax(0,1fr)_auto]'
+            ? 'grid-cols-1 xl:grid-cols-[minmax(0,1fr)_330px]'
+            : 'grid-cols-1 xl:grid-cols-[minmax(0,1fr)_auto]'
         )}
       >
-        {/* LEFT PANEL: Stock Search & Watchlist */}
-        {!watchlistOpen ? (
-          <button
-            type="button"
-            onClick={toggleWatchlist}
-            data-tour="paper-search"
-            title="Show watchlist"
-            className="flex items-center gap-2 rounded-2xl border border-ink/10 bg-panel px-3 py-2 text-xs font-semibold text-ink/70 transition hover:text-ink lg:h-full lg:w-11 lg:flex-col lg:px-0 lg:py-4"
-          >
-            <PanelLeftOpen className="h-4 w-4" />
-            <span className="font-mono text-accent lg:[writing-mode:vertical-rl]">{selectedSymbol}</span>
-            <span className="lg:[writing-mode:vertical-rl]">Watchlist</span>
-          </button>
-        ) : (
-        <div data-tour="paper-search" className="flex flex-col lg:w-[240px] rounded-2xl border border-ink/10 bg-panel p-3 text-ink">
+        <div className="flex min-w-0 flex-col gap-4">
+          {/* Interactive Candlestick Chart */}
+          <div data-tour="paper-chart" className="flex flex-col gap-2">
+            {/* Chart Engine & Mode Header */}
+            <div className="flex items-center justify-between px-1">
+              <div className="flex items-center gap-2">
+                <span className="flex items-center gap-1.5 font-mono text-[11px] font-bold text-accent">
+                  <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                  </span>
+                  {chartDataStatus}
+                </span>
+                <span className="rounded bg-ink/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-ink/60">
+                  {selectedSymbol}
+                </span>
+              </div>
+            </div>
+
+            <TradingChart
+              symbol={selectedSymbol}
+              bars={chartBars}
+              currentPrice={currentSymbolPrice}
+              timeframe={chartTimeframe}
+              onTimeframeChange={(tf) => setChartTimeframe(tf)}
+              dataStatus={chartDataStatus}
+              loading={chartLoading}
+              onRefresh={() => loadBars(selectedSymbol, chartTimeframe, isConnected)}
+              priceFlash={priceTickFlash}
+              comparisons={comparisons}
+              onAddComparison={handleAddComparison}
+              onRemoveComparison={handleRemoveComparison}
+            />
+          </div>
+
+          {/* Stock Search & Watchlist below chart */}
+          {!watchlistOpen ? (
+            <button
+              type="button"
+              onClick={toggleWatchlist}
+              data-tour="paper-search"
+              title="Show watchlist"
+              className="flex items-center justify-between rounded-2xl border border-ink/10 bg-panel px-4 py-2.5 text-xs font-semibold text-ink/70 transition hover:text-ink"
+            >
+              <span className="inline-flex items-center gap-2">
+                <PanelLeftOpen className="h-4 w-4" />
+                <span>Show Watchlist &amp; Symbol Search</span>
+              </span>
+              <span className="font-mono text-accent">{selectedSymbol}</span>
+            </button>
+          ) : (
+          <div data-tour="paper-search" className="flex w-full flex-col rounded-2xl border border-ink/10 bg-panel p-3 text-ink">
           <div className="mb-2 flex items-center justify-between font-mono text-[11px] uppercase tracking-wider text-ink/55">
             <span>Symbol Search</span>
             <div className="flex items-center gap-1">
@@ -1900,39 +1937,6 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
           </div>
         </div>
         )}
-
-        {/* CENTER PANEL: Interactive Candlestick Chart */}
-        <div data-tour="paper-chart" className="flex flex-col gap-2">
-          {/* Chart Engine & Mode Header */}
-          <div className="flex items-center justify-between px-1">
-            <div className="flex items-center gap-2">
-              <span className="flex items-center gap-1.5 font-mono text-[11px] font-bold text-accent">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                </span>
-                {chartDataStatus}
-              </span>
-              <span className="rounded bg-ink/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-ink/60">
-                {selectedSymbol}
-              </span>
-            </div>
-          </div>
-
-          <TradingChart
-            symbol={selectedSymbol}
-            bars={chartBars}
-            currentPrice={currentSymbolPrice}
-            timeframe={chartTimeframe}
-            onTimeframeChange={(tf) => setChartTimeframe(tf)}
-            dataStatus={chartDataStatus}
-            loading={chartLoading}
-            onRefresh={() => loadBars(selectedSymbol, chartTimeframe, isConnected)}
-            priceFlash={priceTickFlash}
-            comparisons={comparisons}
-            onAddComparison={handleAddComparison}
-            onRemoveComparison={handleRemoveComparison}
-          />
         </div>
 
         {/* RIGHT PANEL: Institutional Order Ticket */}

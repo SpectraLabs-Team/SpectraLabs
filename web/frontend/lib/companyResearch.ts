@@ -763,30 +763,65 @@ export function getFallbackPeers(symbol: string, peerList: string[], asOf?: stri
 export function getFallbackValuationHistory(symbol: string, multiple: string, asOf?: string): ValuationHistoryView {
   const sym = symbol.toUpperCase().trim() || 'AAPL';
   const prof = getFallbackCompanyProfile(sym, asOf);
-  const baseRatio = prof.ratios.find((r) => r.key === multiple)?.value ?? 25.0;
   const basePrice = prof.share_price ?? 150.0;
 
-  const quarters = [
-    { date: '2022-03-31', mult: 0.82, pFactor: 0.78 },
-    { date: '2022-06-30', mult: 0.88, pFactor: 0.82 },
-    { date: '2022-09-30', mult: 0.79, pFactor: 0.75 },
-    { date: '2022-12-31', mult: 0.85, pFactor: 0.80 },
-    { date: '2023-03-31', mult: 0.92, pFactor: 0.88 },
-    { date: '2023-06-30', mult: 0.98, pFactor: 0.92 },
-    { date: '2023-09-30', mult: 0.94, pFactor: 0.90 },
-    { date: '2023-12-31', mult: 1.05, pFactor: 0.96 },
-    { date: '2024-03-31', mult: 1.02, pFactor: 0.98 },
-    { date: '2024-06-30', mult: 1.08, pFactor: 1.02 },
-    { date: '2024-09-30', mult: 1.04, pFactor: 1.00 },
-    { date: '2024-12-31', mult: 1.00, pFactor: 1.00 },
+  const lineVal = (field: string) =>
+    prof.lines.find((l) => l.field === field)?.value ?? 0;
+  const shares = lineVal('diluted_shares_outstanding') || 1_000_000_000;
+  const mcap = basePrice * shares;
+  const ev = mcap + lineVal('total_debt') - lineVal('cash_and_equivalents');
+  const opIncTtm = lineVal('operating_income') * 4;
+  const fcfTtm = lineVal('free_cash_flow') * 4;
+
+  let baseRatio = prof.ratios.find((r) => r.key === multiple)?.value ?? null;
+  if (baseRatio === null) {
+    if (multiple === 'ev_to_ebitda' || multiple === 'ev_ebitda') {
+      baseRatio = opIncTtm > 0 ? Number((ev / (opIncTtm * 1.15)).toFixed(2)) : 20.0;
+    } else if (multiple === 'p_to_fcf' || multiple === 'p_fcf') {
+      baseRatio = fcfTtm > 0 ? Number((mcap / fcfTtm).toFixed(2)) : 24.0;
+    } else {
+      baseRatio = 22.0;
+    }
+  }
+
+  // Deterministic per-(symbol, multiple) PRNG so each company & multiple has its own curve
+  let seed = 2166136261;
+  const key = `${sym}:${multiple}`;
+  for (let i = 0; i < key.length; i++) {
+    seed ^= key.charCodeAt(i);
+    seed = Math.imul(seed, 16777619);
+  }
+  const nextRand = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 0xffffffff;
+  };
+
+  const quarterDates = [
+    '2022-03-31', '2022-06-30', '2022-09-30', '2022-12-31',
+    '2023-03-31', '2023-06-30', '2023-09-30', '2023-12-31',
+    '2024-03-31', '2024-06-30', '2024-09-30', '2024-12-31',
   ];
 
-  const points: ValuationPointView[] = quarters.map((q, idx) => ({
-    date: q.date,
-    period: `202${Math.floor(idx / 4) + 2}-Q${(idx % 4) + 1}`,
-    price: Number((basePrice * q.pFactor).toFixed(2)),
-    value: Number((baseRatio * q.mult).toFixed(2)),
-  }));
+  let mult = 0.72 + nextRand() * 0.35;
+  let pFactor = 0.70 + nextRand() * 0.25;
+  const points: ValuationPointView[] = quarterDates.map((date, idx) => {
+    if (idx === quarterDates.length - 1) {
+      mult = 1.0;
+      pFactor = 1.0;
+    } else if (idx > 0) {
+      mult = Math.max(0.55, Math.min(1.45, mult + (nextRand() - 0.48) * 0.16));
+      pFactor = Math.max(0.55, Math.min(1.30, pFactor + (nextRand() - 0.46) * 0.12));
+    }
+    return {
+      date,
+      period: `202${Math.floor(idx / 4) + 2}-Q${(idx % 4) + 1}`,
+      price: Number((basePrice * pFactor).toFixed(2)),
+      value: Number((baseRatio! * mult).toFixed(2)),
+    };
+  });
+
+  const belowOrEqual = points.filter((pt) => (pt.value ?? 0) <= baseRatio!).length;
+  const percentile = Number(((belowOrEqual / points.length) * 100).toFixed(1));
 
   return {
     symbol: sym,
@@ -795,7 +830,7 @@ export function getFallbackValuationHistory(symbol: string, multiple: string, as
     window_years: 3,
     points,
     current: baseRatio,
-    percentile: 58.4,
+    percentile,
     price_note: null,
   };
 }

@@ -50,7 +50,7 @@ export function Architecture() {
   const reduce = useReducedMotion();
   return (
     <section id="architecture" className="scroll-mt-24" aria-labelledby="architecture-title">
-      <div>
+      <div className="mx-auto max-w-[1320px] px-5 sm:px-8">
         <p className="font-mono text-[11.5px] font-medium uppercase tracking-[0.22em] text-ink/60">Architecture</p>
         <h1 id="architecture-title" className="mt-3 text-3xl font-bold tracking-tight text-ink sm:text-[2.4rem]">Modular Architecture. Standard-Library Core Engines.</h1>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-ink/60">

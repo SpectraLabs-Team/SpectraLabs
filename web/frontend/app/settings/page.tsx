@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Bell, CreditCard, KeyRound, Palette, ShieldCheck, Sparkles, UserRound, ArrowRight } from 'lucide-react';
+import { ArrowLeft, Bell, CreditCard, KeyRound, Palette, ShieldCheck, Sparkles, UserRound, ArrowRight } from 'lucide-react';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { PERSONA_PRESETS, loadWorkspacePrefs, saveWorkspacePrefs, type PersonaId, type WorkspacePrefs } from '@/lib/workspacePersona';
 import { cn } from '@/lib/utils';
@@ -37,6 +37,12 @@ export default function SettingsPage() {
       <div className="mx-auto max-w-5xl">
         <div className="mb-8 flex items-start justify-between gap-4">
           <div>
+            <Link
+              href="/studio"
+              className="mb-3 inline-flex items-center gap-1.5 text-xs font-medium text-ink/60 transition hover:text-accent"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" /> Back to Studio
+            </Link>
             <p className="eyebrow">Preferences</p>
             <h1 className="mt-2 text-3xl font-bold tracking-tight">Settings</h1>
             <p className="mt-2 text-sm text-ink/60">Manage your SpectraLabs account, workspace, and appearance.</p>

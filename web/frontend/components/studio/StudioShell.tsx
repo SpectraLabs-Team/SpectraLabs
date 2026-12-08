@@ -371,6 +371,18 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
       return !c;
     });
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== '[' || e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable)) return;
+      e.preventDefault();
+      toggleCollapse();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   return (
     <NotificationProvider>
       <div className="relative min-h-screen">
@@ -388,6 +400,15 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
           onToggleShowAll={() => updatePrefs({ ...prefs, showAllTabs: !prefs.showAllTabs })}
           onOpenCustomize={() => setCustomizeOpen(true)}
         />
+        <button
+          type="button"
+          onClick={toggleCollapse}
+          title={collapsed ? 'Expand sidebar ([)' : 'Collapse sidebar ([)'}
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          className="absolute -right-3 top-1/2 z-40 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full border border-ink/15 bg-panel text-ink/60 shadow-md transition hover:border-accent/50 hover:text-accent"
+        >
+          {collapsed ? <ChevronsRight className="h-3.5 w-3.5" /> : <ChevronsLeft className="h-3.5 w-3.5" />}
+        </button>
       </aside>
 
       {/* Mobile sidebar */}

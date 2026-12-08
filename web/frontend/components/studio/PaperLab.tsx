@@ -1648,18 +1648,10 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
           <WorkspacePaperAttributionPanel currency="USD" />
         )
       )}
-      {/* Main 2-Column Trading Dashboard: Chart + Watchlist on left, Order Ticket on right */}
-      <div
-        className={cn(
-          'grid items-start gap-4',
-          ticketOpen
-            ? 'grid-cols-1 xl:grid-cols-[minmax(0,1fr)_330px]'
-            : 'grid-cols-1 xl:grid-cols-[minmax(0,1fr)_auto]'
-        )}
-      >
-        <div className="flex min-w-0 flex-col gap-4">
-          {/* Interactive Candlestick Chart */}
-          <div data-tour="paper-chart" className="flex flex-col gap-2">
+      {/* Main Trading Dashboard: Full-width Chart on top, Search + Order Ticket parallel below */}
+      <div className="flex flex-col gap-4">
+        {/* Interactive Candlestick Chart */}
+        <div data-tour="paper-chart" className="flex flex-col gap-2">
             {/* Chart Engine & Mode Header */}
             <div className="flex items-center justify-between px-1">
               <div className="flex items-center gap-2">
@@ -1692,7 +1684,8 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
             />
           </div>
 
-          {/* Stock Search & Watchlist below chart */}
+          {/* Stock Search & Watchlist + Order Ticket side-by-side */}
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
           {!watchlistOpen ? (
             <button
               type="button"
@@ -1937,7 +1930,6 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
           </div>
         </div>
         )}
-        </div>
 
         {/* RIGHT PANEL: Institutional Order Ticket */}
         {!ticketOpen ? (
@@ -2493,6 +2485,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
           </div>
         </div>
       )}
+      </div>
 
       {/* BOTTOM PANEL: Positions, Open Orders, Order History, Performance */}
       <div data-tour="paper-positions" className="rounded-2xl border border-ink/10 bg-panel p-4 text-ink">

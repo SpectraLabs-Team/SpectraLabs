@@ -204,7 +204,6 @@ export function CompanyResearch() {
                     if (!q) return true;
                     return c.symbol.toLowerCase().includes(q) || c.name.toLowerCase().includes(q);
                   })
-                  .slice(0, 25)
                   .map((c) => (
                     <button
                       key={c.symbol}

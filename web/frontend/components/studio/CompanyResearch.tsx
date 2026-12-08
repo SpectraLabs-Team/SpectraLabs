@@ -49,6 +49,7 @@ const RATIO_GROUPS: { key: RatioView['group']; title: string }[] = [
 export function CompanyResearch() {
   const [symbolInput, setSymbolInput] = useState('');
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [dropdownCat, setDropdownCat] = useState<'all' | 'stocks' | 'etfs' | 'volatility'>('all');
   const [asOfInput, setAsOfInput] = useState('');
   const [peersInput, setPeersInput] = useState('');
   const [multiple, setMultiple] = useState<string>('pe_ratio');
@@ -177,7 +178,7 @@ export function CompanyResearch() {
 
   return (
     <div className="space-y-5">
-      <GlassCard data-tour="research-search" className="p-5">
+      <GlassCard data-tour="research-search" className="relative z-50 overflow-visible p-5">
         <form onSubmit={open} className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="relative flex-1">
             <label className="block text-xs font-medium text-ink/60">
@@ -197,28 +198,79 @@ export function CompanyResearch() {
               />
             </label>
             {dropdownOpen && (
-              <div className="absolute left-0 right-0 top-full z-40 mt-1 max-h-64 overflow-y-auto rounded-xl border border-ink/15 bg-panel p-1 shadow-2xl">
-                {CURATED_WATCHLIST_ITEMS.filter((c) => c.category !== 'crypto')
-                  .filter((c) => {
+              <div className="absolute left-0 right-0 top-full z-50 mt-1 rounded-xl border border-ink/15 bg-panel p-1.5 shadow-2xl">
+                <div className="mb-1.5 flex flex-wrap gap-1 border-b border-ink/10 px-1 pb-1.5">
+                  {(
+                    [
+                      { key: 'all', label: 'All' },
+                      { key: 'stocks', label: 'Stocks' },
+                      { key: 'etfs', label: 'Indices & ETFs' },
+                      { key: 'volatility', label: 'High Beta' },
+                    ] as const
+                  ).map((tab) => {
                     const q = symbolInput.trim().toLowerCase();
-                    if (!q) return true;
-                    return c.symbol.toLowerCase().includes(q) || c.name.toLowerCase().includes(q);
-                  })
-                  .map((c) => (
-                    <button
-                      key={c.symbol}
-                      type="button"
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        setDropdownOpen(false);
-                        void openCompany(c.symbol);
-                      }}
-                      className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs transition hover:bg-accent/10"
-                    >
-                      <span className="font-mono font-semibold text-ink">{c.symbol}</span>
-                      <span className="truncate pl-3 text-ink/60">{c.name}</span>
-                    </button>
-                  ))}
+                    const count = CURATED_WATCHLIST_ITEMS.filter(
+                      (c) =>
+                        c.category !== 'crypto' &&
+                        (tab.key === 'all' || c.category === tab.key) &&
+                        (!q || c.symbol.toLowerCase().includes(q) || c.name.toLowerCase().includes(q))
+                    ).length;
+                    return (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          setDropdownCat(tab.key);
+                        }}
+                        className={`rounded-md px-2 py-0.5 text-[10.5px] font-semibold transition ${
+                          dropdownCat === tab.key
+                            ? 'bg-accent/15 text-accent'
+                            : 'text-ink/55 hover:bg-ink/[0.04] hover:text-ink'
+                        }`}
+                      >
+                        {tab.label} ({count})
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="max-h-72 overflow-y-auto divide-y divide-ink/[0.04]">
+                  {CURATED_WATCHLIST_ITEMS.filter(
+                    (c) =>
+                      c.category !== 'crypto' &&
+                      (dropdownCat === 'all' || c.category === dropdownCat) &&
+                      (!symbolInput.trim() ||
+                        c.symbol.toLowerCase().includes(symbolInput.trim().toLowerCase()) ||
+                        c.name.toLowerCase().includes(symbolInput.trim().toLowerCase()))
+                  ).map((c) => {
+                    const badge =
+                      c.category === 'etfs'
+                        ? 'ETF'
+                        : c.category === 'volatility'
+                        ? 'High Beta'
+                        : 'Stock';
+                    return (
+                      <button
+                        key={c.symbol}
+                        type="button"
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          setSymbolInput(c.symbol);
+                          setDropdownOpen(false);
+                        }}
+                        className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-xs transition hover:bg-accent/10"
+                      >
+                        <span className="flex min-w-0 items-center gap-3">
+                          <span className="w-14 shrink-0 font-mono font-bold text-ink">{c.symbol}</span>
+                          <span className="truncate text-ink/70">{c.name}</span>
+                        </span>
+                        <span className="shrink-0 rounded-md border border-ink/10 bg-ink/[0.03] px-1.5 py-0.5 font-mono text-[10px] text-ink/55">
+                          {badge}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
           </div>
@@ -300,10 +352,11 @@ export function CompanyResearch() {
           )}
           <TieOut profile={profile} />
           <Statements profile={profile} />
+          <FinancialSnapshot profile={profile} />
           <Ratios profile={profile} />
           <Scorecard profile={profile} />
 
-          <GlassCard data-tour="research-search" className="p-5">
+          <GlassCard data-tour="research-search" className="relative z-50 overflow-visible p-5">
             <SectionTitle>Peer table</SectionTitle>
             <form onSubmit={comparePeers} className="mt-3 flex flex-col gap-2 sm:flex-row">
               <input
@@ -324,7 +377,7 @@ export function CompanyResearch() {
             {peers && <PeerTable peers={peers} />}
           </GlassCard>
 
-          <GlassCard data-tour="research-search" className="p-5">
+          <GlassCard data-tour="research-search" className="relative z-50 overflow-visible p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <SectionTitle>Valuation history</SectionTitle>
               <Segmented
@@ -515,33 +568,38 @@ function Statements({ profile }: { profile: ProfileView }) {
 }
 
 function Ratios({ profile }: { profile: ProfileView }) {
+  const groupTitle = (key: string) => RATIO_GROUPS.find((g) => g.key === key)?.title ?? key;
   return (
     <GlassCard className="p-5">
       <SectionTitle>Ratios</SectionTitle>
       {profile.price_note && <p className="mt-2 text-xs text-ink/50">{profile.price_note}</p>}
-      <div className="mt-3 grid gap-5 md:grid-cols-2">
-        {RATIO_GROUPS.map((g) => (
-          <div key={g.key}>
-            <h3 className="text-xs font-semibold text-ink/60">{g.title}</h3>
-            <ul className="mt-2 space-y-2">
-              {profile.ratios
-                .filter((r) => r.group === g.key)
-                .map((r) => (
-                  <li key={r.key} className="rounded-lg border border-ink/[0.06] p-3">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="text-sm font-medium text-ink">{r.label}</span>
-                      <span className="font-mono text-sm font-semibold text-ink">{formatRatio(r.key, r.value)}</span>
-                    </div>
-                    <p className="mt-1 font-mono text-[11px] text-ink/55">= {r.formula}</p>
-                    <p className="mt-1 text-[11px] text-ink/45">
-                      {r.inputs.map((i) => `${fieldLabel(i.name)} ${formatInput(i.name, i.value)}`).join(' · ')}
-                      {r.period && ` · ${r.period}`}
-                    </p>
-                  </li>
-                ))}
-            </ul>
-          </div>
-        ))}
+      <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {profile.ratios.map((r) => {
+          const pctBar = r.group === 'profitability' && r.value !== null ? Math.max(0, Math.min(100, r.value * 100)) : null;
+          return (
+            <div key={r.key} className="flex flex-col justify-between rounded-xl border border-ink/[0.07] bg-ink/[0.015] p-3.5">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-ink/45">{groupTitle(r.group)}</span>
+                  <span className="font-mono text-sm font-bold text-ink">{formatRatio(r.key, r.value)}</span>
+                </div>
+                <div className="mt-1 text-sm font-semibold text-ink">{r.label}</div>
+                {pctBar !== null && (
+                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-ink/[0.07]">
+                    <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${pctBar}%` }} />
+                  </div>
+                )}
+              </div>
+              <div className="mt-2.5">
+                <p className="font-mono text-[10.5px] text-ink/55">= {r.formula}</p>
+                <p className="mt-1 text-[10.5px] text-ink/45">
+                  {r.inputs.map((i) => `${fieldLabel(i.name)} ${formatInput(i.name, i.value)}`).join(' · ')}
+                  {r.period && ` · ${r.period}`}
+                </p>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </GlassCard>
   );
@@ -630,7 +688,139 @@ function PeerTable({ peers }: { peers: PeersView }) {
   );
 }
 
+function FinancialSnapshot({ profile }: { profile: ProfileView }) {
+  const getVal = (field: string) => {
+    const line = profile.lines.find((l) => l.field === field);
+    return line?.value ?? null;
+  };
+
+  const rev = getVal('revenue');
+  const gp = getVal('gross_profit');
+  const opInc = getVal('operating_income');
+  const netInc = getVal('net_income');
+
+  const assets = getVal('total_assets');
+  const liab = getVal('total_liabilities');
+  const eq = getVal('stockholders_equity');
+
+  const ocf = getVal('operating_cash_flow');
+  const capex = getVal('capital_expenditures');
+  const fcf = getVal('free_cash_flow');
+
+  const hasIncome = rev !== null && rev > 0 && (gp !== null || opInc !== null || netInc !== null);
+  const hasBalance = assets !== null && assets > 0 && (liab !== null || eq !== null);
+  const hasCash = ocf !== null && (capex !== null || fcf !== null);
+
+  if (!hasIncome && !hasBalance && !hasCash) return null;
+
+  const incomeBars = [
+    { label: 'Revenue', val: rev, color: 'bg-sky-500' },
+    { label: 'Gross Profit', val: gp, color: 'bg-teal-500' },
+    { label: 'Operating Inc', val: opInc, color: 'bg-indigo-500' },
+    { label: 'Net Income', val: netInc, color: 'bg-emerald-500' },
+  ].filter((b): b is { label: string; val: number; color: string } => b.val !== null && b.val >= 0);
+
+  return (
+    <section className="rounded-xl border border-ink/10 bg-panel p-5 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <SectionTitle>Financial Snapshot</SectionTitle>
+        <span className="font-mono text-[11px] text-ink/50">Visual breakdown · {profile.period}</span>
+      </div>
+
+      <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {hasIncome && rev !== null && (
+          <div className="rounded-lg border border-ink/10 bg-canvas/40 p-4">
+            <div className="flex items-center justify-between">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-ink/70">Income &amp; Margin Waterfall</h4>
+              <span className="font-mono text-[11px] text-ink/50">% of Revenue</span>
+            </div>
+            <div className="mt-3 space-y-2.5">
+              {incomeBars.map((item) => {
+                const pct = Math.max(0, Math.min(100, (item.val / rev) * 100));
+                return (
+                  <div key={item.label} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-ink/80">{item.label}</span>
+                      <span className="font-mono text-ink">
+                        {formatAmount(item.val)} <span className="text-ink/50">({pct.toFixed(1)}%)</span>
+                      </span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-ink/10">
+                      <div className={`h-full rounded-full ${item.color}`} style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {(hasBalance || hasCash) && (
+          <div className="flex flex-col justify-between gap-4 rounded-lg border border-ink/10 bg-canvas/40 p-4">
+            {hasBalance && assets !== null && (
+              <div>
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-semibold uppercase tracking-wider text-ink/70">Balance Sheet Composition</h4>
+                  <span className="font-mono text-[11px] text-ink/50">Assets {formatAmount(assets)}</span>
+                </div>
+                <div className="mt-2.5 h-3 w-full overflow-hidden rounded-full bg-ink/10 flex">
+                  {liab !== null && liab > 0 && (
+                    <div
+                      className="h-full bg-amber-500/85"
+                      style={{ width: `${Math.min(100, (liab / assets) * 100)}%` }}
+                      title={`Liabilities: ${formatAmount(liab)}`}
+                    />
+                  )}
+                  {eq !== null && eq > 0 && (
+                    <div
+                      className="h-full bg-emerald-500/85"
+                      style={{ width: `${Math.min(100, (eq / assets) * 100)}%` }}
+                      title={`Equity: ${formatAmount(eq)}`}
+                    />
+                  )}
+                </div>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-ink/65">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-amber-500/85" /> Liabilities: {formatAmount(liab)}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-emerald-500/85" /> Equity: {formatAmount(eq)}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {hasCash && ocf !== null && (
+              <div>
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-semibold uppercase tracking-wider text-ink/70">Cash Flow Conversion</h4>
+                  <span className="font-mono text-[11px] text-ink/50">OCF {formatAmount(ocf)}</span>
+                </div>
+                <div className="mt-2.5 grid grid-cols-3 gap-2 font-mono text-xs">
+                  <div className="rounded-md border border-ink/10 bg-panel px-2.5 py-2">
+                    <div className="text-[10px] text-ink/50">Operating CF</div>
+                    <div className="mt-0.5 font-semibold text-sky-500">{formatAmount(ocf)}</div>
+                  </div>
+                  <div className="rounded-md border border-ink/10 bg-panel px-2.5 py-2">
+                    <div className="text-[10px] text-ink/50">CapEx</div>
+                    <div className="mt-0.5 font-semibold text-amber-500">{formatAmount(capex)}</div>
+                  </div>
+                  <div className="rounded-md border border-ink/10 bg-panel px-2.5 py-2">
+                    <div className="text-[10px] text-ink/50">Free CF</div>
+                    <div className="mt-0.5 font-semibold text-emerald-500">{formatAmount(fcf)}</div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function HistoryChart({ history }: { history: ValuationHistoryView }) {
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const width = 640;
   const height = 180;
   const geo = historyPath(history.points, width, height);
@@ -642,29 +832,172 @@ function HistoryChart({ history }: { history: ValuationHistoryView }) {
       </p>
     );
   }
+  const validVals = history.points.map((p) => p.value).filter((v): v is number => v !== null && Number.isFinite(v));
+  const avgVal = validVals.length > 0 ? validVals.reduce((a, b) => a + b, 0) / validVals.length : null;
+  const span = Math.max(1e-9, geo.max - geo.min);
+  const avgYFrac = avgVal !== null ? Math.max(0, Math.min(1, (geo.max - avgVal) / span)) : null;
+
+  // 5-6 evenly spaced X-axis date ticks
+  const totalPts = history.points.length;
+  const xTickIndices =
+    totalPts <= 6
+      ? history.points.map((_, i) => i)
+      : [0, Math.round((totalPts - 1) * 0.2), Math.round((totalPts - 1) * 0.4), Math.round((totalPts - 1) * 0.6), Math.round((totalPts - 1) * 0.8), totalPts - 1];
+
+  const yTicks = [
+    { frac: 0, val: geo.max },
+    { frac: 0.25, val: geo.max - span * 0.25 },
+    { frac: 0.5, val: geo.max - span * 0.5 },
+    { frac: 0.75, val: geo.max - span * 0.75 },
+    { frac: 1, val: geo.min },
+  ];
+
   return (
     <div className="mt-3">
-      <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 text-sm">
-        <span className="text-ink/60">
-          Current {label}: <span className="font-mono font-semibold text-ink">{formatRatio(history.multiple, history.current)}</span>
-        </span>
-        <span className="text-ink/60">
-          Percentile in {history.window_years}-year history:{' '}
-          <span className="font-mono font-semibold text-ink">{history.percentile === null ? DASH : `${history.percentile.toFixed(0)}th`}</span>
-        </span>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm">
+        <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+          <span className="text-ink/60">
+            Current {label}: <span className="font-mono font-semibold text-ink">{formatRatio(history.multiple, history.current)}</span>
+          </span>
+          <span className="text-ink/60">
+            Percentile in {history.window_years}-year history:{' '}
+            <span className="font-mono font-semibold text-ink">{history.percentile === null ? DASH : `${history.percentile.toFixed(0)}th`}</span>
+          </span>
+        </div>
+        <div className="flex items-center gap-4 font-mono text-[11px] text-ink/55">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-0.5 w-3.5 rounded bg-accent" /> {label}
+          </span>
+          {avgVal !== null && (
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-0 w-3.5 border-t border-dashed border-amber-500/80" /> {history.window_years}Y Avg ({formatRatio(history.multiple, avgVal)})
+            </span>
+          )}
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-accent ring-2 ring-accent/25" /> Current
+          </span>
+        </div>
       </div>
-      <svg viewBox={`0 0 ${width} ${height}`} className="mt-3 h-44 w-full" role="img" aria-label={`${label} over ${history.window_years} years`} preserveAspectRatio="none">
-        <path d={geo.d} fill="none" stroke="currentColor" strokeWidth={2} className="text-accent" vectorEffect="non-scaling-stroke" />
-        <circle cx={geo.lastX} cy={geo.lastY} r={4} className="fill-accent" />
-      </svg>
-      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 font-mono text-[11px] text-ink/45">
-        <span>{history.points[0].date.slice(0, 7)}</span>
-        <span className="order-last w-full text-center sm:order-none sm:w-auto">
+
+      <div className="mt-3 flex items-stretch gap-2">
+        {/* Y-axis labels */}
+        <div className="flex w-12 shrink-0 flex-col justify-between py-0.5 text-right font-mono text-[10px] text-ink/45">
+          {yTicks.map((t) => (
+            <span key={t.frac} className="leading-none">
+              {formatRatio(history.multiple, t.val)}
+            </span>
+          ))}
+        </div>
+
+        {/* Plot area */}
+        <div
+          className="relative flex-1"
+          onMouseLeave={() => setHoverIdx(null)}
+          onMouseMove={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+            const idx = Math.round(frac * (history.points.length - 1));
+            setHoverIdx(idx);
+          }}
+        >
+          <svg viewBox={`0 0 ${width} ${height}`} className="h-48 w-full overflow-visible" role="img" aria-label={`${label} over ${history.window_years} years`} preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="val-area-grad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="rgb(var(--accent))" stopOpacity="0.24" />
+                <stop offset="100%" stopColor="rgb(var(--accent))" stopOpacity="0.01" />
+              </linearGradient>
+            </defs>
+            {yTicks.map((t) => (
+              <line
+                key={t.frac}
+                x1={0}
+                y1={height * t.frac}
+                x2={width}
+                y2={height * t.frac}
+                stroke="currentColor"
+                strokeDasharray="4 4"
+                className="text-ink/10"
+                vectorEffect="non-scaling-stroke"
+              />
+            ))}
+            {avgYFrac !== null && (
+              <line
+                x1={0}
+                y1={height * avgYFrac}
+                x2={width}
+                y2={height * avgYFrac}
+                stroke="currentColor"
+                strokeDasharray="6 4"
+                strokeWidth={1.25}
+                className="text-amber-500/65"
+                vectorEffect="non-scaling-stroke"
+              />
+            )}
+            <path d={`${geo.d} L ${geo.lastX} ${height} L 0 ${height} Z`} fill="url(#val-area-grad)" />
+            <path d={geo.d} fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinejoin="round" className="text-accent" vectorEffect="non-scaling-stroke" />
+            {hoverIdx !== null && history.points[hoverIdx] && (
+              <line
+                x1={(hoverIdx / Math.max(1, history.points.length - 1)) * width}
+                y1={0}
+                x2={(hoverIdx / Math.max(1, history.points.length - 1)) * width}
+                y2={height}
+                stroke="currentColor"
+                strokeDasharray="3 3"
+                className="text-ink/35"
+                vectorEffect="non-scaling-stroke"
+              />
+            )}
+          </svg>
+          {/* 3Y Avg label badge */}
+          {avgYFrac !== null && avgVal !== null && (
+            <span
+              aria-hidden
+              style={{ top: `${avgYFrac * 100}%` }}
+              className="pointer-events-none absolute right-1 -translate-y-1/2 rounded bg-panel/90 px-1.5 py-0.5 font-mono text-[10px] text-amber-600 dark:text-amber-400 border border-amber-500/30"
+            >
+              Avg {formatRatio(history.multiple, avgVal)}
+            </span>
+          )}
+          {/* Crisp circular end marker (HTML overlay avoids SVG preserveAspectRatio="none" oval distortion) */}
+          <span
+            aria-hidden
+            style={{
+              left: `${(geo.lastX / width) * 100}%`,
+              top: `${(geo.lastY / height) * 100}%`,
+            }}
+            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 h-2.5 w-2.5 rounded-full bg-accent ring-4 ring-accent/20"
+          />
+          {hoverIdx !== null && history.points[hoverIdx] && (
+            <div
+              style={{
+                left: `${Math.min(82, Math.max(18, (hoverIdx / Math.max(1, history.points.length - 1)) * 100))}%`,
+              }}
+              className="pointer-events-none absolute top-1 -translate-x-1/2 rounded-lg border border-ink/15 bg-panel/95 px-2.5 py-1 font-mono text-[11px] text-ink shadow-lg backdrop-blur-md"
+            >
+              <span className="text-ink/55">{history.points[hoverIdx].date.slice(0, 7)}</span>
+              {' · '}
+              <span className="font-semibold text-accent">{formatRatio(history.multiple, history.points[hoverIdx].value)}</span>
+              {history.points[hoverIdx].price != null && (
+                <span className="text-ink/60"> · ${history.points[hoverIdx].price?.toFixed(2)}</span>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* X-axis date ticks */}
+      <div className="mt-1.5 flex items-center justify-between pl-14 font-mono text-[10px] text-ink/50">
+        {xTickIndices.map((idx) => (
+          <span key={idx}>{history.points[idx]?.date.slice(0, 7)}</span>
+        ))}
+      </div>
+
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[11px] text-ink/45">
+        <span>Percentile = share of month-end values at or below the current one. Each point uses the full-year statement known at that close.</span>
+        <span className="font-mono">
           range {formatRatio(history.multiple, geo.min)} to {formatRatio(history.multiple, geo.max)} · {history.points.length} month-ends
         </span>
-        <span>{history.points[history.points.length - 1].date.slice(0, 7)}</span>
       </div>
-      <p className="mt-2 text-[11px] text-ink/45">Percentile = share of month-end values at or below the current one. Each point uses the full-year statement known at that close.</p>
     </div>
   );
 }

@@ -10,7 +10,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, '..');
 
 const { load, cleanup } = transpileForTest('company-research', {
-  files: ['lib/companyResearch.ts', 'lib/api.ts', 'lib/csvExport.ts', 'lib/attribution.ts', 'lib/disclaimers.ts'],
+  files: ['lib/companyResearch.ts', 'lib/marketStatus.ts', 'lib/api.ts', 'lib/csvExport.ts', 'lib/attribution.ts', 'lib/disclaimers.ts'],
 });
 after(cleanup);
 

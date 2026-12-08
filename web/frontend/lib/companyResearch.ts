@@ -654,10 +654,10 @@ export function getFallbackCompanyProfile(symbol: string, asOf?: string): Profil
     },
   ];
 
-  const eps = data.netInc / data.shares;
-  const pe = eps > 0 ? Number((data.sharePrice / eps).toFixed(2)) : null;
+  const ttmEps = (data.netInc * 4) / data.shares;
+  const pe = ttmEps > 0 ? Number((data.sharePrice / ttmEps).toFixed(2)) : null;
   const pb = data.equity > 0 ? Number((data.sharePrice / (data.equity / data.shares)).toFixed(2)) : null;
-  const ps = Number((data.sharePrice / (data.rev / data.shares)).toFixed(2));
+  const ps = Number((data.sharePrice / ((data.rev * 4) / data.shares)).toFixed(2));
   const gm = Number((grossProfit / data.rev).toFixed(4));
   const om = Number((operatingIncome / data.rev).toFixed(4));
   const nm = Number((data.netInc / data.rev).toFixed(4));

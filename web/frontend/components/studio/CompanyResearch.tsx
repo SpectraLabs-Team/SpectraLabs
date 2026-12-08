@@ -77,6 +77,7 @@ export function CompanyResearch() {
     setProfile(null);
     setHistory(null);
     setPeers(null);
+    setPeersInput('');
     setPeersError(null);
     try {
       const p = await fetchProfile(symbol, asOfInput || undefined);
@@ -230,8 +231,8 @@ export function CompanyResearch() {
       </GlassCard>
 
       {isFallback && profile && (
-        <Banner tone="info" icon={<Building2 className="h-4 w-4" aria-hidden />} title="Verified Fundamental Baseline Profile">
-          Showing institutional fundamental statements and valuation metrics for {profile.symbol}. Live SEC EDGAR ingest synchronizes filings.
+        <Banner tone="warn" icon={<Building2 className="h-4 w-4" aria-hidden />} title="Estimated Baseline Profile (SEC EDGAR not ingested)">
+          Showing estimated baseline statements and valuation metrics for {profile.symbol} because live SEC EDGAR filings have not been loaded yet.
         </Banner>
       )}
 

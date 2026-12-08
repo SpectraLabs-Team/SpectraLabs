@@ -62,7 +62,7 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
   const { user } = useAuth();
   const { startTour } = useTour();
   const { tier, isTierAllowed, loading: tierLoading, trialEligible } = useSubscriptionTier();
-  const { hidden: hidePnl } = usePrivacyMask();
+  const { hidden: hidePnl, toggle: toggleHidePnl } = usePrivacyMask();
   const tierMeta = TIER_META[tier];
   const levPct = Math.min(1, account.grossLeverage / Math.max(paper.leverageLimit, 1e-9));
   const online = engine.status === 'online';
@@ -141,11 +141,22 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
         {/* Account health */}
         {!collapsed && (
           <div className="rounded-xl border border-ink/[0.07] bg-ink/[0.02] p-3">
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink/40">Portfolio Account</p>
+            <div className="flex items-center justify-between">
+              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink/40">Portfolio Account</p>
+              <button
+                type="button"
+                onClick={toggleHidePnl}
+                title={hidePnl ? 'Show balances' : 'Hide balances'}
+                aria-label={hidePnl ? 'Show balances' : 'Hide balances'}
+                className="rounded p-0.5 text-ink/45 transition hover:bg-ink/5 hover:text-ink"
+              >
+                {hidePnl ? <EyeOff className="h-3.5 w-3.5 text-accent" /> : <Eye className="h-3.5 w-3.5" />}
+              </button>
+            </div>
             <dl className="mt-2.5 space-y-2 text-[12.5px]">
               <div className="flex justify-between gap-2">
                 <dt className="text-ink/55"><MetricLabel metric="cash_balance" className="text-ink/55">Cash balance</MetricLabel></dt>
-                <dd className={cn('num', account.cash < 0 ? 'text-loss' : 'text-ink')}>{formatCurrency(account.cash)}</dd>
+                <dd className={cn('num', !hidePnl && account.cash < 0 ? 'text-loss' : 'text-ink')}>{maskValue(formatCurrency(account.cash), hidePnl)}</dd>
               </div>
               <div className="flex justify-between gap-2">
                 <dt className="text-ink/55">

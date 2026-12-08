@@ -332,7 +332,7 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
 
   // Watchlist & Search state
   const [watchlist, setWatchlist] = useState<string[]>(INITIAL_WATCHLIST);
-  const { hidden: hidePnl } = usePrivacyMask();
+  const { hidden: hidePnl, toggle: toggleHidePnl } = usePrivacyMask();
   const [watchlistCategory, setWatchlistCategory] = useState<'my' | 'stocks' | 'crypto' | 'etfs' | 'volatility'>('my');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSymbol, setSelectedSymbol] = useState('AAPL');
@@ -1503,6 +1503,22 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
               India F&O (BYOK)
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={toggleHidePnl}
+            title={hidePnl ? 'Show balances & P&L' : 'Hide balances & P&L'}
+            aria-label={hidePnl ? 'Show balances & P&L' : 'Hide balances & P&L'}
+            className={cn(
+              'flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition',
+              hidePnl
+                ? 'border-accent/40 bg-accent/10 text-accent'
+                : 'border-ink/10 bg-ink/[0.04] text-ink/75 hover:bg-ink/[0.07] hover:text-ink'
+            )}
+          >
+            {hidePnl ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+            <span>{hidePnl ? 'Show' : 'Hide'}</span>
+          </button>
 
           {isSandbox ? (
             <>

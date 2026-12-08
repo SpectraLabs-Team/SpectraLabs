@@ -225,7 +225,7 @@ export function CompanyResearch() {
                     </button>
                   ))}
                 </div>
-                <div className="max-h-64 overflow-y-auto">
+                <div className={dropdownCat === 'all' ? 'grid max-h-72 grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-3' : 'max-h-64 overflow-y-auto'}>
                   {(
                     [
                       { key: 'stocks', label: 'Stocks' },

@@ -5,6 +5,7 @@
  * formats what they return. Every value is as known at the as-of date; a missing value is shown as
  * a dash, never as zero. The scorecard reports pass or fail per rule and never a buy or sell call.
  */
+import { CURATED_WATCHLIST_ITEMS } from './marketStatus';
 
 import { request } from './api';
 import { toCsv } from './csvExport';
@@ -549,13 +550,22 @@ function resolveCompanyData(symbol: string): KnownCompanyData {
   const ocf = Math.round(netInc * 1.2);
   const capex = Math.round(ocf * 0.25);
 
+  const curated = CURATED_WATCHLIST_ITEMS.find((c) => c.symbol === sym);
+  const displayName = curated ? curated.name : `${sym} Corporation`;
+  const displaySector =
+    curated?.category === 'etfs'
+      ? 'Index / ETF'
+      : curated?.category === 'volatility'
+      ? 'High-Beta Growth'
+      : 'Technology & Equities';
+
   return {
-    name: `${sym} Corporation`,
+    name: displayName,
     cik: 1000000 + (hash % 900000),
     sic: '7370',
-    industry: 'Diversified Technology & Operations',
-    sector: 'Technology',
-    sharePrice,
+    industry: displaySector,
+    sector: displaySector,
+    sharePrice: curated?.defaultPrice ?? sharePrice,
     rev,
     cogs,
     opex,
@@ -796,29 +806,41 @@ export function getFallbackValuationHistory(symbol: string, multiple: string, as
     return seed / 0xffffffff;
   };
 
-  const quarterDates = [
-    '2022-03-31', '2022-06-30', '2022-09-30', '2022-12-31',
-    '2023-03-31', '2023-06-30', '2023-09-30', '2023-12-31',
-    '2024-03-31', '2024-06-30', '2024-09-30', '2024-12-31',
-  ];
+  // 36 monthly points (3-year history) with distinct regime shapes per (symbol, multiple)
+  const regime = seed % 4; // 0: expansion, 1: compression, 2: cyclical wave, 3: earnings step
+  const totalMonths = 36;
+  const endD = new Date(asOf || new Date().toISOString().slice(0, 10));
+  const points: ValuationPointView[] = [];
 
-  let mult = 0.72 + nextRand() * 0.35;
-  let pFactor = 0.70 + nextRand() * 0.25;
-  const points: ValuationPointView[] = quarterDates.map((date, idx) => {
-    if (idx === quarterDates.length - 1) {
-      mult = 1.0;
-      pFactor = 1.0;
-    } else if (idx > 0) {
-      mult = Math.max(0.55, Math.min(1.45, mult + (nextRand() - 0.48) * 0.16));
-      pFactor = Math.max(0.55, Math.min(1.30, pFactor + (nextRand() - 0.46) * 0.12));
+  for (let i = 0; i < totalMonths; i++) {
+    const t = i / (totalMonths - 1); // 0..1
+    const d = new Date(Date.UTC(endD.getUTCFullYear(), endD.getUTCMonth() - (totalMonths - 1 - i), 28));
+    const date = d.toISOString().slice(0, 10);
+    const period = `${d.getUTCFullYear()}-Q${Math.floor(d.getUTCMonth() / 3) + 1}`;
+
+    let trend = 1.0;
+    if (regime === 0) {
+      trend = 0.68 + 0.32 * t + Math.sin(t * Math.PI * 3 + nextRand() * 0.4) * 0.06;
+    } else if (regime === 1) {
+      trend = 1.32 - 0.32 * t + Math.cos(t * Math.PI * 2.5) * 0.07;
+    } else if (regime === 2) {
+      trend = 0.92 + Math.sin(t * Math.PI * 4.5) * 0.22 + 0.08 * t;
+    } else {
+      const step = t < 0.35 ? 0.78 : t < 0.7 ? 1.14 : 0.96;
+      trend = step + (nextRand() - 0.5) * 0.08;
     }
-    return {
+
+    const noise = (nextRand() - 0.5) * 0.09;
+    const mult = i === totalMonths - 1 ? 1.0 : Math.max(0.45, Math.min(1.65, trend + noise));
+    const pFactor = i === totalMonths - 1 ? 1.0 : Math.max(0.5, Math.min(1.45, 0.72 + 0.28 * t + (nextRand() - 0.5) * 0.1));
+
+    points.push({
       date,
-      period: `202${Math.floor(idx / 4) + 2}-Q${(idx % 4) + 1}`,
+      period,
       price: Number((basePrice * pFactor).toFixed(2)),
       value: Number((baseRatio! * mult).toFixed(2)),
-    };
-  });
+    });
+  }
 
   const belowOrEqual = points.filter((pt) => (pt.value ?? 0) <= baseRatio!).length;
   const percentile = Number(((belowOrEqual / points.length) * 100).toFixed(1));

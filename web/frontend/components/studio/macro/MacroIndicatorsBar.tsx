@@ -109,41 +109,80 @@ export function MacroIndicatorsBar({ onOpenMatrix }: MacroIndicatorsBarProps) {
           <span className="hidden sm:inline text-[10px] text-emerald-400 font-semibold">FII Bias: Neutral-to-Bullish</span>
         </div>
 
-        {/* Live Macro Ticker Chips */}
-        <div className="flex flex-wrap items-center gap-3">
-          {items.slice(0, 4).map((item) => {
-            const isNegative = item.change_pct < 0;
-            const isPositive = item.change_pct > 0;
-            const sparkColor = isPositive ? '#10B981' : isNegative ? '#EF4444' : '#94A3B8';
+        {/* Continuous Macro Ticker Tape (pauses on hover) */}
+        <div className="relative min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_24px,black_calc(100%-24px),transparent)]">
+          <style>{`
+            @keyframes spectra-marquee {
+              0% { transform: translateX(0%); }
+              100% { transform: translateX(-50%); }
+            }
+            .spectra-marquee-track {
+              display: flex;
+              width: max-content;
+              animation: spectra-marquee 42s linear infinite;
+            }
+            .spectra-marquee-track:hover {
+              animation-play-state: paused;
+            }
+          `}</style>
+          <div className="spectra-marquee-track items-center gap-3">
+            {(() => {
+              const extraItems: MacroSeriesItem[] = [
+                { series_id: 'SPX', name: 'S&P 500 Index', publisher: 'Market Ref', unit: '', current_value: 6042.5, change_bps: 0, change_pct: 0.62, sparkline: [5980, 5995, 6010, 6002, 6025, 6031, 6042.5] } as MacroSeriesItem,
+                { series_id: 'NDX', name: 'NASDAQ 100', publisher: 'Market Ref', unit: '', current_value: 21480.2, change_bps: 0, change_pct: 0.94, sparkline: [21150, 21210, 21190, 21320, 21390, 21440, 21480.2] } as MacroSeriesItem,
+                { series_id: 'VIX', name: 'CBOE Volatility Index', publisher: 'Market Ref', unit: '', current_value: 13.85, change_bps: 0, change_pct: -3.42, sparkline: [14.8, 14.5, 14.6, 14.2, 14.1, 13.95, 13.85] } as MacroSeriesItem,
+                { series_id: 'XAU', name: 'Gold Spot (USD/oz)', publisher: 'Market Ref', unit: '$', current_value: 2648.4, change_bps: 0, change_pct: 0.48, sparkline: [2620, 2628, 2624, 2635, 2640, 2644, 2648.4] } as MacroSeriesItem,
+                { series_id: 'USDINR', name: 'USD / INR', publisher: 'FX Ref', unit: '₹', current_value: 84.68, change_bps: 0, change_pct: 0.08, sparkline: [84.55, 84.58, 84.60, 84.62, 84.64, 84.66, 84.68] } as MacroSeriesItem,
+                { series_id: 'BTC', name: 'Bitcoin (USD)', publisher: 'Coinbase', unit: '$', current_value: 98420.0, change_bps: 0, change_pct: 2.15, sparkline: [95800, 96200, 96900, 96500, 97400, 98100, 98420] } as MacroSeriesItem,
+                { series_id: 'NIFTY', name: 'NIFTY 50 Index', publisher: 'NSE Ref', unit: '', current_value: 24618.0, change_bps: 0, change_pct: 0.54, sparkline: [24420, 24480, 24460, 24530, 24575, 24595, 24618] } as MacroSeriesItem,
+              ];
+              const combined = [...items, ...extraItems];
+              return [...combined, ...combined].map((item, idx) => {
+                const isNegative = item.change_pct < 0;
+                const isPositive = item.change_pct > 0;
+                const sparkColor = isPositive ? '#10B981' : isNegative ? '#EF4444' : '#94A3B8';
 
-            let shortLabel = item.series_id;
-            if (item.series_id === 'DGS10') shortLabel = 'US 10Y';
-            if (item.series_id === 'DGS2') shortLabel = 'US 2Y';
-            if (item.series_id === 'DCOILBRENTEU') shortLabel = 'Brent';
-            if (item.series_id === 'DTWEXBGS') shortLabel = 'DXY';
+                let shortLabel = item.series_id;
+                if (item.series_id === 'DGS10') shortLabel = 'US 10Y';
+                if (item.series_id === 'DGS2') shortLabel = 'US 2Y';
+                if (item.series_id === 'DCOILBRENTEU') shortLabel = 'Brent';
+                if (item.series_id === 'DTWEXBGS') shortLabel = 'DXY';
+                if (item.series_id === 'SPX') shortLabel = 'S&P 500';
+                if (item.series_id === 'NDX') shortLabel = 'NASDAQ';
+                if (item.series_id === 'USDINR') shortLabel = 'USD/INR';
+                if (item.series_id === 'BTC') shortLabel = 'BTC/USD';
+                if (item.series_id === 'XAU') shortLabel = 'Gold';
+                if (item.series_id === 'NIFTY') shortLabel = 'NIFTY 50';
 
-            return (
-              <div
-                key={item.series_id}
-                className="flex items-center gap-2 rounded-md border border-ink/5 bg-canvas/50 px-2 py-0.5"
-                title={`${item.name} (${item.publisher})`}
-              >
-                <span className="text-[11px] font-semibold text-ink-muted">{shortLabel}</span>
-                <span className="font-mono text-[11.5px] font-bold text-ink">
-                  {item.unit === '$ / Barrel' ? `$${item.current_value.toFixed(2)}` : `${item.current_value.toFixed(2)}${item.unit === '%' ? '%' : ''}`}
-                </span>
-                <span
-                  className={`flex items-center text-[10px] font-medium ${
-                    isPositive ? 'text-emerald-400' : isNegative ? 'text-rose-400' : 'text-ink-muted'
-                  }`}
-                >
-                  {isPositive ? '+' : ''}
-                  {item.change_bps !== 0 ? `${item.change_bps.toFixed(0)} bps` : `${item.change_pct.toFixed(2)}%`}
-                </span>
-                <Sparkline data={item.sparkline} color={sparkColor} />
-              </div>
-            );
-          })}
+                const valStr =
+                  item.unit === '$ / Barrel' || item.unit === '$'
+                    ? `$${item.current_value.toLocaleString(undefined, { maximumFractionDigits: 2 })}`
+                    : item.unit === '₹'
+                    ? `₹${item.current_value.toFixed(2)}`
+                    : `${item.current_value.toLocaleString(undefined, { maximumFractionDigits: 2 })}${item.unit === '%' ? '%' : ''}`;
+
+                return (
+                  <div
+                    key={`${item.series_id}-${idx}`}
+                    className="flex shrink-0 items-center gap-2 rounded-md border border-ink/5 bg-canvas/50 px-2.5 py-0.5"
+                    title={`${item.name} (${item.publisher})`}
+                  >
+                    <span className="text-[11px] font-semibold text-ink-muted">{shortLabel}</span>
+                    <span className="font-mono text-[11.5px] font-bold text-ink">{valStr}</span>
+                    <span
+                      className={`flex items-center text-[10px] font-medium ${
+                        isPositive ? 'text-emerald-400' : isNegative ? 'text-rose-400' : 'text-ink-muted'
+                      }`}
+                    >
+                      {isPositive ? '+' : ''}
+                      {item.change_bps !== 0 ? `${item.change_bps.toFixed(0)} bps` : `${item.change_pct.toFixed(2)}%`}
+                    </span>
+                    <Sparkline data={item.sparkline} color={sparkColor} />
+                  </div>
+                );
+              });
+            })()}
+          </div>
         </div>
       </div>
 

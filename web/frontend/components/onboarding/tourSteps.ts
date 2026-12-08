@@ -147,6 +147,7 @@ export const MAIN_TOUR: TourStep[] = [
   },
   {
     id: 'paper',
+    tab: 'paper',
     requiresTab: 'paper',
     title: 'Practise with paper trading',
     body: 'Connect an Alpaca paper account with its API keys, then search symbols, read candlestick charts and place simulated orders. You do not need to connect anything to finish this tour, and the tour never places orders.',
@@ -167,7 +168,7 @@ export const MAIN_TOUR: TourStep[] = [
     tab: 'research',
     requiresTab: 'research',
     title: 'Company Research',
-    body: "Open a company to see its statements as they were known on a date, whether they tie out, its ratios with the formula behind each, a peer table, where a valuation multiple sits in its five-year history, and which health-scorecard rules pass. It states facts and checks, not buy or sell calls.",
+    body: "Open a company to see its statements as they were known on a date, whether they tie out, its ratios with the formula behind each, a peer table, where a valuation multiple sits in its 3-year history, and which health-scorecard rules pass. It states facts and checks, not buy or sell calls.",
     targets: ['nav-research', 'studio-main'],
     side: 'right',
   },
@@ -198,21 +199,21 @@ export const MAIN_TOUR: TourStep[] = [
 /** Per-tab interactive spotlight tours, offered from both the tab's guide bar ("Tour this tab") and the Help menu. */
 export const PAGE_TOURS: Partial<Record<StudioTab, TourStep[]>> = {
   overview: [
-    { id: 'ov-risk', title: 'Live Risk Limits & Breaches', body: 'Monitor portfolio VaR, drawdown, gross leverage, and any breached limits at a glance.', targets: ['overview-risk'], side: 'bottom' },
-    { id: 'ov-kills', title: 'Kill Switches', body: 'Emergency trading halts for this workspace. Arm or reset switches here before routing orders.', targets: ['overview-kills'], side: 'bottom' },
+    { id: 'ov-risk', title: 'Live Risk Limits & Breaches', body: 'Monitor gross & net exposure, gross leverage, max drawdown, and daily loss limits at a glance.', targets: ['overview-risk'], side: 'bottom' },
+    { id: 'ov-kills', title: 'Kill Switches', body: 'Emergency trading halts for this workspace. Open Risk Center Controls to arm or reset switches before routing orders.', targets: ['overview-kills'], side: 'bottom' },
     { id: 'ov-runs', title: 'Recent Backtests', body: 'Your latest queued, running, and completed strategy runs. Click any row to open its full results.', targets: ['overview-runs'], side: 'top' },
-    { id: 'ov-quick', title: 'Quick Actions & Launchpads', body: 'One-click shortcuts to jump into Strategy Studio, Risk Lab, Data Lab, or Pre-Market Intelligence.', targets: ['overview-quick'], side: 'top' },
+    { id: 'ov-quick', title: 'Quick Actions & Launchpads', body: 'One-click shortcuts to jump into New Backtest, Risk Center, Experiment Registry, or Data Lab.', targets: ['overview-quick'], side: 'top' },
   ],
   alpha: [
-    { id: 'al-form', title: 'Evaluate Signal', body: 'Select a dataset, choose or write an alpha signal expression, and run rank IC & quantile decay tests.', targets: ['alpha-form'], side: 'right' },
+    { id: 'al-form', title: 'Evaluate Signal', body: 'Pick a Signal Generator, set Universe Symbols and optional Dataset Version ID, and run rank IC & quantile decay tests.', targets: ['alpha-form'], side: 'right' },
     { id: 'al-results', title: 'IC, Decay & Quantile Breakdown', body: 'Inspect Mean IC, t-statistics, Q5–Q1 spread, and factor decay across holding horizons.', targets: ['alpha-results'], side: 'left' },
   ],
   risk: [
-    { id: 'rk-controls', title: 'Monte Carlo Simulation Controls', body: 'Configure horizon, confidence level, path count, and stress scenarios for your portfolio.', targets: ['risk-controls'], side: 'right' },
-    { id: 'rk-dist', title: 'Loss Distribution & Tail Risk', body: 'Inspect VaR, Expected Shortfall (CVaR), Euler component attribution, and regime-aware volatility.', targets: ['risk-distribution'], side: 'left' },
+    { id: 'rk-controls', title: 'Monte Carlo Simulation Controls', body: 'Configure simulation horizon, confidence level, and path count for your portfolio.', targets: ['risk-controls'], side: 'right' },
+    { id: 'rk-dist', title: 'Loss Distribution & Tail Risk', body: 'Inspect the Monte Carlo loss distribution histogram alongside VaR and Expected Shortfall (CVaR).', targets: ['risk-distribution'], side: 'left' },
   ],
   'risk-center': [
-    { id: 'rc-eval', title: 'Pre-Trade Risk & Controls', body: 'Switch between Exposure, Pre-Trade Simulator, Workspace Risk Limits, and the Decision Audit Trail.', targets: ['risk-center-eval', 'studio-main'], side: 'bottom' },
+    { id: 'rc-eval', title: 'Pre-Trade Risk & Controls', body: 'Switch between Live Metrics & Gauges, Pre-Trade Simulator, Limit Configuration, and Audit Trail, or trigger the Emergency Halt kill switch.', targets: ['risk-center-eval', 'studio-main'], side: 'bottom' },
   ],
   portfolio: [
     { id: 'pf-tabs', title: 'Positions, Risk & Saved Portfolios', body: 'Manage live holdings, inspect HHI concentration & volatility, or switch to Saved Portfolios & Rebalance Backtests.', targets: ['portfolio-tabs'], side: 'bottom' },
@@ -224,7 +225,7 @@ export const PAGE_TOURS: Partial<Record<StudioTab, TourStep[]>> = {
     { id: 'st-editor', title: 'Strategy Studio (Python & DSL)', body: 'Author strategies in Python Safe AST or DSL, browse 18 curated Common Strategies, save versions, and queue backtests.', targets: ['strategies-editor'], side: 'bottom' },
   ],
   backtests: [
-    { id: 'bt-form', title: 'New backtest', body: 'Pick a dataset version and a strategy, set its parameters, then costs, risk settings and periods per year (used to annualize every metric).', targets: ['backtest-form'], side: 'bottom' },
+    { id: 'bt-form', title: 'New backtest', body: 'Pick a dataset version and a strategy, set its parameters, then costs and risk settings under Settings.', targets: ['backtest-form'], side: 'bottom' },
     { id: 'bt-strategy', title: 'Strategy and parameters', body: 'Built-in strategies or a saved Strategy Studio version. Several strategies can share one account in a multi-strategy run.', targets: ['strategy-picker'], side: 'bottom' },
     { id: 'bt-runs', title: 'Your runs', body: 'Queued, running and finished backtests. Select one to see its results; finished runs can be re-run or downloaded.', targets: ['backtest-runs'], side: 'left' },
     { id: 'bt-results', title: 'Results', body: 'Headline numbers, charts and statistics. Use the ⓘ icons to learn what each metric means and how it is calculated.', targets: ['backtest-results'], side: 'top' },
@@ -244,7 +245,7 @@ export const PAGE_TOURS: Partial<Record<StudioTab, TourStep[]>> = {
     { id: 'sc-filters', title: 'Screener Filters & Watchlists', body: 'Filter equities by fundamentals & technicals, save custom screens, or manage multi-asset watchlists.', targets: ['screener-filters', 'studio-main'], side: 'right' },
   ],
   research: [
-    { id: 'rs-search', title: 'Company Research & Fundamentals', body: 'Look up any ticker to inspect point-in-time financial statements, tie-out checks, ratios, valuation history, and peers.', targets: ['research-search'], side: 'bottom' },
+    { id: 'rs-search', title: 'Company Research & Fundamentals', body: 'Search any ticker or filter by Stocks, ETFs, and High Beta to inspect statements, Financial Snapshot charts, ratios, 3Y valuation history, and peers.', targets: ['research-search'], side: 'bottom' },
   ],
   settings: [
     { id: 'sg-ledger', title: 'Paper Trading Ledger', body: 'Configure starting capital and gross leverage limits for your simulated account.', targets: ['settings-ledger'], side: 'bottom' },

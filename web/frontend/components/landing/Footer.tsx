@@ -12,19 +12,19 @@ export function Footer({ className }: { className?: string }) {
           <Link href="/" aria-label="Spectra Labs home"><Logo /></Link>
           <p className="mt-1.5 pl-[38px] text-xs text-ink/50">Evidence-First Quantitative Research</p>
         </div>
-        <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2 lg:mx-auto">
-          {[...NAV, ...DEV_LINKS].map((l) => (
+        <nav aria-label="Footer" className="flex flex-wrap gap-x-4 gap-y-1.5 lg:mx-auto">
+          {[...NAV, ...DEV_LINKS].filter((l) => l.label !== 'Privacy').map((l) => (
             <NavLink key={l.label} href={l.href} external={l.external} className="text-[13px] text-ink/60 transition hover:text-ink">
               {l.label}
             </NavLink>
           ))}
         </nav>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[12px] text-ink/50">
-          <Link href="/terms" className="transition hover:text-ink">Terms</Link>
-          <Link href="/privacy" className="transition hover:text-ink">Privacy</Link>
-          <a href="mailto:spectralabs.team@gmail.com?subject=Spectra%20Labs%20Contact" className="transition hover:text-ink">Contact us</a>
-          <span>v0.7.0</span>
-          <span>Proprietary · all rights reserved</span>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-[11.5px] text-ink/50">
+          <Link href="/terms" className="whitespace-nowrap transition hover:text-ink">Terms</Link>
+          <Link href="/privacy" className="whitespace-nowrap transition hover:text-ink">Privacy</Link>
+          <a href="mailto:spectralabs.team@gmail.com?subject=Spectra%20Labs%20Contact" className="whitespace-nowrap transition hover:text-ink">Contact us</a>
+          <span className="whitespace-nowrap">v0.7.0</span>
+          <span className="whitespace-nowrap">Proprietary · all rights reserved</span>
         </div>
       </div>
       <div className="border-t border-ink/[0.05] px-5 py-5 sm:px-8 bg-ink/[0.01]">

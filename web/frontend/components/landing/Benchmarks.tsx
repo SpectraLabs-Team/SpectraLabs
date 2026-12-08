@@ -100,7 +100,9 @@ export function Benchmarks() {
         <div className="glass min-w-0 p-5 sm:p-6">
           <div className="flex flex-col justify-between gap-4 xl:flex-row xl:items-start">
             <div>
-              <h3 className="text-sm font-semibold text-ink">Monte Carlo Throughput Comparison</h3>
+              <h3 className="text-sm font-semibold text-ink">
+                {metric === 'throughput' ? 'Monte Carlo Throughput Comparison' : metric === 'time' ? 'Monte Carlo Execution Time' : 'Monte Carlo Memory Usage'}
+              </h3>
               <p className="mt-0.5 text-xs text-ink/50">{SUB[metric]}</p>
             </div>
             <Segmented label="bench-metric" value={metric} onChange={setMetric} options={TABS} size="sm" className="self-start" />

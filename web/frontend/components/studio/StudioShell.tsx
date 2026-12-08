@@ -442,34 +442,8 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
               <Sliders className="h-4 w-4" /> Settings
             </Link>
             <ThemeToggle className="hidden md:flex" />
-            <button
-              type="button"
-              onClick={toggleHidePnl}
-              title={hidePnl ? 'Show P&L and balances' : 'Hide P&L and balances'}
-              aria-label={hidePnl ? 'Show P&L and balances' : 'Hide P&L and balances'}
-              className={cn(
-                'inline-flex shrink-0 items-center justify-center rounded-lg border p-1.5 transition',
-                hidePnl
-                  ? 'border-accent/40 bg-accent/10 text-accent'
-                  : 'border-ink/10 bg-ink/[0.03] text-ink/65 hover:border-ink/25 hover:text-ink'
-              )}
-            >
-              {hidePnl ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
             <HelpMenu tab={tab} />
             {user && <RolePill user={user} className="hidden sm:flex shrink-0" />}
-            <button
-              type="button"
-              onClick={() => setCustomizeOpen(true)}
-              title="Your trading profile & workspace sections (click to customize)"
-              className={cn(
-                'hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition hover:brightness-110 sm:inline-flex',
-                PERSONA_PRESETS[prefs.persona].badgeClass
-              )}
-            >
-              <Sparkles className="h-3 w-3" />
-              {PERSONA_PRESETS[prefs.persona].label}
-            </button>
             <Link
               href="/settings/billing"
               className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-ink/65 transition hover:bg-ink/[0.05] hover:text-ink md:inline-flex"

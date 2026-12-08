@@ -250,7 +250,7 @@ export const WORKSPACES: Record<StudioTab, WorkspaceGuide> = {
       'Load the company from SEC EDGAR in Data, then open its ticker here.',
       'Pick an as-of date to see what was known then; leave it empty for today.',
       'Check the tie-out results before reading the ratios.',
-      'Add peer tickers to compare the same ratios, and pick a multiple to see its five-year history.',
+      'Add peer tickers to compare the same ratios, and pick a multiple to see its 3-year history.',
     ],
     inputs: ['Ticker, optional as-of date, peer tickers, valuation multiple.'],
     controls: ['Open company: loads the profile.', 'Compare: builds the peer table.', 'Multiple: switches the valuation history chart.'],

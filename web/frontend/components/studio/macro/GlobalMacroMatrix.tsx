@@ -41,6 +41,19 @@ const EXTRA_GLOBAL_SYMBOLS: SymbolMacroSensitivity[] = [
   { symbol: 'SPY', sector: 'Indices & ETFs', beta_crude: 0.04, beta_yield: -0.48, beta_dxy: -0.22, regime_sensitivity: 'Moderate', net_regime_impact: 0 },
   { symbol: 'GLD', sector: 'Commodities & Rates', beta_crude: 0.25, beta_yield: -0.55, beta_dxy: -0.82, regime_sensitivity: 'High Sensitivity', net_regime_impact: 0 },
   { symbol: 'TLT', sector: 'Commodities & Rates', beta_crude: -0.22, beta_yield: -0.95, beta_dxy: 0.15, regime_sensitivity: 'High Sensitivity', net_regime_impact: 0 },
+  { symbol: 'GOOGL', sector: 'US Mega-Cap Tech', beta_crude: -0.09, beta_yield: -0.65, beta_dxy: -0.34, regime_sensitivity: 'Moderate', net_regime_impact: 0 },
+  { symbol: 'AVGO', sector: 'US Mega-Cap Tech', beta_crude: -0.04, beta_yield: -0.78, beta_dxy: -0.36, regime_sensitivity: 'High Sensitivity', net_regime_impact: 0 },
+  { symbol: 'AMD', sector: 'US Mega-Cap Tech', beta_crude: -0.06, beta_yield: -0.88, beta_dxy: -0.42, regime_sensitivity: 'High Sensitivity', net_regime_impact: 0 },
+  { symbol: 'NFLX', sector: 'US Mega-Cap Tech', beta_crude: -0.05, beta_yield: -0.72, beta_dxy: -0.25, regime_sensitivity: 'Moderate', net_regime_impact: 0 },
+  { symbol: 'GS', sector: 'Banking & Financials', beta_crude: 0.15, beta_yield: 0.52, beta_dxy: 0.20, regime_sensitivity: 'Moderate', net_regime_impact: 0 },
+  { symbol: 'V', sector: 'Banking & Financials', beta_crude: -0.04, beta_yield: -0.35, beta_dxy: -0.28, regime_sensitivity: 'Defensive', net_regime_impact: 0 },
+  { symbol: 'CVX', sector: 'Energy & Conglomerate', beta_crude: 0.85, beta_yield: 0.12, beta_dxy: -0.22, regime_sensitivity: 'High Sensitivity', net_regime_impact: 0 },
+  { symbol: 'LLY', sector: 'Healthcare & Defensive', beta_crude: -0.02, beta_yield: -0.28, beta_dxy: -0.15, regime_sensitivity: 'Defensive', net_regime_impact: 0 },
+  { symbol: 'UNH', sector: 'Healthcare & Defensive', beta_crude: -0.03, beta_yield: -0.22, beta_dxy: -0.10, regime_sensitivity: 'Defensive', net_regime_impact: 0 },
+  { symbol: 'WMT', sector: 'Consumer & Retail', beta_crude: -0.10, beta_yield: -0.18, beta_dxy: 0.08, regime_sensitivity: 'Defensive', net_regime_impact: 0 },
+  { symbol: 'COST', sector: 'Consumer & Retail', beta_crude: -0.08, beta_yield: -0.32, beta_dxy: -0.05, regime_sensitivity: 'Defensive', net_regime_impact: 0 },
+  { symbol: 'TSM', sector: 'Semiconductors & Global', beta_crude: -0.12, beta_yield: -0.66, beta_dxy: -0.45, regime_sensitivity: 'High Sensitivity', net_regime_impact: 0 },
+  { symbol: 'ASML', sector: 'Semiconductors & Global', beta_crude: -0.10, beta_yield: -0.70, beta_dxy: -0.48, regime_sensitivity: 'High Sensitivity', net_regime_impact: 0 },
 ];
 
 interface GlobalMacroMatrixProps {
@@ -55,6 +68,7 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [selectedSector, setSelectedSector] = useState<string>('all');
+  const [sortBy, setSortBy] = useState<'impact_desc' | 'impact_asc' | 'crude_desc' | 'yield_desc' | 'dxy_desc' | 'symbol_asc'>('impact_desc');
 
   // Scenario Simulator delta overrides
   const [simCrudeDeltaPct, setSimCrudeDeltaPct] = useState<number>(-0.8);
@@ -114,7 +128,7 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
 
   // Recalculate scenario simulation impact on active rows
   const simulatedImpactRows = useMemo(() => {
-    return filteredRows.map((row) => {
+    const mapped = filteredRows.map((row) => {
       const simImpactBps =
         row.beta_crude * (simCrudeDeltaPct / 100) * 10000 +
         row.beta_yield * (simYieldDeltaBps / 10000) * 10000 +
@@ -124,7 +138,15 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
         simImpactBps: Math.round(simImpactBps * 10) / 10,
       };
     });
-  }, [filteredRows, simCrudeDeltaPct, simYieldDeltaBps, simDxyDeltaPct]);
+    return mapped.sort((a, b) => {
+      if (sortBy === 'impact_asc') return a.simImpactBps - b.simImpactBps;
+      if (sortBy === 'impact_desc') return b.simImpactBps - a.simImpactBps;
+      if (sortBy === 'crude_desc') return b.beta_crude - a.beta_crude;
+      if (sortBy === 'yield_desc') return b.beta_yield - a.beta_yield;
+      if (sortBy === 'dxy_desc') return b.beta_dxy - a.beta_dxy;
+      return a.symbol.localeCompare(b.symbol);
+    });
+  }, [filteredRows, simCrudeDeltaPct, simYieldDeltaBps, simDxyDeltaPct, sortBy]);
 
   if (!isOpen && !embedded) return null;
 
@@ -316,15 +338,30 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
             </button>
           ))}
         </div>
-        <div className="relative flex items-center">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
-          <input
-            type="text"
-            placeholder="Search ticker or sector..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="h-8 w-52 rounded-lg border border-ink/10 bg-canvas/60 pl-8 pr-2.5 text-[11.5px] text-ink placeholder:text-ink-muted focus:border-accent/40 focus:outline-none"
-          />
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative flex items-center">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
+            <input
+              type="text"
+              placeholder="Search ticker or sector..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="h-8 w-52 rounded-lg border border-ink/10 bg-canvas/60 pl-8 pr-2.5 text-[11.5px] text-ink placeholder:text-ink-muted focus:border-accent/40 focus:outline-none"
+            />
+          </div>
+          <select
+            aria-label="Sort sensitivity matrix"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+            className="h-8 rounded-lg border border-ink/10 bg-canvas/60 px-2.5 text-[11.5px] text-ink focus:border-accent/40 focus:outline-none"
+          >
+            <option value="impact_desc">Impact: High → Low</option>
+            <option value="impact_asc">Impact: Low → High</option>
+            <option value="crude_desc">β Crude: High → Low</option>
+            <option value="yield_desc">β US 10Y: High → Low</option>
+            <option value="dxy_desc">β DXY: High → Low</option>
+            <option value="symbol_asc">Symbol: A → Z</option>
+          </select>
         </div>
       </div>
 

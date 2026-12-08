@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { AlertTriangle, Building2, CheckCircle2, CircleSlash, Download, Search, XCircle } from 'lucide-react';
 import { ApiError } from '@/lib/api';
+import { CURATED_WATCHLIST_ITEMS } from '@/lib/marketStatus';
 import { cn } from '@/lib/utils';
 import { GlassCard, Segmented } from '@/components/ui/primitives';
 import { disclaimer } from '@/lib/disclaimers';
@@ -47,6 +48,7 @@ const RATIO_GROUPS: { key: RatioView['group']; title: string }[] = [
 /** M38: one company's statements, tie-outs, ratios with formulas, peers, valuation history and health scorecard. */
 export function CompanyResearch() {
   const [symbolInput, setSymbolInput] = useState('');
+  const [dropdownOpen, setDropdownOpen] = useState(false);
   const [asOfInput, setAsOfInput] = useState('');
   const [peersInput, setPeersInput] = useState('');
   const [multiple, setMultiple] = useState<string>('pe_ratio');
@@ -177,16 +179,50 @@ export function CompanyResearch() {
     <div className="space-y-5">
       <GlassCard data-tour="research-search" className="p-5">
         <form onSubmit={open} className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <label className="flex-1 text-xs font-medium text-ink/60">
-            Company ticker
-            <input
-              value={symbolInput}
-              onChange={(e) => setSymbolInput(e.target.value)}
-              placeholder="e.g. AAPL"
-              className="mt-1 w-full rounded-lg border border-ink/15 bg-surface px-3 py-2 font-mono text-sm uppercase placeholder:normal-case text-ink outline-none focus:border-accent"
-              aria-label="Company ticker"
-            />
-          </label>
+          <div className="relative flex-1">
+            <label className="block text-xs font-medium text-ink/60">
+              Company ticker
+              <input
+                value={symbolInput}
+                onFocus={() => setDropdownOpen(true)}
+                onBlur={() => setTimeout(() => setDropdownOpen(false), 150)}
+                onChange={(e) => {
+                  setSymbolInput(e.target.value);
+                  setDropdownOpen(true);
+                }}
+                placeholder="Search symbol or company (e.g. AAPL, Nvidia)"
+                className="mt-1 w-full rounded-lg border border-ink/15 bg-surface px-3 py-2 font-mono text-sm uppercase placeholder:normal-case text-ink outline-none focus:border-accent"
+                aria-label="Company ticker"
+                autoComplete="off"
+              />
+            </label>
+            {dropdownOpen && (
+              <div className="absolute left-0 right-0 top-full z-40 mt-1 max-h-64 overflow-y-auto rounded-xl border border-ink/15 bg-panel p-1 shadow-2xl">
+                {CURATED_WATCHLIST_ITEMS.filter((c) => c.category !== 'crypto')
+                  .filter((c) => {
+                    const q = symbolInput.trim().toLowerCase();
+                    if (!q) return true;
+                    return c.symbol.toLowerCase().includes(q) || c.name.toLowerCase().includes(q);
+                  })
+                  .slice(0, 25)
+                  .map((c) => (
+                    <button
+                      key={c.symbol}
+                      type="button"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        setDropdownOpen(false);
+                        void openCompany(c.symbol);
+                      }}
+                      className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs transition hover:bg-accent/10"
+                    >
+                      <span className="font-mono font-semibold text-ink">{c.symbol}</span>
+                      <span className="truncate pl-3 text-ink/60">{c.name}</span>
+                    </button>
+                  ))}
+              </div>
+            )}
+          </div>
           <label className="text-xs font-medium text-ink/60 sm:w-48">
             As of (optional)
             <input

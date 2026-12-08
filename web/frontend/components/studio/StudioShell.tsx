@@ -73,11 +73,6 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
         <Link href="/" aria-label="Spectra Labs home" onClick={onNavigate} className="flex items-center text-left transition hover:opacity-85">
           <Logo compact={collapsed} />
         </Link>
-        {onCollapse && !collapsed && (
-          <button type="button" onClick={onCollapse} className="rounded-md p-1.5 text-ink/40 transition hover:bg-ink/5 hover:text-ink" aria-label="Collapse sidebar">
-            <ChevronsLeft className="h-4 w-4" />
-          </button>
-        )}
       </div>
 
       <div className="flex-1 space-y-5 overflow-y-auto p-3">
@@ -287,11 +282,6 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
         </span>
         <div className={cn('flex items-center gap-1.5', collapsed && 'flex-col')}>
           <ThemeToggle className="h-8 w-8" />
-          {onCollapse && collapsed && (
-            <button type="button" onClick={onCollapse} className="flex h-8 w-8 items-center justify-center rounded-lg border border-ink/10 text-ink/50 transition hover:text-ink" aria-label="Expand sidebar">
-              <ChevronsRight className="h-4 w-4" />
-            </button>
-          )}
         </div>
       </div>
     </div>

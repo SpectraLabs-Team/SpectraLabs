@@ -567,33 +567,38 @@ function Statements({ profile }: { profile: ProfileView }) {
 }
 
 function Ratios({ profile }: { profile: ProfileView }) {
+  const groupTitle = (key: string) => RATIO_GROUPS.find((g) => g.key === key)?.title ?? key;
   return (
     <GlassCard className="p-5">
       <SectionTitle>Ratios</SectionTitle>
       {profile.price_note && <p className="mt-2 text-xs text-ink/50">{profile.price_note}</p>}
-      <div className="mt-3 grid gap-5 md:grid-cols-2">
-        {RATIO_GROUPS.map((g) => (
-          <div key={g.key}>
-            <h3 className="text-xs font-semibold text-ink/60">{g.title}</h3>
-            <ul className="mt-2 space-y-2">
-              {profile.ratios
-                .filter((r) => r.group === g.key)
-                .map((r) => (
-                  <li key={r.key} className="rounded-lg border border-ink/[0.06] p-3">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="text-sm font-medium text-ink">{r.label}</span>
-                      <span className="font-mono text-sm font-semibold text-ink">{formatRatio(r.key, r.value)}</span>
-                    </div>
-                    <p className="mt-1 font-mono text-[11px] text-ink/55">= {r.formula}</p>
-                    <p className="mt-1 text-[11px] text-ink/45">
-                      {r.inputs.map((i) => `${fieldLabel(i.name)} ${formatInput(i.name, i.value)}`).join(' · ')}
-                      {r.period && ` · ${r.period}`}
-                    </p>
-                  </li>
-                ))}
-            </ul>
-          </div>
-        ))}
+      <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {profile.ratios.map((r) => {
+          const pctBar = r.group === 'profitability' && r.value !== null ? Math.max(0, Math.min(100, r.value * 100)) : null;
+          return (
+            <div key={r.key} className="flex flex-col justify-between rounded-xl border border-ink/[0.07] bg-ink/[0.015] p-3.5">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-ink/45">{groupTitle(r.group)}</span>
+                  <span className="font-mono text-sm font-bold text-ink">{formatRatio(r.key, r.value)}</span>
+                </div>
+                <div className="mt-1 text-sm font-semibold text-ink">{r.label}</div>
+                {pctBar !== null && (
+                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-ink/[0.07]">
+                    <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${pctBar}%` }} />
+                  </div>
+                )}
+              </div>
+              <div className="mt-2.5">
+                <p className="font-mono text-[10.5px] text-ink/55">= {r.formula}</p>
+                <p className="mt-1 text-[10.5px] text-ink/45">
+                  {r.inputs.map((i) => `${fieldLabel(i.name)} ${formatInput(i.name, i.value)}`).join(' · ')}
+                  {r.period && ` · ${r.period}`}
+                </p>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </GlassCard>
   );
@@ -697,14 +702,24 @@ function HistoryChart({ history }: { history: ValuationHistoryView }) {
   }
   return (
     <div className="mt-3">
-      <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 text-sm">
-        <span className="text-ink/60">
-          Current {label}: <span className="font-mono font-semibold text-ink">{formatRatio(history.multiple, history.current)}</span>
-        </span>
-        <span className="text-ink/60">
-          Percentile in {history.window_years}-year history:{' '}
-          <span className="font-mono font-semibold text-ink">{history.percentile === null ? DASH : `${history.percentile.toFixed(0)}th`}</span>
-        </span>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm">
+        <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+          <span className="text-ink/60">
+            Current {label}: <span className="font-mono font-semibold text-ink">{formatRatio(history.multiple, history.current)}</span>
+          </span>
+          <span className="text-ink/60">
+            Percentile in {history.window_years}-year history:{' '}
+            <span className="font-mono font-semibold text-ink">{history.percentile === null ? DASH : `${history.percentile.toFixed(0)}th`}</span>
+          </span>
+        </div>
+        <div className="flex items-center gap-4 font-mono text-[11px] text-ink/55">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-0.5 w-3.5 rounded bg-accent" /> {label}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-accent ring-2 ring-accent/25" /> Current
+          </span>
+        </div>
       </div>
       <div
         className="relative mt-3"

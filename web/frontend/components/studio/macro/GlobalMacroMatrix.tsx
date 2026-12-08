@@ -28,6 +28,21 @@ import {
   SymbolMacroSensitivity,
 } from '@/lib/macro';
 
+const EXTRA_GLOBAL_SYMBOLS: SymbolMacroSensitivity[] = [
+  { symbol: 'AAPL', sector: 'US Mega-Cap Tech', beta_crude: -0.08, beta_yield: -0.62, beta_dxy: -0.35, regime_sensitivity: 'Moderate', net_regime_impact: 0 },
+  { symbol: 'NVDA', sector: 'US Mega-Cap Tech', beta_crude: -0.05, beta_yield: -0.85, beta_dxy: -0.40, regime_sensitivity: 'High Sensitivity', net_regime_impact: 0 },
+  { symbol: 'MSFT', sector: 'US Mega-Cap Tech', beta_crude: -0.06, beta_yield: -0.58, beta_dxy: -0.32, regime_sensitivity: 'Moderate', net_regime_impact: 0 },
+  { symbol: 'AMZN', sector: 'US Mega-Cap Tech', beta_crude: -0.14, beta_yield: -0.70, beta_dxy: -0.28, regime_sensitivity: 'High Sensitivity', net_regime_impact: 0 },
+  { symbol: 'META', sector: 'US Mega-Cap Tech', beta_crude: -0.07, beta_yield: -0.68, beta_dxy: -0.30, regime_sensitivity: 'Moderate', net_regime_impact: 0 },
+  { symbol: 'TSLA', sector: 'Automotive', beta_crude: 0.18, beta_yield: -0.92, beta_dxy: -0.35, regime_sensitivity: 'High Sensitivity', net_regime_impact: 0 },
+  { symbol: 'JPM', sector: 'Banking & Financials', beta_crude: 0.12, beta_yield: 0.45, beta_dxy: 0.22, regime_sensitivity: 'Moderate', net_regime_impact: 0 },
+  { symbol: 'XOM', sector: 'Energy & Conglomerate', beta_crude: 0.88, beta_yield: 0.15, beta_dxy: -0.25, regime_sensitivity: 'High Sensitivity', net_regime_impact: 0 },
+  { symbol: 'QQQ', sector: 'Indices & ETFs', beta_crude: -0.08, beta_yield: -0.74, beta_dxy: -0.33, regime_sensitivity: 'High Sensitivity', net_regime_impact: 0 },
+  { symbol: 'SPY', sector: 'Indices & ETFs', beta_crude: 0.04, beta_yield: -0.48, beta_dxy: -0.22, regime_sensitivity: 'Moderate', net_regime_impact: 0 },
+  { symbol: 'GLD', sector: 'Commodities & Rates', beta_crude: 0.25, beta_yield: -0.55, beta_dxy: -0.82, regime_sensitivity: 'High Sensitivity', net_regime_impact: 0 },
+  { symbol: 'TLT', sector: 'Commodities & Rates', beta_crude: -0.22, beta_yield: -0.95, beta_dxy: 0.15, regime_sensitivity: 'High Sensitivity', net_regime_impact: 0 },
+];
+
 interface GlobalMacroMatrixProps {
   isOpen?: boolean;
   onClose?: () => void;
@@ -65,24 +80,28 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
     }
   }, [isOpen, embedded, fetchData]);
 
+  const allRows = useMemo(() => {
+    const base = data?.sensitivities ?? [];
+    const seen = new Set(base.map((r) => r.symbol));
+    return [...base, ...EXTRA_GLOBAL_SYMBOLS.filter((r) => !seen.has(r.symbol))];
+  }, [data]);
+
   // Unique sectors
   const sectors = useMemo(() => {
-    if (!data) return [];
-    const set = new Set(data.sensitivities.map((s) => s.sector));
+    const set = new Set(allRows.map((s) => s.sector));
     return ['all', ...Array.from(set)];
-  }, [data]);
+  }, [allRows]);
 
   // Filtered rows
   const filteredRows = useMemo(() => {
-    if (!data) return [];
-    return data.sensitivities.filter((row) => {
+    return allRows.filter((row) => {
       const matchSearch =
         row.symbol.toLowerCase().includes(search.toLowerCase()) ||
         row.sector.toLowerCase().includes(search.toLowerCase());
       const matchSector = selectedSector === 'all' || row.sector === selectedSector;
       return matchSearch && matchSector;
     });
-  }, [data, search, selectedSector]);
+  }, [allRows, search, selectedSector]);
 
   // Recalculate scenario simulation impact on active rows
   const simulatedImpactRows = useMemo(() => {
@@ -103,16 +122,16 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
   const content = (
     <div className="flex flex-col gap-4 text-xs">
       {/* Header & Prevailing Regime Banner */}
-      <div className="rounded-xl border border-sky-500/20 bg-gradient-to-r from-sky-950/30 via-slate-900/40 to-canvas/60 p-4">
+      <div className="rounded-xl border border-ink/10 bg-canvas/80 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-500/10 text-sky-400 border border-sky-500/20">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent/10 text-accent border border-accent/20">
               <Globe className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="font-semibold text-sm text-ink flex items-center gap-2">
+              <h3 className="font-semibold text-sm text-ink flex flex-wrap items-center gap-2">
                 <span>{data?.regime_classification ?? 'Loading Macro Regime...'}</span>
-                <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10.5px] font-medium text-emerald-400">
+                <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-[10.5px] font-medium text-emerald-600 dark:text-emerald-400">
                   {data?.fii_capital_bias ?? 'Evaluating'}
                 </span>
               </h3>
@@ -379,17 +398,27 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
                       </span>
                     </td>
                     <td className="py-2 px-3 text-right font-mono font-bold">
-                      <span
-                        className={
-                          isPositiveSim
-                            ? 'text-emerald-400'
-                            : isNegativeSim
-                            ? 'text-rose-400'
-                            : 'text-ink-muted'
-                        }
-                      >
-                        {isPositiveSim ? `+${row.simImpactBps.toFixed(1)} bps` : `${row.simImpactBps.toFixed(1)} bps`}
-                      </span>
+                      <div className="inline-flex items-center justify-end gap-2">
+                        <div className="hidden sm:block h-1.5 w-14 overflow-hidden rounded-full bg-ink/10">
+                          <div
+                            className={`h-full rounded-full ${
+                              isPositiveSim ? 'bg-emerald-500' : isNegativeSim ? 'bg-rose-500' : 'bg-ink/30'
+                            }`}
+                            style={{ width: `${Math.min(100, Math.abs(row.simImpactBps))}%` }}
+                          />
+                        </div>
+                        <span
+                          className={
+                            isPositiveSim
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : isNegativeSim
+                              ? 'text-rose-600 dark:text-rose-400'
+                              : 'text-ink-muted'
+                          }
+                        >
+                          {isPositiveSim ? `+${row.simImpactBps.toFixed(1)} bps` : `${row.simImpactBps.toFixed(1)} bps`}
+                        </span>
+                      </div>
                     </td>
                     <td className="py-2 px-3 text-center">
                       <span

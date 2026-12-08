@@ -440,7 +440,11 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
       return false;
     }
     try {
-      const placed = await createPaperOrder(request);
+      const reqWithPrice =
+        request.order_type === 'market' && !request.fill_price && currentSymbolPrice > 0
+          ? { ...request, fill_price: currentSymbolPrice }
+          : request;
+      const placed = await createPaperOrder(reqWithPrice);
       await refreshEngine(engineStrategyId);
       if (placed.status === 'rejected') {
         toastError('Order Rejected', placed.reject_reason || 'The engine rejected this order.');

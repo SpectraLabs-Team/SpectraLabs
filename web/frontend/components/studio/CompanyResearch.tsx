@@ -705,8 +705,29 @@ function HistoryChart({ history }: { history: ValuationHistoryView }) {
           <span className="font-mono font-semibold text-ink">{history.percentile === null ? DASH : `${history.percentile.toFixed(0)}th`}</span>
         </span>
       </div>
-      <svg viewBox={`0 0 ${width} ${height}`} className="mt-3 h-44 w-full" role="img" aria-label={`${label} over ${history.window_years} years`} preserveAspectRatio="none">
-        <path d={geo.d} fill="none" stroke="currentColor" strokeWidth={2} className="text-accent" vectorEffect="non-scaling-stroke" />
+      <svg viewBox={`0 0 ${width} ${height}`} className="mt-3 h-48 w-full overflow-visible" role="img" aria-label={`${label} over ${history.window_years} years`} preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="val-area-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="rgb(var(--accent))" stopOpacity="0.24" />
+            <stop offset="100%" stopColor="rgb(var(--accent))" stopOpacity="0.01" />
+          </linearGradient>
+        </defs>
+        {[0.25, 0.5, 0.75].map((frac) => (
+          <line
+            key={frac}
+            x1={0}
+            y1={height * frac}
+            x2={width}
+            y2={height * frac}
+            stroke="currentColor"
+            strokeDasharray="4 4"
+            className="text-ink/10"
+            vectorEffect="non-scaling-stroke"
+          />
+        ))}
+        <path d={`${geo.d} L ${geo.lastX} ${height} L 0 ${height} Z`} fill="url(#val-area-grad)" />
+        <path d={geo.d} fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinejoin="round" className="text-accent" vectorEffect="non-scaling-stroke" />
+        <circle cx={geo.lastX} cy={geo.lastY} r={7} className="fill-accent/20" />
         <circle cx={geo.lastX} cy={geo.lastY} r={4} className="fill-accent" />
       </svg>
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 font-mono text-[11px] text-ink/45">

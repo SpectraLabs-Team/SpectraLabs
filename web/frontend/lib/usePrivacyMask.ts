@@ -27,17 +27,15 @@ export function usePrivacyMask() {
   }, []);
 
   const toggle = useCallback(() => {
-    setHidden((prev) => {
-      const next = !prev;
-      try {
-        window.localStorage.setItem(STORAGE_KEY, next ? '1' : '0');
-        window.dispatchEvent(new CustomEvent(EVENT_NAME, { detail: next }));
-      } catch {
-        // ignore storage errors
-      }
-      return next;
-    });
-  }, []);
+    const next = !hidden;
+    setHidden(next);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, next ? '1' : '0');
+      window.dispatchEvent(new CustomEvent(EVENT_NAME, { detail: next }));
+    } catch {
+      // ignore storage errors
+    }
+  }, [hidden]);
 
   return { hidden, toggle };
 }

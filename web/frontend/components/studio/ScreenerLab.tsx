@@ -134,6 +134,8 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
   // Execution state (Task 3, 4, 6)
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [screenResult, setScreenResult] = useState<ScreenResult | null>(null);
+  const [matchPage, setMatchPage] = useState(1);
+  const MATCHES_PER_PAGE = 25;
   const [filterDrawerOpen, setFilterDrawerOpen] = useState<boolean>(true);
   const [screenNameInput, setScreenNameInput] = useState<string>('');
   const [isSavingModalOpen, setIsSavingModalOpen] = useState<boolean>(false);
@@ -860,7 +862,9 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-ink/[0.06]">
-                      {screenResult.matches.map((m) => {
+                      {screenResult.matches
+                        .slice((matchPage - 1) * MATCHES_PER_PAGE, matchPage * MATCHES_PER_PAGE)
+                        .map((m) => {
                         const isStarred = watchlist.includes(m.symbol);
                         return (
                           <tr key={m.symbol} className="hover:bg-ink/[0.02] transition">
@@ -905,6 +909,52 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                       })}
                     </tbody>
                   </table>
+                  {screenResult.matches.length > MATCHES_PER_PAGE && (() => {
+                    const total = screenResult.matches.length;
+                    const totalPages = Math.ceil(total / MATCHES_PER_PAGE);
+                    const start = (matchPage - 1) * MATCHES_PER_PAGE + 1;
+                    const end = Math.min(matchPage * MATCHES_PER_PAGE, total);
+                    return (
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-ink/10 pt-3 text-xs text-ink/60">
+                        <span>
+                          Showing <span className="font-mono font-semibold text-ink">{start}–{end}</span> of{' '}
+                          <span className="font-mono font-semibold text-ink">{total}</span>
+                        </span>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={matchPage <= 1}
+                            onClick={() => setMatchPage((p) => Math.max(1, p - 1))}
+                            className="rounded-lg border border-ink/10 px-2.5 py-1 text-[11px] font-medium hover:bg-ink/[0.05] disabled:opacity-40"
+                          >
+                            Prev
+                          </button>
+                          {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pg) => (
+                            <button
+                              key={pg}
+                              type="button"
+                              onClick={() => setMatchPage(pg)}
+                              className={`rounded-lg px-2.5 py-1 font-mono text-[11px] font-semibold transition ${
+                                pg === matchPage
+                                  ? 'bg-cyan-500/20 text-accent border border-cyan-500/30'
+                                  : 'border border-ink/10 hover:bg-ink/[0.05]'
+                              }`}
+                            >
+                              {pg}
+                            </button>
+                          ))}
+                          <button
+                            type="button"
+                            disabled={matchPage >= totalPages}
+                            onClick={() => setMatchPage((p) => Math.min(totalPages, p + 1))}
+                            className="rounded-lg border border-ink/10 px-2.5 py-1 text-[11px] font-medium hover:bg-ink/[0.05] disabled:opacity-40"
+                          >
+                            Next
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
               )}
             </GlassCard>

@@ -385,16 +385,24 @@ export async function getRealtimeQuote(symbol: string): Promise<RealtimeQuote | 
 export async function getAlpacaBars(
   symbol: string,
   timeframe = '1Day',
-  limit = 100
+  limit = 100,
+  yearRange?: { fromYear?: number; toYear?: number }
 ): Promise<{ bars: CandleBar[]; symbol: string; source: string }> {
   const sym = symbol.toUpperCase().trim();
   const isCrypto = isCryptoPair(sym);
-  const start = computeAlpacaStartTime(timeframe, limit);
+  const hasYears = Boolean(yearRange?.fromYear && yearRange?.toYear && yearRange.toYear >= yearRange.fromYear);
+  const start = hasYears
+    ? new Date(Date.UTC(yearRange!.fromYear!, 0, 1)).toISOString()
+    : computeAlpacaStartTime(timeframe, limit);
+  const endParam = hasYears
+    ? `&end=${encodeURIComponent(new Date(Date.UTC(yearRange!.toYear!, 11, 31, 23, 59, 59)).toISOString())}`
+    : '';
+  const effectiveLimit = hasYears ? Math.max(limit, 1000) : limit;
 
   if (!isCrypto && !isNonAlpacaMarketSymbol(sym)) {
     try {
       const alpacaRes = await engineRequest<{ bars?: CandleBar[] }>(
-        `data/v2/stocks/${encodeURIComponent(sym)}/bars?timeframe=${encodeURIComponent(timeframe)}&limit=${limit}&start=${encodeURIComponent(start)}&feed=iex`
+        `data/v2/stocks/${encodeURIComponent(sym)}/bars?timeframe=${encodeURIComponent(timeframe)}&limit=${effectiveLimit}&start=${encodeURIComponent(start)}${endParam}&feed=iex`
       );
       if (alpacaRes && Array.isArray(alpacaRes.bars) && alpacaRes.bars.length > 0) {
         return {
@@ -409,9 +417,10 @@ export async function getAlpacaBars(
   }
 
   // Query Dedicated Real-Time Market Data Provider (Coinbase 24/7 for Crypto, Yahoo Finance for Stocks)
+  const yearQuery = hasYears ? `&fromYear=${yearRange!.fromYear}&toYear=${yearRange!.toYear}` : '';
   try {
     const res = await fetch(
-      `/api/paper/market/bars?symbol=${encodeURIComponent(sym)}&timeframe=${encodeURIComponent(timeframe)}&limit=${limit}&start=${encodeURIComponent(start)}`,
+      `/api/paper/market/bars?symbol=${encodeURIComponent(sym)}&timeframe=${encodeURIComponent(timeframe)}&limit=${effectiveLimit}&start=${encodeURIComponent(start)}${yearQuery}`,
       {
         method: 'GET',
         credentials: 'same-origin',

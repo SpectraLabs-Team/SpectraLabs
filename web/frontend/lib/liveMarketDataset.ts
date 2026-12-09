@@ -47,20 +47,28 @@ function toIsoTimestamp(time: number | string): string {
   return Number.isNaN(d.getTime()) ? String(time) : d.toISOString();
 }
 
-export async function loadLiveMarketDataset(opts: {
+export interface LiveMarketCsvResult {
+  csv: string;
+  rows: number;
+  symbol: string;
+  fromYear: number;
+  toYear: number;
+  timeframe: string;
+  source: string;
+}
+
+export async function fetchLiveMarketCsv(opts: {
   symbol: string;
   fromYear: number;
   toYear: number;
   timeframe?: string;
-  onPhase?: (phase: 'fetch' | 'upload' | 'ingest') => void;
   signal?: AbortSignal;
-}): Promise<LiveMarketLoadResult> {
+}): Promise<LiveMarketCsvResult> {
   const sym = opts.symbol.trim().toUpperCase();
   const fromYear = Math.min(opts.fromYear, opts.toYear);
   const toYear = Math.max(opts.fromYear, opts.toYear);
   const timeframe = opts.timeframe ?? '1Day';
 
-  opts.onPhase?.('fetch');
   const res = await fetch(
     `/api/paper/market/bars?symbol=${encodeURIComponent(sym)}&timeframe=${encodeURIComponent(timeframe)}&fromYear=${fromYear}&toYear=${toYear}`,
     { signal: opts.signal, cache: 'no-store' }
@@ -124,9 +132,31 @@ export async function loadLiveMarketDataset(opts: {
     throw new Error(`Live bars for ${sym} (${fromYear}-${toYear}) contained no valid OHLCV rows.`);
   }
 
+  return {
+    csv: lines.join('\n'),
+    rows: lines.length - 1,
+    symbol: sym,
+    fromYear,
+    toYear,
+    timeframe,
+    source: data.source || 'live',
+  };
+}
+
+export async function loadLiveMarketDataset(opts: {
+  symbol: string;
+  fromYear: number;
+  toYear: number;
+  timeframe?: string;
+  onPhase?: (phase: 'fetch' | 'upload' | 'ingest') => void;
+  signal?: AbortSignal;
+}): Promise<LiveMarketLoadResult> {
+  opts.onPhase?.('fetch');
+  const { csv, rows, symbol: sym, fromYear, toYear, timeframe, source } = await fetchLiveMarketCsv(opts);
+
   const datasetName = `${sym} (${fromYear}-${toYear} ${timeframe})`;
   const filename = `${sym.replace(/[^A-Z0-9._-]/g, '_')}_${fromYear}_${toYear}.csv`;
-  const file = new File([lines.join('\n')], filename, { type: 'text/csv' });
+  const file = new File([csv], filename, { type: 'text/csv' });
 
   opts.onPhase?.('upload');
   const upload = await uploadFile(file, () => undefined, opts.signal);
@@ -146,10 +176,10 @@ export async function loadLiveMarketDataset(opts: {
   return {
     datasetVersionId: result.dataset_version_id,
     datasetName: result.dataset_name || datasetName,
-    rows: result.rows || data.bars.length,
+    rows: result.rows || rows,
     symbol: sym,
     fromYear,
     toYear,
-    source: data.source || 'live',
+    source,
   };
 }

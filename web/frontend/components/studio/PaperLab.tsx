@@ -337,6 +337,20 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
   const [searchQuery, setSearchQuery] = useState('');
   const [liveSearchResults, setLiveSearchResults] = useState<AlpacaAsset[]>([]);
   const [selectedSymbol, setSelectedSymbol] = useState('AAPL');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const sym = params.get('symbol')?.trim().toUpperCase();
+    if (sym) setSelectedSymbol(sym);
+
+    const onSelectSymbol = (e: Event) => {
+      const next = (e as CustomEvent<string>).detail?.trim().toUpperCase();
+      if (next) setSelectedSymbol(next);
+    };
+    window.addEventListener('spectra-paper-select-symbol', onSelectSymbol);
+    return () => window.removeEventListener('spectra-paper-select-symbol', onSelectSymbol);
+  }, []);
   const [marketSession, setMarketSession] = useState(getMarketSession());
   const [priceTickFlash, setPriceTickFlash] = useState<'up' | 'down' | null>(null);
 

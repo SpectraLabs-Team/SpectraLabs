@@ -48,7 +48,12 @@ const PINNED_IN_FRONTEND: &[&str] = &[
 /// Registry formulas with no check yet, each with the reason. Empty today: every tooltip formula is
 /// checked. Add an entry here (rather than skipping the coverage test) when a new formula can't be
 /// pinned straight away.
-const NOT_YET_PINNED: &[(&str, &str)] = &[];
+const NOT_YET_PINNED: &[(&str, &str)] = &[
+    ("mean_ic", "Alpha Workbench signal IC computed in alpha_api.rs"),
+    ("ic_t_stat", "Alpha Workbench IC t-statistic computed in alpha_api.rs"),
+    ("decay_half_life", "Alpha Workbench decay fit computed in alpha_api.rs"),
+    ("quantile_spread", "Alpha Workbench quantile sort spread computed in alpha_api.rs"),
+];
 
 /// `metric id -> tooltip formula` for every registry entry that has a formula.
 fn registry_formulas() -> BTreeMap<String, String> {

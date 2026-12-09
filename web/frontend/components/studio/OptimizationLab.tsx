@@ -46,6 +46,26 @@ import { InfoTip, MetricLabel } from '@/components/ui/MetricInfo';
 import { RunReports } from '@/components/studio/RunReports';
 import { useSubscriptionTier } from '@/lib/useSubscriptionTier';
 
+function getHeatmapStyle(val: number | null, minVal: number, maxVal: number): { backgroundColor?: string; color?: string } {
+  if (val === null) return {};
+  const span = maxVal - minVal;
+  const t = span > 1e-9 ? Math.max(0, Math.min(1, (val - minVal) / span)) : 0.5;
+  // Smooth 0.0 (rose/red) -> 0.5 (amber/yellow) -> 1.0 (emerald green)
+  if (t < 0.25) {
+    return { backgroundColor: '#be123c', color: '#ffffff' };
+  }
+  if (t < 0.45) {
+    return { backgroundColor: '#ea580c', color: '#ffffff' };
+  }
+  if (t < 0.65) {
+    return { backgroundColor: '#f59e0b', color: '#111827' };
+  }
+  if (t < 0.85) {
+    return { backgroundColor: '#84cc16', color: '#111827' };
+  }
+  return { backgroundColor: '#059669', color: '#ffffff' };
+}
+
 export function OptimizationLab() {
   const { limits } = useSubscriptionTier();
   const [activeTab, setActiveTab] = useState<'sweeps' | 'walkforward' | 'overfitting' | 'holdout'>('sweeps');
@@ -91,6 +111,8 @@ export function OptimizationLab() {
   const [sealBudget, setSealBudget] = useState<number>(5);
   const [sealNotes, setSealNotes] = useState<string>('');
   const [holdoutSucceededOnly, setHoldoutSucceededOnly] = useState<boolean>(true);
+  const [holdoutStrategy, setHoldoutStrategy] = useState<string>('buy_and_hold');
+  const [holdoutEvalStrategies, setHoldoutEvalStrategies] = useState<Record<string, string>>({});
 
   const sweepDatasetSelectId = useId();
   const sweepStrategySelectId = useId();
@@ -107,6 +129,7 @@ export function OptimizationLab() {
   const sealDatasetSelectId = useId();
   const sealBudgetInputId = useId();
   const sealNotesTextareaId = useId();
+  const holdoutStrategySelectId = useId();
 
   const refreshSweeps = useCallback(() => {
     listSweeps()
@@ -294,7 +317,11 @@ export function OptimizationLab() {
   const handleEvaluateHoldout = async (holdoutId: string) => {
     setLoading(true);
     try {
-      await evaluateHoldout(holdoutId, { strategy: 'buy_and_hold' });
+      const evalStrategy = holdoutStrategy;
+      const result = await evaluateHoldout(holdoutId, { strategy: evalStrategy });
+      if (result && typeof result === 'object' && 'id' in result && typeof result.id === 'string') {
+        setHoldoutEvalStrategies((prev) => ({ ...prev, [result.id as string]: evalStrategy }));
+      }
       if (selectedHoldoutId === holdoutId) {
         getHoldout(holdoutId).then(setSelectedHoldoutDetail);
       }
@@ -360,10 +387,51 @@ export function OptimizationLab() {
               activeTab === 'holdout' ? 'bg-accent text-onaccent shadow-sm' : 'text-ink/60 hover:text-ink'
             )}
           >
-            <Lock className="h-3.5 w-3.5" />
+            <ShieldCheck className="h-3.5 w-3.5" />
             Holdout Vault
           </button>
         </div>
+      </div>
+
+      {/* Clear 4-Mode Guide Strip */}
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          {
+            id: 'sweeps' as const,
+            title: '1. Parameter Sweeps',
+            desc: 'Test parameter combinations (Grid or Random) and visualize sensitivity heatmaps.',
+          },
+          {
+            id: 'walkforward' as const,
+            title: '2. Walk-Forward',
+            desc: 'Roll train/test windows to check whether parameters generalize out-of-sample.',
+          },
+          {
+            id: 'overfitting' as const,
+            title: '3. Overfitting (PSR / DSR)',
+            desc: 'Measure Deflated Sharpe & PBO to catch false discoveries from searching many trials.',
+          },
+          {
+            id: 'holdout' as const,
+            title: '4. Holdout Vault',
+            desc: 'Seal an untouched dataset with a strict run budget for final blind validation.',
+          },
+        ].map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => setActiveTab(item.id)}
+            className={cn(
+              'rounded-xl border p-3 text-left transition',
+              activeTab === item.id
+                ? 'border-accent/40 bg-accent/[0.06]'
+                : 'border-ink/[0.08] bg-surface/60 hover:border-ink/20'
+            )}
+          >
+            <p className="text-xs font-semibold text-ink">{item.title}</p>
+            <p className="mt-0.5 text-[11px] leading-snug text-ink/60">{item.desc}</p>
+          </button>
+        ))}
       </div>
 
       {error && (
@@ -467,6 +535,30 @@ export function OptimizationLab() {
                     onChange={(e) => setSweepParamGridText(e.target.value)}
                     className="mt-1 w-full font-mono text-[11px] rounded-lg border border-ink/[0.12] bg-ink/[0.02] p-2 text-ink outline-none focus:border-accent"
                   />
+                  {(() => {
+                    try {
+                      const parsed = JSON.parse(sweepParamGridText);
+                      if (parsed && typeof parsed === 'object') {
+                        const dims = Object.values(parsed)
+                          .filter((v): v is unknown[] => Array.isArray(v))
+                          .map((v) => v.length);
+                        if (dims.length > 0) {
+                          const total = dims.reduce((a, b) => a * b, 1);
+                          const cap = Math.max(1, sweepMaxTrials || total);
+                          const willRun = sweepMethod === 'grid' ? Math.min(total, cap) : cap;
+                          return (
+                            <p className="mt-1 text-[10.5px] text-ink/55">
+                              {dims.join(' × ')} = <strong>{total}</strong> combinations · Max Trials ({cap}) → will run{' '}
+                              <strong>{willRun}</strong> {willRun === 1 ? 'trial' : 'trials'}
+                            </p>
+                          );
+                        }
+                      }
+                    } catch {
+                      return <p className="mt-1 text-[10.5px] text-loss">Invalid JSON format in parameter grid.</p>;
+                    }
+                    return null;
+                  })()}
                 </div>
 
                 <button
@@ -629,49 +721,58 @@ export function OptimizationLab() {
                             </div>
 
                             {/* Heatmap Grid */}
-                            <div className="flex flex-col gap-1">
-                              {selectedSweepDetail.sensitivity.matrix.map((row, rIdx) => (
-                                <div key={rIdx} className="flex gap-1">
-                                  {row.map((val, cIdx) => {
-                                    const x_val = selectedSweepDetail.sensitivity?.values_x[cIdx];
-                                    const y_val = selectedSweepDetail.sensitivity?.values_y[rIdx];
-                                    const isSelected = selectedCell && selectedCell.x === x_val && selectedCell.y === y_val;
-                                    const score = val ?? 0;
-                                    const bgClass =
-                                      val === null
-                                        ? 'bg-ink/[0.03]'
-                                        : score > 2.0
-                                        ? 'bg-emerald-500 text-white'
-                                        : score > 1.2
-                                        ? 'bg-emerald-400/80 text-black'
-                                        : score > 0.5
-                                        ? 'bg-amber-300 text-black'
-                                        : score > 0.0
-                                        ? 'bg-amber-100 text-black'
-                                        : 'bg-rose-400 text-white';
-                                    return (
-                                      <button
-                                        type="button"
-                                        key={cIdx}
-                                        onClick={() => {
-                                          if (x_val !== undefined && y_val !== undefined) {
-                                            setSelectedCell(isSelected ? null : { x: x_val, y: y_val });
-                                          }
-                                        }}
-                                        title={`X (${selectedSweepDetail.sensitivity?.axis_x}): ${x_val}, Y (${selectedSweepDetail.sensitivity?.axis_y}): ${y_val} → Sharpe: ${val?.toFixed(2) ?? 'N/A'} (Click to drill down)`}
-                                        className={cn(
-                                          'h-9 w-12 rounded flex items-center justify-center font-mono text-[10px] font-medium transition hover:scale-105 cursor-pointer',
-                                          bgClass,
-                                          isSelected && 'ring-2 ring-accent ring-offset-2 scale-105 shadow-md font-bold'
-                                        )}
-                                      >
-                                        {val !== null ? val.toFixed(1) : '·'}
-                                      </button>
-                                    );
-                                  })}
+                            {(() => {
+                              const flatVals = selectedSweepDetail.sensitivity.matrix
+                                .flat()
+                                .filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
+                              const minVal = flatVals.length ? Math.min(...flatVals) : 0;
+                              const maxVal = flatVals.length ? Math.max(...flatVals) : 1;
+                              return (
+                                <div className="flex flex-col gap-1">
+                                  {selectedSweepDetail.sensitivity.matrix.map((row, rIdx) => (
+                                    <div key={rIdx} className="flex gap-1">
+                                      {row.map((val, cIdx) => {
+                                        const x_val = selectedSweepDetail.sensitivity?.values_x[cIdx];
+                                        const y_val = selectedSweepDetail.sensitivity?.values_y[rIdx];
+                                        const isSelected = selectedCell && selectedCell.x === x_val && selectedCell.y === y_val;
+                                        const cellStyle = getHeatmapStyle(val, minVal, maxVal);
+                                        return (
+                                          <button
+                                            type="button"
+                                            key={cIdx}
+                                            onClick={() => {
+                                              if (x_val !== undefined && y_val !== undefined) {
+                                                setSelectedCell(isSelected ? null : { x: x_val, y: y_val });
+                                              }
+                                            }}
+                                            style={cellStyle}
+                                            title={`X (${selectedSweepDetail.sensitivity?.axis_x}): ${x_val}, Y (${selectedSweepDetail.sensitivity?.axis_y}): ${y_val} → Sharpe: ${val?.toFixed(2) ?? 'N/A'} (Click to drill down)`}
+                                            className={cn(
+                                              'h-9 w-12 rounded flex items-center justify-center font-mono text-[10px] font-medium transition hover:scale-105 cursor-pointer',
+                                              val === null && 'bg-ink/[0.03]',
+                                              isSelected && 'ring-2 ring-accent ring-offset-2 scale-105 shadow-md font-bold'
+                                            )}
+                                          >
+                                            {val !== null ? val.toFixed(1) : '·'}
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  ))}
+                                  <div className="mt-2 flex items-center justify-center gap-2 text-[10px] font-mono text-ink/55">
+                                    <span>Low ({minVal.toFixed(2)})</span>
+                                    <span className="inline-flex h-2.5 w-28 overflow-hidden rounded-full">
+                                      <span className="flex-1 bg-[#be123c]" />
+                                      <span className="flex-1 bg-[#ea580c]" />
+                                      <span className="flex-1 bg-[#f59e0b]" />
+                                      <span className="flex-1 bg-[#84cc16]" />
+                                      <span className="flex-1 bg-[#059669]" />
+                                    </span>
+                                    <span>High ({maxVal.toFixed(2)})</span>
+                                  </div>
                                 </div>
-                              ))}
-                            </div>
+                              );
+                            })()}
                           </div>
 
                           {/* X-axis values */}
@@ -1281,22 +1382,40 @@ export function OptimizationLab() {
           <div className="space-y-6 lg:col-span-8">
             {selectedHoldoutDetail ? (
               <div className="space-y-6">
-                <div className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs flex items-center justify-between">
+                <div className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <h3 className="text-base font-bold text-ink">{selectedHoldoutDetail.holdout.name}</h3>
                     <p className="text-xs text-ink/50 mt-0.5">
-                      Sealed: {new Date(selectedHoldoutDetail.holdout.sealed_at).toLocaleDateString()} · Budget: {selectedHoldoutDetail.holdout.evaluations_used} of {selectedHoldoutDetail.holdout.budget} consumed
+                      Sealed: {new Date(selectedHoldoutDetail.holdout.sealed_at).toLocaleDateString()} · Budget: {selectedHoldoutDetail.holdout.evaluations_used} of {selectedHoldoutDetail.holdout.budget} consumed · Next run: <span className="font-mono text-ink/80">{holdoutStrategy}</span>
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleEvaluateHoldout(selectedHoldoutDetail.holdout.id)}
-                    disabled={loading || selectedHoldoutDetail.holdout.evaluations_used >= selectedHoldoutDetail.holdout.budget}
-                    className="flex items-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-onaccent shadow-sm transition hover:opacity-90 disabled:opacity-50"
-                  >
-                    <Play className="h-3.5 w-3.5 fill-current" />
-                    {selectedHoldoutDetail.holdout.evaluations_used >= selectedHoldoutDetail.holdout.budget ? 'Budget Exhausted' : 'Evaluate Strategy'}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label htmlFor={holdoutStrategySelectId} className="sr-only">Holdout Strategy</label>
+                    <select
+                      id={holdoutStrategySelectId}
+                      aria-label="Holdout Strategy"
+                      value={holdoutStrategy}
+                      onChange={(e) => setHoldoutStrategy(e.target.value)}
+                      className="rounded-xl border border-ink/[0.12] bg-surface px-3 py-2 text-xs text-ink outline-none focus:border-accent"
+                    >
+                      <option value="buy_and_hold">buy_and_hold (Benchmark)</option>
+                      <option value="sma_cross">sma_cross (Dual SMA Moving Average)</option>
+                      <option value="ema_cross">ema_cross (Exponential Moving Average)</option>
+                      <option value="rsi_reversion">rsi_reversion (RSI Mean Reversion)</option>
+                      {strategies.map((s) => (
+                        <option key={s.id} value={`custom:${s.id}`}>Custom: {s.name}</option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => handleEvaluateHoldout(selectedHoldoutDetail.holdout.id)}
+                      disabled={loading || selectedHoldoutDetail.holdout.evaluations_used >= selectedHoldoutDetail.holdout.budget}
+                      className="flex items-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-onaccent shadow-sm transition hover:opacity-90 disabled:opacity-50"
+                    >
+                      <Play className="h-3.5 w-3.5 fill-current" />
+                      {selectedHoldoutDetail.holdout.evaluations_used >= selectedHoldoutDetail.holdout.budget ? 'Budget Exhausted' : 'Evaluate Strategy'}
+                    </button>
+                  </div>
                 </div>
 
                 {/* Audit trail */}
@@ -1341,6 +1460,7 @@ export function OptimizationLab() {
                             <thead>
                               <tr className="border-b border-ink/[0.08] text-ink/50 text-[11px]">
                                 <th className="py-2">#</th>
+                                <th className="py-2">Strategy</th>
                                 <th className="py-2">Status</th>
                                 <th className="py-2">Evaluated At</th>
                                 <th className="py-2 text-right"><MetricLabel metric="sharpe_ratio" className="justify-end">Sharpe</MetricLabel></th>
@@ -1354,9 +1474,16 @@ export function OptimizationLab() {
                                 const m = (ev.metrics as Record<string, unknown>) ?? {};
                                 const status = ev.status ?? (m.valid !== false ? 'succeeded' : 'failed');
                                 const runId = ev.run_id ?? ev.id;
+                                const strategyName =
+                                  (ev as { strategy?: string; strategy_name?: string }).strategy ??
+                                  (ev as { strategy?: string; strategy_name?: string }).strategy_name ??
+                                  (typeof m.strategy === 'string' ? m.strategy : undefined) ??
+                                  holdoutEvalStrategies[ev.id] ??
+                                  'buy_and_hold';
                                 return (
                                   <tr key={ev.id} className="hover:bg-ink/[0.02]">
                                     <td className="py-2 font-mono font-medium text-ink/80">#{ev.evaluation_num}</td>
+                                    <td className="py-2 font-mono text-[11px] text-ink/80">{strategyName}</td>
                                     <td className="py-2">
                                       <span className={cn(
                                         'px-1.5 py-0.5 rounded text-[10px] font-medium uppercase tracking-wider',

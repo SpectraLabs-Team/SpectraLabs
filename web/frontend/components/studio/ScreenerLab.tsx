@@ -228,35 +228,36 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
     if (minAvgVol && !Number.isNaN(parseFloat(minAvgVol))) {
       technical_filters.push({
         type: 'MinAvgVolume',
-        min_vol: parseFloat(minAvgVol),
-        period: 20,
+        value: { min_vol: parseFloat(minAvgVol), period: 20 },
       });
     }
     if (rsiMin && rsiMax) {
       technical_filters.push({
         type: 'RsiRange',
-        min: parseFloat(rsiMin) || 0,
-        max: parseFloat(rsiMax) || 100,
-        period: 14,
+        value: {
+          min: parseFloat(rsiMin) || 0,
+          max: parseFloat(rsiMax) || 100,
+          period: 14,
+        },
       });
     }
     if (smaFilter === 'above20') {
-      technical_filters.push({ type: 'PriceAboveSma', period: 20 });
+      technical_filters.push({ type: 'PriceAboveSma', value: { period: 20 } });
     } else if (smaFilter === 'below20') {
-      technical_filters.push({ type: 'PriceBelowSma', period: 20 });
+      technical_filters.push({ type: 'PriceBelowSma', value: { period: 20 } });
     } else if (smaFilter === 'above50') {
-      technical_filters.push({ type: 'PriceAboveSma', period: 50 });
+      technical_filters.push({ type: 'PriceAboveSma', value: { period: 50 } });
     } else if (smaFilter === 'below50') {
-      technical_filters.push({ type: 'PriceBelowSma', period: 50 });
+      technical_filters.push({ type: 'PriceBelowSma', value: { period: 50 } });
     } else if (smaFilter === 'above200') {
-      technical_filters.push({ type: 'PriceAboveSma', period: 200 });
+      technical_filters.push({ type: 'PriceAboveSma', value: { period: 200 } });
     } else if (smaFilter === 'below200') {
-      technical_filters.push({ type: 'PriceBelowSma', period: 200 });
+      technical_filters.push({ type: 'PriceBelowSma', value: { period: 200 } });
     }
     if (highLowFilter === 'newHigh') {
-      technical_filters.push({ type: 'NewHigh', period: 20 });
+      technical_filters.push({ type: 'NewHigh', value: { period: 20 } });
     } else if (highLowFilter === 'newLow') {
-      technical_filters.push({ type: 'NewLow', period: 20 });
+      technical_filters.push({ type: 'NewLow', value: { period: 20 } });
     }
 
     const fundamental_filters: FundamentalFilter[] = [];
@@ -330,7 +331,11 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
     }
 
     try {
-      if (selectedScreenId && selectedScreenId !== 'custom') {
+      const isPresetOrCustom =
+        !selectedScreenId ||
+        selectedScreenId === 'custom' ||
+        selectedScreenId.startsWith('preset:');
+      if (!isPresetOrCustom) {
         const result = await runScreen(selectedScreenId, { universe: targetSymbols });
         setScreenResult(result);
         success('Screen Completed', `Found ${result.matches.length} matching candidates`);
@@ -355,10 +360,15 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
   };
 
   // 4. Save Screen Definition (Task 1 & 2)
+  const isSavedUserScreen =
+    Boolean(selectedScreenId) &&
+    selectedScreenId !== 'custom' &&
+    !selectedScreenId.startsWith('preset:');
+
   const handleSaveScreen = async () => {
     const def = compileCurrentDefinition();
     try {
-      if (selectedScreenId && selectedScreenId !== 'custom') {
+      if (isSavedUserScreen) {
         const updated = await saveScreenVersion(selectedScreenId, def);
         success(
           'New Version Saved',
@@ -565,41 +575,102 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                 </button>
               </div>
 
-              {/* Saved Screen Selector (Task 1 & 2) */}
+              {/* Saved Screen & Preset Selector */}
               <div className="mb-4 space-y-1.5">
-                <label className="text-[11px] font-mono uppercase tracking-wider text-ink/55">Saved Screen</label>
-                <div className="flex gap-2">
+                <label className="text-[11px] font-mono uppercase tracking-wider text-ink/55">
+                  Screen Template &amp; Saved Screens
+                </label>
+                <div className="flex items-center gap-2 min-w-0">
                   <select
                     value={selectedScreenId}
                     onChange={(e) => {
-                      setSelectedScreenId(e.target.value);
-                      const s = savedScreens.find((sc) => sc.id === e.target.value);
-                      if (s) {
-                        setDefinition(s.definition);
+                      const val = e.target.value;
+                      setSelectedScreenId(val);
+                      if (val === 'preset:momentum') {
+                        setMinPrice('20');
+                        setMaxPrice('');
+                        setMinAvgVol('1000000');
+                        setRsiMin('55');
+                        setRsiMax('75');
+                        setSmaFilter('above50');
+                        setHighLowFilter('newHigh');
+                        setMinMarketCapM('10000');
+                        setMinPe('');
+                        setMaxPe('');
+                        setMinMarginPct('10');
+                      } else if (val === 'preset:oversold') {
+                        setMinPrice('10');
+                        setMaxPrice('');
+                        setMinAvgVol('500000');
+                        setRsiMin('15');
+                        setRsiMax('35');
+                        setSmaFilter('below200');
+                        setHighLowFilter('none');
+                        setMinMarketCapM('2000');
+                        setMinPe('');
+                        setMaxPe('22');
+                        setMinMarginPct('8');
+                      } else if (val === 'preset:quality') {
+                        setMinPrice('25');
+                        setMaxPrice('');
+                        setMinAvgVol('500000');
+                        setRsiMin('35');
+                        setRsiMax('68');
+                        setSmaFilter('above200');
+                        setHighLowFilter('none');
+                        setMinMarketCapM('50000');
+                        setMinPe('10');
+                        setMaxPe('35');
+                        setMinMarginPct('18');
+                      } else {
+                        const s = savedScreens.find((sc) => sc.id === val);
+                        if (s) {
+                          setDefinition(s.definition);
+                        }
                       }
                     }}
-                    className="min-w-0 flex-1 rounded-xl border border-ink/10 bg-canvas/70 px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                    className="min-w-0 flex-1 truncate rounded-xl border border-ink/10 bg-canvas/70 px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-cyan-500"
                   >
                     <option value="custom">Custom Filter Definition</option>
-                    {savedScreens.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name} (v{s.latest_version})
-                      </option>
-                    ))}
+                    <optgroup label="Built-in Presets">
+                      <option value="preset:momentum">Preset: Momentum Breakout (Above 50 SMA)</option>
+                      <option value="preset:oversold">Preset: Oversold Value (RSI &lt; 35, P/E &lt; 22)</option>
+                      <option value="preset:quality">Preset: Quality Compounders (Margin ≥ 18%)</option>
+                    </optgroup>
+                    {savedScreens.length > 0 && (
+                      <optgroup label="Your Saved Screens">
+                        {savedScreens.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.name} (v{s.latest_version})
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
                   </select>
                   <button
                     type="button"
                     onClick={() => {
-                      setScreenNameInput(definition.name || 'Growth Screen');
+                      setScreenNameInput(
+                        isSavedUserScreen
+                          ? savedScreens.find((s) => s.id === selectedScreenId)?.name || 'My Screen'
+                          : 'My Custom Screen'
+                      );
                       setIsSavingModalOpen(true);
                     }}
-                    title="Save Screen Definition"
-                    className="flex items-center gap-1 rounded-xl bg-cyan-500/10 border border-cyan-500/20 px-2.5 py-1.5 text-xs font-semibold text-cyan-400 hover:bg-cyan-500/20 transition"
+                    title={
+                      isSavedUserScreen
+                        ? 'Save updated filters as a new version of this screen'
+                        : 'Save current filters as a new reusable screen in the dropdown'
+                    }
+                    className="shrink-0 whitespace-nowrap flex items-center gap-1 rounded-xl bg-cyan-500/10 border border-cyan-500/20 px-2.5 py-1.5 text-xs font-semibold text-cyan-400 hover:bg-cyan-500/20 transition"
                   >
                     <Save className="h-3.5 w-3.5" />
-                    <span>Save</span>
+                    <span>{isSavedUserScreen ? 'Save Version' : 'Save as New'}</span>
                   </button>
                 </div>
+                <p className="text-[10.5px] text-ink/45">
+                  Pick a preset or saved screen, or customize filters below and click <strong>Save as New</strong> to add it to this list.
+                </p>
               </div>
 
               {/* Target Universe Scope */}
@@ -1129,7 +1200,9 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <GlassCard className="w-full max-w-md p-5 rounded-2xl border border-ink/15 shadow-2xl">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-base font-bold">Save Screen Definition</h3>
+              <h3 className="text-base font-bold">
+                {isSavedUserScreen ? 'Save New Screen Version' : 'Save as New Screen Template'}
+              </h3>
               <button
                 type="button"
                 onClick={() => setIsSavingModalOpen(false)}
@@ -1150,7 +1223,9 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                 />
               </div>
               <p className="text-[11px] text-ink/50">
-                Screener definitions are versioned and immutable once saved. Any future adjustments create a new version without overwriting history.
+                {isSavedUserScreen
+                  ? 'Saves your updated filters as an immutable new version of this saved screen without overwriting earlier versions.'
+                  : 'Creates a new reusable screen in the "Screen Template & Saved Screens" dropdown so you can switch between multiple custom screens anytime.'}
               </p>
               <div className="flex justify-end gap-2 pt-2">
                 <button

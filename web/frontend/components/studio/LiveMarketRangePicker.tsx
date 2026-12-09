@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { CalendarRange, DownloadCloud, Loader2 } from 'lucide-react';
-import { loadLiveMarketDataset } from '@/lib/liveMarketDataset';
+import { fetchLiveMarketCsv, loadLiveMarketDataset } from '@/lib/liveMarketDataset';
 import { useToast } from '@/components/ui/StudioToast';
 
 const CURRENT_YEAR = new Date().getFullYear();
@@ -12,11 +12,13 @@ const QUICK_SYMBOLS = ['AAPL', 'NVDA', 'MSFT', 'SPY', 'RELIANCE.NS', 'TCS.NS'];
 export function LiveMarketRangePicker({
   defaultSymbol = 'AAPL',
   onLoaded,
+  onCsvLoaded,
   onDatasetsChanged,
   compact = false,
 }: {
   defaultSymbol?: string;
-  onLoaded: (datasetVersionId: string, label: string) => void;
+  onLoaded?: (datasetVersionId: string, label: string) => void;
+  onCsvLoaded?: (csv: string, meta: { symbol: string; fromYear: number; toYear: number; rows: number }) => void;
   onDatasetsChanged?: () => void;
   compact?: boolean;
 }) {
@@ -30,6 +32,24 @@ export function LiveMarketRangePicker({
   const handleLoad = async () => {
     if (!symbol.trim() || phase) return;
     try {
+      if (onCsvLoaded && !onLoaded) {
+        setPhase('fetch');
+        const res = await fetchLiveMarketCsv({
+          symbol,
+          fromYear,
+          toYear,
+          timeframe: '1Day',
+        });
+        setLastInfo(`${res.symbol} ${res.fromYear}–${res.toYear} (${res.rows} bars)`);
+        onCsvLoaded(res.csv, {
+          symbol: res.symbol,
+          fromYear: res.fromYear,
+          toYear: res.toYear,
+          rows: res.rows,
+        });
+        success(`Loaded ${res.rows} real bars for ${res.symbol} (${res.fromYear}–${res.toYear})`);
+        return;
+      }
       const res = await loadLiveMarketDataset({
         symbol,
         fromYear,
@@ -39,7 +59,7 @@ export function LiveMarketRangePicker({
       });
       setLastInfo(`${res.symbol} ${res.fromYear}–${res.toYear} (${res.rows} bars)`);
       onDatasetsChanged?.();
-      onLoaded(res.datasetVersionId, res.datasetName);
+      onLoaded?.(res.datasetVersionId, res.datasetName);
       success(`Loaded ${res.rows} real bars for ${res.symbol} (${res.fromYear}–${res.toYear})`);
     } catch (e) {
       toastError(e instanceof Error ? e.message : 'Could not load live market range.');

@@ -687,6 +687,45 @@ export const metricDefinitions = {
     learnPath: '/learn/paper-trading/order-statuses',
     category: 'account',
   },
+  mean_ic: {
+    name: 'Mean Information Coefficient (IC)',
+    shortDescription: 'Cross-sectional Spearman rank correlation between signal scores and forward asset returns over the chosen horizon.',
+    learnPath: m('alpha'),
+    category: 'validation',
+    formula: 'ρ(rank(signalₜ), rank(returnₜ₊ₕ))',
+    interpretation: 'Values above 0.03–0.05 with consistent positive sign indicate real cross-sectional predictive power.',
+  },
+  ic_t_stat: {
+    name: 'IC t-Statistic',
+    shortDescription: 'Statistical significance of Mean IC across rebalance periods, testing whether predictive power differs from zero.',
+    learnPath: m('probabilistic-sharpe-ratio'),
+    category: 'validation',
+    formula: 'mean(IC) / (stdev(IC) / √N)',
+    interpretation: '|t| ≥ 2.0 corresponds roughly to 95% confidence that the signal IC is not noise.',
+  },
+  decay_half_life: {
+    name: 'Signal Decay Half-Life (t₁/₂)',
+    shortDescription: 'Estimated trading days until the signal’s predictive Information Coefficient falls to half of its initial strength.',
+    learnPath: m('alpha'),
+    category: 'validation',
+    formula: 'IC(h) ≈ IC₀ · 2^(−h / t₁/₂)',
+    interpretation: 'Short half-life signals require faster rebalancing and lower transaction costs.',
+  },
+  quantile_spread: {
+    name: 'Quantile Spread (Top − Bottom)',
+    shortDescription: 'Forward return difference between the highest-ranked quantile (e.g. Q5) and lowest-ranked quantile (Q1), in basis points.',
+    learnPath: m('alpha'),
+    category: 'validation',
+    formula: 'E[R | Q_top] − E[R | Q₁]',
+    interpretation: 'Positive monotonic spread confirms a long-short factor portfolio captures alpha across quantiles.',
+  },
+  top_quantile_turnover: {
+    name: 'Top Quantile Turnover',
+    shortDescription: 'Share of assets in the top quantile portfolio replaced on each consecutive rebalance date.',
+    learnPath: m('turnover'),
+    category: 'costs',
+    interpretation: 'High turnover increases spread and slippage drag; compare against Quantile Spread in bps.',
+  },
 } satisfies Record<string, MetricDefinition>;
 
 export type MetricId = keyof typeof metricDefinitions;

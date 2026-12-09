@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireWorkspace } from '@/lib/workspaces';
+import { requireWorkspace } from '@/lib/server/requireUser';
 
 export interface SymbolSearchResult {
   symbol: string;

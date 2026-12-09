@@ -2,11 +2,17 @@ import { followIngest, ingest, uploadFile, type IngestResult, type IngestSetting
 import { SAMPLE_COLUMNS } from '@/lib/sampleCsv';
 
 export interface LiveMarketBar {
-  time: number | string;
-  open: number;
-  high: number;
-  low: number;
-  close: number;
+  t?: number | string;
+  o?: number;
+  h?: number;
+  l?: number;
+  c?: number;
+  v?: number;
+  time?: number | string;
+  open?: number;
+  high?: number;
+  low?: number;
+  close?: number;
   volume?: number;
 }
 
@@ -52,7 +58,7 @@ export async function loadLiveMarketDataset(opts: {
   const sym = opts.symbol.trim().toUpperCase();
   const fromYear = Math.min(opts.fromYear, opts.toYear);
   const toYear = Math.max(opts.fromYear, opts.toYear);
-  const timeframe = opts.timeframe ?? '1D';
+  const timeframe = opts.timeframe ?? '1Day';
 
   opts.onPhase?.('fetch');
   const res = await fetch(
@@ -68,11 +74,54 @@ export async function loadLiveMarketDataset(opts: {
     throw new Error(data.error || `No live market bars returned for ${sym} (${fromYear}-${toYear}).`);
   }
 
+  const normalized = data.bars
+    .map((b) => {
+      const rawTime = b.t ?? b.time;
+      const open = b.o ?? b.open;
+      const high = b.h ?? b.high;
+      const low = b.l ?? b.low;
+      const close = b.c ?? b.close;
+      const volume = b.v ?? b.volume ?? 1000;
+      if (
+        rawTime == null ||
+        typeof open !== 'number' ||
+        typeof high !== 'number' ||
+        typeof low !== 'number' ||
+        typeof close !== 'number' ||
+        !Number.isFinite(open) ||
+        !Number.isFinite(high) ||
+        !Number.isFinite(low) ||
+        !Number.isFinite(close)
+      ) {
+        return null;
+      }
+      const ts = toIsoTimestamp(rawTime);
+      const ms = Date.parse(ts);
+      if (Number.isNaN(ms)) return null;
+      return {
+        ms,
+        ts,
+        open,
+        high: Math.max(high, open, close),
+        low: Math.min(low, open, close),
+        close,
+        volume: Math.max(1, Math.round(volume)),
+      };
+    })
+    .filter((row): row is NonNullable<typeof row> => row !== null)
+    .sort((a, b) => a.ms - b.ms);
+
+  // Deduplicate identical timestamps so strict ingest validation passes cleanly
+  const seenTs = new Set<string>();
   const lines = ['timestamp,symbol,open,high,low,close,volume'];
-  for (const b of data.bars) {
-    const ts = toIsoTimestamp(b.time);
-    const vol = Math.max(1, Math.round(b.volume ?? 1000));
-    lines.push(`${ts},${sym},${b.open},${b.high},${b.low},${b.close},${vol}`);
+  for (const row of normalized) {
+    if (seenTs.has(row.ts)) continue;
+    seenTs.add(row.ts);
+    lines.push(`${row.ts},${sym},${row.open},${row.high},${row.low},${row.close},${row.volume}`);
+  }
+
+  if (lines.length <= 1) {
+    throw new Error(`Live bars for ${sym} (${fromYear}-${toYear}) contained no valid OHLCV rows.`);
   }
 
   const datasetName = `${sym} (${fromYear}-${toYear} ${timeframe})`;

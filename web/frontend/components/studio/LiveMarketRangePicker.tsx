@@ -34,7 +34,7 @@ export function LiveMarketRangePicker({
         symbol,
         fromYear,
         toYear,
-        timeframe: '1D',
+        timeframe: '1Day',
         onPhase: setPhase,
       });
       setLastInfo(`${res.symbol} ${res.fromYear}–${res.toYear} (${res.rows} bars)`);

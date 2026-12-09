@@ -93,9 +93,10 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
 
   // Watchlist state (Task 8: fully synced with userState['watchlist'] and PaperLab)
   const [watchlist, setWatchlist] = useState<string[]>(INITIAL_WATCHLIST);
-  const [watchlistCategory, setWatchlistCategory] = useState<'my' | 'stocks' | 'india' | 'crypto' | 'etfs' | 'volatility'>('my');
+  const [watchlistCategory, setWatchlistCategory] = useState<'my' | 'all' | 'stocks' | 'india' | 'crypto' | 'etfs' | 'commodities'>('my');
   const [watchlistSearch, setWatchlistSearch] = useState('');
   const [debouncedWatchlistSearch, setDebouncedWatchlistSearch] = useState('');
+  const [liveWatchlistResults, setLiveWatchlistResults] = useState<CuratedAsset[]>([]);
   const [watchlistSort, setWatchlistSort] = useState<'default' | 'change' | 'price' | 'name'>('default');
   const [draggedSymbol, setDraggedSymbol] = useState<string | null>(null);
   const watchlistSaver = useRef<StateSaver<string[]> | null>(null);
@@ -110,7 +111,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
   const [savedScreens, setSavedScreens] = useState<ScreenView[]>([]);
   const [selectedScreenId, setSelectedScreenId] = useState<string>('custom');
   const [definition, setDefinition] = useState<ScreenDefinition>(DEFAULT_DEFINITION);
-  const [universeScope, setUniverseScope] = useState<'all' | 'watchlist' | 'stocks' | 'india' | 'crypto' | 'etfs' | 'volatility'>('all');
+  const [universeScope, setUniverseScope] = useState<'all' | 'watchlist' | 'stocks' | 'india' | 'crypto' | 'etfs'>('all');
 
   // Filter editing state (Task 5)
   const [minPrice, setMinPrice] = useState<string>('10');
@@ -134,6 +135,8 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
   // Execution state (Task 3, 4, 6)
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [screenResult, setScreenResult] = useState<ScreenResult | null>(null);
+  const [matchPage, setMatchPage] = useState(1);
+  const MATCHES_PER_PAGE = 20;
   const [filterDrawerOpen, setFilterDrawerOpen] = useState<boolean>(true);
   const [screenNameInput, setScreenNameInput] = useState<string>('');
   const [isSavingModalOpen, setIsSavingModalOpen] = useState<boolean>(false);
@@ -431,6 +434,8 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
           changePct: 0.0,
         };
       });
+    } else if (watchlistCategory === 'all') {
+      baseList = CURATED_WATCHLIST_ITEMS;
     } else {
       baseList = CURATED_WATCHLIST_ITEMS.filter((item) => item.category === watchlistCategory);
     }
@@ -439,11 +444,47 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
     const filtered = !q ? baseList : baseList.filter(
       (item) => item.symbol.toLowerCase().includes(q) || item.name.toLowerCase().includes(q)
     );
+    if (q.length >= 2) {
+      for (const r of liveWatchlistResults) {
+        if (!filtered.some((item) => item.symbol === r.symbol)) {
+          filtered.push(r);
+        }
+      }
+    }
     if (watchlistSort === 'change') return [...filtered].sort((a, b) => b.changePct - a.changePct);
     if (watchlistSort === 'price') return [...filtered].sort((a, b) => b.defaultPrice - a.defaultPrice);
     if (watchlistSort === 'name') return [...filtered].sort((a, b) => a.name.localeCompare(b.name));
     return filtered;
   }, [watchlistCategory, watchlist, debouncedWatchlistSearch, watchlistSort]);
+
+  useEffect(() => {
+    const q = debouncedWatchlistSearch.trim();
+    if (q.length < 2) {
+      setLiveWatchlistResults([]);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(`/api/paper/market/search?q=${encodeURIComponent(q)}`);
+        if (!res.ok || cancelled) return;
+        const data = await res.json();
+        if (cancelled) return;
+        setLiveWatchlistResults(
+          (data?.results || []).map((r: { symbol: string; name: string; type?: string }) => ({
+            symbol: r.symbol,
+            name: r.name,
+            category: r.type === 'CRYPTOCURRENCY' ? 'crypto' : r.symbol.endsWith('.NS') || r.symbol.endsWith('.BO') || r.symbol === '^NSEI' ? 'india' : 'stocks',
+            defaultPrice: 0,
+            changePct: 0,
+          }))
+        );
+      } catch {
+        // ignore search errors
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [debouncedWatchlistSearch]);
 
   const reorderWatchlist = (target: string) => {
     if (!draggedSymbol || draggedSymbol === target || watchlistCategory !== 'my') return;
@@ -640,13 +681,12 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                   onChange={(e) => setUniverseScope(e.target.value as any)}
                   className="w-full rounded-xl border border-ink/10 bg-canvas/70 px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-cyan-500"
                 >
-                  <option value="all">All Market Symbols ({CURATED_WATCHLIST_ITEMS.length})</option>
+                  <option value="all">All Market Symbols</option>
                   <option value="watchlist">My Watchlist ({watchlist.length})</option>
                   <option value="stocks">US Stocks</option>
                   <option value="india">Indian Stocks</option>
                   <option value="crypto">Crypto 24/7</option>
-                  <option value="etfs">Indices & ETFs</option>
-                  <option value="volatility">High Beta & Volatility</option>
+                  <option value="etfs">Indices &amp; ETFs</option>
                 </select>
               </div>
 
@@ -661,7 +701,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                   {/* Price Min / Max */}
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-[10px] text-ink/60">Min Price ($)</label>
+                      <label className="text-[10px] text-ink/60">Min Price</label>
                       <input
                         type="number"
                         placeholder="10"
@@ -671,7 +711,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] text-ink/60">Max Price ($)</label>
+                      <label className="text-[10px] text-ink/60">Max Price</label>
                       <input
                         type="number"
                         placeholder="Any"
@@ -697,7 +737,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                   {/* RSI Range */}
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-[10px] text-ink/60">RSI(14) Min</label>
+                      <label className="text-[10px] text-ink/60">RSI Min</label>
                       <input
                         type="number"
                         placeholder="30"
@@ -707,7 +747,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] text-ink/60">RSI(14) Max</label>
+                      <label className="text-[10px] text-ink/60">RSI Max</label>
                       <input
                         type="number"
                         placeholder="70"
@@ -759,7 +799,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
 
                   {/* Market Cap */}
                   <div>
-                    <label className="text-[10px] text-ink/60">Min Market Cap ($ Millions)</label>
+                    <label className="text-[10px] text-ink/60">Min Market Cap (M)</label>
                     <input
                       type="number"
                       placeholder="1000"
@@ -923,7 +963,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                         <th className="py-2.5 px-3">Symbol</th>
                         <th className="py-2.5 px-3">Price</th>
                         <th className="py-2.5 px-3">Volume</th>
-                        <th className="py-2.5 px-3">RSI(14)</th>
+                        <th className="py-2.5 px-3">RSI</th>
                         <th className="py-2.5 px-3">P/E Ratio</th>
                         <th className="py-2.5 px-3">Net Margin</th>
                         <th className="py-2.5 px-3">Rank Score</th>
@@ -931,7 +971,9 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-ink/[0.06]">
-                      {screenResult.matches.map((m) => {
+                      {screenResult.matches
+                        .slice((matchPage - 1) * MATCHES_PER_PAGE, matchPage * MATCHES_PER_PAGE)
+                        .map((m) => {
                         const isStarred = watchlist.includes(m.symbol);
                         return (
                           <tr key={m.symbol} className="hover:bg-ink/[0.02] transition">
@@ -939,7 +981,8 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                               {m.symbol}
                             </td>
                             <td className="py-2.5 px-3 font-mono">
-                              ${formatMetric(m.last_price, (v) => v.toFixed(2))}
+                              {m.symbol.endsWith('.NS') || m.symbol.endsWith('.BO') || m.symbol === '^NSEI' ? '₹' : '$'}
+                              {formatMetric(m.last_price, (v) => v.toFixed(2))}
                             </td>
                             <td className="py-2.5 px-3 font-mono text-ink/70">
                               {formatMetric(m.last_volume, (v) => formatCompact(v))}
@@ -975,6 +1018,68 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                       })}
                     </tbody>
                   </table>
+                  {screenResult.matches.length > MATCHES_PER_PAGE && (() => {
+                    const total = screenResult.matches.length;
+                    const totalPages = Math.ceil(total / MATCHES_PER_PAGE);
+                    const start = (matchPage - 1) * MATCHES_PER_PAGE + 1;
+                    const end = Math.min(matchPage * MATCHES_PER_PAGE, total);
+                    return (
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-ink/10 pt-3 text-xs text-ink/60">
+                        <span>
+                          Showing <span className="font-mono font-semibold text-ink">{start}–{end}</span> of{' '}
+                          <span className="font-mono font-semibold text-ink">{total}</span>
+                        </span>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={matchPage <= 1}
+                            onClick={() => setMatchPage((p) => Math.max(1, p - 1))}
+                            className="rounded-lg border border-ink/10 px-2.5 py-1 text-[11px] font-medium hover:bg-ink/[0.05] disabled:opacity-40"
+                          >
+                            Prev
+                          </button>
+                          {(() => {
+                            const pages: (number | 'ellipsis')[] = [];
+                            for (let p = 1; p <= totalPages; p++) {
+                              if (p === 1 || p === totalPages || Math.abs(p - matchPage) <= 1) {
+                                pages.push(p);
+                              } else if (pages[pages.length - 1] !== 'ellipsis') {
+                                pages.push('ellipsis');
+                              }
+                            }
+                            return pages.map((item, idx) =>
+                              item === 'ellipsis' ? (
+                                <span key={`e-${idx}`} className="px-1.5 text-[11px] text-ink/40">
+                                  …
+                                </span>
+                              ) : (
+                                <button
+                                  key={item}
+                                  type="button"
+                                  onClick={() => setMatchPage(item)}
+                                  className={`rounded-lg px-2.5 py-1 font-mono text-[11px] font-semibold transition ${
+                                    item === matchPage
+                                      ? 'bg-cyan-500/20 text-accent border border-cyan-500/30'
+                                      : 'border border-ink/10 hover:bg-ink/[0.05]'
+                                  }`}
+                                >
+                                  {item}
+                                </button>
+                              )
+                            );
+                          })()}
+                          <button
+                            type="button"
+                            disabled={matchPage >= totalPages}
+                            onClick={() => setMatchPage((p) => Math.min(totalPages, p + 1))}
+                            className="rounded-lg border border-ink/10 px-2.5 py-1 text-[11px] font-medium hover:bg-ink/[0.05] disabled:opacity-40"
+                          >
+                            Next
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
               )}
             </GlassCard>
@@ -989,7 +1094,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
             {/* Category Filter Pills & Search Toolbar */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
               <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-                {(['my', 'stocks', 'india', 'crypto', 'etfs', 'volatility'] as const).map((cat) => (
+                {(['my', 'all', 'stocks', 'india', 'crypto', 'etfs', 'commodities'] as const).map((cat) => (
                   <button
                     key={cat}
                     type="button"
@@ -1001,7 +1106,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                         : 'border border-ink/10 text-ink/60 hover:text-ink hover:bg-ink/[0.04]'
                     )}
                   >
-                    {cat === 'my' ? `My Watchlist (${watchlist.length})` : WATCHLIST_CATEGORY_LABELS[cat]}
+                    {cat === 'my' ? `My Watchlist (${watchlist.length})` : cat === 'all' ? 'All' : WATCHLIST_CATEGORY_LABELS[cat]}
                   </button>
                 ))}
               </div>
@@ -1057,7 +1162,10 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                         </span>
                       </div>
                       <div className="text-[11px] text-ink/60 truncate max-w-[140px]">{asset.name}</div>
-                      <div className="text-xs font-mono mt-1">${asset.defaultPrice.toFixed(2)}</div>
+                      <div className="text-xs font-mono mt-1">
+                        {asset.symbol.endsWith('.NS') || asset.symbol.endsWith('.BO') || asset.symbol === '^NSEI' ? '₹' : '$'}
+                        {asset.defaultPrice.toFixed(2)}
+                      </div>
                     </div>
 
                     <div className="flex items-center gap-1.5">

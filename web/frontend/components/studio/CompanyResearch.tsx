@@ -48,8 +48,9 @@ const RATIO_GROUPS: { key: RatioView['group']; title: string }[] = [
 /** M38: one company's statements, tie-outs, ratios with formulas, peers, valuation history and health scorecard. */
 export function CompanyResearch() {
   const [symbolInput, setSymbolInput] = useState('');
+  const [liveResults, setLiveResults] = useState<Array<{ symbol: string; name: string; category: 'stocks' }>>([]);
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [dropdownCat, setDropdownCat] = useState<'all' | 'stocks' | 'etfs' | 'volatility'>('all');
+  const [dropdownCat, setDropdownCat] = useState<'all' | 'stocks' | 'etfs'>('all');
   const [asOfInput, setAsOfInput] = useState('');
   const [peersInput, setPeersInput] = useState('');
   const [multiple, setMultiple] = useState<string>('pe_ratio');
@@ -165,6 +166,29 @@ export function CompanyResearch() {
     URL.revokeObjectURL(url);
   };
 
+  useEffect(() => {
+    const q = symbolInput.trim();
+    if (q.length < 2) {
+      setLiveResults([]);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/paper/market/search?q=${encodeURIComponent(q)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        setLiveResults(
+          (data?.results || [])
+            .filter((r: { type?: string }) => r.type !== 'CRYPTOCURRENCY')
+            .map((r: { symbol: string; name: string }) => ({ symbol: r.symbol, name: r.name, category: 'stocks' as const }))
+        );
+      } catch {
+        // ignore search errors
+      }
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [symbolInput]);
+
   const changeMultiple = (m: string) => {
     setMultiple(m);
     if (profile) {
@@ -205,7 +229,6 @@ export function CompanyResearch() {
                       { key: 'all', label: 'All' },
                       { key: 'stocks', label: 'Stocks' },
                       { key: 'etfs', label: 'Indices & ETFs' },
-                      { key: 'volatility', label: 'High Beta' },
                     ] as const
                   ).map((tab) => {
                     const q = symbolInput.trim().toLowerCase();
@@ -235,19 +258,27 @@ export function CompanyResearch() {
                   })}
                 </div>
                 <div className="max-h-72 overflow-y-auto divide-y divide-ink/[0.04]">
-                  {CURATED_WATCHLIST_ITEMS.filter(
-                    (c) =>
-                      c.category !== 'crypto' &&
-                      (dropdownCat === 'all' || c.category === dropdownCat) &&
-                      (!symbolInput.trim() ||
-                        c.symbol.toLowerCase().includes(symbolInput.trim().toLowerCase()) ||
-                        c.name.toLowerCase().includes(symbolInput.trim().toLowerCase()))
-                  ).map((c) => {
+                  {(() => {
+                    const q = symbolInput.trim().toLowerCase();
+                    const local = CURATED_WATCHLIST_ITEMS.filter(
+                      (c) =>
+                        c.category !== 'crypto' &&
+                        (dropdownCat === 'all' || c.category === dropdownCat) &&
+                        (!q || c.symbol.toLowerCase().includes(q) || c.name.toLowerCase().includes(q))
+                    );
+                    const merged = [...local];
+                    if (q.length >= 2 && (dropdownCat === 'all' || dropdownCat === 'stocks')) {
+                      for (const r of liveResults) {
+                        if (!merged.some((m) => m.symbol === r.symbol)) {
+                          merged.push({ ...r, defaultPrice: 100, changePct: 0 });
+                        }
+                      }
+                    }
+                    return merged;
+                  })().map((c) => {
                     const badge =
                       c.category === 'etfs'
                         ? 'ETF'
-                        : c.category === 'volatility'
-                        ? 'High Beta'
                         : 'Stock';
                     return (
                       <button
@@ -261,7 +292,7 @@ export function CompanyResearch() {
                         className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-xs transition hover:bg-accent/10"
                       >
                         <span className="flex min-w-0 items-center gap-3">
-                          <span className="w-14 shrink-0 font-mono font-bold text-ink">{c.symbol}</span>
+                          <span className="min-w-[4.5rem] shrink-0 whitespace-nowrap font-mono font-bold text-ink">{c.symbol}</span>
                           <span className="truncate text-ink/70">{c.name}</span>
                         </span>
                         <span className="shrink-0 rounded-md border border-ink/10 bg-ink/[0.03] px-1.5 py-0.5 font-mono text-[10px] text-ink/55">

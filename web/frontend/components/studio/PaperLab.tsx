@@ -333,8 +333,9 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
   // Watchlist & Search state
   const [watchlist, setWatchlist] = useState<string[]>(INITIAL_WATCHLIST);
   const { hidden: hidePnl, toggle: toggleHidePnl } = usePrivacyMask();
-  const [watchlistCategory, setWatchlistCategory] = useState<'my' | 'stocks' | 'india' | 'crypto' | 'etfs' | 'volatility'>('my');
+  const [watchlistCategory, setWatchlistCategory] = useState<'my' | 'all' | 'stocks' | 'india' | 'crypto' | 'etfs' | 'commodities'>('my');
   const [searchQuery, setSearchQuery] = useState('');
+  const [liveSearchResults, setLiveSearchResults] = useState<AlpacaAsset[]>([]);
   const [selectedSymbol, setSelectedSymbol] = useState('AAPL');
 
   useEffect(() => {
@@ -1128,7 +1129,39 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
     : (account ? parseFloat(account.equity) : 0);
   const effectiveBuyingPower = isSandbox ? sandboxCash * 2 : (account ? parseFloat(account.buying_power) : 0);
 
-  // Filtered symbols from search (combines Alpaca assets and curated stocks)
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (q.length < 2) {
+      setLiveSearchResults([]);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/paper/market/search?q=${encodeURIComponent(q)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const items: AlpacaAsset[] = (data?.results || []).map((r: { symbol: string; name: string; exchange?: string; type?: string }) => ({
+          id: r.symbol,
+          class: r.type === 'CRYPTOCURRENCY' ? 'crypto' : 'us_equity',
+          exchange: r.exchange || 'YAHOO',
+          symbol: r.symbol,
+          name: r.name,
+          status: 'active',
+          tradable: true,
+          marginable: false,
+          shortable: false,
+          easy_to_borrow: false,
+          fractionable: true,
+        }));
+        setLiveSearchResults(items);
+      } catch {
+        // ignore search errors
+      }
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  // Filtered symbols from search (combines Alpaca assets, live Yahoo search, and curated stocks)
   const filteredAssets = useMemo(() => {
     if (!searchQuery.trim()) return [];
     const query = searchQuery.toUpperCase().trim();
@@ -1166,8 +1199,11 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
     alpacaMatches.forEach((a) => {
       if (!merged.some((m) => m.symbol === a.symbol)) merged.push(a);
     });
+    liveSearchResults.forEach((a) => {
+      if (!merged.some((m) => m.symbol === a.symbol)) merged.push(a);
+    });
 
-    return merged.slice(0, 15);
+    return merged.slice(0, 20);
   }, [assets, searchQuery]);
 
   // Current Price & Calculations
@@ -1887,7 +1923,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
           {/* Quick-Pick Watchlist Category Tabs */}
           <div className="mb-2 flex items-center justify-between border-b border-ink/10 pb-1.5 font-mono text-[11px] uppercase tracking-wider text-ink/55">
             <div className="flex gap-1 overflow-x-auto pb-0.5">
-              {(['my', 'stocks', 'india', 'crypto', 'etfs', 'volatility'] as const).map((cat) => (
+              {(['my', 'all', 'stocks', 'india', 'crypto', 'etfs', 'commodities'] as const).map((cat) => (
                 <button
                   key={cat}
                   type="button"
@@ -1901,6 +1937,8 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
                 >
                   {cat === 'my'
                     ? `Watchlist (${watchlist.length})`
+                    : cat === 'all'
+                    ? 'All'
                     : cat === 'stocks'
                     ? 'US Stocks'
                     : cat === 'india'
@@ -1909,7 +1947,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
                     ? 'Crypto'
                     : cat === 'etfs'
                     ? 'ETFs'
-                    : 'Beta'}
+                    : 'Commodities'}
                 </button>
               ))}
             </div>
@@ -1987,7 +2025,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
                 })
               )
             ) : (
-              CURATED_WATCHLIST_ITEMS.filter((item) => item.category === watchlistCategory).map((item) => {
+              CURATED_WATCHLIST_ITEMS.filter((item) => watchlistCategory === 'all' || item.category === watchlistCategory).map((item) => {
                 const isSelected = selectedSymbol === item.symbol;
                 const isStarred = watchlist.includes(item.symbol);
                 const pos = effectivePositions.find((p) => p.symbol === item.symbol);

@@ -18,7 +18,7 @@ export interface MarketSessionInfo {
 export interface CuratedAsset {
   symbol: string;
   name: string;
-  category: 'crypto' | 'stocks' | 'india' | 'etfs' | 'volatility';
+  category: 'crypto' | 'stocks' | 'india' | 'etfs' | 'commodities';
   defaultPrice: number;
   changePct: number;
 }
@@ -159,27 +159,17 @@ export const CURATED_WATCHLIST_ITEMS: CuratedAsset[] = [
   { symbol: 'HAL.NS', name: 'Hindustan Aeronautics', category: 'india', defaultPrice: 4380.0, changePct: 1.28 },
   { symbol: 'BEL.NS', name: 'Bharat Electronics Ltd.', category: 'india', defaultPrice: 308.0, changePct: 1.12 },
   { symbol: '^NSEI', name: 'NIFTY 50 Index', category: 'india', defaultPrice: 24650.0, changePct: 0.52 },
-  { symbol: 'CRWD', name: 'CrowdStrike Holdings Inc.', category: 'stocks', defaultPrice: 355.0, changePct: 1.62 },
-  { symbol: 'SNOW', name: 'Snowflake Inc.', category: 'stocks', defaultPrice: 168.0, changePct: 2.10 },
   { symbol: 'DDOG', name: 'Datadog Inc.', category: 'stocks', defaultPrice: 148.0, changePct: 0.95 },
-  { symbol: 'NET', name: 'Cloudflare Inc.', category: 'stocks', defaultPrice: 108.0, changePct: 1.85 },
-  { symbol: 'SHOP', name: 'Shopify Inc.', category: 'stocks', defaultPrice: 112.0, changePct: 1.35 },
-  { symbol: 'UBER', name: 'Uber Technologies Inc.', category: 'stocks', defaultPrice: 72.5, changePct: 0.92 },
-  { symbol: 'ABNB', name: 'Airbnb Inc.', category: 'stocks', defaultPrice: 138.0, changePct: 0.44 },
   { symbol: 'BKNG', name: 'Booking Holdings Inc.', category: 'stocks', defaultPrice: 5120.0, changePct: 0.58 },
-  { symbol: 'PYPL', name: 'PayPal Holdings Inc.', category: 'stocks', defaultPrice: 88.5, changePct: 0.74 },
-  { symbol: 'BLK', name: 'BlackRock Inc.', category: 'stocks', defaultPrice: 1040.0, changePct: 0.62 },
   { symbol: 'SCHW', name: 'Charles Schwab Corp.', category: 'stocks', defaultPrice: 82.0, changePct: 0.48 },
   { symbol: 'AXP', name: 'American Express Co.', category: 'stocks', defaultPrice: 298.0, changePct: 0.81 },
   { symbol: 'C', name: 'Citigroup Inc.', category: 'stocks', defaultPrice: 71.5, changePct: 0.55 },
   { symbol: 'WFC', name: 'Wells Fargo & Co.', category: 'stocks', defaultPrice: 74.0, changePct: 0.39 },
   { symbol: 'RTX', name: 'RTX Corporation', category: 'stocks', defaultPrice: 122.0, changePct: 0.42 },
-  { symbol: 'LMT', name: 'Lockheed Martin Corp.', category: 'stocks', defaultPrice: 525.0, changePct: 0.28 },
   { symbol: 'GE', name: 'GE Aerospace', category: 'stocks', defaultPrice: 178.0, changePct: 1.05 },
   { symbol: 'HON', name: 'Honeywell International', category: 'stocks', defaultPrice: 226.0, changePct: 0.33 },
   { symbol: 'UPS', name: 'United Parcel Service', category: 'stocks', defaultPrice: 132.0, changePct: -0.22 },
   { symbol: 'FDX', name: 'FedEx Corporation', category: 'stocks', defaultPrice: 288.0, changePct: 0.47 },
-  { symbol: 'CVX', name: 'Chevron Corporation', category: 'stocks', defaultPrice: 158.0, changePct: 0.36 },
   { symbol: 'COP', name: 'ConocoPhillips', category: 'stocks', defaultPrice: 108.0, changePct: 0.52 },
   { symbol: 'NVO', name: 'Novo Nordisk A/S', category: 'stocks', defaultPrice: 112.0, changePct: 0.94 },
   { symbol: 'SBUX', name: 'Starbucks Corporation', category: 'stocks', defaultPrice: 98.5, changePct: 0.31 },
@@ -209,19 +199,25 @@ export const CURATED_WATCHLIST_ITEMS: CuratedAsset[] = [
   { symbol: 'SMH', name: 'VanEck Semiconductor ETF', category: 'etfs', defaultPrice: 248.0, changePct: 1.78 },
   { symbol: 'HYG', name: 'iShares iBoxx High Yield Corp', category: 'etfs', defaultPrice: 79.8, changePct: 0.11 },
 
-  // High Beta & Volatility
-  { symbol: 'COIN', name: 'Coinbase Global Inc.', category: 'volatility', defaultPrice: 305.0, changePct: 4.85 },
-  { symbol: 'MSTR', name: 'MicroStrategy Inc.', category: 'volatility', defaultPrice: 350.0, changePct: 6.25 },
-  { symbol: 'SMCI', name: 'Super Micro Computer', category: 'volatility', defaultPrice: 45.0, changePct: -3.45 },
-  { symbol: 'ARM', name: 'Arm Holdings plc', category: 'volatility', defaultPrice: 142.0, changePct: 2.92 },
-  { symbol: 'AMD', name: 'Advanced Micro Devices', category: 'volatility', defaultPrice: 162.0, changePct: 1.48 },
-  { symbol: 'PLTR', name: 'Palantir Technologies', category: 'volatility', defaultPrice: 55.0, changePct: 3.12 },
-  { symbol: 'HOOD', name: 'Robinhood Markets Inc.', category: 'volatility', defaultPrice: 38.5, changePct: 3.75 },
-  { symbol: 'SOFI', name: 'SoFi Technologies Inc.', category: 'volatility', defaultPrice: 15.8, changePct: 2.4 },
-  { symbol: 'RIVN', name: 'Rivian Automotive Inc.', category: 'volatility', defaultPrice: 12.4, changePct: -1.6 },
-  { symbol: 'MARA', name: 'MARA Holdings Inc.', category: 'volatility', defaultPrice: 24.6, changePct: 5.1 },
-  { symbol: 'RIOT', name: 'Riot Platforms Inc.', category: 'volatility', defaultPrice: 12.9, changePct: 4.35 },
-  { symbol: 'IONQ', name: 'IonQ Inc.', category: 'volatility', defaultPrice: 32.1, changePct: 6.8 },
+  // High Beta US Equities
+  { symbol: 'MSTR', name: 'MicroStrategy Inc.', category: 'stocks', defaultPrice: 350.0, changePct: 6.25 },
+  { symbol: 'SMCI', name: 'Super Micro Computer', category: 'stocks', defaultPrice: 45.0, changePct: -3.45 },
+  { symbol: 'HOOD', name: 'Robinhood Markets Inc.', category: 'stocks', defaultPrice: 38.5, changePct: 3.75 },
+  { symbol: 'SOFI', name: 'SoFi Technologies Inc.', category: 'stocks', defaultPrice: 15.8, changePct: 2.4 },
+  { symbol: 'RIVN', name: 'Rivian Automotive Inc.', category: 'stocks', defaultPrice: 12.4, changePct: -1.6 },
+  { symbol: 'MARA', name: 'MARA Holdings Inc.', category: 'stocks', defaultPrice: 24.6, changePct: 5.1 },
+  { symbol: 'RIOT', name: 'Riot Platforms Inc.', category: 'stocks', defaultPrice: 12.9, changePct: 4.35 },
+  { symbol: 'IONQ', name: 'IonQ Inc.', category: 'stocks', defaultPrice: 32.1, changePct: 6.8 },
+
+  // Commodities Futures (Yahoo Finance)
+  { symbol: 'CL=F', name: 'WTI Crude Oil Futures', category: 'commodities', defaultPrice: 71.5, changePct: 1.15 },
+  { symbol: 'BZ=F', name: 'Brent Crude Oil Futures', category: 'commodities', defaultPrice: 75.2, changePct: 0.95 },
+  { symbol: 'GC=F', name: 'Gold Futures', category: 'commodities', defaultPrice: 2650.0, changePct: 0.48 },
+  { symbol: 'SI=F', name: 'Silver Futures', category: 'commodities', defaultPrice: 31.4, changePct: 0.85 },
+  { symbol: 'NG=F', name: 'Natural Gas Futures', category: 'commodities', defaultPrice: 3.12, changePct: -1.25 },
+  { symbol: 'HG=F', name: 'Copper Futures', category: 'commodities', defaultPrice: 4.28, changePct: 0.62 },
+  { symbol: 'ZC=F', name: 'Corn Futures', category: 'commodities', defaultPrice: 442.0, changePct: 0.35 },
+  { symbol: 'ZW=F', name: 'Wheat Futures', category: 'commodities', defaultPrice: 558.0, changePct: -0.42 },
 ];
 
 export const WATCHLIST_CATEGORY_LABELS: Record<string, string> = {
@@ -230,7 +226,7 @@ export const WATCHLIST_CATEGORY_LABELS: Record<string, string> = {
   india: 'Indian Stocks',
   crypto: 'Crypto 24/7',
   etfs: 'Indices & ETFs',
-  volatility: 'High Beta',
+  commodities: 'Commodities',
 };
 
 export function isCryptoSymbol(symbol: string): boolean {

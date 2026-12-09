@@ -555,8 +555,6 @@ function resolveCompanyData(symbol: string): KnownCompanyData {
   const displaySector =
     curated?.category === 'etfs'
       ? 'Index / ETF'
-      : curated?.category === 'volatility'
-      ? 'High-Beta Growth'
       : 'Technology & Equities';
 
   return {

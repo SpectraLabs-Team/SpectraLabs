@@ -63,6 +63,18 @@ export interface PortfolioStats {
   effectiveN: number;
   /** Engine aggregate volatility: simple average of asset vols, default for missing ones. */
   modelVolatility: number;
+  /** Largest gross holding and cumulative concentration of the three largest holdings. */
+  maxWeight: number;
+  top3Weight: number;
+  largestPositionIndex: number;
+  concentrationRisk: 'low' | 'moderate' | 'high' | 'severe';
+}
+
+function concentrationRisk(hhi: number, maxWeight: number, top3Weight: number): PortfolioStats['concentrationRisk'] {
+  if (hhi > 0.5 || maxWeight >= 0.5 || top3Weight >= 0.8) return 'severe';
+  if (hhi >= 0.25 || maxWeight >= 0.25 || top3Weight >= 0.6) return 'high';
+  if (hhi >= 0.1 || maxWeight >= 0.15 || top3Weight >= 0.45) return 'moderate';
+  return 'low';
 }
 
 export function portfolioStats(positions: Position[]): PortfolioStats {
@@ -71,10 +83,24 @@ export function portfolioStats(positions: Position[]): PortfolioStats {
   const grossExposure = values.reduce((a, v) => a + Math.abs(v), 0);
   const weights = grossExposure > 0 ? values.map((v) => Math.abs(v) / grossExposure) : values.map(() => 0);
   const hhi = weights.reduce((a, w) => a + w * w, 0);
+  const ranked = weights.map((weight, index) => ({ weight, index })).sort((a, b) => b.weight - a.weight);
+  const maxWeight = ranked[0]?.weight ?? 0;
+  const top3Weight = ranked.slice(0, 3).reduce((sum, item) => sum + item.weight, 0);
   const modelVolatility = positions.length
     ? positions.reduce((a, p) => a + (p.volatility && p.volatility > 0 ? p.volatility : DEFAULT_VOLATILITY), 0) / positions.length
     : DEFAULT_VOLATILITY;
-  return { netValue, grossExposure, weights, hhi, effectiveN: hhi > 0 ? 1 / hhi : 0, modelVolatility };
+  return {
+    netValue,
+    grossExposure,
+    weights,
+    hhi,
+    effectiveN: hhi > 0 ? 1 / hhi : 0,
+    modelVolatility,
+    maxWeight,
+    top3Weight,
+    largestPositionIndex: ranked[0]?.index ?? -1,
+    concentrationRisk: concentrationRisk(hhi, maxWeight, top3Weight),
+  };
 }
 
 /** Every price × factor and every vol × volMultiplier (missing vols start from the 20% default). */

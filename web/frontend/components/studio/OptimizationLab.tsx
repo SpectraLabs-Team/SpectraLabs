@@ -39,6 +39,7 @@ import {
   type HoldoutDetail,
 } from '@/lib/optimization';
 import { listDatasets, type DatasetVersion } from '@/lib/backtests';
+import { LiveMarketRangePicker } from './LiveMarketRangePicker';
 import { listStrategies, type StrategySummary } from '@/lib/strategies';
 import { cn } from '@/lib/utils';
 import { InfoTip, MetricLabel } from '@/components/ui/MetricInfo';
@@ -382,6 +383,13 @@ export function OptimizationLab() {
               <p className="mt-1 text-xs text-ink/50">Run multi-trial grid or Monte Carlo random search across parameters.</p>
 
               <div className="mt-4 space-y-3 text-xs">
+                <LiveMarketRangePicker
+                  compact
+                  onLoaded={(id) => setSweepDatasetId(id)}
+                  onDatasetsChanged={() => {
+                    listDatasets().then(setDatasets).catch(() => undefined);
+                  }}
+                />
                 <div>
                   <label htmlFor={sweepDatasetSelectId} className="font-medium text-ink/80">Target Dataset</label>
                   <select

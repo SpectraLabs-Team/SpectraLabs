@@ -6,7 +6,7 @@ import { Breadcrumbs, LearnFrame, LessonCard, LevelBadge, ReadingTime, WithLearn
 import { LessonBody } from '@/components/learn/LessonBody';
 import { LessonQuizAndComplete } from '@/components/learn/LearnProgressWidgets';
 import { RichText } from '@/components/learn/RichText';
-import { LESSONS, getCategory, getLesson, lessonPath, neighbours, readingMinutes, relatedLessons } from '@/lib/learn';
+import { CATEGORIES, LESSONS, getCategory, getLesson, lessonPath, lessonsIn, neighbours, readingMinutes, relatedLessons } from '@/lib/learn';
 
 type Props = { params: Promise<{ category: string; slug: string }> };
 
@@ -30,6 +30,19 @@ export default async function LessonPage({ params }: Props) {
   const { prev, next } = neighbours(lesson);
   const related = relatedLessons(lesson);
   const isMetric = lesson.category === 'metrics';
+  const siblingLessons = lessonsIn(cat.id);
+  const isLastInSection =
+    siblingLessons.length > 0 && siblingLessons[siblingLessons.length - 1].slug === lesson.slug;
+  const catIdx = CATEGORIES.findIndex((c) => c.id === cat.id);
+  const nextCat = catIdx >= 0 && catIdx + 1 < CATEGORIES.length ? CATEGORIES[catIdx + 1] : null;
+  const nextCatFirst = nextCat ? lessonsIn(nextCat.id)[0] : undefined;
+  const nextCategoryProp = nextCat
+    ? {
+        id: nextCat.id,
+        title: nextCat.title,
+        href: nextCatFirst ? lessonPath(nextCatFirst) : `/learn/${nextCat.id}`,
+      }
+    : null;
 
   return (
     <LearnFrame>
@@ -52,7 +65,13 @@ export default async function LessonPage({ params }: Props) {
 
           <LessonBody blocks={lesson.blocks} />
 
-          <LessonQuizAndComplete category={cat.id} slug={lesson.slug} categoryTitle={cat.title} />
+          <LessonQuizAndComplete
+            lesson={lesson}
+            siblingLessons={siblingLessons}
+            categoryTitle={cat.title}
+            isLastInSection={isLastInSection}
+            nextCategory={nextCategoryProp}
+          />
 
           {lesson.platformLinks && lesson.platformLinks.length > 0 && (
             <section aria-labelledby="try-it" className="mt-12 rounded-xl border border-accent/25 bg-accent/[0.04] p-5">

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Briefcase, FileDown, Pencil, Play, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import { listDatasets, type DatasetVersion } from '@/lib/backtests';
+import { LiveMarketRangePicker } from './LiveMarketRangePicker';
 import {
   canEditPortfolios,
   createPortfolio,
@@ -292,6 +293,13 @@ function PortfolioEditor({ initial, onCancel, onSaved }: { initial: Portfolio | 
                 ))}
               </select>
             </Field>
+            <LiveMarketRangePicker
+              compact
+              onLoaded={(id) => setDatasetId(id)}
+              onDatasetsChanged={() => {
+                listDatasets().then(setDatasets).catch(() => undefined);
+              }}
+            />
             <Field label="as of" hint="Only closes on or before this day are used.">
               <input type="date" className="input py-1.5 text-[13px]" value={asOf} max={today()} onChange={(e) => setAsOf(e.target.value)} />
             </Field>
@@ -308,6 +316,13 @@ function PortfolioEditor({ initial, onCancel, onSaved }: { initial: Portfolio | 
                 ))}
               </select>
             </Field>
+            <LiveMarketRangePicker
+              compact
+              onLoaded={(id) => setDatasetId(id)}
+              onDatasetsChanged={() => {
+                listDatasets().then(setDatasets).catch(() => undefined);
+              }}
+            />
             <Field label="as of" hint="Only closes on or before this day are used.">
               <input type="date" className="input py-1.5 text-[13px]" value={asOf} max={today()} onChange={(e) => setAsOf(e.target.value)} />
             </Field>

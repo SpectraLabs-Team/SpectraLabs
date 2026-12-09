@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { LiveMarketRangePicker } from './LiveMarketRangePicker';
 import { motion } from 'framer-motion';
 import {
   CartesianGrid,
@@ -400,6 +401,12 @@ export function AlphaWorkbench() {
                   placeholder="UUID binding point-in-time universe"
                   className="mt-1.5 block w-full rounded-lg border border-ink/[0.12] bg-canvas px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
                 />
+                <div className="mt-2">
+                  <LiveMarketRangePicker
+                    compact
+                    onLoaded={(id) => setDatasetVersionId(id)}
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">

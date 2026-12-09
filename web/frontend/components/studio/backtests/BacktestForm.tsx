@@ -29,6 +29,7 @@ import { loadAllSampleDatasets, loadSampleDataset, SAMPLE_DATASETS, sampleInfo, 
 import { ConfigFields, Field, NumberInput, ParamFields } from './Fields';
 import { int } from './format';
 import { SaveVersion } from './SaveVersion';
+import { LiveMarketRangePicker } from '../LiveMarketRangePicker';
 import { useSubscriptionTier } from '@/lib/useSubscriptionTier';
 
 function getDailyRunsKey() {
@@ -397,34 +398,41 @@ export function BacktestForm({ catalog, datasets, canRun, onCreated, prefill, on
       <div className="mt-4 space-y-5">
         {/* Dataset */}
         <Field label="dataset" error={errors.dataset_version_id} hint={dataset ? `${int(dataset.row_count)} bars · v${dataset.version} · Audited & Verified` : undefined}>
-          {datasets.length ? (
-            <div>
-              <div className="relative">
-                <Database className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink/40" />
-                <select className="input appearance-none py-1.5 !pl-9 pr-9 text-[13px]" value={datasetId} onChange={(e) => setDatasetId(e.target.value)} disabled={disabled} aria-label="Dataset version">
-                  {datasets.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.dataset_name} · v{d.version} · {int(d.row_count)} bars
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink/40" />
-              </div>
-              {missingSamples.length > 0 && canRun && (
-                <div className="mt-1.5 flex items-center justify-between text-[11.5px] text-ink/50">
-                  <span>{datasets.length} dataset{datasets.length > 1 ? 's' : ''} available</span>
-                  <button
-                    type="button"
-                    onClick={loadMissingSamples}
-                    disabled={sampleBusy !== null}
-                    className="inline-flex items-center gap-1 text-accent font-medium hover:underline disabled:opacity-50"
-                  >
-                    {sampleBusy ? <Spinner className="h-3 w-3" /> : <Sparkles className="h-3 w-3" />}
-                    {sampleBusy ? sampleBusy : `Load remaining sample datasets (${missingSamples.length})`}
-                  </button>
+          <div className="space-y-2.5">
+            {canRun && (
+              <LiveMarketRangePicker
+                onLoaded={(id) => setDatasetId(id)}
+                onDatasetsChanged={onDatasetsChanged}
+              />
+            )}
+            {datasets.length ? (
+              <div>
+                <div className="relative">
+                  <Database className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink/40" />
+                  <select className="input appearance-none py-1.5 !pl-9 pr-9 text-[13px]" value={datasetId} onChange={(e) => setDatasetId(e.target.value)} disabled={disabled} aria-label="Dataset version">
+                    {datasets.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.dataset_name} · v{d.version} · {int(d.row_count)} bars
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink/40" />
                 </div>
-              )}
-            </div>
+                {missingSamples.length > 0 && canRun && (
+                  <div className="mt-1.5 flex items-center justify-between text-[11.5px] text-ink/50">
+                    <span>{datasets.length} dataset{datasets.length > 1 ? 's' : ''} available</span>
+                    <button
+                      type="button"
+                      onClick={loadMissingSamples}
+                      disabled={sampleBusy !== null}
+                      className="inline-flex items-center gap-1 text-accent font-medium hover:underline disabled:opacity-50"
+                    >
+                      {sampleBusy ? <Spinner className="h-3 w-3" /> : <Sparkles className="h-3 w-3" />}
+                      {sampleBusy ? sampleBusy : `Load remaining sample datasets (${missingSamples.length})`}
+                    </button>
+                  </div>
+                )}
+              </div>
           ) : (
             <div className="rounded-xl border border-dashed border-accent/30 bg-accent/[0.03] p-4 text-xs text-ink/75">
               <div className="flex items-start gap-3">
@@ -490,6 +498,7 @@ export function BacktestForm({ catalog, datasets, canRun, onCreated, prefill, on
               </div>
             </div>
           )}
+          </div>
         </Field>
 
         {/* Strategy or strategies */}

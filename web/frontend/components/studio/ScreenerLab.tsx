@@ -571,10 +571,10 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                 >
                   <option value="all">All Market Symbols ({CURATED_WATCHLIST_ITEMS.length})</option>
                   <option value="watchlist">My Watchlist ({watchlist.length})</option>
-                  <option value="stocks">US Stocks</option>
-                  <option value="india">Indian Stocks</option>
-                  <option value="crypto">Crypto 24/7</option>
-                  <option value="etfs">Indices & ETFs</option>
+                  <option value="stocks">US Stocks ({CURATED_WATCHLIST_ITEMS.filter((c) => c.category === 'stocks').length})</option>
+                  <option value="india">Indian Stocks ({CURATED_WATCHLIST_ITEMS.filter((c) => c.category === 'india').length})</option>
+                  <option value="crypto">Crypto 24/7 ({CURATED_WATCHLIST_ITEMS.filter((c) => c.category === 'crypto').length})</option>
+                  <option value="etfs">Indices &amp; ETFs ({CURATED_WATCHLIST_ITEMS.filter((c) => c.category === 'etfs').length})</option>
                   <option value="volatility">High Beta & Volatility</option>
                 </select>
               </div>

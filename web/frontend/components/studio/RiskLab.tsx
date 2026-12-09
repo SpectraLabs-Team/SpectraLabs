@@ -597,6 +597,11 @@ export function RiskLab() {
             <div>
               <h2 className="text-sm font-semibold text-ink">Loss distribution · density histogram</h2>
               <p className="mt-0.5 text-xs text-ink/50">{days}-day horizon · the shaded tail is the loss beyond VaR</p>
+              <p className="mt-1.5 max-w-3xl text-xs leading-relaxed text-ink/65">
+                Shows the probability density of simulated {days}-day portfolio losses (values to the right of <span className="font-mono text-ink/80">$0</span> are losses; values to the left are gains).
+                Blue bars represent normal market outcomes inside the {label} confidence band, while red bars highlight tail losses exceeding <strong className="font-semibold text-loss">VaR ({label})</strong>.
+                The dashed <strong className="font-semibold text-rose-500 dark:text-rose-300">ES</strong> marker shows Expected Shortfall (CVaR) — the average loss in those worst tail scenarios. Hover any bar to inspect bin probability and cumulative tail risk.
+              </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {results && <Badge tone={fresh ? 'profit' : 'caution'}>Monte Carlo · {results.var.simulations_run.toLocaleString()} paths{fresh ? '' : ' · last run'}</Badge>}

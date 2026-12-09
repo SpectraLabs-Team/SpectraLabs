@@ -2549,6 +2549,48 @@ export function TradingChart({
         return (
           <div className="relative flex flex-1 w-full gap-0 bg-[#131722]">
             {/* Left Drawing Toolbar */}
+            {hoveredIdx !== null && effectiveComps.length > 0 && crosshair && (
+              <div
+                style={{
+                  left: `${Math.max(56, Math.min(crosshair.x + 14, 540))}px`,
+                  top: '12px',
+                }}
+                className="pointer-events-none absolute z-20 rounded-lg border border-white/15 bg-[#1e222d] px-2.5 py-1.5 font-mono text-[10.5px] text-[#d1d4dc] shadow-xl"
+              >
+                {bars[hoveredIdx] && (
+                  <div className="mb-1 flex items-center justify-between gap-3 border-b border-white/10 pb-1 text-[10px] text-[#9ca3af]">
+                    <span>{new Date(bars[hoveredIdx].t).toLocaleDateString([], { month: 'short', day: 'numeric' })}</span>
+                    <span className="text-[#d1d4dc]">{symbol}: ${bars[hoveredIdx].c.toFixed(2)}</span>
+                  </div>
+                )}
+                <div className="space-y-0.5">
+                  {effectiveComps.map((c) => {
+                    const curVal = c.values[hoveredIdx];
+                    const retPct = curVal !== null && curVal !== undefined && !isNaN(curVal) ? curVal - 100 : null;
+                    const baseStart = bars[0]?.c;
+                    const baseCur = bars[hoveredIdx]?.c;
+                    const baseRetPct = baseStart && baseCur ? ((baseCur - baseStart) / baseStart) * 100 : null;
+                    const diffVsBase = retPct !== null && baseRetPct !== null ? retPct - baseRetPct : null;
+                    return (
+                      <div key={c.symbol} className="flex items-center gap-2">
+                        <span className="h-2 w-2 rounded-full" style={{ backgroundColor: c.color || '#9C27B0' }} />
+                        <span className="font-semibold text-[#d1d4dc]">{c.symbol}</span>
+                        {retPct !== null && (
+                          <span className={retPct >= 0 ? 'text-[#089981]' : 'text-[#F23645]'}>
+                            {retPct >= 0 ? '+' : ''}{retPct.toFixed(1)}%
+                          </span>
+                        )}
+                        {diffVsBase !== null && (
+                          <span className="text-[#9ca3af]">
+                            ({diffVsBase >= 0 ? '+' : ''}{diffVsBase.toFixed(1)}% vs {symbol})
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             <DrawingToolbar
               activeTool={activeDrawingTool}
               onSelectTool={setActiveDrawingTool}

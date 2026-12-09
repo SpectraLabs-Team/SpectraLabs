@@ -1733,49 +1733,6 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
                   {selectedSymbol}
                 </span>
               </div>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const sym = compareInput.trim().toUpperCase();
-                  if (sym && sym !== selectedSymbol && !comparisons.some((c) => c.symbol === sym)) {
-                    handleAddComparison(sym);
-                  }
-                  setCompareInput('');
-                }}
-                className="flex flex-wrap items-center gap-1.5 text-[11px]"
-              >
-                <span className="font-mono text-[10px] uppercase tracking-wider text-ink/45">Compare:</span>
-                <input
-                  type="text"
-                  list="compare-tickers"
-                  value={compareInput}
-                  onChange={(e) => setCompareInput(e.target.value.toUpperCase())}
-                  placeholder="Compare ticker..."
-                  className="h-6 w-32 rounded-md border border-ink/15 bg-canvas/70 px-2 font-mono text-[10.5px] text-ink placeholder:text-ink/40 focus:border-accent focus:outline-none"
-                />
-                <datalist id="compare-tickers">
-                  {CURATED_WATCHLIST_ITEMS.filter((i) => i.symbol !== selectedSymbol).map((i) => (
-                    <option key={i.symbol} value={i.symbol}>{i.name}</option>
-                  ))}
-                </datalist>
-                <button
-                  type="submit"
-                  className="rounded-md border border-accent/40 bg-accent/10 px-2 py-0.5 font-mono text-[10.5px] font-semibold text-accent transition hover:bg-accent/20"
-                >
-                  + Add
-                </button>
-                {comparisons.map((c) => (
-                  <button
-                    key={c.symbol}
-                    type="button"
-                    onClick={() => handleRemoveComparison(c.symbol)}
-                    className="rounded-md border border-accent bg-accent/15 px-2 py-0.5 font-mono text-[10.5px] font-semibold text-accent transition hover:bg-loss/15 hover:border-loss/40 hover:text-loss"
-                    title={`Remove ${c.symbol}`}
-                  >
-                    ✕ {c.symbol}
-                  </button>
-                ))}
-              </form>
             </div>
 
             <TradingChart

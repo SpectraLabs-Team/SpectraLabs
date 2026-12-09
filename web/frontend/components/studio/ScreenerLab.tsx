@@ -929,20 +929,36 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                           >
                             Prev
                           </button>
-                          {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pg) => (
-                            <button
-                              key={pg}
-                              type="button"
-                              onClick={() => setMatchPage(pg)}
-                              className={`rounded-lg px-2.5 py-1 font-mono text-[11px] font-semibold transition ${
-                                pg === matchPage
-                                  ? 'bg-cyan-500/20 text-accent border border-cyan-500/30'
-                                  : 'border border-ink/10 hover:bg-ink/[0.05]'
-                              }`}
-                            >
-                              {pg}
-                            </button>
-                          ))}
+                          {(() => {
+                            const pages: (number | 'ellipsis')[] = [];
+                            for (let p = 1; p <= totalPages; p++) {
+                              if (p === 1 || p === totalPages || Math.abs(p - matchPage) <= 1) {
+                                pages.push(p);
+                              } else if (pages[pages.length - 1] !== 'ellipsis') {
+                                pages.push('ellipsis');
+                              }
+                            }
+                            return pages.map((item, idx) =>
+                              item === 'ellipsis' ? (
+                                <span key={`e-${idx}`} className="px-1.5 text-[11px] text-ink/40">
+                                  …
+                                </span>
+                              ) : (
+                                <button
+                                  key={item}
+                                  type="button"
+                                  onClick={() => setMatchPage(item)}
+                                  className={`rounded-lg px-2.5 py-1 font-mono text-[11px] font-semibold transition ${
+                                    item === matchPage
+                                      ? 'bg-cyan-500/20 text-accent border border-cyan-500/30'
+                                      : 'border border-ink/10 hover:bg-ink/[0.05]'
+                                  }`}
+                                >
+                                  {item}
+                                </button>
+                              )
+                            );
+                          })()}
                           <button
                             type="button"
                             disabled={matchPage >= totalPages}

@@ -54,6 +54,8 @@ export function InstrumentsManager() {
   const [deletingSymbol, setDeletingSymbol] = useState<string | null>(null);
   const [testingQuoteSymbol, setTestingQuoteSymbol] = useState<string | null>(null);
   const [checkingFeeds, setCheckingFeeds] = useState(false);
+  const [feedError, setFeedError] = useState('');
+  const [lastFeedCheck, setLastFeedCheck] = useState<number | null>(null);
   const [feedReport, setFeedReport] = useState<{
     overallStatus: 'optimal' | 'degraded' | 'offline';
     averageLatencyMs: number;
@@ -73,14 +75,18 @@ export function InstrumentsManager() {
 
   const checkFeedConnectivity = useCallback(async () => {
     setCheckingFeeds(true);
+    setFeedError('');
     try {
       const res = await fetch('/api/paper/market/connectivity');
       if (res.ok) {
         const data = await res.json();
         setFeedReport(data);
+        setLastFeedCheck(Date.now());
+      } else {
+        setFeedError(`Feed gateway returned HTTP ${res.status}.`);
       }
-    } catch {
-      // Ignore background check failure
+    } catch (e) {
+      setFeedError(e instanceof Error ? e.message : 'Could not reach the market feed gateway.');
     } finally {
       setCheckingFeeds(false);
     }
@@ -185,6 +191,12 @@ export function InstrumentsManager() {
     e.preventDefault();
     if (!symbol.trim()) {
       toastError('Missing Symbol', 'Please enter a contract symbol.');
+      return;
+    }
+    const multiplierN = Number(multiplier);
+    const tickSizeN = Number(tickSize);
+    if (!Number.isFinite(multiplierN) || multiplierN <= 0 || !Number.isFinite(tickSizeN) || tickSizeN <= 0) {
+      toastError('Invalid contract terms', 'Multiplier and tick size must be positive numbers.');
       return;
     }
     setSubmitting(true);
@@ -324,10 +336,10 @@ export function InstrumentsManager() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                  Live Market Data Feeds: {feedReport?.overallStatus === 'offline' ? 'Degraded' : 'Connected'}
+                  Live Market Data Feeds: {feedError ? 'Unavailable' : feedReport?.overallStatus === 'offline' ? 'Degraded' : feedReport ? 'Connected' : 'Checking'}
                 </span>
                 <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-mono font-medium text-emerald-600 dark:text-emerald-400">
-                  {feedReport ? `${feedReport.averageLatencyMs} ms RTT` : 'Real-time (Sub-ms)'}
+                  {feedReport ? `${feedReport.averageLatencyMs} ms RTT` : feedError ? 'No response' : 'Checking…'}
                 </span>
                 <span className="hidden sm:inline-flex rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-mono font-medium text-accent">
                   Verified Real Feeds · Zero Simulated Data
@@ -342,7 +354,7 @@ export function InstrumentsManager() {
             <div className="flex items-center gap-1.5 rounded-lg border border-ink/10 bg-panel/60 px-2.5 py-1">
               <span className="text-ink/40">Feed Health:</span>
               <span className={`font-bold ${feedReport?.overallStatus === 'offline' ? 'text-loss' : 'text-emerald-600 dark:text-emerald-400'}`}>
-                {feedReport?.overallStatus === 'optimal' ? 'Optimal' : feedReport?.overallStatus === 'degraded' ? 'Degraded' : 'Active'}
+                {feedError ? 'Unavailable' : feedReport?.overallStatus === 'optimal' ? 'Optimal' : feedReport?.overallStatus === 'degraded' ? 'Degraded' : feedReport ? 'Active' : 'Checking'}
               </span>
             </div>
             <button
@@ -357,6 +369,9 @@ export function InstrumentsManager() {
             </button>
           </div>
         </div>
+
+        {feedError && <p role="alert" className="mt-3 rounded-lg border border-loss/20 bg-loss/5 px-3 py-2 text-xs text-loss">{feedError}</p>}
+        {lastFeedCheck && !feedError && <p className="mt-2 text-[10px] font-mono text-ink/40">Verified {new Date(lastFeedCheck).toLocaleTimeString()}</p>}
 
         {/* Live Gateways Detail Strip */}
         {feedReport && feedReport.feeds.length > 0 && (

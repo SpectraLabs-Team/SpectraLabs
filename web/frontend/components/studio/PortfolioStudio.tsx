@@ -33,6 +33,10 @@ function hhiBand(hhi: number) {
   return { label: 'Well diversified', tone: 'profit' as const };
 }
 
+function concentrationTone(risk: 'low' | 'moderate' | 'high' | 'severe') {
+  return risk === 'low' ? 'profit' : risk === 'moderate' ? 'caution' : 'loss';
+}
+
 function NumberCell({ value, onCommit, placeholder, decimals, className }: { value: number | undefined; onCommit: (v: number | undefined) => boolean; placeholder?: string; decimals?: number; className?: string }) {
   const fmt = (v: number | undefined) => (v === undefined ? '' : decimals !== undefined ? v.toFixed(decimals) : String(v));
   const [text, setText] = useState(fmt(value));
@@ -219,6 +223,33 @@ export function PortfolioStudio() {
           ))}
         </div>
       </GlassCard>
+
+      {positions.length > 0 && (
+        <GlassCard className="p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-semibold text-ink">Concentration check</h2>
+                <Badge tone={concentrationTone(stats.concentrationRisk)}>{stats.concentrationRisk}</Badge>
+              </div>
+              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-ink/55">
+                Gross weights are measured on absolute exposure, so long and short books are compared consistently.
+                Keep a single holding below 25% and the top three below 60% unless the concentration is deliberate.
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-right text-xs sm:grid-cols-3">
+              <div><p className="text-ink/50">Largest holding</p><p className="num font-semibold text-ink">{stats.largestPositionIndex >= 0 ? positions[stats.largestPositionIndex]?.symbol : '—'} · {formatPercent(stats.maxWeight)}</p></div>
+              <div><p className="text-ink/50">Top 3 share</p><p className="num font-semibold text-ink">{formatPercent(stats.top3Weight)}</p></div>
+              <div><p className="text-ink/50">Effective holdings</p><p className="num font-semibold text-ink">{formatNumber(stats.effectiveN, 1)}</p></div>
+            </div>
+          </div>
+          {stats.concentrationRisk !== 'low' && (
+            <div className="mt-4 rounded-lg border border-caution/20 bg-caution/[0.06] px-3 py-2 text-xs text-ink/70">
+              Rebalance suggestion: review {stats.largestPositionIndex >= 0 ? positions[stats.largestPositionIndex]?.symbol : 'the largest positions'} first, then cap new buys in the largest three holdings until the top-3 share is below 60%.
+            </div>
+          )}
+        </GlassCard>
+      )}
 
       {/* Table */}
       <GlassCard as="section" className="overflow-hidden">

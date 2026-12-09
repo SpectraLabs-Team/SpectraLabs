@@ -156,19 +156,6 @@ export function ComparisonModal({
                 />
               ))}
             </div>
-            <button
-              type="button"
-              onClick={() => handleAdd()}
-              disabled={loading}
-              className="flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-95 transition-opacity disabled:opacity-50"
-            >
-              {loading && !loadingSym ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Plus className="h-4 w-4" />
-              )}
-              {loading && !loadingSym ? 'Adding...' : 'Add'}
-            </button>
           </div>
 
           {error && <p className="text-xs font-medium text-rose-500">{error}</p>}
@@ -238,7 +225,16 @@ export function ComparisonModal({
         </div>
 
         {/* Footer */}
-        <div className="mt-6 flex justify-end border-t border-ink/10 pt-4">
+        <div className="mt-6 flex justify-end gap-2 border-t border-ink/10 pt-4">
+          <button
+            type="button"
+            onClick={() => handleAdd()}
+            disabled={loading || !inputSymbol.trim()}
+            className="flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white shadow-sm hover:opacity-95 transition-opacity disabled:opacity-50"
+          >
+            {loading && !loadingSym ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+            {loading && !loadingSym ? 'Adding...' : 'Add'}
+          </button>
           <button
             type="button"
             onClick={async () => {
@@ -249,7 +245,7 @@ export function ComparisonModal({
             }}
             className="rounded-xl border border-ink/15 bg-canvas px-4 py-2 text-xs font-semibold text-ink hover:bg-ink/[0.05] transition-colors"
           >
-            Done
+            Close
           </button>
         </div>
       </div>

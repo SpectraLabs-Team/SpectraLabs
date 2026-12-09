@@ -2,7 +2,7 @@
 
 import { MetricLabel } from '@/components/ui/MetricInfo';
 import type { MetricId } from '@/lib/learn/metrics';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
@@ -378,6 +378,8 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
   const [publishingDefault, setPublishingDefault] = useState(false);
   const [compressRuns, setCompressRuns] = useState(false);
   const [compressVerdicts, setCompressVerdicts] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState<number | null>(null);
+  const loadRequestRef = useRef(0);
 
   // Load user session, M19 role, and sync server layout
   useEffect(() => {
@@ -495,24 +497,29 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
   };
 
   const loadData = useCallback(async () => {
+    const requestId = ++loadRequestRef.current;
     setLoading(true);
     setError('');
-    try {
-      const [runsRes, auditRes, metricsRes, ksRes] = await Promise.all([
-        listBacktests({ limit: 8 }).catch(() => ({ items: [], next_cursor: null })),
-        listAuditDecisions(8).catch(() => []),
-        getRiskMetrics().catch(() => null),
-        getKillSwitches().catch(() => []),
-      ]);
-      setRuns(runsRes.items);
-      setVerdicts(auditRes);
-      setMetrics(metricsRes);
-      setKillSwitches(ksRes);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load overview data.');
-    } finally {
-      setLoading(false);
+    const results = await Promise.allSettled([
+      listBacktests({ limit: 8 }),
+      listAuditDecisions(8),
+      getRiskMetrics(),
+      getKillSwitches(),
+    ]);
+    if (requestId !== loadRequestRef.current) return;
+    const [runsRes, auditRes, metricsRes, ksRes] = results;
+    setRuns(runsRes.status === 'fulfilled' ? runsRes.value.items : []);
+    setVerdicts(auditRes.status === 'fulfilled' ? auditRes.value : []);
+    setMetrics(metricsRes.status === 'fulfilled' ? metricsRes.value : null);
+    setKillSwitches(ksRes.status === 'fulfilled' ? ksRes.value : []);
+    const failed = results.filter((result) => result.status === 'rejected');
+    if (failed.length > 0) {
+      setError(`${failed.length} overview data source${failed.length === 1 ? '' : 's'} unavailable. Showing the latest available data.`);
+      setLastUpdated(Date.now());
+    } else {
+      setLastUpdated(Date.now());
     }
+    setLoading(false);
   }, []);
 
   useEffect(() => {
@@ -1133,6 +1140,9 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
           </div>
           <p className="mt-0.5 text-xs text-ink/60">
             Real runs, pre-trade risk verdicts, and live system state at a glance.
+          </p>
+          <p className="mt-1 text-[10px] font-mono text-ink/40" aria-live="polite">
+            {loading ? 'Refreshing data…' : lastUpdated ? `Updated ${ago(new Date(lastUpdated).toISOString())}` : 'Awaiting first refresh'}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

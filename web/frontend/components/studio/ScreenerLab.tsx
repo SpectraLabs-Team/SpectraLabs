@@ -569,12 +569,12 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                   onChange={(e) => setUniverseScope(e.target.value as any)}
                   className="w-full rounded-xl border border-ink/10 bg-canvas/70 px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-cyan-500"
                 >
-                  <option value="all">All Market Symbols ({CURATED_WATCHLIST_ITEMS.length})</option>
+                  <option value="all">All Market Symbols</option>
                   <option value="watchlist">My Watchlist ({watchlist.length})</option>
-                  <option value="stocks">US Stocks ({CURATED_WATCHLIST_ITEMS.filter((c) => c.category === 'stocks').length})</option>
-                  <option value="india">Indian Stocks ({CURATED_WATCHLIST_ITEMS.filter((c) => c.category === 'india').length})</option>
-                  <option value="crypto">Crypto 24/7 ({CURATED_WATCHLIST_ITEMS.filter((c) => c.category === 'crypto').length})</option>
-                  <option value="etfs">Indices &amp; ETFs ({CURATED_WATCHLIST_ITEMS.filter((c) => c.category === 'etfs').length})</option>
+                  <option value="stocks">US Stocks</option>
+                  <option value="india">Indian Stocks</option>
+                  <option value="crypto">Crypto 24/7</option>
+                  <option value="etfs">Indices &amp; ETFs</option>
                   <option value="volatility">High Beta & Volatility</option>
                 </select>
               </div>

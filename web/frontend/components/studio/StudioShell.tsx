@@ -534,7 +534,21 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
           </div>
         </header>
 
-        {isTierAllowed('pro') && <MacroIndicatorsBar onOpenMatrix={() => setMacroMatrixOpen(true)} />}
+        {isTierAllowed('pro') && (
+          <MacroIndicatorsBar
+            onOpenMatrix={() => setMacroMatrixOpen(true)}
+            onSelectTicker={(symbol) => {
+              if (typeof window !== 'undefined') {
+                const url = new URL(window.location.href);
+                url.searchParams.set('tab', 'paper');
+                url.searchParams.set('symbol', symbol);
+                window.history.replaceState({}, '', url.toString());
+                window.dispatchEvent(new CustomEvent('spectra-paper-select-symbol', { detail: symbol }));
+              }
+              onTab('paper');
+            }}
+          />
+        )}
 
         <AnimatePresence>
           {customizeOpen && (

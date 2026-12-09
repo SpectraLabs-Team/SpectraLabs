@@ -48,9 +48,30 @@ function Sparkline({ data, color }: { data: number[]; color: string }) {
 
 interface MacroIndicatorsBarProps {
   onOpenMatrix?: () => void;
+  onSelectTicker?: (symbol: string) => void;
 }
 
-export function MacroIndicatorsBar({ onOpenMatrix }: MacroIndicatorsBarProps) {
+const PAPER_SYMBOL_MAP: Record<string, string> = {
+  SPX: 'SPY',
+  NDX: 'QQQ',
+  VIX: 'VXX',
+  XAU: 'GLD',
+  BTC: 'BTC/USD',
+  NIFTY: '^NSEI',
+  DCOILBRENTEU: 'USO',
+  DGS10: 'TLT',
+  DGS2: 'SHY',
+  DTWEXBGS: 'UUP',
+  USDINR: 'INR=X',
+  FEDFUNDS: 'SHY',
+  CPIAUCSL: 'TIP',
+};
+
+function resolvePaperSymbol(seriesId: string): string {
+  return PAPER_SYMBOL_MAP[seriesId] ?? seriesId;
+}
+
+export function MacroIndicatorsBar({ onOpenMatrix, onSelectTicker }: MacroIndicatorsBarProps) {
   const [items, setItems] = useState<MacroSeriesItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
@@ -121,6 +142,11 @@ export function MacroIndicatorsBar({ onOpenMatrix }: MacroIndicatorsBarProps) {
           <div className="spectra-marquee-track items-center gap-3">
             {(() => {
               const extraItems: MacroSeriesItem[] = [
+                { series_id: 'AAPL', name: 'Apple Inc.', publisher: 'NASDAQ', unit: '$', current_value: 242.8, change_bps: 0, change_pct: 1.18, sparkline: [236, 238, 237, 239.5, 241, 241.8, 242.8] } as MacroSeriesItem,
+                { series_id: 'NVDA', name: 'NVIDIA Corp.', publisher: 'NASDAQ', unit: '$', current_value: 141.4, change_bps: 0, change_pct: 2.34, sparkline: [135, 136.5, 138, 137.4, 139.2, 140.5, 141.4] } as MacroSeriesItem,
+                { series_id: 'MSFT', name: 'Microsoft Corp.', publisher: 'NASDAQ', unit: '$', current_value: 446.2, change_bps: 0, change_pct: 0.75, sparkline: [439, 441, 440.5, 443, 444.2, 445.1, 446.2] } as MacroSeriesItem,
+                { series_id: 'RELIANCE.NS', name: 'Reliance Industries', publisher: 'NSE', unit: '₹', current_value: 1298.5, change_bps: 0, change_pct: 0.92, sparkline: [1274, 1280, 1278, 1286, 1291, 1295, 1298.5] } as MacroSeriesItem,
+                { series_id: 'TCS.NS', name: 'Tata Consultancy Services', publisher: 'NSE', unit: '₹', current_value: 4185.0, change_bps: 0, change_pct: -0.35, sparkline: [4210, 4204, 4198, 4201, 4192, 4188, 4185] } as MacroSeriesItem,
                 { series_id: 'SPX', name: 'S&P 500 Index', publisher: 'Market Ref', unit: '', current_value: 6042.5, change_bps: 0, change_pct: 0.62, sparkline: [5980, 5995, 6010, 6002, 6025, 6031, 6042.5] } as MacroSeriesItem,
                 { series_id: 'NDX', name: 'NASDAQ 100', publisher: 'Market Ref', unit: '', current_value: 21480.2, change_bps: 0, change_pct: 0.94, sparkline: [21150, 21210, 21190, 21320, 21390, 21440, 21480.2] } as MacroSeriesItem,
                 { series_id: 'VIX', name: 'CBOE Volatility Index', publisher: 'Market Ref', unit: '', current_value: 13.85, change_bps: 0, change_pct: -3.42, sparkline: [14.8, 14.5, 14.6, 14.2, 14.1, 13.95, 13.85] } as MacroSeriesItem,
@@ -154,11 +180,15 @@ export function MacroIndicatorsBar({ onOpenMatrix }: MacroIndicatorsBarProps) {
                     ? `₹${item.current_value.toFixed(2)}`
                     : `${item.current_value.toLocaleString(undefined, { maximumFractionDigits: 2 })}${item.unit === '%' ? '%' : ''}`;
 
+                const paperSymbol = resolvePaperSymbol(item.series_id);
+
                 return (
-                  <div
+                  <button
                     key={`${item.series_id}-${idx}`}
-                    className="flex shrink-0 items-center gap-2 rounded-md border border-ink/5 bg-canvas/50 px-2.5 py-0.5"
-                    title={`${item.name} (${item.publisher})`}
+                    type="button"
+                    onClick={() => onSelectTicker?.(paperSymbol)}
+                    className="flex shrink-0 cursor-pointer items-center gap-2 rounded-md border border-ink/5 bg-canvas/50 px-2.5 py-0.5 transition-colors hover:border-accent/40 hover:bg-accent/10"
+                    title={`${item.name} (${item.publisher}) — Click to open ${paperSymbol} chart in Paper Trading`}
                   >
                     <span className="text-[11px] font-semibold text-ink-muted">{shortLabel}</span>
                     <span className="font-mono text-[11.5px] font-bold text-ink">{valStr}</span>
@@ -171,7 +201,7 @@ export function MacroIndicatorsBar({ onOpenMatrix }: MacroIndicatorsBarProps) {
                       {item.change_bps !== 0 ? `${item.change_bps.toFixed(0)} bps` : `${item.change_pct.toFixed(2)}%`}
                     </span>
                     <Sparkline data={item.sparkline} color={sparkColor} />
-                  </div>
+                  </button>
                 );
               });
             })()}

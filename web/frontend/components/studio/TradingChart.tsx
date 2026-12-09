@@ -2860,10 +2860,10 @@ export function TradingChart({
                     e.preventDefault();
                     e.stopPropagation();
                     const startY = e.clientY;
-                    const startPad = priceScalePadding;
+                    const startFactor = yScaleFactor;
                     const onMove = (ev: MouseEvent) => {
-                      const delta = (ev.clientY - startY) * 0.0025;
-                      setPriceScalePadding(Math.max(0.02, Math.min(0.65, startPad + delta)));
+                      const next = startFactor * Math.exp((startY - ev.clientY) * 0.006);
+                      setYScaleFactor(Math.max(0.25, Math.min(4.0, next)));
                     };
                     const onUp = () => {
                       window.removeEventListener('mousemove', onMove);

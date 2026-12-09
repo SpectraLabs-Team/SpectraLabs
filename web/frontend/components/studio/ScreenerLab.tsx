@@ -1023,7 +1023,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
             {/* Category Filter Pills & Search Toolbar */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
               <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-                {(['my', 'stocks', 'india', 'crypto', 'etfs'] as const).map((cat) => (
+                {(['my', 'all', 'stocks', 'india', 'crypto', 'etfs'] as const).map((cat) => (
                   <button
                     key={cat}
                     type="button"
@@ -1035,7 +1035,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                         : 'border border-ink/10 text-ink/60 hover:text-ink hover:bg-ink/[0.04]'
                     )}
                   >
-                    {cat === 'my' ? `My Watchlist (${watchlist.length})` : WATCHLIST_CATEGORY_LABELS[cat]}
+                    {cat === 'my' ? `My Watchlist (${watchlist.length})` : cat === 'all' ? 'All' : WATCHLIST_CATEGORY_LABELS[cat]}
                   </button>
                 ))}
               </div>

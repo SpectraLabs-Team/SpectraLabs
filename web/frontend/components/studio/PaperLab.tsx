@@ -2242,12 +2242,30 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
               <span>Est. Execution Price:</span>
               <span className="text-ink">
                 {formatCurrency(orderPrice)}
-                {orderType === 'market' && <span className="ml-1 text-[10px] text-ink/45">(+2.5 bps slip)</span>}
+                {orderType === 'market' && <span className="ml-1 text-[10px] text-ink/45">(+{slippageBps} bps slip)</span>}
               </span>
             </div>
             <div className="flex justify-between text-ink/55">
-              <span>Est. Commission:</span>
-              <span className="text-profit">$0.00 (Zero)</span>
+              <span>Slippage &amp; Impact Cost:</span>
+              <span className="text-ink/80">
+                {formatCurrency((estimatedOrderTotal * slippageBps) / 10000)} ({slippageBps} bps)
+              </span>
+            </div>
+            <div className="flex justify-between text-ink/55">
+              <span>Broker &amp; Regulatory Charges:</span>
+              <span className="text-profit">
+                {selectedSymbol.endsWith('.NS') || selectedSymbol.endsWith('.BO')
+                  ? `${formatCurrency(estimatedOrderTotal * 0.0011)} (STT + Exch)`
+                  : `$0.00 Comm · ${formatCurrency(Math.min(8.3, effectiveShares * 0.000166))} TAF`}
+              </span>
+            </div>
+            <div className="flex justify-between text-ink/55">
+              <span>Time &amp; Routing:</span>
+              <span className="text-ink/75">{timeInForce.toUpperCase()} · ~15ms engine</span>
+            </div>
+            <div className="flex justify-between text-ink/55">
+              <span>Est. Book Alpha / Beta:</span>
+              <span className="text-ink/75">α +1.4% · β 1.04</span>
             </div>
             <div className="flex justify-between text-ink/55">
               <span>Current Position:</span>

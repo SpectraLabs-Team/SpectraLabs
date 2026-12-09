@@ -404,6 +404,17 @@ function Results({
         />
       </div>
 
+      <StatCard
+        title="Alpha, Beta, Slippage, Time & Broker Charges"
+        rows={[
+          ['Alpha (annual)', bm.valid ? signedPct(bm.alpha_annualized) : 'Requires benchmark', bm.valid ? tone(bm.alpha_annualized) : undefined, 'alpha'],
+          ['Beta (market)', bm.valid ? ratio(bm.beta) : 'Requires benchmark', undefined, 'beta'],
+          ['Slippage & Impact Costs', 'Included in fill prices (slippage_bps)', undefined],
+          ['Broker Charges & Fees', `${cash(a.total_fees)} (Fin: ${cash(a.financing)})`, undefined, 'fees'],
+          ['Execution Time / Duration', duration(b), undefined],
+        ]}
+      />
+
       {bm.valid && (
         <StatCard
           title="Against the benchmark"

@@ -27,6 +27,10 @@ import {
   MacroSensitivityMatrixResponse,
   SymbolMacroSensitivity,
 } from '@/lib/macro';
+import {
+  analyzeNewsHeadline,
+  EXAMPLE_NEWS_HEADLINES,
+} from '@/lib/newsSensitivity';
 
 const EXTRA_GLOBAL_SYMBOLS: SymbolMacroSensitivity[] = [
   { symbol: 'AAPL', sector: 'US Mega-Cap Tech', beta_crude: -0.08, beta_yield: -0.62, beta_dxy: -0.35, regime_sensitivity: 'Moderate', net_regime_impact: 0 },
@@ -111,6 +115,7 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [selectedSector, setSelectedSector] = useState<string>('all');
+  const [newsHeadline, setNewsHeadline] = useState<string>(EXAMPLE_NEWS_HEADLINES[0]);
   const [sortCol, setSortCol] = useState<'symbol' | 'sector' | 'beta_crude' | 'beta_yield' | 'beta_dxy' | 'simImpactBps' | 'regime_sensitivity'>('simImpactBps');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
 
@@ -161,6 +166,11 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
     const seen = new Set(base.map((r) => r.symbol));
     return [...base, ...EXTRA_GLOBAL_SYMBOLS.filter((r) => !seen.has(r.symbol))];
   }, [data]);
+
+  const newsAnalysis = useMemo(
+    () => analyzeNewsHeadline(newsHeadline, allRows),
+    [newsHeadline, allRows]
+  );
 
   // Unique sectors
   const sectors = useMemo(() => {
@@ -247,6 +257,96 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
             </div>
           </div>
         </div>
+      </div>
+
+      {/* News Headline Sector & Stock Filter */}
+      <div className="rounded-lg border border-ink/10 bg-canvas/40 p-3.5 flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 font-medium text-ink">
+            <Flame className="h-3.5 w-3.5 text-accent" />
+            <span>News Headline Sensitivity &amp; Stock Filter</span>
+            <span className="text-[10.5px] text-ink-muted">(Keyword &amp; factor correlation matching)</span>
+          </div>
+          {newsAnalysis.matchedKeywords.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setSimCrudeDeltaPct(newsAnalysis.macroShocks.crudePct);
+                setSimYieldDeltaBps(newsAnalysis.macroShocks.yieldBps);
+                setSimDxyDeltaPct(newsAnalysis.macroShocks.dxyPct);
+              }}
+              className="rounded bg-accent/15 px-2.5 py-1 text-[10.5px] font-semibold text-accent hover:bg-accent/25 transition"
+            >
+              Apply Shock to Matrix
+            </button>
+          )}
+        </div>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <input
+            type="text"
+            value={newsHeadline}
+            onChange={(e) => setNewsHeadline(e.target.value)}
+            placeholder="Paste a market news headline (e.g. OPEC cuts oil supply, Fed signals rate cut, AI chip boom)..."
+            className="flex-1 rounded-lg border border-ink/15 bg-panel px-3 py-1.5 text-xs text-ink placeholder:text-ink/40 focus:border-accent focus:outline-none"
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+          <span className="text-ink-muted font-mono">Examples:</span>
+          {EXAMPLE_NEWS_HEADLINES.map((ex) => (
+            <button
+              key={ex}
+              type="button"
+              onClick={() => setNewsHeadline(ex)}
+              className="rounded border border-ink/10 bg-ink/[0.03] px-2 py-0.5 text-ink/70 hover:border-accent/40 hover:text-ink transition"
+            >
+              {ex.slice(0, 40)}...
+            </button>
+          ))}
+        </div>
+        {newsAnalysis.affectedSectors.length > 0 ? (
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3 text-[11px]">
+            <div className="rounded-lg border border-ink/10 bg-panel/60 p-2.5">
+              <p className="text-[10px] font-mono uppercase tracking-wider text-ink/50">Affected Sectors</p>
+              <div className="mt-2 space-y-1.5">
+                {newsAnalysis.affectedSectors.slice(0, 4).map((sec) => (
+                  <div key={sec.sector} className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="font-semibold text-ink">{sec.sector}</p>
+                      <p className="text-[10px] text-ink/55">{sec.reason}</p>
+                    </div>
+                    <span className={sec.score >= 0 ? 'font-mono font-bold text-profit' : 'font-mono font-bold text-loss'}>
+                      {sec.score >= 0 ? '+' : ''}{sec.score}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="rounded-lg border border-profit/20 bg-profit/[0.03] p-2.5">
+              <p className="text-[10px] font-mono uppercase tracking-wider text-profit">Likely Gainers</p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {newsAnalysis.gainers.map((g) => (
+                  <span key={g.symbol} className="inline-flex items-center gap-1 rounded border border-profit/30 bg-profit/10 px-2 py-0.5 font-mono text-[10.5px] text-profit">
+                    <ArrowUpRight className="h-3 w-3" /> {g.symbol} (+{g.score})
+                  </span>
+                ))}
+              </div>
+            </div>
+            <div className="rounded-lg border border-loss/20 bg-loss/[0.03] p-2.5">
+              <p className="text-[10px] font-mono uppercase tracking-wider text-loss">Likely Losers</p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {newsAnalysis.losers.map((l) => (
+                  <span key={l.symbol} className="inline-flex items-center gap-1 rounded border border-loss/30 bg-loss/10 px-2 py-0.5 font-mono text-[10.5px] text-loss">
+                    <ArrowDownRight className="h-3 w-3" /> {l.symbol} ({l.score})
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <p className="text-[11px] text-ink/50">
+            Enter a headline with macro or sector keywords (e.g., oil, rate cut, rate hike, AI, chip, dollar, tariff, recession) to inspect affected sectors and correlated gainers/losers.
+          </p>
+        )}
       </div>
 
       {/* Scenario Simulator Card */}

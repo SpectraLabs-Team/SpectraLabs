@@ -5,6 +5,7 @@ import {
   AlertCircle,
   AlertTriangle,
   ArrowRight,
+  CalendarClock,
   CheckCircle2,
   Clock,
   DollarSign,
@@ -15,9 +16,20 @@ import {
   Scale,
   ShieldCheck,
   SlidersHorizontal,
+  Square,
   TrendingDown,
   TrendingUp,
 } from 'lucide-react';
+import {
+  CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { Badge, ErrorNote, GlassCard, Spinner } from '@/components/ui/primitives';
 import { cn, formatCurrency, formatNumber, formatPercent } from '@/lib/utils';
 import type { paths } from '@/lib/generated/engine-api';
@@ -71,23 +83,95 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
   const [minFillRatio, setMinFillRatio] = useState(0.95);
   const [showConfig, setShowConfig] = useState(false);
 
+  // Forward Live Paper Monitoring session (user-chosen duration in days)
+  const [monitorDays, setMonitorDays] = useState<number>(2);
+  const [monitorSymbol, setMonitorSymbol] = useState<string>('AAPL');
+  const [monitorSession, setMonitorSession] = useState<{
+    symbol: string;
+    days: number;
+    startedAt: number;
+    endsAt: number;
+  } | null>(null);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
   const effectiveStrategyId = strategyId || runId;
+  const monitorStorageKey = `spectra_gap_monitor_${effectiveStrategyId || 'workspace'}`;
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(monitorStorageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.startedAt === 'number' && typeof parsed.endsAt === 'number') {
+          setMonitorSession(parsed);
+        }
+      }
+    } catch {}
+  }, [monitorStorageKey]);
+
+  useEffect(() => {
+    if (!monitorSession) return;
+    const timer = window.setInterval(() => setNowMs(Date.now()), 10_000);
+    return () => window.clearInterval(timer);
+  }, [monitorSession]);
+
+  const startMonitoring = () => {
+    const startedAt = Date.now();
+    const endsAt = startedAt + monitorDays * 86_400_000;
+    const next = {
+      symbol: monitorSymbol.trim().toUpperCase() || 'AAPL',
+      days: monitorDays,
+      startedAt,
+      endsAt,
+    };
+    setMonitorSession(next);
+    setNowMs(startedAt);
+    try {
+      window.localStorage.setItem(monitorStorageKey, JSON.stringify(next));
+    } catch {}
+  };
+
+  const stopMonitoring = () => {
+    setMonitorSession(null);
+    try {
+      window.localStorage.removeItem(monitorStorageKey);
+    } catch {}
+  };
 
   const parityScore = useMemo(() => {
     if (!selectedReport) return null;
-    let score = 100;
-    // Deduct for tracking error: 10 pts per 1%
-    score -= Math.min(40, (selectedReport.tracking_error_pct || 0) * 10);
-    // Deduct for slippage drift: 2 pts per bps
-    score -= Math.min(30, (selectedReport.mean_slippage_drift_bps || 0) * 2);
-    // Deduct for unfilled ratio: 1 pt per 1% missed
-    score -= Math.min(30, Math.max(0, (1 - (selectedReport.fill_ratio || 1)) * 100));
-    const finalScore = Math.max(0, Math.round(score));
+    const trackingPenalty = Math.min(40, (selectedReport.tracking_error_pct || 0) * 10);
+    const slippagePenalty = Math.min(30, (selectedReport.mean_slippage_drift_bps || 0) * 2);
+    const fillPenalty = Math.min(30, Math.max(0, (1 - (selectedReport.fill_ratio || 1)) * 100));
+    const finalScore = Math.max(0, Math.round(100 - trackingPenalty - slippagePenalty - fillPenalty));
     const grade =
       finalScore >= 92 ? 'A+' : finalScore >= 85 ? 'A' : finalScore >= 75 ? 'B' : finalScore >= 60 ? 'C' : 'F';
     const tone =
       finalScore >= 85 ? 'text-profit' : finalScore >= 75 ? 'text-amber-500' : 'text-loss';
-    return { score: finalScore, grade, tone };
+    return {
+      score: finalScore,
+      grade,
+      tone,
+      trackingPenalty: Number(trackingPenalty.toFixed(1)),
+      slippagePenalty: Number(slippagePenalty.toFixed(1)),
+      fillPenalty: Number(fillPenalty.toFixed(1)),
+    };
+  }, [selectedReport]);
+
+  const cumulativeGapSeries = useMemo(() => {
+    const trades = (selectedReport?.report as any)?.matched_trades;
+    if (!Array.isArray(trades) || trades.length === 0) return [];
+    let cumGap = 0;
+    let cumSlippageCost = 0;
+    return trades.map((t: any, idx: number) => {
+      cumGap += Number(t.pnl_gap ?? 0);
+      cumSlippageCost += Math.abs(Number(t.price_delta ?? 0) * Number(t.qty ?? 0));
+      return {
+        trade: `#${idx + 1} ${t.symbol ?? ''}`.trim(),
+        cumGap: Number(cumGap.toFixed(2)),
+        slippageCost: Number(cumSlippageCost.toFixed(2)),
+      };
+    });
   }, [selectedReport]);
 
   const loadDigest = useCallback(async () => {
@@ -256,6 +340,89 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
         </div>
       </div>
 
+      {/* Forward Live Paper Monitoring Window */}
+      {!readOnly && (
+        <GlassCard className="p-4 border border-ink/10 bg-panel/50">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
+                <CalendarClock className="h-4 w-4" />
+              </div>
+              <div>
+                <h3 className="text-xs font-semibold text-ink">Forward Live Paper Monitoring Window</h3>
+                <p className="mt-0.5 text-[11.5px] text-ink/60">
+                  Test your strategy on live market data for a chosen duration (e.g. 2 days) before risking real capital, then compare actual fills vs. backtest.
+                </p>
+              </div>
+            </div>
+
+            {!monitorSession ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="text"
+                  value={monitorSymbol}
+                  onChange={(e) => setMonitorSymbol(e.target.value.toUpperCase())}
+                  placeholder="Symbol (AAPL)"
+                  className="w-24 rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink"
+                  aria-label="Monitoring target symbol"
+                />
+                <select
+                  value={monitorDays}
+                  onChange={(e) => setMonitorDays(Number(e.target.value))}
+                  className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 text-xs text-ink"
+                  aria-label="Monitoring duration in days"
+                >
+                  <option value={1}>1 Day Monitor</option>
+                  <option value={2}>2 Days Monitor</option>
+                  <option value={5}>5 Days Monitor</option>
+                  <option value={14}>14 Days Monitor</option>
+                  <option value={30}>30 Days Monitor</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={startMonitoring}
+                  className="btn-primary flex items-center gap-1.5 px-3 py-1.5 text-xs"
+                >
+                  <Play className="h-3.5 w-3.5" /> Start {monitorDays}d Live Monitor
+                </button>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="text-right font-mono text-[11px]">
+                  <span className="font-semibold text-profit">
+                    {nowMs >= monitorSession.endsAt ? 'Window Complete' : 'Monitoring Live'} · {monitorSession.symbol} ({monitorSession.days}d)
+                  </span>
+                  <div className="text-ink/55">
+                    {(() => {
+                      const total = Math.max(1, monitorSession.endsAt - monitorSession.startedAt);
+                      const elapsed = Math.min(total, Math.max(0, nowMs - monitorSession.startedAt));
+                      const pct = Math.round((elapsed / total) * 100);
+                      const remHrs = Math.max(0, Math.ceil((monitorSession.endsAt - nowMs) / 3_600_000));
+                      return `${pct}% elapsed · ${remHrs}h remaining`;
+                    })()}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={runAnalysis}
+                  disabled={analyzing}
+                  className="btn-secondary px-2.5 py-1.5 text-xs"
+                >
+                  Check Fills &amp; Compare
+                </button>
+                <button
+                  type="button"
+                  onClick={stopMonitoring}
+                  className="inline-flex items-center gap-1 rounded-lg border border-loss/30 bg-loss/10 px-2.5 py-1.5 text-xs font-medium text-loss hover:bg-loss/20"
+                >
+                  <Square className="h-3 w-3" /> Stop
+                </button>
+              </div>
+            )}
+          </div>
+        </GlassCard>
+      )}
+
       {/* Threshold Configuration Drawer */}
       {showConfig && !readOnly && (
         <GlassCard className="p-4 border border-accent/20 bg-accent/[0.02]">
@@ -391,6 +558,10 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
                         ? 'Moderate execution gap: Slippage or fill ratio drift detected; review trade-by-trade breakdown below.'
                         : 'Significant execution divergence: Alpha decay or fee divergence exceeds modeled bounds.'}
                     </p>
+                    <p className="mt-1.5 font-mono text-[11px] text-ink/65">
+                      Score Formula: 100 − {parityScore.trackingPenalty} (tracking error) − {parityScore.slippagePenalty} (slippage drift) − {parityScore.fillPenalty} (missed fills) = <strong>{parityScore.score}/100</strong>
+                      <span className="ml-2 text-ink/45">(Scale: ≥92 A+ · ≥85 A · ≥75 B · ≥60 C)</span>
+                    </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 text-xs font-mono">
@@ -505,6 +676,45 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
               </div>
             </div>
           </GlassCard>
+
+          {/* Cumulative P&L Divergence History Chart */}
+          {cumulativeGapSeries.length > 0 && (
+            <GlassCard className="p-5">
+              <div className="mb-3">
+                <h3 className="text-sm font-semibold text-ink">Cumulative Backtest vs. Paper P&amp;L Gap History</h3>
+                <p className="text-xs text-ink/60">
+                  Tracks how dollar P&amp;L divergence and cumulative slippage friction evolve across matched trades.
+                </p>
+              </div>
+              <div className="h-56 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={cumulativeGapSeries} margin={{ top: 8, right: 16, left: 0, bottom: 4 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.18)" />
+                    <XAxis dataKey="trade" tick={{ fontSize: 11 }} />
+                    <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `$${v}`} />
+                    <Tooltip formatter={(v: any) => [`$${Number(v).toFixed(2)}`, '']} />
+                    <Legend wrapperStyle={{ fontSize: 11 }} />
+                    <Line
+                      type="monotone"
+                      dataKey="cumGap"
+                      name="Cumulative P&L Gap ($)"
+                      stroke="#0ea5e9"
+                      strokeWidth={2}
+                      dot={{ r: 3 }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="slippageCost"
+                      name="Cumulative Slippage Cost ($)"
+                      stroke="#f59e0b"
+                      strokeWidth={2}
+                      dot={{ r: 3 }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </GlassCard>
+          )}
 
           {/* Trade-by-trade alignment table */}
           {Array.isArray((selectedReport.report as any)?.matched_trades) && (

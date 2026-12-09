@@ -48,6 +48,7 @@ const RATIO_GROUPS: { key: RatioView['group']; title: string }[] = [
 /** M38: one company's statements, tie-outs, ratios with formulas, peers, valuation history and health scorecard. */
 export function CompanyResearch() {
   const [symbolInput, setSymbolInput] = useState('');
+  const [liveResults, setLiveResults] = useState<Array<{ symbol: string; name: string; category: 'stocks' }>>([]);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [dropdownCat, setDropdownCat] = useState<'all' | 'stocks' | 'etfs' | 'volatility'>('all');
   const [asOfInput, setAsOfInput] = useState('');
@@ -165,6 +166,29 @@ export function CompanyResearch() {
     URL.revokeObjectURL(url);
   };
 
+  useEffect(() => {
+    const q = symbolInput.trim();
+    if (q.length < 2) {
+      setLiveResults([]);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/paper/market/search?q=${encodeURIComponent(q)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        setLiveResults(
+          (data?.results || [])
+            .filter((r: { type?: string }) => r.type !== 'CRYPTOCURRENCY')
+            .map((r: { symbol: string; name: string }) => ({ symbol: r.symbol, name: r.name, category: 'stocks' as const }))
+        );
+      } catch {
+        // ignore search errors
+      }
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [symbolInput]);
+
   const changeMultiple = (m: string) => {
     setMultiple(m);
     if (profile) {
@@ -235,14 +259,24 @@ export function CompanyResearch() {
                   })}
                 </div>
                 <div className="max-h-72 overflow-y-auto divide-y divide-ink/[0.04]">
-                  {CURATED_WATCHLIST_ITEMS.filter(
-                    (c) =>
-                      c.category !== 'crypto' &&
-                      (dropdownCat === 'all' || c.category === dropdownCat) &&
-                      (!symbolInput.trim() ||
-                        c.symbol.toLowerCase().includes(symbolInput.trim().toLowerCase()) ||
-                        c.name.toLowerCase().includes(symbolInput.trim().toLowerCase()))
-                  ).map((c) => {
+                  {(() => {
+                    const q = symbolInput.trim().toLowerCase();
+                    const local = CURATED_WATCHLIST_ITEMS.filter(
+                      (c) =>
+                        c.category !== 'crypto' &&
+                        (dropdownCat === 'all' || c.category === dropdownCat) &&
+                        (!q || c.symbol.toLowerCase().includes(q) || c.name.toLowerCase().includes(q))
+                    );
+                    const merged = [...local];
+                    if (q.length >= 2 && (dropdownCat === 'all' || dropdownCat === 'stocks')) {
+                      for (const r of liveResults) {
+                        if (!merged.some((m) => m.symbol === r.symbol)) {
+                          merged.push({ ...r, defaultPrice: 100, changePct: 0 });
+                        }
+                      }
+                    }
+                    return merged;
+                  })().map((c) => {
                     const badge =
                       c.category === 'etfs'
                         ? 'ETF'

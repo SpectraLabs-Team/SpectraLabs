@@ -652,8 +652,8 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 animate-in fade-in duration-200 dark:bg-black/65">
-      <div className="relative max-h-[90vh] w-full max-w-4xl overflow-y-auto overscroll-contain rounded-2xl border border-ink/15 bg-panel p-5 shadow-2xl ring-1 ring-white/10 sm:p-6">
-        <div className="flex items-center justify-between pb-3 border-b border-ink/10 mb-4">
+      <div className="relative flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-ink/15 bg-panel shadow-2xl ring-1 ring-white/10">
+        <div className="flex shrink-0 items-center justify-between border-b border-ink/10 bg-panel px-5 py-4 sm:px-6">
           <div className="flex items-center gap-2">
             <Layers className="h-5 w-5 text-accent" />
             <h2 className="text-base font-semibold text-ink">Global Macro Sensitivity Matrix</h2>
@@ -662,13 +662,16 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg p-1 text-ink-muted hover:bg-ink/10 hover:text-ink transition-colors"
+              aria-label="Close Global Macro Sensitivity Matrix"
+              className="rounded-lg p-1.5 text-ink-muted hover:bg-ink/10 hover:text-ink transition-colors"
             >
               <X className="h-5 w-5" />
             </button>
           )}
         </div>
-        {content}
+        <div className="flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6">
+          {content}
+        </div>
       </div>
     </div>
   );

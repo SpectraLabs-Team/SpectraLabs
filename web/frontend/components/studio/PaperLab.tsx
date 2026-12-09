@@ -794,7 +794,10 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
     try {
       let compBars: CandleBar[] = [];
       try {
-        const res = await getAlpacaBars(cleanSym, chartTimeframe, Math.max(100, chartBars.length));
+        const res = await getAlpacaBars(cleanSym, chartTimeframe, Math.max(100, chartBars.length), {
+          fromYear: chartFromYear,
+          toYear: chartToYear,
+        });
         if (res && res.bars && res.bars.length > 0) {
           compBars = res.bars;
         }

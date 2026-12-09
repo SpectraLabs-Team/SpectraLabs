@@ -93,16 +93,24 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
 
   // Watchlist state (Task 8: fully synced with userState['watchlist'] and PaperLab)
   const [watchlist, setWatchlist] = useState<string[]>(INITIAL_WATCHLIST);
-  const [watchlistCategory, setWatchlistCategory] = useState<'my' | 'crypto' | 'tech' | 'etfs' | 'volatility'>('my');
+  const [watchlistCategory, setWatchlistCategory] = useState<'my' | 'stocks' | 'india' | 'crypto' | 'etfs' | 'volatility'>('my');
   const [watchlistSearch, setWatchlistSearch] = useState('');
+  const [debouncedWatchlistSearch, setDebouncedWatchlistSearch] = useState('');
+  const [watchlistSort, setWatchlistSort] = useState<'default' | 'change' | 'price' | 'name'>('default');
+  const [draggedSymbol, setDraggedSymbol] = useState<string | null>(null);
   const watchlistSaver = useRef<StateSaver<string[]> | null>(null);
   const syncedRef = useRef(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedWatchlistSearch(watchlistSearch), 250);
+    return () => window.clearTimeout(timer);
+  }, [watchlistSearch]);
 
   // Screens and versions (Task 1 & 2)
   const [savedScreens, setSavedScreens] = useState<ScreenView[]>([]);
   const [selectedScreenId, setSelectedScreenId] = useState<string>('custom');
   const [definition, setDefinition] = useState<ScreenDefinition>(DEFAULT_DEFINITION);
-  const [universeScope, setUniverseScope] = useState<'all' | 'watchlist' | 'tech' | 'crypto' | 'etfs' | 'volatility'>('all');
+  const [universeScope, setUniverseScope] = useState<'all' | 'watchlist' | 'stocks' | 'india' | 'crypto' | 'etfs' | 'volatility'>('all');
 
   // Filter editing state (Task 5)
   const [minPrice, setMinPrice] = useState<string>('10');
@@ -284,6 +292,27 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
 
   // 3. Execute Screen Run (Task 3 & 4)
   const handleExecuteRun = async () => {
+    const numericChecks: Array<[string, string, number]> = [
+      ['Minimum price', minPrice, 0],
+      ['Maximum price', maxPrice, 0],
+      ['Minimum average volume', minAvgVol, 0],
+      ['RSI minimum', rsiMin, 0],
+      ['RSI maximum', rsiMax, 0],
+    ];
+    for (const [label, value, min] of numericChecks) {
+      if (value && (!Number.isFinite(Number(value)) || Number(value) < min)) {
+        toastError('Invalid filter', `${label} must be a valid non-negative number.`);
+        return;
+      }
+    }
+    if (rsiMin && rsiMax && Number(rsiMin) > Number(rsiMax)) {
+      toastError('Invalid filter', 'RSI minimum cannot be greater than RSI maximum.');
+      return;
+    }
+    if (minPrice && maxPrice && Number(minPrice) > Number(maxPrice)) {
+      toastError('Invalid filter', 'Minimum price cannot be greater than maximum price.');
+      return;
+    }
     setIsRunning(true);
     const def = compileCurrentDefinition();
 
@@ -396,12 +425,27 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
       baseList = CURATED_WATCHLIST_ITEMS.filter((item) => item.category === watchlistCategory);
     }
 
-    const q = watchlistSearch.trim().toLowerCase();
-    if (!q) return baseList;
-    return baseList.filter(
+    const q = debouncedWatchlistSearch.trim().toLowerCase();
+    const filtered = !q ? baseList : baseList.filter(
       (item) => item.symbol.toLowerCase().includes(q) || item.name.toLowerCase().includes(q)
     );
-  }, [watchlistCategory, watchlist, watchlistSearch]);
+    if (watchlistSort === 'change') return [...filtered].sort((a, b) => b.changePct - a.changePct);
+    if (watchlistSort === 'price') return [...filtered].sort((a, b) => b.defaultPrice - a.defaultPrice);
+    if (watchlistSort === 'name') return [...filtered].sort((a, b) => a.name.localeCompare(b.name));
+    return filtered;
+  }, [watchlistCategory, watchlist, debouncedWatchlistSearch, watchlistSort]);
+
+  const reorderWatchlist = (target: string) => {
+    if (!draggedSymbol || draggedSymbol === target || watchlistCategory !== 'my') return;
+    const next = [...watchlist];
+    const from = next.indexOf(draggedSymbol);
+    const to = next.indexOf(target);
+    if (from < 0 || to < 0) return;
+    next.splice(from, 1);
+    next.splice(to, 0, draggedSymbol);
+    updateWatchlist(next);
+    setDraggedSymbol(null);
+  };
 
   return (
     <div className="flex flex-col gap-5 p-3 md:p-6 text-ink max-w-[1600px] mx-auto min-h-screen">
@@ -527,7 +571,8 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                 >
                   <option value="all">All Market Symbols ({CURATED_WATCHLIST_ITEMS.length})</option>
                   <option value="watchlist">My Watchlist ({watchlist.length})</option>
-                  <option value="tech">Mega Tech</option>
+                  <option value="stocks">US Stocks</option>
+                  <option value="india">Indian Stocks</option>
                   <option value="crypto">Crypto 24/7</option>
                   <option value="etfs">Indices & ETFs</option>
                   <option value="volatility">High Beta & Volatility</option>
@@ -778,15 +823,14 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                 </div>
 
                 {/* CSV Export Button (Task 7) */}
-                <button
-                  type="button"
-                  onClick={handleExportCsv}
-                  disabled={!screenResult || screenResult.matches.length === 0}
-                  className="flex items-center gap-1.5 rounded-xl border border-ink/10 bg-canvas/70 px-3 py-1.5 text-xs font-semibold text-ink/80 hover:text-ink hover:bg-ink/[0.05] transition disabled:opacity-40"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  <span>Export CSV</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  <button type="button" onClick={handleExecuteRun} disabled={isRunning} className="flex items-center gap-1.5 rounded-xl border border-cyan-500/20 bg-cyan-500/10 px-3 py-1.5 text-xs font-semibold text-cyan-500 hover:bg-cyan-500/20 transition disabled:opacity-40">
+                    <RefreshCw className={cn('h-3.5 w-3.5', isRunning && 'animate-spin')} /> Rerun
+                  </button>
+                  <button type="button" onClick={handleExportCsv} disabled={!screenResult || screenResult.matches.length === 0} className="flex items-center gap-1.5 rounded-xl border border-ink/10 bg-canvas/70 px-3 py-1.5 text-xs font-semibold text-ink/80 hover:text-ink hover:bg-ink/[0.05] transition disabled:opacity-40">
+                    <Download className="h-3.5 w-3.5" /> Export CSV
+                  </button>
+                </div>
               </div>
 
               {/* Candidates Table (Task 5, 6: missing values render '-') */}
@@ -874,7 +918,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
             {/* Category Filter Pills & Search Toolbar */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
               <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-                {(['my', 'tech', 'crypto', 'etfs', 'volatility'] as const).map((cat) => (
+                {(['my', 'stocks', 'india', 'crypto', 'etfs', 'volatility'] as const).map((cat) => (
                   <button
                     key={cat}
                     type="button"
@@ -902,6 +946,17 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                   className="w-full rounded-xl border border-ink/10 bg-canvas/60 pl-8 pr-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-cyan-500"
                 />
               </div>
+              <select
+                value={watchlistSort}
+                onChange={(e) => setWatchlistSort(e.target.value as typeof watchlistSort)}
+                className="rounded-xl border border-ink/10 bg-canvas/60 px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                aria-label="Sort watchlist"
+              >
+                <option value="default">Sort: Default</option>
+                <option value="change">Sort: Change %</option>
+                <option value="price">Sort: Price</option>
+                <option value="name">Sort: Name</option>
+              </select>
             </div>
 
             {/* Watchlist Grid */}
@@ -911,6 +966,10 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                 return (
                   <div
                     key={asset.symbol}
+                    draggable={watchlistCategory === 'my'}
+                    onDragStart={() => setDraggedSymbol(asset.symbol)}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={() => reorderWatchlist(asset.symbol)}
                     className="flex items-center justify-between p-3 rounded-xl border border-ink/10 bg-canvas/40 hover:bg-ink/[0.03] transition"
                   >
                     <div>
@@ -947,6 +1006,12 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                 );
               })}
             </div>
+            {filteredCurated.length === 0 && (
+              <div className="rounded-xl border border-dashed border-ink/15 p-8 text-center text-xs text-ink/50">
+                <Search className="mx-auto mb-2 h-7 w-7 text-ink/25" />
+                No symbols match this search. Try another ticker or category.
+              </div>
+            )}
           </GlassCard>
         </div>
       )}

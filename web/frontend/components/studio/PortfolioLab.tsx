@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Briefcase, FileDown, Pencil, Play, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import { listDatasets, type DatasetVersion } from '@/lib/backtests';
+import { LiveMarketRangePicker } from './LiveMarketRangePicker';
 import {
   canEditPortfolios,
   createPortfolio,
@@ -283,6 +284,13 @@ function PortfolioEditor({ initial, onCancel, onSaved }: { initial: Portfolio | 
         </Field>
         {fromPrices && (
           <>
+            <LiveMarketRangePicker
+              compact
+              onLoaded={(id) => setDatasetId(id)}
+              onDatasetsChanged={() => {
+                listDatasets().then(setDatasets).catch(() => undefined);
+              }}
+            />
             <Field label="dataset version" hint="The daily closes the covariance is estimated from.">
               <select className="input py-1.5 text-[13px]" value={datasetId} onChange={(e) => setDatasetId(e.target.value)} disabled={!datasets?.length}>
                 {(datasets ?? []).map((d) => (
@@ -299,6 +307,13 @@ function PortfolioEditor({ initial, onCancel, onSaved }: { initial: Portfolio | 
         )}
         {isMeanVariance && (
           <>
+            <LiveMarketRangePicker
+              compact
+              onLoaded={(id) => setDatasetId(id)}
+              onDatasetsChanged={() => {
+                listDatasets().then(setDatasets).catch(() => undefined);
+              }}
+            />
             <Field label="dataset version" hint="The daily closes the covariance and returns are estimated from.">
               <select className="input py-1.5 text-[13px]" value={datasetId} onChange={(e) => setDatasetId(e.target.value)} disabled={!datasets?.length}>
                 {(datasets ?? []).map((d) => (

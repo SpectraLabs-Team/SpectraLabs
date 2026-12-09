@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Award, CheckCircle2, Copy, HelpCircle, Share2, Sparkles, Trophy } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { ArrowRight, Award, CheckCircle2, Copy, HelpCircle, Share2, Sparkles, Trophy } from 'lucide-react';
 import {
   ACHIEVEMENT_BADGES,
   buildBadgeShareLinks,
@@ -12,7 +13,10 @@ import {
   saveLearnProgress,
   type AchievementBadge,
   type LearnProgressState,
+  type QuizQuestion,
 } from '@/lib/learn/progress';
+import { buildQuizForLesson } from '@/lib/learn/lessonQuizzes';
+import type { Lesson } from '@/lib/learn/types';
 import { cn } from '@/lib/utils';
 
 function BadgeShareRow({ badge }: { badge: AchievementBadge }) {
@@ -137,27 +141,219 @@ export function LearnProgressDashboard({ totalLessons }: { totalLessons: number 
   );
 }
 
-export function LessonQuizAndComplete({
-  category,
-  slug,
-  categoryTitle,
+function QuizBlock({
+  id,
+  title,
+  subtitle,
+  questions,
+  prevResult,
+  submitLabel,
+  onSubmit,
+  unlockedBadge,
 }: {
-  category: string;
-  slug: string;
-  categoryTitle: string;
+  id: string;
+  title: string;
+  subtitle?: string;
+  questions: QuizQuestion[];
+  prevResult?: { score: number; total: number; passed: boolean };
+  submitLabel: string;
+  onSubmit: (score: number, total: number, passed: boolean) => void;
+  unlockedBadge?: AchievementBadge | null;
 }) {
-  const lessonKey = `${category}/${slug}`;
-  const questions = getQuizForCategory(category);
-  const [state, setState] = useState<LearnProgressState>(EMPTY_LEARN_PROGRESS);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [submitted, setSubmitted] = useState(false);
+
+  const handleSubmit = () => {
+    let score = 0;
+    for (const q of questions) {
+      if (answers[q.id] === q.correctIndex) score += 1;
+    }
+    const passed = score >= Math.ceil(questions.length * 0.66);
+    setSubmitted(true);
+    onSubmit(score, questions.length, passed);
+  };
+
+  return (
+    <div className="rounded-xl border border-ink/10 bg-panel/60 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <HelpCircle className="h-4 w-4 text-accent" />
+          <div>
+            <h2 id={id} className="text-sm font-semibold text-ink">
+              {title}
+            </h2>
+            {subtitle && <p className="text-[11.5px] text-ink/55">{subtitle}</p>}
+          </div>
+        </div>
+        {prevResult && (
+          <span
+            className={cn(
+              'rounded-full px-2.5 py-0.5 text-[11px] font-mono',
+              prevResult.passed ? 'bg-profit/15 text-profit' : 'bg-caution/15 text-caution'
+            )}
+          >
+            Best Score: {prevResult.score}/{prevResult.total} {prevResult.passed ? '· Passed' : ''}
+          </span>
+        )}
+      </div>
+
+      <div className="mt-4 space-y-4">
+        {questions.map((q, idx) => (
+          <div key={q.id} className="rounded-lg border border-ink/[0.08] bg-canvas/50 p-3.5">
+            <p className="text-[13px] font-medium text-ink">
+              {idx + 1}. {q.prompt}
+            </p>
+            <div className="mt-2.5 space-y-1.5">
+              {q.options.map((opt, optIdx) => {
+                const selected = answers[q.id] === optIdx;
+                const isCorrect = optIdx === q.correctIndex;
+                return (
+                  <button
+                    key={opt}
+                    type="button"
+                    onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: optIdx }))}
+                    className={cn(
+                      'flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-xs transition',
+                      submitted && isCorrect
+                        ? 'border-profit/40 bg-profit/10 text-profit'
+                        : submitted && selected && !isCorrect
+                          ? 'border-loss/40 bg-loss/10 text-loss'
+                          : selected
+                            ? 'border-accent/50 bg-accent/10 text-ink'
+                            : 'border-ink/10 text-ink/75 hover:border-ink/25'
+                    )}
+                  >
+                    <span>{opt}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {submitted && <p className="mt-2 text-[11.5px] text-ink/60">{q.explanation}</p>}
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={handleSubmit}
+          disabled={Object.keys(answers).length < questions.length}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white transition hover:bg-accent/90 disabled:opacity-45"
+        >
+          <Sparkles className="h-3.5 w-3.5" /> {submitLabel}
+        </button>
+        {unlockedBadge && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-profit">
+              <Award className="h-4 w-4" /> Unlocked: {unlockedBadge.title}
+            </span>
+            <BadgeShareRow badge={unlockedBadge} />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function SectionMasteryQuizCard({
+  category,
+  categoryTitle,
+  nextCategory,
+}: {
+  category: string;
+  categoryTitle: string;
+  nextCategory?: { id: string; title: string; href: string } | null;
+}) {
+  const questions = getQuizForCategory(category);
+  const [state, setState] = useState<LearnProgressState>(EMPTY_LEARN_PROGRESS);
+
+  useEffect(() => {
+    setState(loadLearnProgress());
+  }, []);
+
+  const prevQuiz = state.quizResults[category];
+  const categoryBadge = ACHIEVEMENT_BADGES.find((b) => b.categoryId === category);
+  const unlockedBadge =
+    categoryBadge && state.unlockedBadges.includes(categoryBadge.id) ? categoryBadge : null;
+
+  const handleSubmitSectionQuiz = (score: number, total: number, passed: boolean) => {
+    const nextQuizResults = {
+      ...state.quizResults,
+      [category]: {
+        score,
+        total,
+        passed,
+        passedAt: new Date().toISOString(),
+      },
+    };
+    const draft: LearnProgressState = { ...state, quizResults: nextQuizResults };
+    const nextState: LearnProgressState = { ...draft, unlockedBadges: computeUnlockedBadges(draft) };
+    setState(nextState);
+    saveLearnProgress(nextState);
+  };
+
+  return (
+    <div className="space-y-4">
+      <QuizBlock
+        id="section-mastery-quiz"
+        title={`${categoryTitle} · Overall Section Mastery Quiz`}
+        subtitle={`Capstone check covering all lessons in ${categoryTitle}. Pass to unlock the section badge.`}
+        questions={questions}
+        prevResult={prevQuiz}
+        submitLabel="Submit Section Mastery Quiz & Claim Badge"
+        onSubmit={handleSubmitSectionQuiz}
+        unlockedBadge={unlockedBadge}
+      />
+
+      {nextCategory && (
+        <Link
+          href={nextCategory.href}
+          className="group flex items-center justify-between rounded-xl border border-accent/25 bg-accent/[0.05] p-4 transition hover:border-accent/50 hover:bg-accent/[0.09]"
+        >
+          <div>
+            <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-accent">
+              Next Section
+            </p>
+            <p className="mt-0.5 text-sm font-semibold text-ink">
+              Continue to {nextCategory.title}
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white transition group-hover:bg-accent/90">
+            Start Section <ArrowRight className="h-3.5 w-3.5" />
+          </span>
+        </Link>
+      )}
+    </div>
+  );
+}
+
+export function LessonQuizAndComplete({
+  lesson,
+  siblingLessons,
+  categoryTitle,
+  isLastInSection = false,
+  nextCategory = null,
+}: {
+  lesson: Lesson;
+  siblingLessons: Lesson[];
+  categoryTitle: string;
+  isLastInSection?: boolean;
+  nextCategory?: { id: string; title: string; href: string } | null;
+}) {
+  const category = lesson.category;
+  const lessonKey = `${category}/${lesson.slug}`;
+  const subsectionQuestions = useMemo(
+    () => buildQuizForLesson(lesson, siblingLessons),
+    [lesson, siblingLessons]
+  );
+  const [state, setState] = useState<LearnProgressState>(EMPTY_LEARN_PROGRESS);
 
   useEffect(() => {
     setState(loadLearnProgress());
   }, []);
 
   const isCompleted = state.completedLessons.includes(lessonKey);
-  const prevQuiz = state.quizResults[category];
+  const prevSubsectionQuiz = state.quizResults[lessonKey];
 
   const toggleComplete = () => {
     const nextLessons = isCompleted
@@ -169,17 +365,12 @@ export function LessonQuizAndComplete({
     saveLearnProgress(nextState);
   };
 
-  const submitQuiz = () => {
-    let score = 0;
-    for (const q of questions) {
-      if (answers[q.id] === q.correctIndex) score += 1;
-    }
-    const passed = score >= Math.ceil(questions.length * 0.66);
+  const handleSubmitSubsectionQuiz = (score: number, total: number, passed: boolean) => {
     const nextQuizResults = {
       ...state.quizResults,
-      [category]: {
+      [lessonKey]: {
         score,
-        total: questions.length,
+        total,
         passed,
         passedAt: new Date().toISOString(),
       },
@@ -195,10 +386,7 @@ export function LessonQuizAndComplete({
     const nextState: LearnProgressState = { ...draft, unlockedBadges: computeUnlockedBadges(draft) };
     setState(nextState);
     saveLearnProgress(nextState);
-    setSubmitted(true);
   };
-
-  const categoryBadge = ACHIEVEMENT_BADGES.find((b) => b.categoryId === category);
 
   return (
     <section aria-labelledby="lesson-quiz" className="mt-10 space-y-5">
@@ -228,76 +416,23 @@ export function LessonQuizAndComplete({
         </button>
       </div>
 
-      <div className="rounded-xl border border-ink/10 bg-panel/60 p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <HelpCircle className="h-4 w-4 text-accent" />
-            <h2 id="lesson-quiz" className="text-sm font-semibold text-ink">
-              {categoryTitle} · Mastery Quiz
-            </h2>
-          </div>
-          {prevQuiz && (
-            <span className={cn('rounded-full px-2.5 py-0.5 text-[11px] font-mono', prevQuiz.passed ? 'bg-profit/15 text-profit' : 'bg-caution/15 text-caution')}>
-              Best Score: {prevQuiz.score}/{prevQuiz.total} {prevQuiz.passed ? '· Passed' : ''}
-            </span>
-          )}
-        </div>
+      <QuizBlock
+        id="lesson-quiz"
+        title={`${lesson.title} · Subsection Quiz`}
+        subtitle={`Check your understanding of "${lesson.title}" before moving on.`}
+        questions={subsectionQuestions}
+        prevResult={prevSubsectionQuiz}
+        submitLabel="Submit Subsection Quiz"
+        onSubmit={handleSubmitSubsectionQuiz}
+      />
 
-        <div className="mt-4 space-y-4">
-          {questions.map((q, idx) => (
-            <div key={q.id} className="rounded-lg border border-ink/[0.08] bg-canvas/50 p-3.5">
-              <p className="text-[13px] font-medium text-ink">
-                {idx + 1}. {q.prompt}
-              </p>
-              <div className="mt-2.5 space-y-1.5">
-                {q.options.map((opt, optIdx) => {
-                  const selected = answers[q.id] === optIdx;
-                  const isCorrect = optIdx === q.correctIndex;
-                  return (
-                    <button
-                      key={opt}
-                      type="button"
-                      onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: optIdx }))}
-                      className={cn(
-                        'flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-xs transition',
-                        submitted && isCorrect
-                          ? 'border-profit/40 bg-profit/10 text-profit'
-                          : submitted && selected && !isCorrect
-                            ? 'border-loss/40 bg-loss/10 text-loss'
-                            : selected
-                              ? 'border-accent/50 bg-accent/10 text-ink'
-                              : 'border-ink/10 text-ink/75 hover:border-ink/25'
-                      )}
-                    >
-                      <span>{opt}</span>
-                    </button>
-                  );
-                })}
-              </div>
-              {submitted && <p className="mt-2 text-[11.5px] text-ink/60">{q.explanation}</p>}
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={submitQuiz}
-            disabled={Object.keys(answers).length < questions.length}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white transition hover:bg-accent/90 disabled:opacity-45"
-          >
-            <Sparkles className="h-3.5 w-3.5" /> Submit Quiz &amp; Claim Badge
-          </button>
-          {categoryBadge && state.unlockedBadges.includes(categoryBadge.id) && (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-profit">
-                <Award className="h-4 w-4" /> Unlocked: {categoryBadge.title}
-              </span>
-              <BadgeShareRow badge={categoryBadge} />
-            </div>
-          )}
-        </div>
-      </div>
+      {isLastInSection && (
+        <SectionMasteryQuizCard
+          category={category}
+          categoryTitle={categoryTitle}
+          nextCategory={nextCategory}
+        />
+      )}
     </section>
   );
 }

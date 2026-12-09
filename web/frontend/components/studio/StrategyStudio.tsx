@@ -29,6 +29,7 @@ import {
   type CommonStrategyTemplate,
 } from './commonStrategies';
 import { CommonStrategiesModal } from './CommonStrategiesModal';
+import { LiveMarketRangePicker } from './LiveMarketRangePicker';
 import { StrategyAutocompleteTextarea } from './StrategyAutocompleteTextarea';
 import {
   createParameterSet,
@@ -1412,6 +1413,13 @@ export function StrategyStudio() {
             </p>
 
             <div className="mt-4 space-y-3">
+              <LiveMarketRangePicker
+                compact
+                onLoaded={(id) => setSelectedDatasetId(id)}
+                onDatasetsChanged={() => {
+                  listDatasets().then(setDatasets).catch(() => undefined);
+                }}
+              />
               <div>
                 <label className="text-xs font-medium text-ink">Dataset Version</label>
                 <select

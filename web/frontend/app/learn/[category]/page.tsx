@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Breadcrumbs, CategoryIcon, LearnFrame, LessonCard, WithLearnNav } from '@/components/learn/LearnChrome';
-import { CATEGORIES, getCategory, lessonsIn, type Level } from '@/lib/learn';
+import { SectionMasteryQuizCard } from '@/components/learn/LearnProgressWidgets';
+import { CATEGORIES, getCategory, lessonPath, lessonsIn, type Level } from '@/lib/learn';
 
 type Props = { params: Promise<{ category: string }> };
 
@@ -24,6 +25,16 @@ export default async function CategoryPage({ params }: Props) {
   const c = getCategory(category);
   if (!c) notFound();
   const lessons = lessonsIn(c.id);
+  const catIdx = CATEGORIES.findIndex((item) => item.id === c.id);
+  const nextCat = catIdx >= 0 && catIdx + 1 < CATEGORIES.length ? CATEGORIES[catIdx + 1] : null;
+  const nextCatFirst = nextCat ? lessonsIn(nextCat.id)[0] : undefined;
+  const nextCategoryProp = nextCat
+    ? {
+        id: nextCat.id,
+        title: nextCat.title,
+        href: nextCatFirst ? lessonPath(nextCatFirst) : `/learn/${nextCat.id}`,
+      }
+    : null;
 
   return (
     <LearnFrame>
@@ -54,6 +65,13 @@ export default async function CategoryPage({ params }: Props) {
             </section>
           );
         })}
+        <section aria-labelledby="section-mastery-quiz" className="mt-12 max-w-3xl">
+          <SectionMasteryQuizCard
+            category={c.id}
+            categoryTitle={c.title}
+            nextCategory={nextCategoryProp}
+          />
+        </section>
       </WithLearnNav>
     </LearnFrame>
   );

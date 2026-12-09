@@ -2,7 +2,8 @@
 
 import { InfoTip, MetricLabel } from '@/components/ui/MetricInfo';
 import { RiskSourceNote } from './RiskSourceNote';
-import { useState, useEffect, useCallback, useId } from 'react';
+import { usePortfolio } from './PortfolioContext';
+import { useState, useEffect, useCallback, useId, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
   ShieldAlert,
@@ -57,6 +58,11 @@ import {
 import { cn, formatCurrency } from '@/lib/utils';
 
 export function RiskCenter() {
+  const {
+    positions: portfolioPositions,
+    stats: portfolioStats,
+    account: portfolioAccount,
+  } = usePortfolio();
   const searchParams = useSearchParams();
   const sectionParam = searchParams.get('section');
   const [activeTab, setActiveTab] = useState<'overview' | 'simulator' | 'limits' | 'audit'>(() => {
@@ -102,6 +108,56 @@ export function RiskCenter() {
     max_var_pct: 0.05,
     size_reduction_enabled: true,
   });
+
+  const usingActivePortfolio =
+    (!metrics || metrics.gross_exposure <= 0) &&
+    portfolioPositions.length > 0 &&
+    portfolioStats.grossExposure > 0;
+
+  const effectiveMetrics = useMemo<RiskMetricsSummary | null>(() => {
+    if (!usingActivePortfolio) return metrics;
+    const grossExposure = portfolioStats.grossExposure;
+    const netExposure = portfolioStats.netValue;
+    const grossLimit = metrics?.gross_exposure_limit ?? limitsForm.max_gross_exposure;
+    const netLimit = metrics?.net_exposure_limit ?? limitsForm.max_net_exposure;
+    const lev = portfolioAccount.grossLeverage;
+    const levLimit = metrics?.leverage_limit ?? limitsForm.max_leverage;
+    const equity = Math.max(1, portfolioAccount.equity);
+    const varPct = (portfolioStats.modelVolatility / Math.sqrt(252)) * 2.326 * (grossExposure / equity);
+    const varLimitPct = metrics?.var_limit_pct ?? limitsForm.max_var_pct;
+    const drawdownPct = metrics?.drawdown_pct ?? 0;
+    const drawdownLimitPct = metrics?.drawdown_limit_pct ?? limitsForm.max_drawdown_pct;
+    const dailyLoss = metrics?.daily_loss ?? 0;
+    const dailyLossLimit = metrics?.daily_loss_limit ?? limitsForm.max_daily_loss;
+
+    return {
+      ...(metrics ?? ({} as RiskMetricsSummary)),
+      gross_exposure: grossExposure,
+      gross_exposure_limit: grossLimit,
+      gross_exposure_utilization_pct: (grossExposure / Math.max(1, grossLimit)) * 100,
+      net_exposure: netExposure,
+      net_exposure_limit: netLimit,
+      net_exposure_utilization_pct: (Math.abs(netExposure) / Math.max(1, netLimit)) * 100,
+      leverage: lev,
+      leverage_limit: levLimit,
+      leverage_utilization_pct: (lev / Math.max(0.01, levLimit)) * 100,
+      drawdown_pct: drawdownPct,
+      drawdown_limit_pct: drawdownLimitPct,
+      drawdown_utilization_pct: (drawdownPct / Math.max(0.001, drawdownLimitPct)) * 100,
+      daily_loss: dailyLoss,
+      daily_loss_limit: dailyLossLimit,
+      daily_loss_utilization_pct: (dailyLoss / Math.max(1, dailyLossLimit)) * 100,
+      var_pct: varPct,
+      var_limit_pct: varLimitPct,
+      var_utilization_pct: (varPct / Math.max(0.001, varLimitPct)) * 100,
+    };
+  }, [
+    usingActivePortfolio,
+    metrics,
+    portfolioStats,
+    portfolioAccount,
+    limitsForm,
+  ]);
 
   // Simulator Form State
   const [simSymbol, setSimSymbol] = useState('AAPL');
@@ -497,7 +553,10 @@ export function RiskCenter() {
             </div>
           )}
 
-          <RiskSourceNote grossExposure={metrics?.gross_exposure} />
+          <RiskSourceNote
+            grossExposure={metrics?.gross_exposure}
+            usingActivePortfolio={usingActivePortfolio}
+          />
 
           {/* Metric Gauges Grid */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -506,29 +565,29 @@ export function RiskCenter() {
               <div className="flex items-center justify-between text-xs font-semibold text-ink/60 uppercase tracking-wider">
                 <span><MetricLabel metric="gross_exposure_utilization">Gross Exposure</MetricLabel></span>
                 <span className="font-mono text-ink/90">
-                  {metrics?.gross_exposure_utilization_pct?.toFixed(1) ?? '0.0'}%
+                  {effectiveMetrics?.gross_exposure_utilization_pct?.toFixed(1) ?? '0.0'}%
                 </span>
               </div>
               <div className="mt-3 flex items-baseline gap-2">
                 <span className="text-2xl font-bold font-mono text-ink">
-                  {formatCurrency(metrics?.gross_exposure ?? 0)}
+                  {formatCurrency(effectiveMetrics?.gross_exposure ?? 0)}
                 </span>
                 <InfoTip metric="gross_exposure" label="Gross exposure" className="self-center" />
                 <span className="text-xs font-mono text-ink/40">
-                  / {formatCurrency(metrics?.gross_exposure_limit ?? 1_000_000)}
+                  / {formatCurrency(effectiveMetrics?.gross_exposure_limit ?? 1_000_000)}
                 </span>
               </div>
               <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-ink/10">
                 <div
                   className={cn(
                     'h-full transition-all',
-                    (metrics?.gross_exposure_utilization_pct ?? 0) > 90
+                    (effectiveMetrics?.gross_exposure_utilization_pct ?? 0) > 90
                       ? 'bg-rose-500'
-                      : (metrics?.gross_exposure_utilization_pct ?? 0) > 70
+                      : (effectiveMetrics?.gross_exposure_utilization_pct ?? 0) > 70
                       ? 'bg-amber-500'
                       : 'bg-emerald-500'
                   )}
-                  style={{ width: `${Math.min(100, Math.max(0, metrics?.gross_exposure_utilization_pct ?? 0))}%` }}
+                  style={{ width: `${Math.min(100, Math.max(0, effectiveMetrics?.gross_exposure_utilization_pct ?? 0))}%` }}
                 />
               </div>
             </div>
@@ -538,29 +597,29 @@ export function RiskCenter() {
               <div className="flex items-center justify-between text-xs font-semibold text-ink/60 uppercase tracking-wider">
                 <span><MetricLabel metric="net_exposure_utilization">Net Exposure</MetricLabel></span>
                 <span className="font-mono text-ink/90">
-                  {metrics?.net_exposure_utilization_pct?.toFixed(1) ?? '0.0'}%
+                  {effectiveMetrics?.net_exposure_utilization_pct?.toFixed(1) ?? '0.0'}%
                 </span>
               </div>
               <div className="mt-3 flex items-baseline gap-2">
                 <span className="text-2xl font-bold font-mono text-ink">
-                  {formatCurrency(metrics?.net_exposure ?? 0)}
+                  {formatCurrency(effectiveMetrics?.net_exposure ?? 0)}
                 </span>
                 <InfoTip metric="net_exposure" label="Net exposure" className="self-center" />
                 <span className="text-xs font-mono text-ink/40">
-                  / {formatCurrency(metrics?.net_exposure_limit ?? 500_000)}
+                  / {formatCurrency(effectiveMetrics?.net_exposure_limit ?? 500_000)}
                 </span>
               </div>
               <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-ink/10">
                 <div
                   className={cn(
                     'h-full transition-all',
-                    (metrics?.net_exposure_utilization_pct ?? 0) > 90
+                    (effectiveMetrics?.net_exposure_utilization_pct ?? 0) > 90
                       ? 'bg-rose-500'
-                      : (metrics?.net_exposure_utilization_pct ?? 0) > 70
+                      : (effectiveMetrics?.net_exposure_utilization_pct ?? 0) > 70
                       ? 'bg-amber-500'
                       : 'bg-emerald-500'
                   )}
-                  style={{ width: `${Math.min(100, Math.max(0, metrics?.net_exposure_utilization_pct ?? 0))}%` }}
+                  style={{ width: `${Math.min(100, Math.max(0, effectiveMetrics?.net_exposure_utilization_pct ?? 0))}%` }}
                 />
               </div>
             </div>
@@ -570,28 +629,28 @@ export function RiskCenter() {
               <div className="flex items-center justify-between text-xs font-semibold text-ink/60 uppercase tracking-wider">
                 <span><MetricLabel metric="leverage_utilization">Leverage</MetricLabel></span>
                 <span className="font-mono text-ink/90">
-                  {metrics?.leverage_utilization_pct?.toFixed(1) ?? '0.0'}%
+                  {effectiveMetrics?.leverage_utilization_pct?.toFixed(1) ?? '0.0'}%
                 </span>
               </div>
               <div className="mt-3 flex items-baseline gap-2">
                 <span className="text-2xl font-bold font-mono text-ink">
-                  {metrics?.leverage?.toFixed(2) ?? '0.00'}x
+                  {effectiveMetrics?.leverage?.toFixed(2) ?? '0.00'}x
                 </span>
                 <span className="text-xs font-mono text-ink/40">
-                  / {metrics?.leverage_limit?.toFixed(2) ?? '3.00'}x max
+                  / {effectiveMetrics?.leverage_limit?.toFixed(2) ?? '3.00'}x max
                 </span>
               </div>
               <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-ink/10">
                 <div
                   className={cn(
                     'h-full transition-all',
-                    (metrics?.leverage_utilization_pct ?? 0) > 90
+                    (effectiveMetrics?.leverage_utilization_pct ?? 0) > 90
                       ? 'bg-rose-500'
-                      : (metrics?.leverage_utilization_pct ?? 0) > 70
+                      : (effectiveMetrics?.leverage_utilization_pct ?? 0) > 70
                       ? 'bg-amber-500'
                       : 'bg-emerald-500'
                   )}
-                  style={{ width: `${Math.min(100, Math.max(0, metrics?.leverage_utilization_pct ?? 0))}%` }}
+                  style={{ width: `${Math.min(100, Math.max(0, effectiveMetrics?.leverage_utilization_pct ?? 0))}%` }}
                 />
               </div>
             </div>
@@ -601,28 +660,28 @@ export function RiskCenter() {
               <div className="flex items-center justify-between text-xs font-semibold text-ink/60 uppercase tracking-wider">
                 <span><MetricLabel metric="drawdown_utilization">Drawdown</MetricLabel></span>
                 <span className="font-mono text-ink/90">
-                  {metrics?.drawdown_utilization_pct?.toFixed(1) ?? '0.0'}%
+                  {effectiveMetrics?.drawdown_utilization_pct?.toFixed(1) ?? '0.0'}%
                 </span>
               </div>
               <div className="mt-3 flex items-baseline gap-2">
                 <span className="text-2xl font-bold font-mono text-ink">
-                  {((metrics?.drawdown_pct ?? 0) * 100).toFixed(2)}%
+                  {((effectiveMetrics?.drawdown_pct ?? 0) * 100).toFixed(2)}%
                 </span>
                 <span className="text-xs font-mono text-ink/40">
-                  / {((metrics?.drawdown_limit_pct ?? 0.15) * 100).toFixed(1)}% limit
+                  / {((effectiveMetrics?.drawdown_limit_pct ?? 0.15) * 100).toFixed(1)}% limit
                 </span>
               </div>
               <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-ink/10">
                 <div
                   className={cn(
                     'h-full transition-all',
-                    (metrics?.drawdown_utilization_pct ?? 0) > 90
+                    (effectiveMetrics?.drawdown_utilization_pct ?? 0) > 90
                       ? 'bg-rose-500'
-                      : (metrics?.drawdown_utilization_pct ?? 0) > 70
+                      : (effectiveMetrics?.drawdown_utilization_pct ?? 0) > 70
                       ? 'bg-amber-500'
                       : 'bg-emerald-500'
                   )}
-                  style={{ width: `${Math.min(100, Math.max(0, metrics?.drawdown_utilization_pct ?? 0))}%` }}
+                  style={{ width: `${Math.min(100, Math.max(0, effectiveMetrics?.drawdown_utilization_pct ?? 0))}%` }}
                 />
               </div>
             </div>
@@ -632,28 +691,28 @@ export function RiskCenter() {
               <div className="flex items-center justify-between text-xs font-semibold text-ink/60 uppercase tracking-wider">
                 <span><MetricLabel metric="daily_loss_utilization">Daily Loss</MetricLabel></span>
                 <span className="font-mono text-ink/90">
-                  {metrics?.daily_loss_utilization_pct?.toFixed(1) ?? '0.0'}%
+                  {effectiveMetrics?.daily_loss_utilization_pct?.toFixed(1) ?? '0.0'}%
                 </span>
               </div>
               <div className="mt-3 flex items-baseline gap-2">
                 <span className="text-2xl font-bold font-mono text-ink">
-                  {formatCurrency(metrics?.daily_loss ?? 0)}
+                  {formatCurrency(effectiveMetrics?.daily_loss ?? 0)}
                 </span>
                 <span className="text-xs font-mono text-ink/40">
-                  / {formatCurrency(metrics?.daily_loss_limit ?? 25_000)}
+                  / {formatCurrency(effectiveMetrics?.daily_loss_limit ?? 25_000)}
                 </span>
               </div>
               <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-ink/10">
                 <div
                   className={cn(
                     'h-full transition-all',
-                    (metrics?.daily_loss_utilization_pct ?? 0) > 90
+                    (effectiveMetrics?.daily_loss_utilization_pct ?? 0) > 90
                       ? 'bg-rose-500'
-                      : (metrics?.daily_loss_utilization_pct ?? 0) > 70
+                      : (effectiveMetrics?.daily_loss_utilization_pct ?? 0) > 70
                       ? 'bg-amber-500'
                       : 'bg-emerald-500'
                   )}
-                  style={{ width: `${Math.min(100, Math.max(0, metrics?.daily_loss_utilization_pct ?? 0))}%` }}
+                  style={{ width: `${Math.min(100, Math.max(0, effectiveMetrics?.daily_loss_utilization_pct ?? 0))}%` }}
                 />
               </div>
             </div>
@@ -663,28 +722,28 @@ export function RiskCenter() {
               <div className="flex items-center justify-between text-xs font-semibold text-ink/60 uppercase tracking-wider">
                 <span><MetricLabel metric="var_utilization">Value at Risk (99% 1-Day)</MetricLabel></span>
                 <span className="font-mono text-ink/90">
-                  {metrics?.var_utilization_pct?.toFixed(1) ?? '0.0'}%
+                  {effectiveMetrics?.var_utilization_pct?.toFixed(1) ?? '0.0'}%
                 </span>
               </div>
               <div className="mt-3 flex items-baseline gap-2">
                 <span className="text-2xl font-bold font-mono text-ink">
-                  {((metrics?.var_pct ?? 0) * 100).toFixed(2)}%
+                  {((effectiveMetrics?.var_pct ?? 0) * 100).toFixed(2)}%
                 </span>
                 <span className="text-xs font-mono text-ink/40">
-                  / {((metrics?.var_limit_pct ?? 0.05) * 100).toFixed(1)}% limit
+                  / {((effectiveMetrics?.var_limit_pct ?? 0.05) * 100).toFixed(1)}% limit
                 </span>
               </div>
               <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-ink/10">
                 <div
                   className={cn(
                     'h-full transition-all',
-                    (metrics?.var_utilization_pct ?? 0) > 90
+                    (effectiveMetrics?.var_utilization_pct ?? 0) > 90
                       ? 'bg-rose-500'
-                      : (metrics?.var_utilization_pct ?? 0) > 70
+                      : (effectiveMetrics?.var_utilization_pct ?? 0) > 70
                       ? 'bg-amber-500'
                       : 'bg-emerald-500'
                   )}
-                  style={{ width: `${Math.min(100, Math.max(0, metrics?.var_utilization_pct ?? 0))}%` }}
+                  style={{ width: `${Math.min(100, Math.max(0, effectiveMetrics?.var_utilization_pct ?? 0))}%` }}
                 />
               </div>
             </div>

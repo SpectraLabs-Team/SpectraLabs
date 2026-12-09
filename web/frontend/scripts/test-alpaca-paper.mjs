@@ -199,7 +199,6 @@ describe('4. TradingView-Style Interactive Chart & Symbols', () => {
     );
     assert.ok(chartSource.includes('minSlots'), 'TradingChart must define minSlots for sparse data');
     assert.ok(chartSource.includes('candleSlotWidth'), 'TradingChart must space candles on a slot grid');
-    assert.ok(chartSource.includes('LIVE'), 'TradingChart must display live real-time status pill');
   });
 
   it('alpaca.ts calculates start timestamps and PaperLab implements real-time auto-refresh', () => {

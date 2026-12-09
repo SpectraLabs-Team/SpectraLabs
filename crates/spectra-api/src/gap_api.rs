@@ -227,14 +227,11 @@ pub(crate) async fn handle_analyze_gap(
             })
             .collect::<Vec<_>>()
     } else {
-        let mut orders =
-            spectra_db::paper::list_paper_orders(&pool, ws, Some(resolved_strategy_id), None, 500)
-                .await
-                .unwrap_or_default();
-        if orders.is_empty() {
-            orders =
-                spectra_db::paper::list_paper_orders(&pool, ws, None, None, 500).await.unwrap_or_default();
-        }
+        // Strictly scope paper fills to the selected strategy_id so unrelated orders
+        // from other strategies or stocks are never mixed into this gap report.
+        let orders = spectra_db::paper::list_paper_orders(&pool, ws, Some(resolved_strategy_id), None, 500)
+            .await
+            .unwrap_or_default();
         orders
             .into_iter()
             .filter(|o| o.filled_qty > 0.0)

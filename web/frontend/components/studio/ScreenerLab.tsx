@@ -580,7 +580,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                 <label className="text-[11px] font-mono uppercase tracking-wider text-ink/55">
                   Screen Template &amp; Saved Screens
                 </label>
-                <div className="flex gap-2">
+                <div className="flex items-center gap-2 min-w-0">
                   <select
                     value={selectedScreenId}
                     onChange={(e) => {
@@ -629,7 +629,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                         }
                       }
                     }}
-                    className="flex-1 rounded-xl border border-ink/10 bg-canvas/70 px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                    className="min-w-0 flex-1 truncate rounded-xl border border-ink/10 bg-canvas/70 px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-cyan-500"
                   >
                     <option value="custom">Custom Filter Definition</option>
                     <optgroup label="Built-in Presets">
@@ -662,7 +662,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                         ? 'Save updated filters as a new version of this screen'
                         : 'Save current filters as a new reusable screen in the dropdown'
                     }
-                    className="flex items-center gap-1 rounded-xl bg-cyan-500/10 border border-cyan-500/20 px-2.5 py-1.5 text-xs font-semibold text-cyan-400 hover:bg-cyan-500/20 transition"
+                    className="shrink-0 whitespace-nowrap flex items-center gap-1 rounded-xl bg-cyan-500/10 border border-cyan-500/20 px-2.5 py-1.5 text-xs font-semibold text-cyan-400 hover:bg-cyan-500/20 transition"
                   >
                     <Save className="h-3.5 w-3.5" />
                     <span>{isSavedUserScreen ? 'Save Version' : 'Save as New'}</span>

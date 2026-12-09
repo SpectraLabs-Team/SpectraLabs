@@ -135,7 +135,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [screenResult, setScreenResult] = useState<ScreenResult | null>(null);
   const [matchPage, setMatchPage] = useState(1);
-  const MATCHES_PER_PAGE = 25;
+  const MATCHES_PER_PAGE = 20;
   const [filterDrawerOpen, setFilterDrawerOpen] = useState<boolean>(true);
   const [screenNameInput, setScreenNameInput] = useState<string>('');
   const [isSavingModalOpen, setIsSavingModalOpen] = useState<boolean>(false);

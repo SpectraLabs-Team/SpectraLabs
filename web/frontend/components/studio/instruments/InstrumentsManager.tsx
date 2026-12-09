@@ -436,6 +436,17 @@ export function InstrumentsManager() {
         </GlassCard>
       </div>
 
+      {/* Multi-Asset Guide Banner */}
+      <div className="rounded-xl border border-accent/20 bg-accent/[0.04] px-4 py-3 text-xs text-ink/75">
+        <p className="font-semibold text-ink">What is Contract Specifications?</p>
+        <p className="mt-1 leading-relaxed text-ink/65">
+          Register contract multipliers, tick sizes, and pricing terms for <strong>Futures</strong> (rollable with contract multiplier),{' '}
+          <strong>Options</strong> (Black-Scholes-Merton strike/expiry/call-put pricing on the underlying),{' '}
+          <strong>Bonds</strong> (coupon schedule &amp; day-count yield), and <strong>Swaps</strong>. Click the{' '}
+          <strong>Chart</strong> icon on any row to plot its live underlying/contract chart in Paper Trading.
+        </p>
+      </div>
+
       {/* Control Bar */}
       <GlassCard className="p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -602,6 +613,13 @@ export function InstrumentsManager() {
                     </td>
                     <td className="py-2.5 pl-3 pr-5 text-right">
                       <div className="flex items-center justify-end gap-1.5">
+                        <a
+                          href={`/studio?tab=paper&symbol=${encodeURIComponent((item.underlying || item.symbol).toUpperCase())}`}
+                          className="rounded p-1 text-ink/50 transition hover:bg-accent/10 hover:text-accent"
+                          title={`Open ${item.underlying || item.symbol} chart in Paper Trading`}
+                        >
+                          <TrendingUp className="h-3.5 w-3.5" />
+                        </a>
                         <button
                           type="button"
                           onClick={() => handleTestQuote(item.symbol)}
@@ -691,7 +709,7 @@ export function InstrumentsManager() {
       {/* Add Contract Modal */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <GlassCard className="w-full max-w-lg overflow-hidden border border-ink/20 shadow-2xl">
+          <GlassCard className="max-h-[90vh] w-full max-w-lg overflow-y-auto border border-ink/20 shadow-2xl">
             <div className="flex items-center justify-between border-b border-ink/10 px-6 py-4">
               <div>
                 <h3 className="text-base font-semibold text-ink">Add Multi-Asset Contract</h3>

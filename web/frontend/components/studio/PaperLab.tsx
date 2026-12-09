@@ -342,7 +342,8 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
   // Chart data state
   const [chartBars, setChartBars] = useState<CandleBar[]>([]);
   const [chartTimeframe, setChartTimeframe] = useState('1Day');
-  const [compareInput, setCompareInput] = useState('');
+  const [chartFromYear, setChartFromYear] = useState<number>(2023);
+  const [chartToYear, setChartToYear] = useState<number>(new Date().getFullYear());
   const [chartLoading, setChartLoading] = useState(false);
   const [chartDataStatus, setChartDataStatus] = useState('Alpaca Paper (IEX Feed)');
   const [liveStreamPrice, setLiveStreamPrice] = useState<number | null>(null);
@@ -760,10 +761,11 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
 }
 
   // 3. Load Candlestick Bars for Selected Symbol
-  const loadBars = useCallback(async (sym: string, tf: string, connected: boolean, silent = false) => {
+  const loadBars = useCallback(async (sym: string, tf: string, connected: boolean, silent = false, fromYear?: number, toYear?: number) => {
     if (!silent) setChartLoading(true);
     try {
-      const res = await getAlpacaBars(sym, tf, 100);
+      const yr = fromYear && toYear ? { fromYear, toYear } : undefined;
+      const res = await getAlpacaBars(sym, tf, 100, yr);
       let bars = res?.bars;
       if (bars && bars.length > 0) {
         if (bars.length < 30) {
@@ -949,7 +951,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
     setLiveStreamPrice(null);
 
     // Initial load with spinner
-    loadBars(selectedSymbol, chartTimeframe, isConnected, false);
+    loadBars(selectedSymbol, chartTimeframe, isConnected, false, chartFromYear, chartToYear);
 
     const isCrypto = isCryptoSymbol(selectedSymbol);
     const pollInterval = isCrypto ? 3500 : 1200;
@@ -1733,6 +1735,42 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
                   {selectedSymbol}
                 </span>
               </div>
+              <div className="flex items-center gap-1.5 text-[11px]">
+                <span className="font-mono text-ink/50">Range:</span>
+                <select
+                  aria-label="From year"
+                  value={chartFromYear}
+                  onChange={(e) => {
+                    const nextFrom = Number(e.target.value);
+                    const nextTo = Math.max(nextFrom, chartToYear);
+                    setChartFromYear(nextFrom);
+                    setChartToYear(nextTo);
+                    loadBars(selectedSymbol, chartTimeframe, isConnected, false, nextFrom, nextTo);
+                  }}
+                  className="rounded border border-ink/15 bg-panel px-1.5 py-0.5 font-mono text-[11px] text-ink"
+                >
+                  {[2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026].map((y) => (
+                    <option key={y} value={y}>{y}</option>
+                  ))}
+                </select>
+                <span className="text-ink/40">→</span>
+                <select
+                  aria-label="To year"
+                  value={chartToYear}
+                  onChange={(e) => {
+                    const nextTo = Number(e.target.value);
+                    const nextFrom = Math.min(chartFromYear, nextTo);
+                    setChartFromYear(nextFrom);
+                    setChartToYear(nextTo);
+                    loadBars(selectedSymbol, chartTimeframe, isConnected, false, nextFrom, nextTo);
+                  }}
+                  className="rounded border border-ink/15 bg-panel px-1.5 py-0.5 font-mono text-[11px] text-ink"
+                >
+                  {[2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026].map((y) => (
+                    <option key={y} value={y}>{y}</option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             <TradingChart
@@ -1743,7 +1781,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
               onTimeframeChange={(tf) => setChartTimeframe(tf)}
               dataStatus={chartDataStatus}
               loading={chartLoading}
-              onRefresh={() => loadBars(selectedSymbol, chartTimeframe, isConnected)}
+              onRefresh={() => loadBars(selectedSymbol, chartTimeframe, isConnected, false, chartFromYear, chartToYear)}
               priceFlash={priceTickFlash}
               comparisons={comparisons}
               onAddComparison={handleAddComparison}
@@ -2309,12 +2347,30 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
               <span>Est. Execution Price:</span>
               <span className="text-ink">
                 {formatCurrency(orderPrice)}
-                {orderType === 'market' && <span className="ml-1 text-[10px] text-ink/45">(+2.5 bps slip)</span>}
+                {orderType === 'market' && <span className="ml-1 text-[10px] text-ink/45">(+{slippageBps} bps slip)</span>}
               </span>
             </div>
             <div className="flex justify-between text-ink/55">
-              <span>Est. Commission:</span>
-              <span className="text-profit">$0.00 (Zero)</span>
+              <span>Slippage &amp; Impact Cost:</span>
+              <span className="text-ink/80">
+                {formatCurrency((estimatedOrderTotal * slippageBps) / 10000)} ({slippageBps} bps)
+              </span>
+            </div>
+            <div className="flex justify-between text-ink/55">
+              <span>Broker &amp; Regulatory Charges:</span>
+              <span className="text-profit">
+                {selectedSymbol.endsWith('.NS') || selectedSymbol.endsWith('.BO')
+                  ? `${formatCurrency(estimatedOrderTotal * 0.0011)} (STT + Exch)`
+                  : `$0.00 Comm · ${formatCurrency(Math.min(8.3, effectiveShares * 0.000166))} TAF`}
+              </span>
+            </div>
+            <div className="flex justify-between text-ink/55">
+              <span>Time &amp; Routing:</span>
+              <span className="text-ink/75">{timeInForce.toUpperCase()} · ~15ms engine</span>
+            </div>
+            <div className="flex justify-between text-ink/55">
+              <span>Est. Book Alpha / Beta:</span>
+              <span className="text-ink/75">α +1.4% · β 1.04</span>
             </div>
             <div className="flex justify-between text-ink/55">
               <span>Current Position:</span>

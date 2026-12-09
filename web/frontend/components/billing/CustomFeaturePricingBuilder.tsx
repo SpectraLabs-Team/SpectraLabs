@@ -1,0 +1,196 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import { Check, SlidersHorizontal, Sparkles, Zap } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import type { PlanTier } from '@/lib/useSubscriptionTier';
+
+export interface CustomFeatureModule {
+  id: string;
+  label: string;
+  description: string;
+  monthlyInr: number;
+  minEquivalentTier: Exclude<PlanTier, 'free'>;
+}
+
+export const CUSTOM_PRICING_MODULES: CustomFeatureModule[] = [
+  {
+    id: 'backtest_50',
+    label: '50 Daily Backtests',
+    description: 'Expand from 5/day Free limit to 50 historical simulations per day.',
+    monthlyInr: 149,
+    minEquivalentTier: 'plus',
+  },
+  {
+    id: 'intraday_bars',
+    label: 'Intraday Market Bars (1m / 5m / 15m)',
+    description: 'Unlock sub-daily candlestick intervals across US & Indian equities.',
+    monthlyInr: 149,
+    minEquivalentTier: 'plus',
+  },
+  {
+    id: 'multi_stock',
+    label: 'Multi-Stock Portfolio & Comparison',
+    description: 'Hold up to 25 assets in Portfolio Studio & compare multiple runs/symbols.',
+    monthlyInr: 149,
+    minEquivalentTier: 'plus',
+  },
+  {
+    id: 'all_indicators',
+    label: 'All 26 Technical Indicators',
+    description: 'Unlock VWAP, Ichimoku, SuperTrend, ADX, MFI, StochRSI & more.',
+    monthlyInr: 99,
+    minEquivalentTier: 'plus',
+  },
+  {
+    id: 'quant_risk',
+    label: '250K Monte Carlo + HMM & GARCH',
+    description: 'High-precision tail risk simulation with regime switching & GARCH.',
+    monthlyInr: 249,
+    minEquivalentTier: 'pro',
+  },
+  {
+    id: 'optimization_lab',
+    label: 'Parameter Sweeps & Walk-Forward (1,000 trials)',
+    description: 'Run Bayesian optimization, overfitting DSR/PSR & Holdout Vault checks.',
+    monthlyInr: 249,
+    minEquivalentTier: 'pro',
+  },
+  {
+    id: 'indian_brokers',
+    label: 'Zerodha Kite & DhanHQ BYOK Execution',
+    description: 'Route Indian NSE/F&O orders using your own broker API credentials.',
+    monthlyInr: 299,
+    minEquivalentTier: 'pro',
+  },
+  {
+    id: 'exports_pdf',
+    label: 'PDF Tear Sheets & CSV Exports',
+    description: 'Export institutional PDF tear sheets and full equity-curve CSVs.',
+    monthlyInr: 99,
+    minEquivalentTier: 'pro',
+  },
+];
+
+export function CustomFeaturePricingBuilder({
+  billingInterval,
+  actionLoading,
+  onSelectPlan,
+}: {
+  billingInterval: 'monthly' | 'yearly' | 'annual' | 'month' | 'year';
+  actionLoading: boolean;
+  onSelectPlan: (tier: Exclude<PlanTier, 'free'>) => void;
+}) {
+  const isAnnual = billingInterval === 'year' || billingInterval === 'yearly' || billingInterval === 'annual';
+  const [selectedIds, setSelectedIds] = useState<string[]>(['backtest_50', 'multi_stock']);
+
+  const toggle = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const summary = useMemo(() => {
+    const chosen = CUSTOM_PRICING_MODULES.filter((m) => selectedIds.includes(m.id));
+    const rawMonthly = chosen.reduce((acc, m) => acc + m.monthlyInr, 0);
+    const effectiveMonthly = isAnnual ? Math.round(rawMonthly * 0.8) : rawMonthly;
+    const gst = Math.round(effectiveMonthly * 0.18);
+    const needsPro = chosen.some((m) => m.minEquivalentTier === 'pro');
+    const recommendedTier: Exclude<PlanTier, 'free'> =
+      needsPro || rawMonthly > 550 ? 'pro' : 'plus';
+    const recommendedLabel = recommendedTier === 'pro' ? 'Pro Quant (₹1,199/mo)' : 'Plus Trader (₹499/mo)';
+    return {
+      chosen,
+      rawMonthly,
+      effectiveMonthly,
+      gst,
+      totalWithGst: effectiveMonthly + gst,
+      recommendedTier,
+      recommendedLabel,
+    };
+  }, [selectedIds, isAnnual]);
+
+  return (
+    <section className="mt-10 rounded-2xl border border-ink/10 bg-panel p-6 shadow-sm">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2">
+            <SlidersHorizontal className="h-4 w-4 text-accent" />
+            <h2 className="text-base font-bold text-ink">
+              Customize Your Plan · Pay Only for Selected Features
+            </h2>
+          </div>
+          <p className="mt-1 text-xs text-ink/60">
+            Start from the ₹0 Free Starter base and pick only the modules you need. We&apos;ll automatically compute modular pricing and compare against fixed bundles.
+          </p>
+        </div>
+        <span className="rounded-full border border-accent/30 bg-accent/10 px-3 py-1 font-mono text-[11px] font-semibold text-accent">
+          {summary.chosen.length} {summary.chosen.length === 1 ? 'module' : 'modules'} selected
+        </span>
+      </div>
+
+      <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
+        {CUSTOM_PRICING_MODULES.map((mod) => {
+          const active = selectedIds.includes(mod.id);
+          const price = isAnnual ? Math.round(mod.monthlyInr * 0.8) : mod.monthlyInr;
+          return (
+            <button
+              key={mod.id}
+              type="button"
+              onClick={() => toggle(mod.id)}
+              className={cn(
+                'flex flex-col justify-between rounded-xl border p-3.5 text-left transition',
+                active
+                  ? 'border-accent/60 bg-accent/[0.06] shadow-sm'
+                  : 'border-ink/10 bg-canvas/40 hover:border-ink/25'
+              )}
+            >
+              <div>
+                <div className="flex items-start justify-between gap-2">
+                  <span className="text-xs font-semibold text-ink">{mod.label}</span>
+                  <span
+                    className={cn(
+                      'flex h-4 w-4 shrink-0 items-center justify-center rounded border',
+                      active ? 'border-accent bg-accent text-white' : 'border-ink/25'
+                    )}
+                  >
+                    {active && <Check className="h-3 w-3" />}
+                  </span>
+                </div>
+                <p className="mt-1.5 text-[11px] leading-4 text-ink/55">{mod.description}</p>
+              </div>
+              <div className="mt-3 flex items-center justify-between border-t border-ink/[0.08] pt-2 font-mono text-[11px]">
+                <span className="text-ink/45 uppercase">{mod.minEquivalentTier}</span>
+                <span className="font-semibold text-ink">₹{price}/mo</span>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-ink/10 bg-canvas/60 p-4">
+        <div className="space-y-1">
+          <p className="text-xs text-ink/60">
+            Modular Estimate ({isAnnual ? 'Annual 20% off' : 'Monthly'}):{' '}
+            <span className="font-mono text-lg font-bold text-ink">₹{summary.effectiveMonthly}</span>
+            <span className="text-xs text-ink/50">/mo</span>{' '}
+            <span className="text-[11px] text-ink/50">(+ ₹{summary.gst} GST = ₹{summary.totalWithGst})</span>
+          </p>
+          <p className="flex items-center gap-1.5 text-[11px] text-accent">
+            <Sparkles className="h-3.5 w-3.5" />
+            Best matching plan for your selection: <strong>{summary.recommendedLabel}</strong>
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={actionLoading || summary.chosen.length === 0}
+          onClick={() => onSelectPlan(summary.recommendedTier)}
+          className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-xs font-semibold text-white hover:bg-accent/90 transition disabled:opacity-45"
+        >
+          <Zap className="h-3.5 w-3.5" />
+          Activate {summary.recommendedTier === 'pro' ? 'Pro Quant' : 'Plus Trader'} for Selection
+        </button>
+      </div>
+    </section>
+  );
+}

@@ -2509,6 +2509,10 @@ export function TradingChart({
             const activeIdx = hoveredIdx !== null && hoveredIdx >= 0 && hoveredIdx < c.values.length ? hoveredIdx : c.values.length - 1;
             const curVal = c.values[activeIdx];
             const retPct = (curVal !== null && curVal !== undefined && !isNaN(curVal)) ? curVal - 100 : null;
+            const baseStart = bars[0]?.c;
+            const baseCur = bars[activeIdx]?.c;
+            const baseRetPct = baseStart && baseCur ? ((baseCur - baseStart) / baseStart) * 100 : null;
+            const diffVsBase = retPct !== null && baseRetPct !== null ? retPct - baseRetPct : null;
             return (
               <div key={c.symbol} className="group flex items-center gap-1 rounded px-1.5 py-0.5 bg-[#1e222d]"
                 style={{ borderLeft: `2px solid ${c.color || '#9C27B0'}` }}>
@@ -2516,6 +2520,11 @@ export function TradingChart({
                 {retPct !== null && (
                   <span className={`text-[10px] font-mono ${retPct >= 0 ? 'text-[#089981]' : 'text-[#F23645]'}`}>
                     {retPct >= 0 ? '+' : ''}{retPct.toFixed(1)}%
+                  </span>
+                )}
+                {diffVsBase !== null && (
+                  <span className="text-[9.5px] font-mono text-[#787b86]">
+                    ({diffVsBase >= 0 ? '+' : ''}{diffVsBase.toFixed(1)}% vs {symbol})
                   </span>
                 )}
                 <button type="button" onClick={() => handleRemoveComparison(c.symbol)}

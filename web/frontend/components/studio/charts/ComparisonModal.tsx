@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Loader2, Plus, Trash2, TrendingUp, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CURATED_WATCHLIST_ITEMS } from '@/lib/marketStatus';
@@ -44,6 +44,26 @@ export function ComparisonModal({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadingSym, setLoadingSym] = useState<string | null>(null);
+  const [liveResults, setLiveResults] = useState<Array<{ symbol: string; name: string }>>([]);
+
+  useEffect(() => {
+    const q = inputSymbol.trim();
+    if (!isOpen || q.length < 2) {
+      setLiveResults([]);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/paper/market/search?q=${encodeURIComponent(q)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        setLiveResults((data?.results || []).map((r: { symbol: string; name: string }) => ({ symbol: r.symbol, name: r.name })));
+      } catch {
+        // ignore search errors
+      }
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [inputSymbol, isOpen]);
 
   if (!isOpen) return null;
 
@@ -162,12 +182,23 @@ export function ComparisonModal({
 
           {inputSymbol.trim().length > 0 && (() => {
             const q = inputSymbol.trim().toLowerCase();
-            const matches = CURATED_WATCHLIST_ITEMS.filter(
+            const localMatches = CURATED_WATCHLIST_ITEMS.filter(
               (item) =>
                 item.symbol !== baseSymbol &&
                 !activeComparisons.some((c) => c.symbol === item.symbol) &&
                 (item.symbol.toLowerCase().includes(q) || item.name.toLowerCase().includes(q))
-            ).slice(0, 6);
+            ).map((item) => ({ symbol: item.symbol, name: item.name }));
+            const merged = [...localMatches];
+            for (const r of liveResults) {
+              if (
+                r.symbol !== baseSymbol &&
+                !activeComparisons.some((c) => c.symbol === r.symbol) &&
+                !merged.some((m) => m.symbol === r.symbol)
+              ) {
+                merged.push(r);
+              }
+            }
+            const matches = merged.slice(0, 10);
             if (matches.length === 0) return null;
             return (
               <div className="rounded-xl border border-ink/10 bg-canvas p-1.5 space-y-0.5">

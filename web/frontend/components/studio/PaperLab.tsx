@@ -459,7 +459,72 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
       }
       return true;
     } catch (e) {
-      toastError('Trade not placed', e instanceof Error ? e.message : 'The trade could not be placed. Try again.');
+      const msg = e instanceof Error ? e.message : 'The trade could not be placed. Try again.';
+      if (isSandbox && msg.includes('no bars for') && currentSymbolPrice > 0) {
+        const fillPx = request.fill_price ?? currentSymbolPrice;
+        const notional = request.qty * fillPx;
+        const deltaCash = request.side === 'buy' ? -notional : notional;
+        const nextCash = sandboxCash + deltaCash;
+        if (nextCash < 0) {
+          toastError('Trade not placed', 'Insufficient sandbox cash for this order.');
+          return false;
+        }
+        const existing = sandboxPositions.find((p) => p.symbol === request.symbol);
+        const signedQty = request.side === 'buy' ? request.qty : -request.qty;
+        const nextQty = (existing ? Number(existing.qty) : 0) + signedQty;
+        const nextPositions =
+          nextQty === 0
+            ? sandboxPositions.filter((p) => p.symbol !== request.symbol)
+            : existing
+            ? sandboxPositions.map((p) =>
+                p.symbol === request.symbol
+                  ? {
+                      ...p,
+                      qty: String(Math.abs(nextQty)),
+                      side: (nextQty > 0 ? 'long' : 'short') as 'long' | 'short',
+                      market_value: String(Math.abs(nextQty) * fillPx),
+                      current_price: String(fillPx),
+                    }
+                  : p
+              )
+            : [
+                ...sandboxPositions,
+                {
+                  asset_id: request.symbol,
+                  symbol: request.symbol,
+                  exchange: 'NASDAQ',
+                  asset_class: 'us_equity',
+                  qty: String(Math.abs(nextQty)),
+                  side: (nextQty > 0 ? 'long' : 'short') as 'long' | 'short',
+                  avg_entry_price: String(fillPx),
+                  market_value: String(Math.abs(nextQty) * fillPx),
+                  cost_basis: String(Math.abs(nextQty) * fillPx),
+                  unrealized_pl: '0',
+                  unrealized_plpc: '0',
+                  current_price: String(fillPx),
+                },
+              ];
+        const simOrder: AlpacaOrder = {
+          id: `sbx-${Date.now()}`,
+          client_order_id: `sbx-${Date.now()}`,
+          created_at: new Date().toISOString(),
+          filled_at: new Date().toISOString(),
+          symbol: request.symbol,
+          qty: String(request.qty),
+          filled_qty: String(request.qty),
+          filled_avg_price: String(fillPx),
+          side: request.side,
+          type: request.order_type,
+          time_in_force: 'day',
+          status: 'filled',
+        };
+        const ok = await commitSandboxTrade(simOrder, nextCash, nextPositions, [simOrder, ...sandboxOrders]);
+        if (ok) {
+          success(`Order Filled · ${label}`, `Executed at ${formatCurrency(fillPx)} (Sandbox)`);
+        }
+        return ok;
+      }
+      toastError('Trade not placed', msg);
       return false;
     }
   };

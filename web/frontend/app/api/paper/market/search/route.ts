@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireWorkspace } from '@/lib/workspaces';
 
 export interface SymbolSearchResult {
   symbol: string;
@@ -8,6 +9,9 @@ export interface SymbolSearchResult {
 }
 
 export async function GET(req: NextRequest) {
+  const { res } = await requireWorkspace('viewer');
+  if (res) return res;
+
   const q = (req.nextUrl.searchParams.get('q') || '').trim();
   if (q.length < 1) {
     return NextResponse.json({ results: [] });

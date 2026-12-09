@@ -241,7 +241,12 @@ export function ComparisonModal({
         <div className="mt-6 flex justify-end border-t border-ink/10 pt-4">
           <button
             type="button"
-            onClick={onClose}
+            onClick={async () => {
+              if (inputSymbol.trim()) {
+                await handleAdd();
+              }
+              onClose();
+            }}
             className="rounded-xl border border-ink/15 bg-canvas px-4 py-2 text-xs font-semibold text-ink hover:bg-ink/[0.05] transition-colors"
           >
             Done

@@ -29,6 +29,7 @@ import {
   type CommonStrategyTemplate,
 } from './commonStrategies';
 import { CommonStrategiesModal } from './CommonStrategiesModal';
+import { StrategyAutocompleteTextarea } from './StrategyAutocompleteTextarea';
 import {
   createParameterSet,
   createStrategy,
@@ -843,12 +844,12 @@ export function StrategyStudio() {
                   })}
                 </div>
 
-                {/* Editor Textarea */}
-                <textarea
-                  ref={textareaRef}
+                {/* Editor Textarea with Autocomplete */}
+                <StrategyAutocompleteTextarea
+                  textareaRef={textareaRef}
                   value={code}
-                  onChange={(e) => {
-                    setCode(e.target.value);
+                  onValueChange={(nextValue) => {
+                    setCode(nextValue);
                     if (selectedTemplateId && selectedTemplateId !== 'custom') {
                       setSelectedTemplateId('custom');
                     }
@@ -858,7 +859,6 @@ export function StrategyStudio() {
                       ? '# Type Python strategy code here (def on_bar(): ...)'
                       : '// Type restricted strategy code here...'
                   }
-                  spellCheck={false}
                   className="flex-1 resize-y bg-transparent p-3 font-mono leading-5 text-ink outline-none selection:bg-accent/20 dark:text-zinc-200"
                   rows={20}
                 />

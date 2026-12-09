@@ -93,7 +93,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
 
   // Watchlist state (Task 8: fully synced with userState['watchlist'] and PaperLab)
   const [watchlist, setWatchlist] = useState<string[]>(INITIAL_WATCHLIST);
-  const [watchlistCategory, setWatchlistCategory] = useState<'my' | 'stocks' | 'india' | 'crypto' | 'etfs'>('my');
+  const [watchlistCategory, setWatchlistCategory] = useState<'my' | 'all' | 'stocks' | 'india' | 'crypto' | 'etfs'>('my');
   const [watchlistSearch, setWatchlistSearch] = useState('');
   const [debouncedWatchlistSearch, setDebouncedWatchlistSearch] = useState('');
   const [liveWatchlistResults, setLiveWatchlistResults] = useState<CuratedAsset[]>([]);
@@ -424,6 +424,8 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
           changePct: 0.0,
         };
       });
+    } else if (watchlistCategory === 'all') {
+      baseList = CURATED_WATCHLIST_ITEMS;
     } else {
       baseList = CURATED_WATCHLIST_ITEMS.filter((item) => item.category === watchlistCategory);
     }

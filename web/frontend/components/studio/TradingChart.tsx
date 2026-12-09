@@ -176,6 +176,7 @@ export function TradingChart({
   const [activeDrawingTool, setActiveDrawingTool] = useState<DrawingToolType | null>(null);
   const [magnetEnabled, setMagnetEnabled] = useState(false);
   const [customChartHeight, setCustomChartHeight] = useState<number | null>(null);
+  const [priceScalePadding, setPriceScalePadding] = useState<number>(0.08);
   const [drawingColor, setDrawingColor] = useState<string>('#2962FF');
   const [localDrawings, setLocalDrawings] = useState<ChartDrawing[]>(drawings);
   const [selectedDrawingId, setSelectedDrawingId] = useState<string | null>(null);
@@ -1978,6 +1979,9 @@ export function TradingChart({
         if (b.l < minP) minP = b.l;
         if (b.h > maxP) maxP = b.h;
       }
+      const rawRange = maxP - minP || 1;
+      minP -= rawRange * priceScalePadding;
+      maxP += rawRange * priceScalePadding;
       const pRange = maxP - minP || 1;
       const priceScaleWidth = 65;
       const timeScaleHeight = 24;
@@ -2808,12 +2812,34 @@ export function TradingChart({
                 onContextMenu={handleContextMenu}
                 onDoubleClick={(e) => {
                   const rect = e.currentTarget.getBoundingClientRect();
-                  if (e.clientX - rect.left > rect.width - 65) setYScaleFactor(1);
+                  if (e.clientX - rect.left > rect.width - 65) {
+                    setYScaleFactor(1);
+                    setPriceScalePadding(0.08);
+                  }
                 }}
                 onMouseLeave={handleMouseLeave}
                 onTouchStart={handleTouchStart}
                 onTouchMove={handleTouchMove}
                 onTouchEnd={handleTouchEnd}
+                onMouseDownCapture={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  if (e.clientX - rect.left > rect.width - 65) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const startY = e.clientY;
+                    const startPad = priceScalePadding;
+                    const onMove = (ev: MouseEvent) => {
+                      const delta = (ev.clientY - startY) * 0.0025;
+                      setPriceScalePadding(Math.max(0.02, Math.min(0.65, startPad + delta)));
+                    };
+                    const onUp = () => {
+                      window.removeEventListener('mousemove', onMove);
+                      window.removeEventListener('mouseup', onUp);
+                    };
+                    window.addEventListener('mousemove', onMove);
+                    window.addEventListener('mouseup', onUp);
+                  }
+                }}
                 className="absolute inset-0 block h-full w-full"
               />
             </div>

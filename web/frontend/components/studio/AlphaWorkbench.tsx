@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { MetricLabel } from '@/components/ui/MetricInfo';
 import { LiveMarketRangePicker } from './LiveMarketRangePicker';
 import { motion } from 'framer-motion';
 import {
@@ -685,7 +686,9 @@ export function AlphaWorkbench() {
               {/* KPI Summary Grid */}
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                 <div className="rounded-2xl border border-ink/[0.08] bg-surface p-4">
-                  <p className="text-[11px] uppercase tracking-wider text-ink/50">Mean IC ({selectedTest.primary_horizon}d)</p>
+                  <p className="text-[11px] uppercase tracking-wider text-ink/50">
+                    <MetricLabel metric="mean_ic">Mean IC ({selectedTest.primary_horizon}d)</MetricLabel>
+                  </p>
                   <p className={cn('num mt-1 text-2xl font-bold', selectedTest.mean_ic >= 0 ? 'text-profit' : 'text-loss')}>
                     {selectedTest.mean_ic.toFixed(4)}
                   </p>
@@ -693,7 +696,9 @@ export function AlphaWorkbench() {
                 </div>
 
                 <div className="rounded-2xl border border-ink/[0.08] bg-surface p-4">
-                  <p className="text-[11px] uppercase tracking-wider text-ink/50">t-Statistic</p>
+                  <p className="text-[11px] uppercase tracking-wider text-ink/50">
+                    <MetricLabel metric="ic_t_stat">t-Statistic</MetricLabel>
+                  </p>
                   <p className={cn('num mt-1 text-2xl font-bold', Math.abs(selectedTest.ic_t_stat) >= 2 ? 'text-ink' : 'text-ink/60')}>
                     {selectedTest.ic_t_stat.toFixed(2)}
                   </p>
@@ -701,7 +706,9 @@ export function AlphaWorkbench() {
                 </div>
 
                 <div className="rounded-2xl border border-ink/[0.08] bg-surface p-4">
-                  <p className="text-[11px] uppercase tracking-wider text-ink/50">Decay Half-Life</p>
+                  <p className="text-[11px] uppercase tracking-wider text-ink/50">
+                    <MetricLabel metric="decay_half_life">Decay Half-Life</MetricLabel>
+                  </p>
                   <p className="num mt-1 text-2xl font-bold text-accent">
                     {selectedTest.half_life_days.toFixed(1)} <span className="text-sm font-normal text-ink/60">days</span>
                   </p>
@@ -709,7 +716,9 @@ export function AlphaWorkbench() {
                 </div>
 
                 <div className="rounded-2xl border border-ink/[0.08] bg-surface p-4">
-                  <p className="text-[11px] uppercase tracking-wider text-ink/50">Q{quantileCount} - Q1 Spread</p>
+                  <p className="text-[11px] uppercase tracking-wider text-ink/50">
+                    <MetricLabel metric="quantile_spread">Q{quantileCount} - Q1 Spread</MetricLabel>
+                  </p>
                   <p className={cn('num mt-1 text-2xl font-bold', selectedTest.top_bottom_spread >= 0 ? 'text-profit' : 'text-loss')}>
                     {(selectedTest.top_bottom_spread * 10_000).toFixed(0)} <span className="text-xs font-normal text-ink/60">bps</span>
                   </p>
@@ -828,14 +837,18 @@ export function AlphaWorkbench() {
 
                 <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="rounded-xl border border-ink/[0.06] bg-ink/[0.02] p-3 text-xs">
-                    <span className="text-ink/50">Top-Minus-Bottom Spread</span>
+                    <span className="text-ink/50">
+                      <MetricLabel metric="quantile_spread">Top-Minus-Bottom Spread</MetricLabel>
+                    </span>
                     <p className="num mt-1 font-mono text-base font-bold text-ink">
                       {(selectedTest.top_bottom_spread * 10_000).toFixed(1)} bps
                     </p>
                     <p className="mt-0.5 text-[11px] text-ink/40">Spread between top and bottom quintile forward returns</p>
                   </div>
                   <div className="rounded-xl border border-ink/[0.06] bg-ink/[0.02] p-3 text-xs">
-                    <span className="text-ink/50">Top Quantile Turnover</span>
+                    <span className="text-ink/50">
+                      <MetricLabel metric="top_quantile_turnover">Top Quantile Turnover</MetricLabel>
+                    </span>
                     <p className="num mt-1 font-mono text-base font-bold text-ink">
                       {(selectedTest.top_quantile_turnover * 100).toFixed(1)}%
                     </p>

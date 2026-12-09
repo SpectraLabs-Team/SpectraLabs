@@ -1,0 +1,320 @@
+'use client';
+
+import React, { useMemo, useRef, useState } from 'react';
+import { ArrowRight, Bot, Send, Sparkles, Trash2, X } from 'lucide-react';
+import { usePortfolio } from './PortfolioContext';
+import type { StudioTab } from './StudioShell';
+import { formatCurrency } from '@/lib/utils';
+
+interface ChatMessage {
+  id: string;
+  role: 'assistant' | 'user';
+  text: string;
+  action?: { label: string; tab?: StudioTab; href?: string };
+}
+
+const QUICK_PROMPTS = [
+  'Summarize my portfolio & risk',
+  'How do I backtest a strategy?',
+  'Explain VaR & Expected Shortfall',
+  'Alpaca US vs Indian NSE paper trading',
+  'How are Alpha, Beta & Slippage calculated?',
+];
+
+export function AskSpectraWidget({
+  onNavigateTab,
+}: {
+  onNavigateTab: (tab: StudioTab) => void;
+}) {
+  const { stats, positions, account, engine } = usePortfolio();
+  const [open, setOpen] = useState(false);
+  const [input, setInput] = useState('');
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    {
+      id: 'welcome',
+      role: 'assistant',
+      text:
+        'Hi! I am Ask Spectra, your quant & trading copilot. Ask me about your portfolio exposure, VaR & loss distributions, strategy indicators, backtest costs (Alpha/Beta/Slippage), or US & Indian paper trading.',
+    },
+  ]);
+  const listRef = useRef<HTMLDivElement | null>(null);
+
+  const portfolioSummary = useMemo(() => {
+    const posCount = positions.length;
+    const topSymbols = positions
+      .slice(0, 4)
+      .map((p) => `${p.symbol} (${p.quantity} sh)`)
+      .join(', ');
+    return {
+      equity: formatCurrency(account.equity),
+      cash: formatCurrency(account.cash),
+      buyingPower: formatCurrency(account.buyingPower),
+      grossLeverage: `${account.grossLeverage.toFixed(2)}x`,
+      posCount,
+      topSymbols: topSymbols || 'No open positions',
+      netValue: formatCurrency(stats.netValue),
+      modelVol: `${(stats.modelVolatility * 100).toFixed(1)}%`,
+      effectiveN: stats.effectiveN.toFixed(1),
+      engineStatus: engine.status,
+    };
+  }, [account, engine.status, positions, stats.effectiveN, stats.modelVolatility, stats.netValue]);
+
+  const buildReply = (query: string): Omit<ChatMessage, 'id' | 'role'> => {
+    const q = query.toLowerCase();
+
+    if (
+      q.includes('portfolio') ||
+      q.includes('position') ||
+      q.includes('balance') ||
+      q.includes('holding') ||
+      q.includes('summary')
+    ) {
+      return {
+        text: `Live Portfolio Snapshot:\n• Equity: ${portfolioSummary.equity} | Cash: ${portfolioSummary.cash}\n• Buying Power: ${portfolioSummary.buyingPower} | Gross Leverage: ${portfolioSummary.grossLeverage}\n• Open Positions (${portfolioSummary.posCount}): ${portfolioSummary.topSymbols}\n• Net Value: ${portfolioSummary.netValue} | Model Vol: ${portfolioSummary.modelVol} | Effective N: ${portfolioSummary.effectiveN}\n• Engine: ${portfolioSummary.engineStatus}`,
+        action: { label: 'Open Portfolio Studio', tab: 'portfolio' },
+      };
+    }
+
+    if (
+      q.includes('var') ||
+      q.includes('expected shortfall') ||
+      q.includes('cvar') ||
+      q.includes('loss distribution') ||
+      q.includes('risk')
+    ) {
+      return {
+        text: 'Value at Risk (VaR 95%/99%) estimates the maximum expected loss over a 1-day horizon at that confidence level. Expected Shortfall (CVaR) averages all tail losses worse than the VaR threshold. Check the Loss Distribution chart in Risk & Stress Lab to inspect left-tail fatness and stress shocks.',
+        action: { label: 'Open Risk & Stress Lab', tab: 'risk' },
+      };
+    }
+
+    if (
+      q.includes('strategy') ||
+      q.includes('indicator') ||
+      q.includes('autocomplete') ||
+      q.includes('sma') ||
+      q.includes('rsi') ||
+      q.includes('macd')
+    ) {
+      return {
+        text: 'In Strategy Studio, type any indicator or helper (`sma`, `ema`, `rsi`, `macd`, `atr`, `bollinger`, `vwap`, `supertrend`, `cross_over`, `buy`, `sell`, `stop_loss`) and press Tab or Enter to autocomplete. You can also load ready-made templates from Common Strategies.',
+        action: { label: 'Open Strategy Studio', tab: 'strategies' },
+      };
+    }
+
+    if (
+      q.includes('backtest') ||
+      q.includes('alpha') ||
+      q.includes('beta') ||
+      q.includes('slippage') ||
+      q.includes('broker') ||
+      q.includes('charge')
+    ) {
+      return {
+        text: 'Backtests report annualized Alpha (excess return above benchmark), Beta (market sensitivity), Slippage & Market Impact (bps), Execution Time/Routing, and Broker & Regulatory Charges (commissions, SEC/FINRA or STT/SEBI/GST fees) so simulated returns reflect real execution friction.',
+        action: { label: 'Open Backtests', tab: 'backtests' },
+      };
+    }
+
+    if (
+      q.includes('alpaca') ||
+      q.includes('paper') ||
+      q.includes('india') ||
+      q.includes('nse') ||
+      q.includes('bse') ||
+      q.includes('zerodha') ||
+      q.includes('yfinance')
+    ) {
+      return {
+        text: 'For US equities, connect Alpaca Paper Trading in Settings for live paper fills & real bars. For Indian NSE/BSE stocks (e.g. RELIANCE.NS, TCS.NS, INFY.NS), Spectra Sandbox uses live market feeds so you can chart year-to-year ranges and place simulated paper orders without a paid broker feed.',
+        action: { label: 'Open Paper Trading', tab: 'paper' },
+      };
+    }
+
+    if (q.includes('news') || q.includes('sector') || q.includes('sensitivity') || q.includes('macro')) {
+      return {
+        text: 'Open the Global Macro & Sensitivity Matrix (top bar "Macro Matrix") to paste any breaking news headline. Spectra matches sector keywords and shows likely gainers, losers, and correlated tickers.',
+        action: { label: 'Open Alpha Workbench', tab: 'alpha' },
+      };
+    }
+
+    if (q.includes('learn') || q.includes('quiz') || q.includes('badge')) {
+      return {
+        text: 'The Learning Center tracks your lesson completion, includes topic quizzes across quant finance & risk management, and awards shareable achievement badges you can post to LinkedIn or X.',
+        action: { label: 'Go to Learning Center', href: '/learn' },
+      };
+    }
+
+    if (q.includes('plan') || q.includes('price') || q.includes('pricing') || q.includes('trial') || q.includes('billing')) {
+      return {
+        text: 'You can start a 7-Day Free Trial (no card required) or use the Custom Feature Pricing Builder on the Billing page to pick only the modules you need and see live monthly/annual INR pricing.',
+        action: { label: 'Open Billing & Plans', href: '/settings/billing' },
+      };
+    }
+
+    return {
+      text: 'I can help you check your live portfolio & VaR, explain Alpha/Beta/Slippage & broker charges, suggest Strategy Studio indicators, compare Alpaca US vs NSE/BSE paper trading, or guide you through Learning Center quizzes & Custom Pricing. Try one of the quick prompts below!',
+    };
+  };
+
+  const sendMessage = (textToSend?: string) => {
+    const trimmed = (textToSend ?? input).trim();
+    if (!trimmed) return;
+    const userMsg: ChatMessage = {
+      id: `u-${Date.now()}`,
+      role: 'user',
+      text: trimmed,
+    };
+    const reply = buildReply(trimmed);
+    const botMsg: ChatMessage = {
+      id: `a-${Date.now() + 1}`,
+      role: 'assistant',
+      ...reply,
+    };
+    setMessages((prev) => [...prev, userMsg, botMsg]);
+    if (!textToSend) setInput('');
+    requestAnimationFrame(() => {
+      listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
+    });
+  };
+
+  return (
+    <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
+      {open && (
+        <div
+          className="flex h-[480px] w-[360px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-ink/15 bg-panel/95 shadow-2xl backdrop-blur-xl sm:w-[400px]"
+          role="dialog"
+          aria-label="Ask Spectra AI Copilot"
+        >
+          {/* Header */}
+          <div className="flex items-center justify-between border-b border-ink/10 bg-gradient-to-r from-accent/15 via-panel to-panel px-4 py-3">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent/20 text-accent">
+                <Sparkles className="h-4 w-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold text-ink">Ask Spectra</h3>
+                <p className="text-[11px] text-muted">Quant & Trading Copilot</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() =>
+                  setMessages((prev) => prev.slice(0, 1))
+                }
+                title="Clear conversation"
+                className="rounded-lg p-1.5 text-muted hover:bg-ink/[0.06] hover:text-ink transition"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                title="Close Ask Spectra"
+                className="rounded-lg p-1.5 text-muted hover:bg-ink/[0.06] hover:text-ink transition"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Messages */}
+          <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto p-3.5 text-xs">
+            {messages.map((msg) => (
+              <div
+                key={msg.id}
+                className={`flex flex-col ${
+                  msg.role === 'user' ? 'items-end' : 'items-start'
+                }`}
+              >
+                <div
+                  className={`max-w-[88%] whitespace-pre-line rounded-xl px-3 py-2 leading-relaxed ${
+                    msg.role === 'user'
+                      ? 'bg-accent text-white'
+                      : 'border border-ink/10 bg-canvas/80 text-ink'
+                  }`}
+                >
+                  {msg.text}
+                </div>
+                {msg.action && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (msg.action?.tab) {
+                        onNavigateTab(msg.action.tab);
+                        setOpen(false);
+                      } else if (msg.action?.href) {
+                        window.location.href = msg.action.href;
+                      }
+                    }}
+                    className="mt-1.5 inline-flex items-center gap-1 rounded-lg border border-accent/30 bg-accent/10 px-2.5 py-1 text-[11px] font-medium text-accent hover:bg-accent/20 transition"
+                  >
+                    <span>{msg.action.label}</span>
+                    <ArrowRight className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* Quick Prompt Chips */}
+          <div className="flex gap-1.5 overflow-x-auto border-t border-ink/10 bg-canvas/50 px-3 py-2">
+            {QUICK_PROMPTS.map((prompt) => (
+              <button
+                key={prompt}
+                type="button"
+                onClick={() => sendMessage(prompt)}
+                className="shrink-0 rounded-full border border-ink/15 bg-panel px-2.5 py-1 text-[11px] text-ink/80 hover:border-accent/40 hover:text-accent transition"
+              >
+                {prompt}
+              </button>
+            ))}
+          </div>
+
+          {/* Input */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              sendMessage();
+            }}
+            className="flex items-center gap-2 border-t border-ink/10 bg-panel px-3 py-2.5"
+          >
+            <input
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Ask about VaR, indicators, Alpaca, charges…"
+              className="flex-1 rounded-lg border border-ink/15 bg-canvas px-3 py-1.5 text-xs text-ink placeholder:text-muted focus:border-accent/60 focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={!input.trim()}
+              className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-white transition hover:bg-accent/90 disabled:opacity-40"
+              aria-label="Send message"
+            >
+              <Send className="h-3.5 w-3.5" />
+            </button>
+          </form>
+
+          <div className="border-t border-ink/5 bg-canvas/60 px-3 py-1 text-center text-[10px] text-muted">
+            Informational & workflow assistance only — not investment advice.
+          </div>
+        </div>
+      )}
+
+      {/* Floating Launcher Pill */}
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        className="flex items-center gap-2 rounded-full border border-accent/40 bg-panel/95 px-4 py-2.5 text-xs font-semibold text-ink shadow-xl backdrop-blur-md transition hover:border-accent hover:bg-accent/10"
+        aria-label="Toggle Ask Spectra AI Copilot"
+      >
+        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent text-white">
+          <Bot className="h-3.5 w-3.5" />
+        </span>
+        <span>Ask Spectra</span>
+      </button>
+    </div>
+  );
+}

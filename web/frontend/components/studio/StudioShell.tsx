@@ -23,6 +23,7 @@ import { NotificationToastsContainer } from '@/components/alerts/NotificationToa
 import { MacroIndicatorsBar } from './macro/MacroIndicatorsBar';
 import { GlobalMacroMatrix } from './macro/GlobalMacroMatrix';
 import { Footer } from '@/components/landing/Footer';
+import { AskSpectraWidget } from './AskSpectraWidget';
 import { FreeTierWelcomeModal } from '@/components/ui/FreeTierWelcomeModal';
 import { TIER_META, useSubscriptionTier } from '@/lib/useSubscriptionTier';
 import { maskValue, usePrivacyMask } from '@/lib/usePrivacyMask';
@@ -650,6 +651,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
       <NotificationDrawer />
       <NotificationToastsContainer />
       <FreeTierWelcomeModal />
+      <AskSpectraWidget onNavigateTab={onTab} />
       {isTierAllowed('pro') && <GlobalMacroMatrix isOpen={macroMatrixOpen} onClose={() => setMacroMatrixOpen(false)} />}
     </NotificationProvider>
   );

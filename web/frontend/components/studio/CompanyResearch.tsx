@@ -295,7 +295,7 @@ export function CompanyResearch() {
                         className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-xs transition hover:bg-accent/10"
                       >
                         <span className="flex min-w-0 items-center gap-3">
-                          <span className="w-14 shrink-0 font-mono font-bold text-ink">{c.symbol}</span>
+                          <span className="min-w-[4.5rem] shrink-0 whitespace-nowrap font-mono font-bold text-ink">{c.symbol}</span>
                           <span className="truncate text-ink/70">{c.name}</span>
                         </span>
                         <span className="shrink-0 rounded-md border border-ink/10 bg-ink/[0.03] px-1.5 py-0.5 font-mono text-[10px] text-ink/55">

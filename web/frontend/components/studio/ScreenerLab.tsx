@@ -590,7 +590,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                   {/* Price Min / Max */}
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-[10px] text-ink/60">Min Price ($)</label>
+                      <label className="text-[10px] text-ink/60">Min Price</label>
                       <input
                         type="number"
                         placeholder="10"
@@ -600,7 +600,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] text-ink/60">Max Price ($)</label>
+                      <label className="text-[10px] text-ink/60">Max Price</label>
                       <input
                         type="number"
                         placeholder="Any"
@@ -626,7 +626,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                   {/* RSI Range */}
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-[10px] text-ink/60">RSI(14) Min</label>
+                      <label className="text-[10px] text-ink/60">RSI Min</label>
                       <input
                         type="number"
                         placeholder="30"
@@ -636,7 +636,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] text-ink/60">RSI(14) Max</label>
+                      <label className="text-[10px] text-ink/60">RSI Max</label>
                       <input
                         type="number"
                         placeholder="70"
@@ -688,7 +688,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
 
                   {/* Market Cap */}
                   <div>
-                    <label className="text-[10px] text-ink/60">Min Market Cap ($ Millions)</label>
+                    <label className="text-[10px] text-ink/60">Min Market Cap (M)</label>
                     <input
                       type="number"
                       placeholder="1000"
@@ -852,7 +852,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                         <th className="py-2.5 px-3">Symbol</th>
                         <th className="py-2.5 px-3">Price</th>
                         <th className="py-2.5 px-3">Volume</th>
-                        <th className="py-2.5 px-3">RSI(14)</th>
+                        <th className="py-2.5 px-3">RSI</th>
                         <th className="py-2.5 px-3">P/E Ratio</th>
                         <th className="py-2.5 px-3">Net Margin</th>
                         <th className="py-2.5 px-3">Rank Score</th>
@@ -868,7 +868,8 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                               {m.symbol}
                             </td>
                             <td className="py-2.5 px-3 font-mono">
-                              ${formatMetric(m.last_price, (v) => v.toFixed(2))}
+                              {m.symbol.endsWith('.NS') || m.symbol.endsWith('.BO') || m.symbol === '^NSEI' ? '₹' : '$'}
+                              {formatMetric(m.last_price, (v) => v.toFixed(2))}
                             </td>
                             <td className="py-2.5 px-3 font-mono text-ink/70">
                               {formatMetric(m.last_volume, (v) => formatCompact(v))}
@@ -986,7 +987,10 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                         </span>
                       </div>
                       <div className="text-[11px] text-ink/60 truncate max-w-[140px]">{asset.name}</div>
-                      <div className="text-xs font-mono mt-1">${asset.defaultPrice.toFixed(2)}</div>
+                      <div className="text-xs font-mono mt-1">
+                        {asset.symbol.endsWith('.NS') || asset.symbol.endsWith('.BO') || asset.symbol === '^NSEI' ? '₹' : '$'}
+                        {asset.defaultPrice.toFixed(2)}
+                      </div>
                     </div>
 
                     <div className="flex items-center gap-1.5">

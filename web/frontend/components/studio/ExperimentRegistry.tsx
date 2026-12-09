@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { RunDetail } from './RunDetail';
+import { LiveMarketRangePicker } from './LiveMarketRangePicker';
 import { ApiError, request } from '@/lib/api';
 import { cancelJob, waitForJob, type Job } from '@/lib/jobs';
 
@@ -547,8 +548,16 @@ export function ExperimentRegistry() {
 
           <div data-tour="registry-runs" className="rounded-2xl border border-ink/10 bg-ink/[0.025] p-5">
             <h2 className="flex items-center gap-2 text-base font-semibold text-ink"><Beaker className="h-4 w-4 text-accent" />Run SMA crossover backtest</h2>
-            <p className="mt-1 text-xs text-ink/50">{selectedExperiment ? `Recorded under ${selectedExperiment.name}.` : 'No experiment selected: the run goes to Unsorted.'} Paste OHLCV CSV, up to 10 MB.</p>
+            <p className="mt-1 text-xs text-ink/50">{selectedExperiment ? `Recorded under ${selectedExperiment.name}.` : 'No experiment selected: the run goes to Unsorted.'} Load live market bars by year range or paste OHLCV CSV, up to 10 MB.</p>
             <form onSubmit={startBacktest} className="mt-4 space-y-3">
+              <LiveMarketRangePicker
+                compact
+                defaultSymbol="SPY"
+                onCsvLoaded={(loadedCsv, meta) => {
+                  setCsv(loadedCsv);
+                  setMessage(`Loaded ${meta.rows} live bars for ${meta.symbol} (${meta.fromYear}–${meta.toYear}) into Dataset CSV.`);
+                }}
+              />
               <div>
                 <div className="flex items-center justify-between">
                   <label className="block text-xs font-medium text-ink/65">Dataset CSV</label>

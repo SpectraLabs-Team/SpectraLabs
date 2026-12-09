@@ -46,6 +46,26 @@ import { InfoTip, MetricLabel } from '@/components/ui/MetricInfo';
 import { RunReports } from '@/components/studio/RunReports';
 import { useSubscriptionTier } from '@/lib/useSubscriptionTier';
 
+function getHeatmapStyle(val: number | null, minVal: number, maxVal: number): { backgroundColor?: string; color?: string } {
+  if (val === null) return {};
+  const span = maxVal - minVal;
+  const t = span > 1e-9 ? Math.max(0, Math.min(1, (val - minVal) / span)) : 0.5;
+  // Smooth 0.0 (rose/red) -> 0.5 (amber/yellow) -> 1.0 (emerald green)
+  if (t < 0.25) {
+    return { backgroundColor: '#be123c', color: '#ffffff' };
+  }
+  if (t < 0.45) {
+    return { backgroundColor: '#ea580c', color: '#ffffff' };
+  }
+  if (t < 0.65) {
+    return { backgroundColor: '#f59e0b', color: '#111827' };
+  }
+  if (t < 0.85) {
+    return { backgroundColor: '#84cc16', color: '#111827' };
+  }
+  return { backgroundColor: '#059669', color: '#ffffff' };
+}
+
 export function OptimizationLab() {
   const { limits } = useSubscriptionTier();
   const [activeTab, setActiveTab] = useState<'sweeps' | 'walkforward' | 'overfitting' | 'holdout'>('sweeps');
@@ -467,6 +487,30 @@ export function OptimizationLab() {
                     onChange={(e) => setSweepParamGridText(e.target.value)}
                     className="mt-1 w-full font-mono text-[11px] rounded-lg border border-ink/[0.12] bg-ink/[0.02] p-2 text-ink outline-none focus:border-accent"
                   />
+                  {(() => {
+                    try {
+                      const parsed = JSON.parse(sweepParamGridText);
+                      if (parsed && typeof parsed === 'object') {
+                        const dims = Object.values(parsed)
+                          .filter((v): v is unknown[] => Array.isArray(v))
+                          .map((v) => v.length);
+                        if (dims.length > 0) {
+                          const total = dims.reduce((a, b) => a * b, 1);
+                          const cap = Math.max(1, sweepMaxTrials || total);
+                          const willRun = sweepMethod === 'grid' ? Math.min(total, cap) : cap;
+                          return (
+                            <p className="mt-1 text-[10.5px] text-ink/55">
+                              {dims.join(' × ')} = <strong>{total}</strong> combinations · Max Trials ({cap}) → will run{' '}
+                              <strong>{willRun}</strong> {willRun === 1 ? 'trial' : 'trials'}
+                            </p>
+                          );
+                        }
+                      }
+                    } catch {
+                      return <p className="mt-1 text-[10.5px] text-loss">Invalid JSON format in parameter grid.</p>;
+                    }
+                    return null;
+                  })()}
                 </div>
 
                 <button
@@ -629,49 +673,58 @@ export function OptimizationLab() {
                             </div>
 
                             {/* Heatmap Grid */}
-                            <div className="flex flex-col gap-1">
-                              {selectedSweepDetail.sensitivity.matrix.map((row, rIdx) => (
-                                <div key={rIdx} className="flex gap-1">
-                                  {row.map((val, cIdx) => {
-                                    const x_val = selectedSweepDetail.sensitivity?.values_x[cIdx];
-                                    const y_val = selectedSweepDetail.sensitivity?.values_y[rIdx];
-                                    const isSelected = selectedCell && selectedCell.x === x_val && selectedCell.y === y_val;
-                                    const score = val ?? 0;
-                                    const bgClass =
-                                      val === null
-                                        ? 'bg-ink/[0.03]'
-                                        : score > 2.0
-                                        ? 'bg-emerald-500 text-white'
-                                        : score > 1.2
-                                        ? 'bg-emerald-400/80 text-black'
-                                        : score > 0.5
-                                        ? 'bg-amber-300 text-black'
-                                        : score > 0.0
-                                        ? 'bg-amber-100 text-black'
-                                        : 'bg-rose-400 text-white';
-                                    return (
-                                      <button
-                                        type="button"
-                                        key={cIdx}
-                                        onClick={() => {
-                                          if (x_val !== undefined && y_val !== undefined) {
-                                            setSelectedCell(isSelected ? null : { x: x_val, y: y_val });
-                                          }
-                                        }}
-                                        title={`X (${selectedSweepDetail.sensitivity?.axis_x}): ${x_val}, Y (${selectedSweepDetail.sensitivity?.axis_y}): ${y_val} → Sharpe: ${val?.toFixed(2) ?? 'N/A'} (Click to drill down)`}
-                                        className={cn(
-                                          'h-9 w-12 rounded flex items-center justify-center font-mono text-[10px] font-medium transition hover:scale-105 cursor-pointer',
-                                          bgClass,
-                                          isSelected && 'ring-2 ring-accent ring-offset-2 scale-105 shadow-md font-bold'
-                                        )}
-                                      >
-                                        {val !== null ? val.toFixed(1) : '·'}
-                                      </button>
-                                    );
-                                  })}
+                            {(() => {
+                              const flatVals = selectedSweepDetail.sensitivity.matrix
+                                .flat()
+                                .filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
+                              const minVal = flatVals.length ? Math.min(...flatVals) : 0;
+                              const maxVal = flatVals.length ? Math.max(...flatVals) : 1;
+                              return (
+                                <div className="flex flex-col gap-1">
+                                  {selectedSweepDetail.sensitivity.matrix.map((row, rIdx) => (
+                                    <div key={rIdx} className="flex gap-1">
+                                      {row.map((val, cIdx) => {
+                                        const x_val = selectedSweepDetail.sensitivity?.values_x[cIdx];
+                                        const y_val = selectedSweepDetail.sensitivity?.values_y[rIdx];
+                                        const isSelected = selectedCell && selectedCell.x === x_val && selectedCell.y === y_val;
+                                        const cellStyle = getHeatmapStyle(val, minVal, maxVal);
+                                        return (
+                                          <button
+                                            type="button"
+                                            key={cIdx}
+                                            onClick={() => {
+                                              if (x_val !== undefined && y_val !== undefined) {
+                                                setSelectedCell(isSelected ? null : { x: x_val, y: y_val });
+                                              }
+                                            }}
+                                            style={cellStyle}
+                                            title={`X (${selectedSweepDetail.sensitivity?.axis_x}): ${x_val}, Y (${selectedSweepDetail.sensitivity?.axis_y}): ${y_val} → Sharpe: ${val?.toFixed(2) ?? 'N/A'} (Click to drill down)`}
+                                            className={cn(
+                                              'h-9 w-12 rounded flex items-center justify-center font-mono text-[10px] font-medium transition hover:scale-105 cursor-pointer',
+                                              val === null && 'bg-ink/[0.03]',
+                                              isSelected && 'ring-2 ring-accent ring-offset-2 scale-105 shadow-md font-bold'
+                                            )}
+                                          >
+                                            {val !== null ? val.toFixed(1) : '·'}
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  ))}
+                                  <div className="mt-2 flex items-center justify-center gap-2 text-[10px] font-mono text-ink/55">
+                                    <span>Low ({minVal.toFixed(2)})</span>
+                                    <span className="inline-flex h-2.5 w-28 overflow-hidden rounded-full">
+                                      <span className="flex-1 bg-[#be123c]" />
+                                      <span className="flex-1 bg-[#ea580c]" />
+                                      <span className="flex-1 bg-[#f59e0b]" />
+                                      <span className="flex-1 bg-[#84cc16]" />
+                                      <span className="flex-1 bg-[#059669]" />
+                                    </span>
+                                    <span>High ({maxVal.toFixed(2)})</span>
+                                  </div>
                                 </div>
-                              ))}
-                            </div>
+                              );
+                            })()}
                           </div>
 
                           {/* X-axis values */}

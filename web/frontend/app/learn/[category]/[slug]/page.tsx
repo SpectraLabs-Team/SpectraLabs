@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, ExternalLink } from 'lucide-react';
 import { Breadcrumbs, LearnFrame, LessonCard, LevelBadge, ReadingTime, WithLearnNav } from '@/components/learn/LearnChrome';
 import { LessonBody } from '@/components/learn/LessonBody';
 import { LessonQuizAndComplete } from '@/components/learn/LearnProgressWidgets';
+import { StreakWidget } from '@/components/learn/StreakWidget';
 import { RichText } from '@/components/learn/RichText';
 import { CATEGORIES, LESSONS, getCategory, getLesson, lessonPath, lessonsIn, neighbours, readingMinutes, relatedLessons } from '@/lib/learn';
 
@@ -64,6 +65,10 @@ export default async function LessonPage({ params }: Props) {
           </header>
 
           <LessonBody blocks={lesson.blocks} />
+
+          <div className="mt-10">
+            <StreakWidget compact />
+          </div>
 
           <LessonQuizAndComplete
             lesson={lesson}

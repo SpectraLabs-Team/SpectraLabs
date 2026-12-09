@@ -16,6 +16,7 @@ import {
   type QuizQuestion,
 } from '@/lib/learn/progress';
 import { buildQuizForLesson } from '@/lib/learn/lessonQuizzes';
+import { recordStreakActivity } from '@/lib/learn/streaks';
 import type { Lesson } from '@/lib/learn/types';
 import { cn } from '@/lib/utils';
 
@@ -290,6 +291,7 @@ export function SectionMasteryQuizCard({
     const nextState: LearnProgressState = { ...draft, unlockedBadges: computeUnlockedBadges(draft) };
     setState(nextState);
     saveLearnProgress(nextState);
+    recordStreakActivity();
   };
 
   return (
@@ -363,6 +365,7 @@ export function LessonQuizAndComplete({
     const nextState: LearnProgressState = { ...draft, unlockedBadges: computeUnlockedBadges(draft) };
     setState(nextState);
     saveLearnProgress(nextState);
+    recordStreakActivity();
   };
 
   const handleSubmitSubsectionQuiz = (score: number, total: number, passed: boolean) => {
@@ -386,6 +389,7 @@ export function LessonQuizAndComplete({
     const nextState: LearnProgressState = { ...draft, unlockedBadges: computeUnlockedBadges(draft) };
     setState(nextState);
     saveLearnProgress(nextState);
+    recordStreakActivity();
   };
 
   return (

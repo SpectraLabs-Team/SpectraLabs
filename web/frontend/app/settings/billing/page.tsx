@@ -17,6 +17,7 @@ import {
 } from '@/lib/billing';
 import { GstInvoiceViewer } from '@/components/billing/GstInvoiceViewer';
 import { PlanComparisonTable } from '@/components/billing/PlanComparisonTable';
+import { CustomFeaturePricingBuilder } from '@/components/billing/CustomFeaturePricingBuilder';
 import { RazorpayCheckoutModal, CheckoutOrderData } from '@/components/billing/RazorpayCheckoutModal';
 import { Footer } from '@/components/landing/Footer';
 import { fetchCurrentSubscriptionTier, startFreeTrial } from '@/lib/useSubscriptionTier';
@@ -586,6 +587,13 @@ export default function BillingSettingsPage() {
                 );
               })}
             </div>
+
+            {/* Custom Feature-Based Modular Pricing Builder */}
+            <CustomFeaturePricingBuilder
+              billingInterval={billingInterval}
+              actionLoading={actionLoading}
+              onSelectPlan={handleUpgrade}
+            />
 
             {/* Plan Features & Computation Limits Deep Comparison Table */}
             <div className="mt-12">

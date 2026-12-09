@@ -57,7 +57,8 @@ test('paper trading watchlist and market status', async (t) => {
     const categories = new Set(CURATED_WATCHLIST_ITEMS.map((c) => c.category));
     assert.ok(categories.has('stocks'), 'Includes US stocks');
     assert.ok(categories.has('etfs'), 'Includes index ETFs');
-    assert.ok(categories.has('volatility'), 'Includes high-beta names');
+    assert.ok(categories.has('india'), 'Includes Indian NSE stocks');
+    assert.ok(categories.has('commodities'), 'Includes commodities futures');
 
     assert.ok(getBaselineTickerPrice('AAPL') > 150);
     assert.ok(getBaselineTickerPrice('SPY') > 500);

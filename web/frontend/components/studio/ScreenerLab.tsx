@@ -96,6 +96,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
   const [watchlistCategory, setWatchlistCategory] = useState<'my' | 'stocks' | 'india' | 'crypto' | 'etfs' | 'volatility'>('my');
   const [watchlistSearch, setWatchlistSearch] = useState('');
   const [debouncedWatchlistSearch, setDebouncedWatchlistSearch] = useState('');
+  const [liveWatchlistResults, setLiveWatchlistResults] = useState<CuratedAsset[]>([]);
   const [watchlistSort, setWatchlistSort] = useState<'default' | 'change' | 'price' | 'name'>('default');
   const [draggedSymbol, setDraggedSymbol] = useState<string | null>(null);
   const watchlistSaver = useRef<StateSaver<string[]> | null>(null);
@@ -431,11 +432,47 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
     const filtered = !q ? baseList : baseList.filter(
       (item) => item.symbol.toLowerCase().includes(q) || item.name.toLowerCase().includes(q)
     );
+    if (q.length >= 2) {
+      for (const r of liveWatchlistResults) {
+        if (!filtered.some((item) => item.symbol === r.symbol)) {
+          filtered.push(r);
+        }
+      }
+    }
     if (watchlistSort === 'change') return [...filtered].sort((a, b) => b.changePct - a.changePct);
     if (watchlistSort === 'price') return [...filtered].sort((a, b) => b.defaultPrice - a.defaultPrice);
     if (watchlistSort === 'name') return [...filtered].sort((a, b) => a.name.localeCompare(b.name));
     return filtered;
   }, [watchlistCategory, watchlist, debouncedWatchlistSearch, watchlistSort]);
+
+  useEffect(() => {
+    const q = debouncedWatchlistSearch.trim();
+    if (q.length < 2) {
+      setLiveWatchlistResults([]);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(`/api/paper/market/search?q=${encodeURIComponent(q)}`);
+        if (!res.ok || cancelled) return;
+        const data = await res.json();
+        if (cancelled) return;
+        setLiveWatchlistResults(
+          (data?.results || []).map((r: { symbol: string; name: string; type?: string }) => ({
+            symbol: r.symbol,
+            name: r.name,
+            category: r.type === 'CRYPTOCURRENCY' ? 'crypto' : r.symbol.endsWith('.NS') || r.symbol.endsWith('.BO') || r.symbol === '^NSEI' ? 'india' : 'stocks',
+            defaultPrice: 0,
+            changePct: 0,
+          }))
+        );
+      } catch {
+        // ignore search errors
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [debouncedWatchlistSearch]);
 
   const reorderWatchlist = (target: string) => {
     if (!draggedSymbol || draggedSymbol === target || watchlistCategory !== 'my') return;

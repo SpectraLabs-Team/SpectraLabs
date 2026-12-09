@@ -2704,7 +2704,10 @@ export function TradingChart({
           <>
           <div
             className={`relative flex w-full gap-0 bg-[#131722] ${customChartHeight ? 'flex-none' : 'flex-1'}`}
-            style={customChartHeight ? { height: `${customChartHeight}px`, minHeight: `${customChartHeight}px` } : undefined}
+            style={{
+              height: customChartHeight ? `${customChartHeight}px` : dynamicH,
+              minHeight: customChartHeight ? `${customChartHeight}px` : dynamicMinH,
+            }}
           >
             {/* Per-drawing floating action bar when a drawing is selected */}
             {selectedDrawingId && (
@@ -2793,7 +2796,7 @@ export function TradingChart({
               onRedo={handleRedo}
               onDeleteSelected={handleDeleteSelected}
               onClearAll={handleClearAll}
-              className="shrink-0"
+              className="shrink-0 max-h-full overflow-y-auto"
             />
 
             <div

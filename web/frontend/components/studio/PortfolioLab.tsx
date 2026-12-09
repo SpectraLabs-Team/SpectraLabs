@@ -360,10 +360,47 @@ function PortfolioEditor({ initial, onCancel, onSaved }: { initial: Portfolio | 
             </button>
           </div>
         ))}
-        <div className="flex items-center justify-between text-xs">
-          <button type="button" className="btn-secondary px-3 py-1.5 text-xs" onClick={() => setRows((rs) => [...rs, { symbol: '' }])}>
-            <Plus className="mr-1 inline h-3.5 w-3.5" /> Add holding
-          </button>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2">
+            <button type="button" className="btn-secondary px-3 py-1.5 text-xs" onClick={() => setRows((rs) => [...rs, { symbol: '' }])}>
+              <Plus className="mr-1 inline h-3.5 w-3.5" /> Add holding
+            </button>
+            {method === 'inverse_volatility' && (
+              <button
+                type="button"
+                className="btn-secondary px-3 py-1.5 text-xs text-accent"
+                onClick={async () => {
+                  const updated = await Promise.all(
+                    rows.map(async (r) => {
+                      const sym = r.symbol.trim().toUpperCase();
+                      if (!sym) return r;
+                      try {
+                        const res = await fetch(`/api/paper/market/bars?symbol=${encodeURIComponent(sym)}&timeframe=1Day&limit=60`);
+                        if (!res.ok) return r;
+                        const data = await res.json();
+                        const bars: Array<{ c: number }> = data?.bars || [];
+                        if (bars.length < 5) return r;
+                        const rets: number[] = [];
+                        for (let k = 1; k < bars.length; k++) {
+                          if (bars[k - 1].c > 0) rets.push((bars[k].c - bars[k - 1].c) / bars[k - 1].c);
+                        }
+                        if (rets.length < 2) return r;
+                        const mean = rets.reduce((a, b) => a + b, 0) / rets.length;
+                        const variance = rets.reduce((a, b) => a + (b - mean) ** 2, 0) / (rets.length - 1);
+                        const annVol = Number((Math.sqrt(variance) * Math.sqrt(252)).toFixed(4));
+                        return { ...r, volatility: annVol };
+                      } catch {
+                        return r;
+                      }
+                    })
+                  );
+                  setRows(updated);
+                }}
+              >
+                Auto-Compute Vol
+              </button>
+            )}
+          </div>
           {method === 'fixed' && <span className={total.ok ? 'text-ink/55' : 'text-loss'}>Total {pct(total.total)}</span>}
         </div>
       </div>

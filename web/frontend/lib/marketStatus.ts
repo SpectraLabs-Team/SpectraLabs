@@ -18,7 +18,7 @@ export interface MarketSessionInfo {
 export interface CuratedAsset {
   symbol: string;
   name: string;
-  category: 'crypto' | 'stocks' | 'india' | 'etfs';
+  category: 'crypto' | 'stocks' | 'india' | 'etfs' | 'commodities';
   defaultPrice: number;
   changePct: number;
 }
@@ -208,6 +208,16 @@ export const CURATED_WATCHLIST_ITEMS: CuratedAsset[] = [
   { symbol: 'MARA', name: 'MARA Holdings Inc.', category: 'stocks', defaultPrice: 24.6, changePct: 5.1 },
   { symbol: 'RIOT', name: 'Riot Platforms Inc.', category: 'stocks', defaultPrice: 12.9, changePct: 4.35 },
   { symbol: 'IONQ', name: 'IonQ Inc.', category: 'stocks', defaultPrice: 32.1, changePct: 6.8 },
+
+  // Commodities Futures (Yahoo Finance)
+  { symbol: 'CL=F', name: 'WTI Crude Oil Futures', category: 'commodities', defaultPrice: 71.5, changePct: 1.15 },
+  { symbol: 'BZ=F', name: 'Brent Crude Oil Futures', category: 'commodities', defaultPrice: 75.2, changePct: 0.95 },
+  { symbol: 'GC=F', name: 'Gold Futures', category: 'commodities', defaultPrice: 2650.0, changePct: 0.48 },
+  { symbol: 'SI=F', name: 'Silver Futures', category: 'commodities', defaultPrice: 31.4, changePct: 0.85 },
+  { symbol: 'NG=F', name: 'Natural Gas Futures', category: 'commodities', defaultPrice: 3.12, changePct: -1.25 },
+  { symbol: 'HG=F', name: 'Copper Futures', category: 'commodities', defaultPrice: 4.28, changePct: 0.62 },
+  { symbol: 'ZC=F', name: 'Corn Futures', category: 'commodities', defaultPrice: 442.0, changePct: 0.35 },
+  { symbol: 'ZW=F', name: 'Wheat Futures', category: 'commodities', defaultPrice: 558.0, changePct: -0.42 },
 ];
 
 export const WATCHLIST_CATEGORY_LABELS: Record<string, string> = {
@@ -216,6 +226,7 @@ export const WATCHLIST_CATEGORY_LABELS: Record<string, string> = {
   india: 'Indian Stocks',
   crypto: 'Crypto 24/7',
   etfs: 'Indices & ETFs',
+  commodities: 'Commodities',
 };
 
 export function isCryptoSymbol(symbol: string): boolean {

@@ -175,6 +175,8 @@ export function TradingChart({
   // M36: Drawing & Comparison State
   const [activeDrawingTool, setActiveDrawingTool] = useState<DrawingToolType | null>(null);
   const [magnetEnabled, setMagnetEnabled] = useState(false);
+  const [customChartHeight, setCustomChartHeight] = useState<number | null>(null);
+  const [priceScalePadding, setPriceScalePadding] = useState<number>(0.08);
   const [drawingColor, setDrawingColor] = useState<string>('#2962FF');
   const [localDrawings, setLocalDrawings] = useState<ChartDrawing[]>(drawings);
   const [selectedDrawingId, setSelectedDrawingId] = useState<string | null>(null);
@@ -784,7 +786,10 @@ export function TradingChart({
     ctx.stroke();
 
     // Draw Volume Bars (TradingView Pro semi-transparent bottom overlay)
-    const volBaseY = candleChartHeight + 10;
+    // Anchor volume bars to the bottom of the volume pane. Using the candle
+    // boundary here leaves the pane's remaining height as dead space before
+    // the date axis on taller chart layouts.
+    const volBaseY = mainChartHeight - 4;
     const volHeightMax = Math.min(65, candleChartHeight * 0.25);
 
     for (let i = 0; i < count; i++) {
@@ -1977,6 +1982,9 @@ export function TradingChart({
         if (b.l < minP) minP = b.l;
         if (b.h > maxP) maxP = b.h;
       }
+      const rawRange = maxP - minP || 1;
+      minP -= rawRange * priceScalePadding;
+      maxP += rawRange * priceScalePadding;
       const pRange = maxP - minP || 1;
       const priceScaleWidth = 65;
       const timeScaleHeight = 24;
@@ -2687,13 +2695,25 @@ export function TradingChart({
       {/* Chart Canvas Area with Drawing Toolbar */}
       {(() => {
         const subCount = (effectiveSubpanes || []).filter((s) => s.visible !== false).length;
-        const dynamicH =
-          subCount > 0
+        const dynamicH = customChartHeight
+          ? `${customChartHeight}px`
+          : subCount > 0
             ? `clamp(${320 + subCount * 90}px, ${48 + subCount * 12}vh, ${480 + subCount * 120}px)`
             : 'clamp(320px, 48vh, 480px)';
-        const dynamicMinH = subCount > 0 ? `${340 + subCount * 90}px` : '340px';
+        const dynamicMinH = customChartHeight
+          ? `${customChartHeight}px`
+          : subCount > 0 ? `${340 + subCount * 90}px` : '340px';
         return (
-          <div className="relative flex flex-1 w-full gap-0 bg-[#131722]">
+          <>
+          {/* Keep the plot at its calculated height. A growing flex item can
+              stretch the canvas after reload and leave dead space below dates. */}
+          <div
+            className="relative flex w-full flex-none gap-0 bg-[#131722]"
+            style={{
+              height: customChartHeight ? `${customChartHeight}px` : dynamicH,
+              minHeight: customChartHeight ? `${customChartHeight}px` : dynamicMinH,
+            }}
+          >
             {/* Per-drawing floating action bar when a drawing is selected */}
             {selectedDrawingId && (
               <div className="absolute right-16 top-3 z-20 flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#1e222d]/95 px-2.5 py-1.5 shadow-xl backdrop-blur-sm">
@@ -2781,12 +2801,12 @@ export function TradingChart({
               onRedo={handleRedo}
               onDeleteSelected={handleDeleteSelected}
               onClearAll={handleClearAll}
-              className="shrink-0"
+              className="shrink-0 max-h-full overflow-y-auto"
             />
 
             <div
               ref={plotRef}
-              style={{ minHeight: dynamicMinH, height: dynamicH }}
+              style={{ minHeight: dynamicMinH, height: '100%' }}
               className={cn(
                 'relative flex-1 select-none',
                 activeDrawingTool ? 'cursor-crosshair' : 'cursor-default'
@@ -2800,16 +2820,63 @@ export function TradingChart({
                 onContextMenu={handleContextMenu}
                 onDoubleClick={(e) => {
                   const rect = e.currentTarget.getBoundingClientRect();
-                  if (e.clientX - rect.left > rect.width - 65) setYScaleFactor(1);
+                  if (e.clientX - rect.left > rect.width - 65) {
+                    setYScaleFactor(1);
+                    setPriceScalePadding(0.08);
+                  }
                 }}
                 onMouseLeave={handleMouseLeave}
                 onTouchStart={handleTouchStart}
                 onTouchMove={handleTouchMove}
                 onTouchEnd={handleTouchEnd}
+                onMouseDownCapture={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  if (e.clientX - rect.left > rect.width - 65) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const startY = e.clientY;
+                    const startPad = priceScalePadding;
+                    const onMove = (ev: MouseEvent) => {
+                      const delta = (ev.clientY - startY) * 0.0025;
+                      setPriceScalePadding(Math.max(0.02, Math.min(0.65, startPad + delta)));
+                    };
+                    const onUp = () => {
+                      window.removeEventListener('mousemove', onMove);
+                      window.removeEventListener('mouseup', onUp);
+                    };
+                    window.addEventListener('mousemove', onMove);
+                    window.addEventListener('mouseup', onUp);
+                  }
+                }}
                 className="absolute inset-0 block h-full w-full"
               />
             </div>
           </div>
+          <div
+            role="separator"
+            aria-orientation="horizontal"
+            title="Drag to resize chart height (double-click to reset)"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              const startY = e.clientY;
+              const startH = customChartHeight ?? (plotRef.current?.clientHeight || 420);
+              const onMove = (ev: MouseEvent) => {
+                const next = Math.max(320, Math.min(900, startH + (ev.clientY - startY)));
+                setCustomChartHeight(next);
+              };
+              const onUp = () => {
+                window.removeEventListener('mousemove', onMove);
+                window.removeEventListener('mouseup', onUp);
+              };
+              window.addEventListener('mousemove', onMove);
+              window.addEventListener('mouseup', onUp);
+            }}
+            onDoubleClick={() => setCustomChartHeight(null)}
+            className="group flex h-4 w-full cursor-ns-resize items-center justify-center border-t border-white/15 bg-[#161a26] hover:bg-white/[0.08] transition select-none"
+          >
+            <div className="h-1 w-14 rounded-full bg-white/30 group-hover:bg-cyan-400 transition" />
+          </div>
+          </>
         );
       })()}
 

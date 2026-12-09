@@ -129,14 +129,14 @@ export function DrawingToolbar({
   return (
     <div
       className={cn(
-        'flex flex-col items-center gap-1 rounded-l-2xl border-r border-[#2a2e39] bg-[#131722] p-1.5 shadow-md',
+        'flex flex-col items-center gap-0.5 rounded-l-2xl border-r border-[#2a2e39] bg-[#131722] p-1 shadow-md',
         className
       )}
       role="toolbar"
       aria-label="Drawing tools"
     >
       {/* Tool Selection Buttons */}
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-0.5">
         {tools.map((t) => {
           const isActive = activeTool === t.id;
           return (
@@ -145,7 +145,7 @@ export function DrawingToolbar({
               type="button"
               onClick={() => onSelectTool(isActive ? null : t.id)}
               className={cn(
-                'group relative flex h-8 w-8 items-center justify-center rounded-lg text-[#787b86] transition-all hover:bg-[#2a2e39] hover:text-[#d1d4dc]',
+                'group relative flex h-7 w-7 items-center justify-center rounded-lg text-[#787b86] transition-all hover:bg-[#2a2e39] hover:text-[#d1d4dc]',
                 isActive && 'bg-[#2962ff] text-white font-semibold shadow-sm'
               )}
               title={t.label}
@@ -179,7 +179,7 @@ export function DrawingToolbar({
       )}
 
       {/* Color Picker Dropdown / Dot */}
-      <div className="flex flex-col gap-1">
+      <div className="mt-1 flex flex-col gap-1 border-t border-[#2a2e39] pt-1">
         {DRAWING_COLOR_PALETTE.slice(0, 4).map((c) => (
           <button
             key={c}
@@ -187,7 +187,7 @@ export function DrawingToolbar({
             onClick={() => onSelectColor(c)}
             className={cn(
               'h-4 w-4 rounded-full transition-all border border-black/20 hover:scale-125',
-              currentColor === c && 'ring-2 ring-accent ring-offset-1'
+              currentColor === c && 'ring-2 ring-accent ring-offset-1 ring-offset-[#131722]'
             )}
             style={{ backgroundColor: c }}
             title={`Color ${c}`}

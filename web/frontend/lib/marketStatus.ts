@@ -18,7 +18,7 @@ export interface MarketSessionInfo {
 export interface CuratedAsset {
   symbol: string;
   name: string;
-  category: 'crypto' | 'stocks' | 'etfs' | 'volatility';
+  category: 'crypto' | 'stocks' | 'india' | 'etfs' | 'volatility';
   defaultPrice: number;
   changePct: number;
 }
@@ -88,6 +88,38 @@ export const CURATED_WATCHLIST_ITEMS: CuratedAsset[] = [
   { symbol: 'TSM', name: 'Taiwan Semiconductor Mfg.', category: 'stocks', defaultPrice: 195.0, changePct: 1.45 },
   { symbol: 'ASML', name: 'ASML Holding N.V.', category: 'stocks', defaultPrice: 710.0, changePct: 0.88 },
   { symbol: 'PANW', name: 'Palo Alto Networks Inc.', category: 'stocks', defaultPrice: 385.0, changePct: 1.15 },
+
+  // Indian Equities (NSE)
+  { symbol: 'RELIANCE.NS', name: 'Reliance Industries Ltd.', category: 'india', defaultPrice: 1295.0, changePct: 0.85 },
+  { symbol: 'TCS.NS', name: 'Tata Consultancy Services', category: 'india', defaultPrice: 4180.0, changePct: 0.62 },
+  { symbol: 'HDFCBANK.NS', name: 'HDFC Bank Ltd.', category: 'india', defaultPrice: 1745.0, changePct: 0.45 },
+  { symbol: 'INFY.NS', name: 'Infosys Ltd.', category: 'india', defaultPrice: 1890.0, changePct: 1.12 },
+  { symbol: 'ICICIBANK.NS', name: 'ICICI Bank Ltd.', category: 'india', defaultPrice: 1310.0, changePct: 0.74 },
+  { symbol: 'SBIN.NS', name: 'State Bank of India', category: 'india', defaultPrice: 825.0, changePct: 0.91 },
+  { symbol: 'TATAMOTORS.NS', name: 'Tata Motors Ltd.', category: 'india', defaultPrice: 795.0, changePct: -0.48 },
+  { symbol: 'ITC.NS', name: 'ITC Ltd.', category: 'india', defaultPrice: 468.0, changePct: 0.32 },
+  { symbol: 'BHARTIARTL.NS', name: 'Bharti Airtel Ltd.', category: 'india', defaultPrice: 1620.0, changePct: 1.05 },
+  { symbol: 'LT.NS', name: 'Larsen & Toubro Ltd.', category: 'india', defaultPrice: 3640.0, changePct: 0.58 },
+  { symbol: 'KOTAKBANK.NS', name: 'Kotak Mahindra Bank', category: 'india', defaultPrice: 1785.0, changePct: 0.41 },
+  { symbol: 'AXISBANK.NS', name: 'Axis Bank Ltd.', category: 'india', defaultPrice: 1165.0, changePct: 0.67 },
+  { symbol: 'BAJFINANCE.NS', name: 'Bajaj Finance Ltd.', category: 'india', defaultPrice: 6920.0, changePct: 1.18 },
+  { symbol: 'WIPRO.NS', name: 'Wipro Ltd.', category: 'india', defaultPrice: 302.0, changePct: 0.72 },
+  { symbol: 'HCLTECH.NS', name: 'HCL Technologies Ltd.', category: 'india', defaultPrice: 1895.0, changePct: 0.94 },
+  { symbol: 'TECHM.NS', name: 'Tech Mahindra Ltd.', category: 'india', defaultPrice: 1720.0, changePct: 0.55 },
+  { symbol: 'MARUTI.NS', name: 'Maruti Suzuki India', category: 'india', defaultPrice: 11280.0, changePct: 0.36 },
+  { symbol: 'M&M.NS', name: 'Mahindra & Mahindra', category: 'india', defaultPrice: 3040.0, changePct: 1.24 },
+  { symbol: 'SUNPHARMA.NS', name: 'Sun Pharmaceutical', category: 'india', defaultPrice: 1815.0, changePct: 0.49 },
+  { symbol: 'TITAN.NS', name: 'Titan Company Ltd.', category: 'india', defaultPrice: 3390.0, changePct: -0.28 },
+  { symbol: 'ASIANPAINT.NS', name: 'Asian Paints Ltd.', category: 'india', defaultPrice: 2450.0, changePct: -0.42 },
+  { symbol: 'HINDUNILVR.NS', name: 'Hindustan Unilever', category: 'india', defaultPrice: 2410.0, changePct: 0.21 },
+  { symbol: 'ULTRACEMCO.NS', name: 'UltraTech Cement Ltd.', category: 'india', defaultPrice: 11420.0, changePct: 0.63 },
+  { symbol: 'TATASTEEL.NS', name: 'Tata Steel Ltd.', category: 'india', defaultPrice: 148.0, changePct: 0.89 },
+  { symbol: 'JSWSTEEL.NS', name: 'JSW Steel Ltd.', category: 'india', defaultPrice: 985.0, changePct: 0.75 },
+  { symbol: 'NTPC.NS', name: 'NTPC Ltd.', category: 'india', defaultPrice: 372.0, changePct: 0.44 },
+  { symbol: 'POWERGRID.NS', name: 'Power Grid Corp.', category: 'india', defaultPrice: 328.0, changePct: 0.31 },
+  { symbol: 'ONGC.NS', name: 'Oil & Natural Gas Corp', category: 'india', defaultPrice: 262.0, changePct: -0.19 },
+  { symbol: 'ADANIENT.NS', name: 'Adani Enterprises Ltd.', category: 'india', defaultPrice: 2490.0, changePct: 1.42 },
+  { symbol: '^NSEI', name: 'NIFTY 50 Index', category: 'india', defaultPrice: 24650.0, changePct: 0.52 },
   { symbol: 'CRWD', name: 'CrowdStrike Holdings Inc.', category: 'stocks', defaultPrice: 355.0, changePct: 1.62 },
   { symbol: 'SNOW', name: 'Snowflake Inc.', category: 'stocks', defaultPrice: 168.0, changePct: 2.10 },
   { symbol: 'DDOG', name: 'Datadog Inc.', category: 'stocks', defaultPrice: 148.0, changePct: 0.95 },
@@ -155,7 +187,8 @@ export const CURATED_WATCHLIST_ITEMS: CuratedAsset[] = [
 
 export const WATCHLIST_CATEGORY_LABELS: Record<string, string> = {
   my: 'Watchlist',
-  stocks: 'Stocks',
+  stocks: 'US Stocks',
+  india: 'Indian Stocks',
   crypto: 'Crypto 24/7',
   etfs: 'Indices & ETFs',
   volatility: 'High Beta',

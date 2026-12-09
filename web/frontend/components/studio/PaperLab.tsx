@@ -335,6 +335,7 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
   const { hidden: hidePnl, toggle: toggleHidePnl } = usePrivacyMask();
   const [watchlistCategory, setWatchlistCategory] = useState<'my' | 'stocks' | 'india' | 'crypto' | 'etfs' | 'volatility'>('my');
   const [searchQuery, setSearchQuery] = useState('');
+  const [liveSearchResults, setLiveSearchResults] = useState<AlpacaAsset[]>([]);
   const [selectedSymbol, setSelectedSymbol] = useState('AAPL');
   const [marketSession, setMarketSession] = useState(getMarketSession());
   const [priceTickFlash, setPriceTickFlash] = useState<'up' | 'down' | null>(null);
@@ -1114,7 +1115,39 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
     : (account ? parseFloat(account.equity) : 0);
   const effectiveBuyingPower = isSandbox ? sandboxCash * 2 : (account ? parseFloat(account.buying_power) : 0);
 
-  // Filtered symbols from search (combines Alpaca assets and curated stocks)
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (q.length < 2) {
+      setLiveSearchResults([]);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/paper/market/search?q=${encodeURIComponent(q)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const items: AlpacaAsset[] = (data?.results || []).map((r: { symbol: string; name: string; exchange?: string; type?: string }) => ({
+          id: r.symbol,
+          class: r.type === 'CRYPTOCURRENCY' ? 'crypto' : 'us_equity',
+          exchange: r.exchange || 'YAHOO',
+          symbol: r.symbol,
+          name: r.name,
+          status: 'active',
+          tradable: true,
+          marginable: false,
+          shortable: false,
+          easy_to_borrow: false,
+          fractionable: true,
+        }));
+        setLiveSearchResults(items);
+      } catch {
+        // ignore search errors
+      }
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  // Filtered symbols from search (combines Alpaca assets, live Yahoo search, and curated stocks)
   const filteredAssets = useMemo(() => {
     if (!searchQuery.trim()) return [];
     const query = searchQuery.toUpperCase().trim();
@@ -1152,8 +1185,11 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
     alpacaMatches.forEach((a) => {
       if (!merged.some((m) => m.symbol === a.symbol)) merged.push(a);
     });
+    liveSearchResults.forEach((a) => {
+      if (!merged.some((m) => m.symbol === a.symbol)) merged.push(a);
+    });
 
-    return merged.slice(0, 15);
+    return merged.slice(0, 20);
   }, [assets, searchQuery]);
 
   // Current Price & Calculations

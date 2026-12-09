@@ -2236,6 +2236,7 @@ const ROUTE_RULES = {
   'paper/market/bars GET': 'viewer',
   'paper/market/connectivity GET': 'viewer',
   'paper/market/quote GET': 'viewer',
+  'paper/market/search GET': 'viewer',
   'scorecard POST': 'public',
   'secrets GET': 'viewer',
   'secrets/[kind] PUT': 'owner',

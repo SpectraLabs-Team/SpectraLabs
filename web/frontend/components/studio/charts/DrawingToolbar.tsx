@@ -2,10 +2,15 @@
 
 import React from 'react';
 import {
+  ArrowDownRight,
+  ArrowUpRight,
+  Equal,
+  Magnet,
   Minus,
   MousePointer,
   Redo2,
   RotateCcw,
+  Ruler,
   Slash,
   Sliders,
   Trash2,
@@ -31,6 +36,8 @@ export interface DrawingToolbarProps {
   onRedo: () => void;
   onDeleteSelected: () => void;
   onClearAll: () => void;
+  magnetEnabled?: boolean;
+  onToggleMagnet?: () => void;
   className?: string;
 }
 
@@ -47,6 +54,8 @@ export function DrawingToolbar({
   onRedo,
   onDeleteSelected,
   onClearAll,
+  magnetEnabled = false,
+  onToggleMagnet,
   className,
 }: DrawingToolbarProps) {
   const tools: Array<{
@@ -74,10 +83,40 @@ export function DrawingToolbar({
       shortcut: 'H',
     },
     {
+      id: 'vertical_line',
+      label: 'Vertical Event Line (L)',
+      icon: <Minus className="h-4 w-4 rotate-90" />,
+      shortcut: 'L',
+    },
+    {
+      id: 'parallel_channel',
+      label: 'Parallel Channel (C)',
+      icon: <Equal className="h-4 w-4 -rotate-45" />,
+      shortcut: 'C',
+    },
+    {
       id: 'fibonacci',
       label: 'Fibonacci Retracement (F)',
       icon: <Sliders className="h-4 w-4" />,
       shortcut: 'F',
+    },
+    {
+      id: 'measure',
+      label: 'Measure / Ruler (M)',
+      icon: <Ruler className="h-4 w-4" />,
+      shortcut: 'M',
+    },
+    {
+      id: 'long_position',
+      label: 'Long Position R:R (B)',
+      icon: <ArrowUpRight className="h-4 w-4 text-emerald-400" />,
+      shortcut: 'B',
+    },
+    {
+      id: 'short_position',
+      label: 'Short Position R:R (S)',
+      icon: <ArrowDownRight className="h-4 w-4 text-rose-400" />,
+      shortcut: 'S',
     },
     {
       id: 'text',
@@ -121,6 +160,23 @@ export function DrawingToolbar({
       </div>
 
       <div className="my-1 h-px w-5 bg-[#2a2e39]" />
+
+      {/* OHLC Magnet Snap Toggle */}
+      {onToggleMagnet && (
+        <button
+          type="button"
+          onClick={onToggleMagnet}
+          className={cn(
+            'flex h-8 w-8 items-center justify-center rounded-lg text-[#787b86] transition-all hover:bg-[#2a2e39] hover:text-[#d1d4dc]',
+            magnetEnabled && 'bg-amber-500/20 text-amber-400 ring-1 ring-amber-400/50'
+          )}
+          title={magnetEnabled ? 'OHLC Magnet Snap: ON (click to disable)' : 'OHLC Magnet Snap: OFF (snap to High/Low/Close)'}
+          aria-label="Toggle OHLC Magnet Snap"
+          aria-pressed={magnetEnabled}
+        >
+          <Magnet className="h-4 w-4" />
+        </button>
+      )}
 
       {/* Color Picker Dropdown / Dot */}
       <div className="flex flex-col gap-1">

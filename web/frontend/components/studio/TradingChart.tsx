@@ -174,6 +174,7 @@ export function TradingChart({
 
   // M36: Drawing & Comparison State
   const [activeDrawingTool, setActiveDrawingTool] = useState<DrawingToolType | null>(null);
+  const [magnetEnabled, setMagnetEnabled] = useState(false);
   const [drawingColor, setDrawingColor] = useState<string>('#2962FF');
   const [localDrawings, setLocalDrawings] = useState<ChartDrawing[]>(drawings);
   const [selectedDrawingId, setSelectedDrawingId] = useState<string | null>(null);
@@ -1817,6 +1818,108 @@ export function TradingChart({
         ctx.fillStyle = inkSolid;
         ctx.textAlign = 'left';
         ctx.fillText(textStr, tx + padding, ty + 4);
+      } else if (d.tool === 'vertical_line' && d.points.length >= 1) {
+        const tVal = d.points[0].time || d.points[0].ts_ns || 0;
+        const vx = getXForTime(tVal);
+        ctx.strokeStyle = drawColor;
+        ctx.lineWidth = isSelected ? drawWidth + 1 : drawWidth;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(vx, 0);
+        ctx.lineTo(vx, chartHeight);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else if (d.tool === 'parallel_channel' && d.points.length >= 2) {
+        const x1 = getXForTime(d.points[0].time || d.points[0].ts_ns || 0);
+        const y1 = getYForPrice(d.points[0].price || 0);
+        const x2 = getXForTime(d.points[1].time || d.points[1].ts_ns || 0);
+        const y2 = getYForPrice(d.points[1].price || 0);
+        const offsetPx = 42;
+
+        ctx.fillStyle = `${drawColor}18`;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.lineTo(x2, y2 - offsetPx);
+        ctx.lineTo(x1, y1 - offsetPx);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = drawColor;
+        ctx.lineWidth = drawWidth;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.moveTo(x1, y1 - offsetPx);
+        ctx.lineTo(x2, y2 - offsetPx);
+        ctx.stroke();
+      } else if (d.tool === 'measure' && d.points.length >= 2) {
+        const t1 = d.points[0].time || d.points[0].ts_ns || 0;
+        const t2 = d.points[1].time || d.points[1].ts_ns || 0;
+        const p1 = d.points[0].price || 0;
+        const p2 = d.points[1].price || 0;
+        const x1 = getXForTime(t1);
+        const y1 = getYForPrice(p1);
+        const x2 = getXForTime(t2);
+        const y2 = getYForPrice(p2);
+
+        const isUp = p2 >= p1;
+        const boxColor = isUp ? '#089981' : '#F23645';
+        ctx.fillStyle = `${boxColor}22`;
+        ctx.strokeStyle = boxColor;
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+        ctx.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+
+        const delta = p2 - p1;
+        const pct = p1 !== 0 ? (delta / p1) * 100 : 0;
+        const label = `${delta >= 0 ? '+' : ''}${delta.toFixed(2)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)`;
+        ctx.font = 'bold 10.5px monospace';
+        const tw = ctx.measureText(label).width + 12;
+        const lx = Math.min(Math.max(8, (x1 + x2) / 2 - tw / 2), chartWidth - tw - 8);
+        const ly = isUp ? Math.min(y1, y2) - 24 : Math.max(y1, y2) + 6;
+        ctx.fillStyle = boxColor;
+        ctx.fillRect(lx, Math.max(6, ly), tw, 18);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, lx + tw / 2, Math.max(6, ly) + 12.5);
+      } else if ((d.tool === 'long_position' || d.tool === 'short_position') && d.points.length >= 2) {
+        const isLong = d.tool === 'long_position';
+        const x1 = getXForTime(d.points[0].time || d.points[0].ts_ns || 0);
+        const x2 = getXForTime(d.points[1].time || d.points[1].ts_ns || 0);
+        const entry = d.points[0].price || 0;
+        const target = d.points[1].price || 0;
+        const risk = Math.abs(target - entry) * 0.5 || entry * 0.02;
+        const stop = isLong ? entry - risk : entry + risk;
+
+        const yEntry = getYForPrice(entry);
+        const yTarget = getYForPrice(target);
+        const yStop = getYForPrice(stop);
+        const leftX = Math.min(x1, x2);
+        const boxW = Math.max(48, Math.abs(x2 - x1));
+
+        // Profit zone
+        ctx.fillStyle = 'rgba(8, 153, 129, 0.20)';
+        ctx.fillRect(leftX, Math.min(yEntry, yTarget), boxW, Math.abs(yTarget - yEntry));
+        // Stop-loss zone
+        ctx.fillStyle = 'rgba(242, 54, 69, 0.20)';
+        ctx.fillRect(leftX, Math.min(yEntry, yStop), boxW, Math.abs(yStop - yEntry));
+
+        ctx.strokeStyle = '#d1d4dc';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(leftX, yEntry);
+        ctx.lineTo(leftX + boxW, yEntry);
+        ctx.stroke();
+
+        const rr = risk > 0 ? Math.abs(target - entry) / risk : 2;
+        const rrLabel = `${isLong ? 'LONG' : 'SHORT'} R:R 1:${rr.toFixed(1)}`;
+        ctx.font = 'bold 10px monospace';
+        ctx.fillStyle = '#1e222d';
+        ctx.fillRect(leftX + 4, yEntry - 18, ctx.measureText(rrLabel).width + 10, 15);
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'left';
+        ctx.fillText(rrLabel, leftX + 9, yEntry - 7);
       }
     }
 
@@ -1918,7 +2021,42 @@ export function TradingChart({
         }
       }
 
-      if (activeDrawingTool === 'trendline') {
+      if (activeDrawingTool === 'vertical_line') {
+        const newD: ChartDrawing = {
+          id: `draw_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          tool: 'vertical_line',
+          points: [{ time: clickedTime, price: clickedPrice }],
+          style: { color: drawingColor, lineWidth: 1.5 },
+        };
+        pushToUndo([...localDrawings, newD]);
+        onSaveDrawing?.(newD);
+        return true;
+      } else if (
+        activeDrawingTool === 'parallel_channel' ||
+        activeDrawingTool === 'measure' ||
+        activeDrawingTool === 'long_position' ||
+        activeDrawingTool === 'short_position'
+      ) {
+        if (!inProgressDrawing) {
+          setInProgressDrawing({
+            tool: activeDrawingTool,
+            points: [{ time: clickedTime, price: clickedPrice }],
+            style: { color: drawingColor, lineWidth: 2 },
+          });
+        } else {
+          const pt1 = inProgressDrawing.points[0];
+          const newD: ChartDrawing = {
+            id: `draw_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            tool: activeDrawingTool,
+            points: [pt1, { time: clickedTime, price: clickedPrice }],
+            style: { color: drawingColor, lineWidth: 2 },
+          };
+          pushToUndo([...localDrawings, newD]);
+          onSaveDrawing?.(newD);
+          setInProgressDrawing(null);
+        }
+        return true;
+      } else if (activeDrawingTool === 'trendline') {
         if (!inProgressDrawing) {
           setInProgressDrawing({
             tool: 'trendline',
@@ -1989,7 +2127,16 @@ export function TradingChart({
               hitId = d.id;
               break;
             }
-          } else if (d.tool === 'trendline' || d.tool === 'fibonacci' || d.tool === 'text') {
+          } else if (
+            d.tool === 'trendline' ||
+            d.tool === 'fibonacci' ||
+            d.tool === 'text' ||
+            d.tool === 'vertical_line' ||
+            d.tool === 'parallel_channel' ||
+            d.tool === 'measure' ||
+            d.tool === 'long_position' ||
+            d.tool === 'short_position'
+          ) {
             hitId = d.id;
             break;
           }
@@ -2044,6 +2191,16 @@ export function TradingChart({
         setActiveDrawingTool('fibonacci');
       } else if (e.key.toLowerCase() === 'a') {
         setActiveDrawingTool('text');
+      } else if (e.key.toLowerCase() === 'l') {
+        setActiveDrawingTool('vertical_line');
+      } else if (e.key.toLowerCase() === 'c') {
+        setActiveDrawingTool('parallel_channel');
+      } else if (e.key.toLowerCase() === 'm') {
+        setActiveDrawingTool('measure');
+      } else if (e.key.toLowerCase() === 'b') {
+        setActiveDrawingTool('long_position');
+      } else if (e.key.toLowerCase() === 's') {
+        setActiveDrawingTool('short_position');
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -2537,6 +2694,35 @@ export function TradingChart({
         const dynamicMinH = subCount > 0 ? `${340 + subCount * 90}px` : '340px';
         return (
           <div className="relative flex flex-1 w-full gap-0 bg-[#131722]">
+            {/* Per-drawing floating action bar when a drawing is selected */}
+            {selectedDrawingId && (
+              <div className="absolute right-16 top-3 z-20 flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#1e222d]/95 px-2.5 py-1.5 shadow-xl backdrop-blur-sm">
+                <span className="text-[10px] font-semibold text-[#9ca3af] mr-1">Selected:</span>
+                {['#2962FF', '#089981', '#F23645', '#FF9800', '#9C27B0'].map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => {
+                      const updated = localDrawings.map((d) =>
+                        d.id === selectedDrawingId ? { ...d, style: { ...d.style, color: c } } : d
+                      );
+                      pushToUndo(updated);
+                    }}
+                    className="h-3.5 w-3.5 rounded-full border border-white/20 hover:scale-125 transition"
+                    style={{ backgroundColor: c }}
+                    title={`Change color to ${c}`}
+                  />
+                ))}
+                <div className="mx-1 h-3.5 w-px bg-white/15" />
+                <button
+                  type="button"
+                  onClick={handleDeleteSelected}
+                  className="rounded px-1.5 py-0.5 text-[10px] font-semibold text-rose-400 hover:bg-rose-500/15 transition"
+                >
+                  Delete
+                </button>
+              </div>
+            )}
             {/* Left Drawing Toolbar */}
             {hoveredIdx !== null && effectiveComps.length > 0 && crosshair && (
               <div
@@ -2585,6 +2771,8 @@ export function TradingChart({
               onSelectTool={setActiveDrawingTool}
               currentColor={drawingColor}
               onSelectColor={setDrawingColor}
+              magnetEnabled={magnetEnabled}
+              onToggleMagnet={() => setMagnetEnabled((prev) => !prev)}
               canUndo={undoStack.length > 0}
               canRedo={redoStack.length > 0}
               hasSelection={selectedDrawingId !== null}

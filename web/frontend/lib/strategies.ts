@@ -148,7 +148,7 @@ export const saveVersion = (strategyId: string, code: string, parameters: Record
   }).then((r) => toStrategyVersion(r.version, strategyId));
 
 export const diffVersions = (strategyId: string, fromVersion: number, toVersion: number) =>
-  request<EngineDiff>(`/api/v1/strategies/${strategyId}/diff?from_version=${fromVersion}&to_version=${toVersion}`).then(toStrategyDiff);
+  request<EngineDiff>(`/api/v1/strategies/${strategyId}/diff?from=${fromVersion}&to=${toVersion}`).then(toStrategyDiff);
 
 /** Parameter sets belong to one saved version (the engine route is nested under the version). */
 export const listParameterSets = (strategyId: string, versionId: string) =>

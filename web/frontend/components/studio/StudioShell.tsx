@@ -373,6 +373,10 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [tab]);
+
   return (
     <NotificationProvider>
       <div className="relative min-h-screen">

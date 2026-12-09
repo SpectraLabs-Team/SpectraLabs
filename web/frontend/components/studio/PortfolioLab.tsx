@@ -284,13 +284,6 @@ function PortfolioEditor({ initial, onCancel, onSaved }: { initial: Portfolio | 
         </Field>
         {fromPrices && (
           <>
-            <LiveMarketRangePicker
-              compact
-              onLoaded={(id) => setDatasetId(id)}
-              onDatasetsChanged={() => {
-                listDatasets().then(setDatasets).catch(() => undefined);
-              }}
-            />
             <Field label="dataset version" hint="The daily closes the covariance is estimated from.">
               <select className="input py-1.5 text-[13px]" value={datasetId} onChange={(e) => setDatasetId(e.target.value)} disabled={!datasets?.length}>
                 {(datasets ?? []).map((d) => (
@@ -300,13 +293,6 @@ function PortfolioEditor({ initial, onCancel, onSaved }: { initial: Portfolio | 
                 ))}
               </select>
             </Field>
-            <Field label="as of" hint="Only closes on or before this day are used.">
-              <input type="date" className="input py-1.5 text-[13px]" value={asOf} max={today()} onChange={(e) => setAsOf(e.target.value)} />
-            </Field>
-          </>
-        )}
-        {isMeanVariance && (
-          <>
             <LiveMarketRangePicker
               compact
               onLoaded={(id) => setDatasetId(id)}
@@ -314,6 +300,13 @@ function PortfolioEditor({ initial, onCancel, onSaved }: { initial: Portfolio | 
                 listDatasets().then(setDatasets).catch(() => undefined);
               }}
             />
+            <Field label="as of" hint="Only closes on or before this day are used.">
+              <input type="date" className="input py-1.5 text-[13px]" value={asOf} max={today()} onChange={(e) => setAsOf(e.target.value)} />
+            </Field>
+          </>
+        )}
+        {isMeanVariance && (
+          <>
             <Field label="dataset version" hint="The daily closes the covariance and returns are estimated from.">
               <select className="input py-1.5 text-[13px]" value={datasetId} onChange={(e) => setDatasetId(e.target.value)} disabled={!datasets?.length}>
                 {(datasets ?? []).map((d) => (
@@ -323,6 +316,13 @@ function PortfolioEditor({ initial, onCancel, onSaved }: { initial: Portfolio | 
                 ))}
               </select>
             </Field>
+            <LiveMarketRangePicker
+              compact
+              onLoaded={(id) => setDatasetId(id)}
+              onDatasetsChanged={() => {
+                listDatasets().then(setDatasets).catch(() => undefined);
+              }}
+            />
             <Field label="as of" hint="Only closes on or before this day are used.">
               <input type="date" className="input py-1.5 text-[13px]" value={asOf} max={today()} onChange={(e) => setAsOf(e.target.value)} />
             </Field>

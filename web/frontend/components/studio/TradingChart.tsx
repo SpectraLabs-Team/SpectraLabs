@@ -2801,7 +2801,7 @@ export function TradingChart({
 
             <div
               ref={plotRef}
-              style={{ minHeight: dynamicMinH, height: dynamicH }}
+              style={{ minHeight: dynamicMinH, height: '100%' }}
               className={cn(
                 'relative flex-1 select-none',
                 activeDrawingTool ? 'cursor-crosshair' : 'cursor-default'

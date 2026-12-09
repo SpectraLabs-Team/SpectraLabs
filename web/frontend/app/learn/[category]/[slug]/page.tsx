@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { ArrowLeft, ArrowRight, ExternalLink } from 'lucide-react';
 import { Breadcrumbs, LearnFrame, LessonCard, LevelBadge, ReadingTime, WithLearnNav } from '@/components/learn/LearnChrome';
 import { LessonBody } from '@/components/learn/LessonBody';
+import { LessonQuizAndComplete } from '@/components/learn/LearnProgressWidgets';
 import { RichText } from '@/components/learn/RichText';
 import { LESSONS, getCategory, getLesson, lessonPath, neighbours, readingMinutes, relatedLessons } from '@/lib/learn';
 
@@ -50,6 +51,8 @@ export default async function LessonPage({ params }: Props) {
           </header>
 
           <LessonBody blocks={lesson.blocks} />
+
+          <LessonQuizAndComplete category={cat.id} slug={lesson.slug} categoryTitle={cat.title} />
 
           {lesson.platformLinks && lesson.platformLinks.length > 0 && (
             <section aria-labelledby="try-it" className="mt-12 rounded-xl border border-accent/25 bg-accent/[0.04] p-5">

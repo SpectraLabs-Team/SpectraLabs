@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ArrowRight, Gauge } from 'lucide-react';
 import { CategoryIcon, LearnFrame, LessonCard, WithLearnNav } from '@/components/learn/LearnChrome';
 import { LearnSearch } from '@/components/learn/LearnSearch';
+import { LearnProgressDashboard } from '@/components/learn/LearnProgressWidgets';
 import { TourLauncher } from '@/components/onboarding/TourLauncher';
 import { CATEGORIES, LESSONS, lessonsIn, searchIndex } from '@/lib/learn';
 import { METRIC_CATEGORY_LABELS, metricDefinitions, type MetricCategory } from '@/lib/learn/metrics';
@@ -48,6 +49,8 @@ export default function LearnHome() {
           <TourLauncher />
         </div>
       </section>
+
+      <LearnProgressDashboard totalLessons={LESSONS.length} />
 
       <section aria-labelledby="featured" className="mt-16">
         <h2 id="featured" className="text-lg font-semibold text-ink">

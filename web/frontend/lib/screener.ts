@@ -17,11 +17,17 @@ import { CURATED_WATCHLIST_ITEMS, type CuratedAsset } from './marketStatus';
 export type TechnicalFilter =
   | { type: 'MinPrice'; value: number }
   | { type: 'MaxPrice'; value: number }
+  | { type: 'MinAvgVolume'; value: { min_vol: number; period: number } }
   | { type: 'MinAvgVolume'; min_vol: number; period: number }
+  | { type: 'RsiRange'; value: { min: number; max: number; period: number } }
   | { type: 'RsiRange'; min: number; max: number; period: number }
+  | { type: 'PriceAboveSma'; value: { period: number } }
   | { type: 'PriceAboveSma'; period: number }
+  | { type: 'PriceBelowSma'; value: { period: number } }
   | { type: 'PriceBelowSma'; period: number }
+  | { type: 'NewHigh'; value: { period: number } }
   | { type: 'NewHigh'; period: number }
+  | { type: 'NewLow'; value: { period: number } }
   | { type: 'NewLow'; period: number };
 
 export type FundamentalFilter =
@@ -253,13 +259,20 @@ export function evaluateMockScreen(
         pass = false;
         break;
       }
-      if (tf.type === 'MinAvgVolume' && volume < tf.min_vol) {
-        pass = false;
-        break;
+      if (tf.type === 'MinAvgVolume') {
+        const minVol = 'value' in tf ? tf.value.min_vol : tf.min_vol;
+        if (volume < minVol) {
+          pass = false;
+          break;
+        }
       }
-      if (tf.type === 'RsiRange' && (rsi < tf.min || rsi > tf.max)) {
-        pass = false;
-        break;
+      if (tf.type === 'RsiRange') {
+        const min = 'value' in tf ? tf.value.min : tf.min;
+        const max = 'value' in tf ? tf.value.max : tf.max;
+        if (rsi < min || rsi > max) {
+          pass = false;
+          break;
+        }
       }
       if (tf.type === 'PriceAboveSma') {
         const mockSma = price * 0.95;

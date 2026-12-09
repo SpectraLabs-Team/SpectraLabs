@@ -537,6 +537,7 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
     }
     try {
       await resetPaperAccount(engineStrategyId, DEFAULT_SANDBOX.cash);
+      setSandboxOrders([]);
       await seedStarterBook(engineStrategyId);
       await refreshEngine(engineStrategyId);
       info('Sandbox Reset', 'Restored the $100,000 cash balance and the starter book.');

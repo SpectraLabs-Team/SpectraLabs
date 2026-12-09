@@ -90,6 +90,14 @@ export async function GET(req: Request) {
   const symbol = url.searchParams.get('symbol')?.trim().toUpperCase() || 'AAPL';
   const timeframe = url.searchParams.get('timeframe')?.trim() || '1Day';
   const limit = Math.min(parseInt(url.searchParams.get('limit') || '100', 10), 300);
+  const fromYearRaw = parseInt(url.searchParams.get('fromYear') || '', 10);
+  const toYearRaw = parseInt(url.searchParams.get('toYear') || '', 10);
+  const hasYearRange =
+    Number.isInteger(fromYearRaw) &&
+    Number.isInteger(toYearRaw) &&
+    fromYearRaw >= 2000 &&
+    toYearRaw >= fromYearRaw &&
+    toYearRaw <= 2100;
 
   // 1. Crypto Live Candlesticks via Coinbase / Binance Public Feed (24/7)
   if (isCrypto(symbol)) {
@@ -167,7 +175,10 @@ export async function GET(req: Request) {
 
   for (const host of ['query1.finance.yahoo.com', 'query2.finance.yahoo.com']) {
     try {
-      const yfResp = await fetch(`https://${host}/v8/finance/chart/${encodeURIComponent(cleanSym)}?range=${range}&interval=${interval}`, {
+      const yfQuery = hasYearRange
+        ? `period1=${Math.floor(Date.UTC(fromYearRaw, 0, 1) / 1000)}&period2=${Math.floor(Date.UTC(toYearRaw, 11, 31, 23, 59, 59) / 1000)}&interval=${interval}`
+        : `range=${range}&interval=${interval}`;
+      const yfResp = await fetch(`https://${host}/v8/finance/chart/${encodeURIComponent(cleanSym)}?${yfQuery}`, {
         headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' },
         cache: 'no-store',
       });
@@ -195,7 +206,7 @@ export async function GET(req: Request) {
           if (bars.length > 0) {
             return NextResponse.json({
               ok: true,
-              bars: bars.slice(-limit),
+              bars: hasYearRange ? bars.slice(-2000) : bars.slice(-limit),
               symbol: cleanSym,
               source: `Yahoo Finance Live (${host})`,
               simulated: false,

@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Loader2, Plus, Trash2, TrendingUp, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { CURATED_WATCHLIST_ITEMS } from '@/lib/marketStatus';
 
 export interface ComparisonItem {
   symbol: string;
@@ -123,6 +124,7 @@ export function ComparisonModal({
           <div className="flex gap-2">
             <input
               type="text"
+              autoComplete="off"
               value={inputSymbol}
               onChange={(e) => {
                 setInputSymbol(e.target.value.toUpperCase());
@@ -171,28 +173,31 @@ export function ComparisonModal({
 
           {error && <p className="text-xs font-medium text-rose-500">{error}</p>}
 
-          {/* Quick Suggestions */}
-          <div>
-            <span className="text-[11px] font-medium text-ink/50 uppercase tracking-wider">Quick Suggestions:</span>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {SUGGESTED_SYMBOLS.filter((s) => s !== baseSymbol && !activeComparisons.some((c) => c.symbol === s)).map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => handleAdd(s)}
-                  disabled={loading}
-                  className="flex items-center gap-1 rounded-lg border border-ink/10 bg-ink/[0.04] px-2.5 py-1 font-mono text-xs text-ink/80 hover:bg-ink/[0.08] hover:text-ink transition-colors disabled:opacity-50"
-                >
-                  {loading && loadingSym === s ? (
-                    <Loader2 className="h-3 w-3 animate-spin" />
-                  ) : (
-                    '+'
-                  )}
-                  {s}
-                </button>
-              ))}
-            </div>
-          </div>
+          {inputSymbol.trim().length > 0 && (() => {
+            const q = inputSymbol.trim().toLowerCase();
+            const matches = CURATED_WATCHLIST_ITEMS.filter(
+              (item) =>
+                item.symbol !== baseSymbol &&
+                !activeComparisons.some((c) => c.symbol === item.symbol) &&
+                (item.symbol.toLowerCase().includes(q) || item.name.toLowerCase().includes(q))
+            ).slice(0, 6);
+            if (matches.length === 0) return null;
+            return (
+              <div className="rounded-xl border border-ink/10 bg-canvas p-1.5 space-y-0.5">
+                {matches.map((item) => (
+                  <button
+                    key={item.symbol}
+                    type="button"
+                    onClick={() => setInputSymbol(item.symbol)}
+                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition hover:bg-ink/[0.06]"
+                  >
+                    <span className="font-mono font-semibold text-ink">{item.symbol}</span>
+                    <span className="truncate pl-3 text-[11px] text-ink/55">{item.name}</span>
+                  </button>
+                ))}
+              </div>
+            );
+          })()}
         </div>
 
         {/* Active Comparisons List */}

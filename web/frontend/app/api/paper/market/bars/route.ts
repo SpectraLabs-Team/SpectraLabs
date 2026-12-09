@@ -175,7 +175,8 @@ export async function GET(req: Request) {
 
   for (const host of ['query1.finance.yahoo.com', 'query2.finance.yahoo.com']) {
     try {
-      const yfQuery = hasYearRange
+      const isIntraday = interval === '1m' || interval === '5m' || interval === '15m' || interval === '1h';
+      const yfQuery = hasYearRange && !isIntraday
         ? `period1=${Math.floor(Date.UTC(fromYearRaw, 0, 1) / 1000)}&period2=${Math.floor(Date.UTC(toYearRaw, 11, 31, 23, 59, 59) / 1000)}&interval=${interval}`
         : `range=${range}&interval=${interval}`;
       const yfResp = await fetch(`https://${host}/v8/finance/chart/${encodeURIComponent(cleanSym)}?${yfQuery}`, {

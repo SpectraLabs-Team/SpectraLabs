@@ -1731,6 +1731,29 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
                   {selectedSymbol}
                 </span>
               </div>
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span className="font-mono text-[10px] uppercase tracking-wider text-ink/45">Compare:</span>
+                {(['SPY', 'QQQ', 'NVDA', 'MSFT'] as const)
+                  .filter((s) => s !== selectedSymbol)
+                  .map((sym) => {
+                    const active = comparisons.some((c) => c.symbol === sym);
+                    return (
+                      <button
+                        key={sym}
+                        type="button"
+                        onClick={() => (active ? handleRemoveComparison(sym) : handleAddComparison(sym))}
+                        className={cn(
+                          'rounded-md border px-2 py-0.5 font-mono text-[10.5px] transition',
+                          active
+                            ? 'border-accent bg-accent/15 text-accent font-semibold'
+                            : 'border-ink/10 bg-ink/[0.03] text-ink/60 hover:border-ink/25 hover:text-ink'
+                        )}
+                      >
+                        {active ? `✓ ${sym}` : `+ ${sym}`}
+                      </button>
+                    );
+                  })}
+              </div>
             </div>
 
             <TradingChart

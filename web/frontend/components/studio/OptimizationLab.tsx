@@ -111,6 +111,8 @@ export function OptimizationLab() {
   const [sealBudget, setSealBudget] = useState<number>(5);
   const [sealNotes, setSealNotes] = useState<string>('');
   const [holdoutSucceededOnly, setHoldoutSucceededOnly] = useState<boolean>(true);
+  const [holdoutStrategy, setHoldoutStrategy] = useState<string>('buy_and_hold');
+  const [holdoutEvalStrategies, setHoldoutEvalStrategies] = useState<Record<string, string>>({});
 
   const sweepDatasetSelectId = useId();
   const sweepStrategySelectId = useId();
@@ -127,6 +129,7 @@ export function OptimizationLab() {
   const sealDatasetSelectId = useId();
   const sealBudgetInputId = useId();
   const sealNotesTextareaId = useId();
+  const holdoutStrategySelectId = useId();
 
   const refreshSweeps = useCallback(() => {
     listSweeps()
@@ -314,7 +317,11 @@ export function OptimizationLab() {
   const handleEvaluateHoldout = async (holdoutId: string) => {
     setLoading(true);
     try {
-      await evaluateHoldout(holdoutId, { strategy: 'buy_and_hold' });
+      const evalStrategy = holdoutStrategy;
+      const result = await evaluateHoldout(holdoutId, { strategy: evalStrategy });
+      if (result && typeof result === 'object' && 'id' in result && typeof result.id === 'string') {
+        setHoldoutEvalStrategies((prev) => ({ ...prev, [result.id as string]: evalStrategy }));
+      }
       if (selectedHoldoutId === holdoutId) {
         getHoldout(holdoutId).then(setSelectedHoldoutDetail);
       }
@@ -1375,22 +1382,40 @@ export function OptimizationLab() {
           <div className="space-y-6 lg:col-span-8">
             {selectedHoldoutDetail ? (
               <div className="space-y-6">
-                <div className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs flex items-center justify-between">
+                <div className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <h3 className="text-base font-bold text-ink">{selectedHoldoutDetail.holdout.name}</h3>
                     <p className="text-xs text-ink/50 mt-0.5">
-                      Sealed: {new Date(selectedHoldoutDetail.holdout.sealed_at).toLocaleDateString()} · Budget: {selectedHoldoutDetail.holdout.evaluations_used} of {selectedHoldoutDetail.holdout.budget} consumed
+                      Sealed: {new Date(selectedHoldoutDetail.holdout.sealed_at).toLocaleDateString()} · Budget: {selectedHoldoutDetail.holdout.evaluations_used} of {selectedHoldoutDetail.holdout.budget} consumed · Next run: <span className="font-mono text-ink/80">{holdoutStrategy}</span>
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleEvaluateHoldout(selectedHoldoutDetail.holdout.id)}
-                    disabled={loading || selectedHoldoutDetail.holdout.evaluations_used >= selectedHoldoutDetail.holdout.budget}
-                    className="flex items-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-onaccent shadow-sm transition hover:opacity-90 disabled:opacity-50"
-                  >
-                    <Play className="h-3.5 w-3.5 fill-current" />
-                    {selectedHoldoutDetail.holdout.evaluations_used >= selectedHoldoutDetail.holdout.budget ? 'Budget Exhausted' : 'Evaluate Strategy'}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label htmlFor={holdoutStrategySelectId} className="sr-only">Holdout Strategy</label>
+                    <select
+                      id={holdoutStrategySelectId}
+                      aria-label="Holdout Strategy"
+                      value={holdoutStrategy}
+                      onChange={(e) => setHoldoutStrategy(e.target.value)}
+                      className="rounded-xl border border-ink/[0.12] bg-surface px-3 py-2 text-xs text-ink outline-none focus:border-accent"
+                    >
+                      <option value="buy_and_hold">buy_and_hold (Benchmark)</option>
+                      <option value="sma_cross">sma_cross (Dual SMA Moving Average)</option>
+                      <option value="ema_cross">ema_cross (Exponential Moving Average)</option>
+                      <option value="rsi_reversion">rsi_reversion (RSI Mean Reversion)</option>
+                      {strategies.map((s) => (
+                        <option key={s.id} value={`custom:${s.id}`}>Custom: {s.name}</option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => handleEvaluateHoldout(selectedHoldoutDetail.holdout.id)}
+                      disabled={loading || selectedHoldoutDetail.holdout.evaluations_used >= selectedHoldoutDetail.holdout.budget}
+                      className="flex items-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-onaccent shadow-sm transition hover:opacity-90 disabled:opacity-50"
+                    >
+                      <Play className="h-3.5 w-3.5 fill-current" />
+                      {selectedHoldoutDetail.holdout.evaluations_used >= selectedHoldoutDetail.holdout.budget ? 'Budget Exhausted' : 'Evaluate Strategy'}
+                    </button>
+                  </div>
                 </div>
 
                 {/* Audit trail */}
@@ -1435,6 +1460,7 @@ export function OptimizationLab() {
                             <thead>
                               <tr className="border-b border-ink/[0.08] text-ink/50 text-[11px]">
                                 <th className="py-2">#</th>
+                                <th className="py-2">Strategy</th>
                                 <th className="py-2">Status</th>
                                 <th className="py-2">Evaluated At</th>
                                 <th className="py-2 text-right"><MetricLabel metric="sharpe_ratio" className="justify-end">Sharpe</MetricLabel></th>
@@ -1448,9 +1474,16 @@ export function OptimizationLab() {
                                 const m = (ev.metrics as Record<string, unknown>) ?? {};
                                 const status = ev.status ?? (m.valid !== false ? 'succeeded' : 'failed');
                                 const runId = ev.run_id ?? ev.id;
+                                const strategyName =
+                                  (ev as { strategy?: string; strategy_name?: string }).strategy ??
+                                  (ev as { strategy?: string; strategy_name?: string }).strategy_name ??
+                                  (typeof m.strategy === 'string' ? m.strategy : undefined) ??
+                                  holdoutEvalStrategies[ev.id] ??
+                                  'buy_and_hold';
                                 return (
                                   <tr key={ev.id} className="hover:bg-ink/[0.02]">
                                     <td className="py-2 font-mono font-medium text-ink/80">#{ev.evaluation_num}</td>
+                                    <td className="py-2 font-mono text-[11px] text-ink/80">{strategyName}</td>
                                     <td className="py-2">
                                       <span className={cn(
                                         'px-1.5 py-0.5 rounded text-[10px] font-medium uppercase tracking-wider',

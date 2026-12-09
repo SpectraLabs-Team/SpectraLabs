@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { BookOpen, Briefcase, Building2, ChevronDown, ChevronsLeft, ChevronsRight, Compass, Cpu, CreditCard, Database, Eye, EyeOff, FileCode2, FlaskConical, LayoutDashboard, LineChart, Lock, LogOut, Menu, PlugZap, RotateCcw, ShieldAlert, ShieldCheck, Sliders, Sparkles, TrendingUp, X } from 'lucide-react';
+import { BookOpen, Bot, Briefcase, Building2, ChevronDown, ChevronsLeft, ChevronsRight, Compass, Cpu, CreditCard, Database, Eye, EyeOff, FileCode2, FlaskConical, LayoutDashboard, LineChart, Lock, LogOut, Menu, PlugZap, RotateCcw, ShieldAlert, ShieldCheck, Sliders, Sparkles, TrendingUp, X } from 'lucide-react';
 import { RolePill } from '@/components/landing/Header';
 import { HelpMenu } from '@/components/onboarding/HelpMenu';
 import { useTour } from '@/components/onboarding/OnboardingTour';
@@ -303,6 +303,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [macroMatrixOpen, setMacroMatrixOpen] = useState(false);
+  const [askSpectraOpen, setAskSpectraOpen] = useState(false);
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [prefs, setPrefs] = useState<WorkspacePrefs>(() => loadWorkspacePrefs());
@@ -453,6 +454,22 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
               <span className="num text-ink/90">{formatCompactCurrency(stats.netValue)}</span>· {positions.length} positions
             </span>
             <NotificationBell />
+            <button
+              type="button"
+              onClick={() => setAskSpectraOpen((o) => !o)}
+              className={cn(
+                'inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition',
+                askSpectraOpen
+                  ? 'border-accent/50 bg-accent/15 text-accent'
+                  : 'border-ink/15 bg-ink/[0.03] text-ink/75 hover:border-accent/40 hover:text-accent'
+              )}
+              title="Ask Spectra AI Copilot"
+              aria-label="Toggle Ask Spectra AI Copilot"
+              aria-expanded={askSpectraOpen}
+            >
+              <Bot className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Ask Spectra</span>
+            </button>
             <ThemeToggle className="hidden md:flex" />
             <HelpMenu tab={tab} />
             <div className="relative">
@@ -669,7 +686,11 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
       <NotificationDrawer />
       <NotificationToastsContainer />
       <FreeTierWelcomeModal />
-      <AskSpectraWidget onNavigateTab={onTab} />
+      <AskSpectraWidget
+        open={askSpectraOpen}
+        onClose={() => setAskSpectraOpen(false)}
+        onNavigateTab={onTab}
+      />
       {isTierAllowed('pro') && <GlobalMacroMatrix isOpen={macroMatrixOpen} onClose={() => setMacroMatrixOpen(false)} />}
     </NotificationProvider>
   );

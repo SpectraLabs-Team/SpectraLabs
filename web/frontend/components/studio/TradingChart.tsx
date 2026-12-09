@@ -2698,7 +2698,10 @@ export function TradingChart({
           : subCount > 0 ? `${340 + subCount * 90}px` : '340px';
         return (
           <>
-          <div className="relative flex flex-1 w-full gap-0 bg-[#131722]">
+          <div
+            className={`relative flex w-full gap-0 bg-[#131722] ${customChartHeight ? 'flex-none' : 'flex-1'}`}
+            style={customChartHeight ? { height: `${customChartHeight}px`, minHeight: `${customChartHeight}px` } : undefined}
+          >
             {/* Per-drawing floating action bar when a drawing is selected */}
             {selectedDrawingId && (
               <div className="absolute right-16 top-3 z-20 flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#1e222d]/95 px-2.5 py-1.5 shadow-xl backdrop-blur-sm">
@@ -2835,9 +2838,9 @@ export function TradingChart({
               window.addEventListener('mouseup', onUp);
             }}
             onDoubleClick={() => setCustomChartHeight(null)}
-            className="group flex h-2.5 w-full cursor-ns-resize items-center justify-center border-t border-white/10 bg-[#131722] hover:bg-white/[0.06] transition"
+            className="group flex h-4 w-full cursor-ns-resize items-center justify-center border-t border-white/15 bg-[#161a26] hover:bg-white/[0.08] transition select-none"
           >
-            <div className="h-1 w-10 rounded-full bg-white/20 group-hover:bg-cyan-400/70 transition" />
+            <div className="h-1 w-14 rounded-full bg-white/30 group-hover:bg-cyan-400 transition" />
           </div>
           </>
         );

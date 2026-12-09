@@ -380,10 +380,51 @@ export function OptimizationLab() {
               activeTab === 'holdout' ? 'bg-accent text-onaccent shadow-sm' : 'text-ink/60 hover:text-ink'
             )}
           >
-            <Lock className="h-3.5 w-3.5" />
+            <ShieldCheck className="h-3.5 w-3.5" />
             Holdout Vault
           </button>
         </div>
+      </div>
+
+      {/* Clear 4-Mode Guide Strip */}
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          {
+            id: 'sweeps' as const,
+            title: '1. Parameter Sweeps',
+            desc: 'Test parameter combinations (Grid or Random) and visualize sensitivity heatmaps.',
+          },
+          {
+            id: 'walkforward' as const,
+            title: '2. Walk-Forward',
+            desc: 'Roll train/test windows to check whether parameters generalize out-of-sample.',
+          },
+          {
+            id: 'overfitting' as const,
+            title: '3. Overfitting (PSR / DSR)',
+            desc: 'Measure Deflated Sharpe & PBO to catch false discoveries from searching many trials.',
+          },
+          {
+            id: 'holdout' as const,
+            title: '4. Holdout Vault',
+            desc: 'Seal an untouched dataset with a strict run budget for final blind validation.',
+          },
+        ].map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => setActiveTab(item.id)}
+            className={cn(
+              'rounded-xl border p-3 text-left transition',
+              activeTab === item.id
+                ? 'border-accent/40 bg-accent/[0.06]'
+                : 'border-ink/[0.08] bg-surface/60 hover:border-ink/20'
+            )}
+          >
+            <p className="text-xs font-semibold text-ink">{item.title}</p>
+            <p className="mt-0.5 text-[11px] leading-snug text-ink/60">{item.desc}</p>
+          </button>
+        ))}
       </div>
 
       {error && (

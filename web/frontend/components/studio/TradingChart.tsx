@@ -2702,8 +2702,10 @@ export function TradingChart({
           : subCount > 0 ? `${340 + subCount * 90}px` : '340px';
         return (
           <>
+          {/* Keep the plot at its calculated height. A growing flex item can
+              stretch the canvas after reload and leave dead space below dates. */}
           <div
-            className={`relative flex w-full gap-0 bg-[#131722] ${customChartHeight ? 'flex-none' : 'flex-1'}`}
+            className="relative flex w-full flex-none gap-0 bg-[#131722]"
             style={{
               height: customChartHeight ? `${customChartHeight}px` : dynamicH,
               minHeight: customChartHeight ? `${customChartHeight}px` : dynamicMinH,

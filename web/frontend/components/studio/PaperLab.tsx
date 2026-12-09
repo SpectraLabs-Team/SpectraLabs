@@ -333,7 +333,7 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
   // Watchlist & Search state
   const [watchlist, setWatchlist] = useState<string[]>(INITIAL_WATCHLIST);
   const { hidden: hidePnl, toggle: toggleHidePnl } = usePrivacyMask();
-  const [watchlistCategory, setWatchlistCategory] = useState<'my' | 'stocks' | 'india' | 'crypto' | 'etfs' | 'volatility'>('my');
+  const [watchlistCategory, setWatchlistCategory] = useState<'my' | 'stocks' | 'india' | 'crypto' | 'etfs'>('my');
   const [searchQuery, setSearchQuery] = useState('');
   const [liveSearchResults, setLiveSearchResults] = useState<AlpacaAsset[]>([]);
   const [selectedSymbol, setSelectedSymbol] = useState('AAPL');
@@ -1909,7 +1909,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
           {/* Quick-Pick Watchlist Category Tabs */}
           <div className="mb-2 flex items-center justify-between border-b border-ink/10 pb-1.5 font-mono text-[11px] uppercase tracking-wider text-ink/55">
             <div className="flex gap-1 overflow-x-auto pb-0.5">
-              {(['my', 'stocks', 'india', 'crypto', 'etfs', 'volatility'] as const).map((cat) => (
+              {(['my', 'stocks', 'india', 'crypto', 'etfs'] as const).map((cat) => (
                 <button
                   key={cat}
                   type="button"

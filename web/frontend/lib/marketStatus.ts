@@ -18,7 +18,7 @@ export interface MarketSessionInfo {
 export interface CuratedAsset {
   symbol: string;
   name: string;
-  category: 'crypto' | 'stocks' | 'india' | 'etfs' | 'volatility';
+  category: 'crypto' | 'stocks' | 'india' | 'etfs';
   defaultPrice: number;
   changePct: number;
 }
@@ -199,15 +199,15 @@ export const CURATED_WATCHLIST_ITEMS: CuratedAsset[] = [
   { symbol: 'SMH', name: 'VanEck Semiconductor ETF', category: 'etfs', defaultPrice: 248.0, changePct: 1.78 },
   { symbol: 'HYG', name: 'iShares iBoxx High Yield Corp', category: 'etfs', defaultPrice: 79.8, changePct: 0.11 },
 
-  // High Beta & Volatility
-  { symbol: 'MSTR', name: 'MicroStrategy Inc.', category: 'volatility', defaultPrice: 350.0, changePct: 6.25 },
-  { symbol: 'SMCI', name: 'Super Micro Computer', category: 'volatility', defaultPrice: 45.0, changePct: -3.45 },
-  { symbol: 'HOOD', name: 'Robinhood Markets Inc.', category: 'volatility', defaultPrice: 38.5, changePct: 3.75 },
-  { symbol: 'SOFI', name: 'SoFi Technologies Inc.', category: 'volatility', defaultPrice: 15.8, changePct: 2.4 },
-  { symbol: 'RIVN', name: 'Rivian Automotive Inc.', category: 'volatility', defaultPrice: 12.4, changePct: -1.6 },
-  { symbol: 'MARA', name: 'MARA Holdings Inc.', category: 'volatility', defaultPrice: 24.6, changePct: 5.1 },
-  { symbol: 'RIOT', name: 'Riot Platforms Inc.', category: 'volatility', defaultPrice: 12.9, changePct: 4.35 },
-  { symbol: 'IONQ', name: 'IonQ Inc.', category: 'volatility', defaultPrice: 32.1, changePct: 6.8 },
+  // High Beta US Equities
+  { symbol: 'MSTR', name: 'MicroStrategy Inc.', category: 'stocks', defaultPrice: 350.0, changePct: 6.25 },
+  { symbol: 'SMCI', name: 'Super Micro Computer', category: 'stocks', defaultPrice: 45.0, changePct: -3.45 },
+  { symbol: 'HOOD', name: 'Robinhood Markets Inc.', category: 'stocks', defaultPrice: 38.5, changePct: 3.75 },
+  { symbol: 'SOFI', name: 'SoFi Technologies Inc.', category: 'stocks', defaultPrice: 15.8, changePct: 2.4 },
+  { symbol: 'RIVN', name: 'Rivian Automotive Inc.', category: 'stocks', defaultPrice: 12.4, changePct: -1.6 },
+  { symbol: 'MARA', name: 'MARA Holdings Inc.', category: 'stocks', defaultPrice: 24.6, changePct: 5.1 },
+  { symbol: 'RIOT', name: 'Riot Platforms Inc.', category: 'stocks', defaultPrice: 12.9, changePct: 4.35 },
+  { symbol: 'IONQ', name: 'IonQ Inc.', category: 'stocks', defaultPrice: 32.1, changePct: 6.8 },
 ];
 
 export const WATCHLIST_CATEGORY_LABELS: Record<string, string> = {
@@ -216,7 +216,6 @@ export const WATCHLIST_CATEGORY_LABELS: Record<string, string> = {
   india: 'Indian Stocks',
   crypto: 'Crypto 24/7',
   etfs: 'Indices & ETFs',
-  volatility: 'High Beta',
 };
 
 export function isCryptoSymbol(symbol: string): boolean {

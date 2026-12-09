@@ -50,7 +50,7 @@ export function CompanyResearch() {
   const [symbolInput, setSymbolInput] = useState('');
   const [liveResults, setLiveResults] = useState<Array<{ symbol: string; name: string; category: 'stocks' }>>([]);
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [dropdownCat, setDropdownCat] = useState<'all' | 'stocks' | 'etfs' | 'volatility'>('all');
+  const [dropdownCat, setDropdownCat] = useState<'all' | 'stocks' | 'etfs'>('all');
   const [asOfInput, setAsOfInput] = useState('');
   const [peersInput, setPeersInput] = useState('');
   const [multiple, setMultiple] = useState<string>('pe_ratio');
@@ -229,7 +229,6 @@ export function CompanyResearch() {
                       { key: 'all', label: 'All' },
                       { key: 'stocks', label: 'Stocks' },
                       { key: 'etfs', label: 'Indices & ETFs' },
-                      { key: 'volatility', label: 'High Beta' },
                     ] as const
                   ).map((tab) => {
                     const q = symbolInput.trim().toLowerCase();
@@ -280,8 +279,6 @@ export function CompanyResearch() {
                     const badge =
                       c.category === 'etfs'
                         ? 'ETF'
-                        : c.category === 'volatility'
-                        ? 'High Beta'
                         : 'Stock';
                     return (
                       <button

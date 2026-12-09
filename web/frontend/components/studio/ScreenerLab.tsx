@@ -93,7 +93,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
 
   // Watchlist state (Task 8: fully synced with userState['watchlist'] and PaperLab)
   const [watchlist, setWatchlist] = useState<string[]>(INITIAL_WATCHLIST);
-  const [watchlistCategory, setWatchlistCategory] = useState<'my' | 'stocks' | 'india' | 'crypto' | 'etfs' | 'volatility'>('my');
+  const [watchlistCategory, setWatchlistCategory] = useState<'my' | 'stocks' | 'india' | 'crypto' | 'etfs'>('my');
   const [watchlistSearch, setWatchlistSearch] = useState('');
   const [debouncedWatchlistSearch, setDebouncedWatchlistSearch] = useState('');
   const [liveWatchlistResults, setLiveWatchlistResults] = useState<CuratedAsset[]>([]);
@@ -111,7 +111,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
   const [savedScreens, setSavedScreens] = useState<ScreenView[]>([]);
   const [selectedScreenId, setSelectedScreenId] = useState<string>('custom');
   const [definition, setDefinition] = useState<ScreenDefinition>(DEFAULT_DEFINITION);
-  const [universeScope, setUniverseScope] = useState<'all' | 'watchlist' | 'stocks' | 'india' | 'crypto' | 'etfs' | 'volatility'>('all');
+  const [universeScope, setUniverseScope] = useState<'all' | 'watchlist' | 'stocks' | 'india' | 'crypto' | 'etfs'>('all');
 
   // Filter editing state (Task 5)
   const [minPrice, setMinPrice] = useState<string>('10');
@@ -614,7 +614,6 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                   <option value="india">Indian Stocks</option>
                   <option value="crypto">Crypto 24/7</option>
                   <option value="etfs">Indices &amp; ETFs</option>
-                  <option value="volatility">High Beta & Volatility</option>
                 </select>
               </div>
 
@@ -1022,7 +1021,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
             {/* Category Filter Pills & Search Toolbar */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
               <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-                {(['my', 'stocks', 'india', 'crypto', 'etfs', 'volatility'] as const).map((cat) => (
+                {(['my', 'stocks', 'india', 'crypto', 'etfs'] as const).map((cat) => (
                   <button
                     key={cat}
                     type="button"

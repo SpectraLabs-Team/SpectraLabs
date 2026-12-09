@@ -1885,9 +1885,9 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
                   {cat === 'my'
                     ? `Watchlist (${watchlist.length})`
                     : cat === 'stocks'
-                    ? 'Stocks'
+                    ? 'US Stocks'
                     : cat === 'india'
-                    ? 'India'
+                    ? 'Indian Stocks'
                     : cat === 'crypto'
                     ? 'Crypto'
                     : cat === 'etfs'

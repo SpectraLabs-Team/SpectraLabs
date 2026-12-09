@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
-import { ArrowRight, Bot, Send, Sparkles, Trash2, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRight, Bot, GripHorizontal, Send, Trash2, X } from 'lucide-react';
 import { usePortfolio } from './PortfolioContext';
 import type { StudioTab } from './StudioShell';
 import { formatCurrency } from '@/lib/utils';
@@ -22,12 +22,17 @@ const QUICK_PROMPTS = [
 ];
 
 export function AskSpectraWidget({
+  open,
+  onClose,
   onNavigateTab,
 }: {
+  open: boolean;
+  onClose: () => void;
   onNavigateTab: (tab: StudioTab) => void;
 }) {
   const { stats, positions, account, engine } = usePortfolio();
-  const [open, setOpen] = useState(false);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const dragRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(null);
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -178,46 +183,84 @@ export function AskSpectraWidget({
     });
   };
 
+  useEffect(() => {
+    const onPointerMove = (e: PointerEvent) => {
+      if (!dragRef.current) return;
+      const dx = e.clientX - dragRef.current.startX;
+      const dy = e.clientY - dragRef.current.startY;
+      setOffset({
+        x: dragRef.current.origX + dx,
+        y: dragRef.current.origY + dy,
+      });
+    };
+    const onPointerUp = () => {
+      dragRef.current = null;
+    };
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+    };
+  }, []);
+
+  if (!open) return null;
+
   return (
-    <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
-      {open && (
-        <div
-          className="flex h-[480px] w-[360px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-ink/15 bg-panel/95 shadow-2xl backdrop-blur-xl sm:w-[400px]"
-          role="dialog"
-          aria-label="Ask Spectra AI Copilot"
-        >
-          {/* Header */}
-          <div className="flex items-center justify-between border-b border-ink/10 bg-gradient-to-r from-accent/15 via-panel to-panel px-4 py-3">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent/20 text-accent">
-                <Sparkles className="h-4 w-4" />
-              </div>
-              <div>
-                <h3 className="text-sm font-semibold text-ink">Ask Spectra</h3>
-                <p className="text-[11px] text-muted">Quant & Trading Copilot</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() =>
-                  setMessages((prev) => prev.slice(0, 1))
-                }
-                title="Clear conversation"
-                className="rounded-lg p-1.5 text-muted hover:bg-ink/[0.06] hover:text-ink transition"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                title="Close Ask Spectra"
-                className="rounded-lg p-1.5 text-muted hover:bg-ink/[0.06] hover:text-ink transition"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+    <div
+      style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0)` }}
+      className="fixed right-5 top-16 z-50 flex h-[480px] w-[360px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-ink/15 bg-panel/95 shadow-2xl backdrop-blur-xl sm:w-[400px]"
+      role="dialog"
+      aria-label="Ask Spectra AI Copilot"
+    >
+      {/* Draggable Header */}
+      <div
+        onPointerDown={(e) => {
+          if ((e.target as HTMLElement).closest('button')) return;
+          dragRef.current = {
+            startX: e.clientX,
+            startY: e.clientY,
+            origX: offset.x,
+            origY: offset.y,
+          };
+        }}
+        className="flex cursor-grab select-none items-center justify-between border-b border-ink/10 bg-gradient-to-r from-accent/15 via-panel to-panel px-4 py-3 active:cursor-grabbing"
+        title="Drag to move Ask Spectra"
+      >
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent/20 text-accent">
+            <Bot className="h-4 w-4" />
           </div>
+          <div>
+            <div className="flex items-center gap-1.5">
+              <h3 className="text-sm font-semibold text-ink">Ask Spectra</h3>
+              <GripHorizontal className="h-3.5 w-3.5 text-muted" />
+            </div>
+            <p className="text-[11px] text-muted">Drag to move · Quant Copilot</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() =>
+              setMessages((prev) => prev.slice(0, 1))
+            }
+            title="Clear conversation"
+            className="rounded-lg p-1.5 text-muted hover:bg-ink/[0.06] hover:text-ink transition"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            title="Close Ask Spectra"
+            aria-label="Close Ask Spectra"
+            className="rounded-lg p-1.5 text-muted hover:bg-ink/[0.06] hover:text-ink transition"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
 
           {/* Messages */}
           <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto p-3.5 text-xs">
@@ -243,7 +286,7 @@ export function AskSpectraWidget({
                     onClick={() => {
                       if (msg.action?.tab) {
                         onNavigateTab(msg.action.tab);
-                        setOpen(false);
+                        onClose();
                       } else if (msg.action?.href) {
                         window.location.href = msg.action.href;
                       }
@@ -300,21 +343,6 @@ export function AskSpectraWidget({
           <div className="border-t border-ink/5 bg-canvas/60 px-3 py-1 text-center text-[10px] text-muted">
             Informational & workflow assistance only — not investment advice.
           </div>
-        </div>
-      )}
-
-      {/* Floating Launcher Pill */}
-      <button
-        type="button"
-        onClick={() => setOpen((prev) => !prev)}
-        className="flex items-center gap-2 rounded-full border border-accent/40 bg-panel/95 px-4 py-2.5 text-xs font-semibold text-ink shadow-xl backdrop-blur-md transition hover:border-accent hover:bg-accent/10"
-        aria-label="Toggle Ask Spectra AI Copilot"
-      >
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent text-white">
-          <Bot className="h-3.5 w-3.5" />
-        </span>
-        <span>Ask Spectra</span>
-      </button>
     </div>
   );
 }

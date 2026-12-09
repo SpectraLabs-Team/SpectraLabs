@@ -689,13 +689,18 @@ export function TradingChart({
     if (effectiveComps && effectiveComps.length > 0) {
       for (const comp of effectiveComps) {
         if (!comp.values || comp.values.length === 0) continue;
+        const winStartBasePrice = bars[start]?.c || chartBasePrice;
+        const winStartIdx = comp.values.length === bars.length
+          ? start
+          : Math.round((start / Math.max(1, bars.length - 1)) * (comp.values.length - 1));
+        const winStartVal = comp.values[winStartIdx] || 100;
         for (let i = 0; i < count; i++) {
           const valIdx = comp.values.length === bars.length
             ? start + i
             : Math.round(((start + i) / Math.max(1, bars.length - 1)) * (comp.values.length - 1));
           const val = comp.values[valIdx];
           if (val !== null && val !== undefined && !isNaN(val)) {
-            const implied = chartBasePrice * (val / 100);
+            const implied = winStartBasePrice * (val / winStartVal);
             if (implied < minPrice) minPrice = implied;
             if (implied > maxPrice) maxPrice = implied;
           }
@@ -765,7 +770,7 @@ export function TradingChart({
         if (timeframe.includes("Min") || timeframe.includes("Hour")) {
           label = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
         } else {
-          label = d.toLocaleDateString([], { month: "short", day: "numeric" });
+          label = d.toLocaleDateString([], { month: "short", day: "numeric", year: "2-digit" });
         }
         ctx.fillStyle = "#787b86";
         ctx.font = '10px -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, sans-serif';
@@ -1644,6 +1649,11 @@ export function TradingChart({
     if (effectiveComps && effectiveComps.length > 0) {
       for (const comp of effectiveComps) {
         if (!comp.values || comp.values.length === 0) continue;
+        const winStartBasePrice = bars[start]?.c || chartBasePrice;
+        const winStartIdx = comp.values.length === bars.length
+          ? start
+          : Math.round((start / Math.max(1, bars.length - 1)) * (comp.values.length - 1));
+        const winStartVal = comp.values[winStartIdx] || 100;
         const compColor = comp.color || '#9C27B0';
         ctx.strokeStyle = compColor;
         ctx.lineWidth = 2;
@@ -1659,10 +1669,11 @@ export function TradingChart({
             hasPoint = false;
             continue;
           }
-          const impliedPrice = chartBasePrice * (val / 100);
+          const relVal = (val / winStartVal) * 100;
+          const impliedPrice = winStartBasePrice * (relVal / 100);
           const cx = xOffset + i * candleSlotWidth + candleSlotWidth / 2;
           const cy = priceToY(impliedPrice);
-          lastPt = { x: cx, y: cy, val };
+          lastPt = { x: cx, y: cy, val: relVal };
           if (!hasPoint) {
             ctx.moveTo(cx, cy);
             hasPoint = true;
@@ -2767,9 +2778,16 @@ export function TradingChart({
                 )}
                 <div className="space-y-0.5">
                   {effectiveComps.map((c) => {
+                    const startIdx = Math.max(0, Math.min(bars.length - 1, Math.floor(viewWindow.start)));
+                    const startVal = c.values[startIdx];
                     const curVal = c.values[hoveredIdx];
-                    const retPct = curVal !== null && curVal !== undefined && !isNaN(curVal) ? curVal - 100 : null;
-                    const baseStart = bars[0]?.c;
+                    const retPct =
+                      curVal !== null && curVal !== undefined && !isNaN(curVal)
+                        ? startVal && !isNaN(startVal) && startVal !== 0
+                          ? ((curVal / startVal) - 1) * 100
+                          : curVal - 100
+                        : null;
+                    const baseStart = bars[startIdx]?.c;
                     const baseCur = bars[hoveredIdx]?.c;
                     const baseRetPct = baseStart && baseCur ? ((baseCur - baseStart) / baseStart) * 100 : null;
                     const diffVsBase = retPct !== null && baseRetPct !== null ? retPct - baseRetPct : null;

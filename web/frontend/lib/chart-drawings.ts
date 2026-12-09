@@ -2,7 +2,17 @@
  * M36: Chart drawings, symbol comparison, and saved layout templates client library.
  */
 
-export type DrawingToolType = 'select' | 'trendline' | 'horizontal_level' | 'fibonacci' | 'text';
+export type DrawingToolType =
+  | 'select'
+  | 'trendline'
+  | 'horizontal_level'
+  | 'vertical_line'
+  | 'parallel_channel'
+  | 'fibonacci'
+  | 'measure'
+  | 'long_position'
+  | 'short_position'
+  | 'text';
 
 export interface ChartDrawingPoint {
   time?: number; // Unix timestamp in seconds or nanoseconds

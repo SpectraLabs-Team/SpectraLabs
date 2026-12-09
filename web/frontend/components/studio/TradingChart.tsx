@@ -896,19 +896,35 @@ export function TradingChart({
       const yTop = Math.min(yOpen, yClose);
       const bHeight = Math.max(1.5, Math.abs(yClose - yOpen));
 
-      // Draw wick with precise crisp 1px stroke
-      ctx.strokeStyle = wickColor;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(xCenter + 0.5, yHigh);
-      ctx.lineTo(xCenter + 0.5, yTop);
-      ctx.moveTo(xCenter + 0.5, yTop + bHeight);
-      ctx.lineTo(xCenter + 0.5, yLow);
-      ctx.stroke();
+      if (!effectiveComps || effectiveComps.length === 0) {
+        // Draw wick with precise crisp 1px stroke
+        ctx.strokeStyle = wickColor;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(xCenter + 0.5, yHigh);
+        ctx.lineTo(xCenter + 0.5, yTop);
+        ctx.moveTo(xCenter + 0.5, yTop + bHeight);
+        ctx.lineTo(xCenter + 0.5, yLow);
+        ctx.stroke();
 
-      // Draw solid body with crisp borders
-      ctx.fillStyle = candleColor;
-      ctx.fillRect(xBody, yTop, bodyWidth, bHeight);
+        // Draw solid body with crisp borders
+        ctx.fillStyle = candleColor;
+        ctx.fillRect(xBody, yTop, bodyWidth, bHeight);
+      }
+    }
+
+    // When comparing symbols, render the primary symbol as a clean line so all compared stocks are lines
+    if (effectiveComps && effectiveComps.length > 0 && visibleBars.length > 0) {
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 2.25;
+      ctx.beginPath();
+      visibleBars.forEach((b, i) => {
+        const cx = xOffset + i * candleSlotWidth + candleSlotWidth / 2;
+        const cy = priceToY(b.c);
+        if (i === 0) ctx.moveTo(cx, cy);
+        else ctx.lineTo(cx, cy);
+      });
+      ctx.stroke();
     }
 
     // Draw Overlay Lines and Indicators (on top of candlesticks)

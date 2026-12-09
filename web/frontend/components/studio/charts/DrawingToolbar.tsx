@@ -179,7 +179,7 @@ export function DrawingToolbar({
       )}
 
       {/* Color Picker Dropdown / Dot */}
-      <div className="flex flex-col gap-1">
+      <div className="mt-1 flex flex-col gap-1 border-t border-[#2a2e39] pt-1">
         {DRAWING_COLOR_PALETTE.slice(0, 4).map((c) => (
           <button
             key={c}
@@ -187,7 +187,7 @@ export function DrawingToolbar({
             onClick={() => onSelectColor(c)}
             className={cn(
               'h-4 w-4 rounded-full transition-all border border-black/20 hover:scale-125',
-              currentColor === c && 'ring-2 ring-accent ring-offset-1'
+              currentColor === c && 'ring-2 ring-accent ring-offset-1 ring-offset-[#131722]'
             )}
             style={{ backgroundColor: c }}
             title={`Color ${c}`}

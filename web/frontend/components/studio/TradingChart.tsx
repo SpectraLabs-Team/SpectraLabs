@@ -786,7 +786,10 @@ export function TradingChart({
     ctx.stroke();
 
     // Draw Volume Bars (TradingView Pro semi-transparent bottom overlay)
-    const volBaseY = candleChartHeight + 10;
+    // Anchor volume bars to the bottom of the volume pane. Using the candle
+    // boundary here leaves the pane's remaining height as dead space before
+    // the date axis on taller chart layouts.
+    const volBaseY = mainChartHeight - 4;
     const volHeightMax = Math.min(65, candleChartHeight * 0.25);
 
     for (let i = 0; i < count; i++) {

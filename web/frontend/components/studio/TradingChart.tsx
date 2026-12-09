@@ -2660,10 +2660,17 @@ export function TradingChart({
 
           {/* Active Comparisons in Legend */}
           {effectiveComps.map((c) => {
+            const startIdx = Math.max(0, Math.min(bars.length - 1, Math.floor(viewWindow.start)));
             const activeIdx = hoveredIdx !== null && hoveredIdx >= 0 && hoveredIdx < c.values.length ? hoveredIdx : c.values.length - 1;
+            const startVal = c.values[startIdx];
             const curVal = c.values[activeIdx];
-            const retPct = (curVal !== null && curVal !== undefined && !isNaN(curVal)) ? curVal - 100 : null;
-            const baseStart = bars[0]?.c;
+            const retPct =
+              curVal !== null && curVal !== undefined && !isNaN(curVal)
+                ? startVal && !isNaN(startVal) && startVal !== 0
+                  ? ((curVal / startVal) - 1) * 100
+                  : curVal - 100
+                : null;
+            const baseStart = bars[startIdx]?.c;
             const baseCur = bars[activeIdx]?.c;
             const baseRetPct = baseStart && baseCur ? ((baseCur - baseStart) / baseStart) * 100 : null;
             const diffVsBase = retPct !== null && baseRetPct !== null ? retPct - baseRetPct : null;

@@ -578,7 +578,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                         setDefinition(s.definition);
                       }
                     }}
-                    className="flex-1 rounded-xl border border-ink/10 bg-canvas/70 px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                    className="min-w-0 flex-1 rounded-xl border border-ink/10 bg-canvas/70 px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-cyan-500"
                   >
                     <option value="custom">Custom Filter Definition</option>
                     {savedScreens.map((s) => (

@@ -333,7 +333,7 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
   // Watchlist & Search state
   const [watchlist, setWatchlist] = useState<string[]>(INITIAL_WATCHLIST);
   const { hidden: hidePnl, toggle: toggleHidePnl } = usePrivacyMask();
-  const [watchlistCategory, setWatchlistCategory] = useState<'my' | 'stocks' | 'crypto' | 'etfs' | 'volatility'>('my');
+  const [watchlistCategory, setWatchlistCategory] = useState<'my' | 'stocks' | 'india' | 'crypto' | 'etfs' | 'volatility'>('my');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSymbol, setSelectedSymbol] = useState('AAPL');
   const [marketSession, setMarketSession] = useState(getMarketSession());
@@ -1870,7 +1870,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
           {/* Quick-Pick Watchlist Category Tabs */}
           <div className="mb-2 flex items-center justify-between border-b border-ink/10 pb-1.5 font-mono text-[11px] uppercase tracking-wider text-ink/55">
             <div className="flex gap-1 overflow-x-auto pb-0.5">
-              {(['my', 'stocks', 'crypto', 'etfs', 'volatility'] as const).map((cat) => (
+              {(['my', 'stocks', 'india', 'crypto', 'etfs', 'volatility'] as const).map((cat) => (
                 <button
                   key={cat}
                   type="button"
@@ -1886,6 +1886,8 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
                     ? `Watchlist (${watchlist.length})`
                     : cat === 'stocks'
                     ? 'Stocks'
+                    : cat === 'india'
+                    ? 'India'
                     : cat === 'crypto'
                     ? 'Crypto'
                     : cat === 'etfs'

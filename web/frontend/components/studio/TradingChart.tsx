@@ -175,6 +175,7 @@ export function TradingChart({
   // M36: Drawing & Comparison State
   const [activeDrawingTool, setActiveDrawingTool] = useState<DrawingToolType | null>(null);
   const [magnetEnabled, setMagnetEnabled] = useState(false);
+  const [customChartHeight, setCustomChartHeight] = useState<number | null>(null);
   const [drawingColor, setDrawingColor] = useState<string>('#2962FF');
   const [localDrawings, setLocalDrawings] = useState<ChartDrawing[]>(drawings);
   const [selectedDrawingId, setSelectedDrawingId] = useState<string | null>(null);
@@ -2687,12 +2688,16 @@ export function TradingChart({
       {/* Chart Canvas Area with Drawing Toolbar */}
       {(() => {
         const subCount = (effectiveSubpanes || []).filter((s) => s.visible !== false).length;
-        const dynamicH =
-          subCount > 0
+        const dynamicH = customChartHeight
+          ? `${customChartHeight}px`
+          : subCount > 0
             ? `clamp(${320 + subCount * 90}px, ${48 + subCount * 12}vh, ${480 + subCount * 120}px)`
             : 'clamp(320px, 48vh, 480px)';
-        const dynamicMinH = subCount > 0 ? `${340 + subCount * 90}px` : '340px';
+        const dynamicMinH = customChartHeight
+          ? `${customChartHeight}px`
+          : subCount > 0 ? `${340 + subCount * 90}px` : '340px';
         return (
+          <>
           <div className="relative flex flex-1 w-full gap-0 bg-[#131722]">
             {/* Per-drawing floating action bar when a drawing is selected */}
             {selectedDrawingId && (
@@ -2810,6 +2815,31 @@ export function TradingChart({
               />
             </div>
           </div>
+          <div
+            role="separator"
+            aria-orientation="horizontal"
+            title="Drag to resize chart height (double-click to reset)"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              const startY = e.clientY;
+              const startH = customChartHeight ?? (plotRef.current?.clientHeight || 420);
+              const onMove = (ev: MouseEvent) => {
+                const next = Math.max(320, Math.min(900, startH + (ev.clientY - startY)));
+                setCustomChartHeight(next);
+              };
+              const onUp = () => {
+                window.removeEventListener('mousemove', onMove);
+                window.removeEventListener('mouseup', onUp);
+              };
+              window.addEventListener('mousemove', onMove);
+              window.addEventListener('mouseup', onUp);
+            }}
+            onDoubleClick={() => setCustomChartHeight(null)}
+            className="group flex h-2.5 w-full cursor-ns-resize items-center justify-center border-t border-white/10 bg-[#131722] hover:bg-white/[0.06] transition"
+          >
+            <div className="h-1 w-10 rounded-full bg-white/20 group-hover:bg-cyan-400/70 transition" />
+          </div>
+          </>
         );
       })()}
 

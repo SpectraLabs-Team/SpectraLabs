@@ -18,7 +18,7 @@ export interface MarketSessionInfo {
 export interface CuratedAsset {
   symbol: string;
   name: string;
-  category: 'crypto' | 'stocks' | 'etfs' | 'volatility';
+  category: 'crypto' | 'stocks' | 'india' | 'etfs' | 'volatility';
   defaultPrice: number;
   changePct: number;
 }
@@ -88,6 +88,19 @@ export const CURATED_WATCHLIST_ITEMS: CuratedAsset[] = [
   { symbol: 'TSM', name: 'Taiwan Semiconductor Mfg.', category: 'stocks', defaultPrice: 195.0, changePct: 1.45 },
   { symbol: 'ASML', name: 'ASML Holding N.V.', category: 'stocks', defaultPrice: 710.0, changePct: 0.88 },
   { symbol: 'PANW', name: 'Palo Alto Networks Inc.', category: 'stocks', defaultPrice: 385.0, changePct: 1.15 },
+
+  // Indian Equities (NSE)
+  { symbol: 'RELIANCE.NS', name: 'Reliance Industries Ltd.', category: 'india', defaultPrice: 1295.0, changePct: 0.85 },
+  { symbol: 'TCS.NS', name: 'Tata Consultancy Services', category: 'india', defaultPrice: 4180.0, changePct: 0.62 },
+  { symbol: 'HDFCBANK.NS', name: 'HDFC Bank Ltd.', category: 'india', defaultPrice: 1745.0, changePct: 0.45 },
+  { symbol: 'INFY.NS', name: 'Infosys Ltd.', category: 'india', defaultPrice: 1890.0, changePct: 1.12 },
+  { symbol: 'ICICIBANK.NS', name: 'ICICI Bank Ltd.', category: 'india', defaultPrice: 1310.0, changePct: 0.74 },
+  { symbol: 'SBIN.NS', name: 'State Bank of India', category: 'india', defaultPrice: 825.0, changePct: 0.91 },
+  { symbol: 'TATAMOTORS.NS', name: 'Tata Motors Ltd.', category: 'india', defaultPrice: 795.0, changePct: -0.48 },
+  { symbol: 'ITC.NS', name: 'ITC Ltd.', category: 'india', defaultPrice: 468.0, changePct: 0.32 },
+  { symbol: 'BHARTIARTL.NS', name: 'Bharti Airtel Ltd.', category: 'india', defaultPrice: 1620.0, changePct: 1.05 },
+  { symbol: 'LT.NS', name: 'Larsen & Toubro Ltd.', category: 'india', defaultPrice: 3640.0, changePct: 0.58 },
+  { symbol: '^NSEI', name: 'NIFTY 50 Index', category: 'india', defaultPrice: 24650.0, changePct: 0.52 },
   { symbol: 'CRWD', name: 'CrowdStrike Holdings Inc.', category: 'stocks', defaultPrice: 355.0, changePct: 1.62 },
   { symbol: 'SNOW', name: 'Snowflake Inc.', category: 'stocks', defaultPrice: 168.0, changePct: 2.10 },
   { symbol: 'DDOG', name: 'Datadog Inc.', category: 'stocks', defaultPrice: 148.0, changePct: 0.95 },
@@ -156,6 +169,7 @@ export const CURATED_WATCHLIST_ITEMS: CuratedAsset[] = [
 export const WATCHLIST_CATEGORY_LABELS: Record<string, string> = {
   my: 'Watchlist',
   stocks: 'Stocks',
+  india: 'India (NSE)',
   crypto: 'Crypto 24/7',
   etfs: 'Indices & ETFs',
   volatility: 'High Beta',

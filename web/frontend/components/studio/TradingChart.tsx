@@ -2348,10 +2348,10 @@ export function TradingChart({
             }
             setIsComparisonModalOpen(true);
           }}
-          className="flex items-center gap-1.5 rounded-xl border border-ink/15 bg-ink/[0.04] px-2.5 py-1 text-xs font-semibold text-ink/80 hover:bg-ink/[0.08] hover:text-ink transition shadow-sm"
+          className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-2.5 py-1 text-xs font-semibold text-white/90 hover:bg-white/[0.12] hover:text-white transition shadow-sm"
           title={!isTierAllowed('plus') ? 'Compare Symbols — Requires Plus Trader (₹499/mo)' : 'Compare performance against other symbols'}
         >
-          <TrendingUp className="h-3.5 w-3.5 text-purple-500" />
+          <TrendingUp className="h-3.5 w-3.5 text-purple-400" />
           <span>Compare</span>
           {!isTierAllowed('plus') && <Lock className="h-3 w-3 text-sky-400" />}
           {effectiveComps.length > 0 && (
@@ -2365,10 +2365,10 @@ export function TradingChart({
         <button
           type="button"
           onClick={() => setIsTemplateModalOpen(true)}
-          className="flex items-center gap-1.5 rounded-xl border border-ink/15 bg-ink/[0.04] px-2.5 py-1 text-xs font-semibold text-ink/80 hover:bg-ink/[0.08] hover:text-ink transition shadow-sm"
+          className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-2.5 py-1 text-xs font-semibold text-white/90 hover:bg-white/[0.12] hover:text-white transition shadow-sm"
           title="Saved chart layout templates"
         >
-          <LayoutTemplate className="h-3.5 w-3.5 text-cyan-500" />
+          <LayoutTemplate className="h-3.5 w-3.5 text-cyan-400" />
           <span>Templates</span>
           {templates.length > 0 && (
             <span className="flex h-4 w-4 items-center justify-center rounded-full bg-cyan-500/20 text-[10px] font-bold text-cyan-500">
@@ -2379,17 +2379,6 @@ export function TradingChart({
 
         {/* Actions & Status */}
         <div className="flex items-center gap-2">
-          <span
-            className="flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-profit"
-            title="Real-Time Active Feed · Refreshes every 3s"
-          >
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-            </span>
-            <span className="hidden sm:inline">LIVE · {dataStatus}</span><span className="sm:hidden">LIVE</span>
-          </span>
-
           <button
             type="button"
             onClick={() => handleZoom('in')}
@@ -2552,10 +2541,10 @@ export function TradingChart({
             {hoveredIdx !== null && effectiveComps.length > 0 && crosshair && (
               <div
                 style={{
-                  left: `${Math.max(56, Math.min(crosshair.x + 14, 540))}px`,
-                  top: '12px',
+                  left: `${crosshair.x > 480 ? Math.max(56, crosshair.x - 190) : Math.max(56, crosshair.x + 16)}px`,
+                  top: `${crosshair.y < 140 ? crosshair.y + 18 : Math.max(12, crosshair.y - 68)}px`,
                 }}
-                className="pointer-events-none absolute z-20 rounded-lg border border-white/15 bg-[#1e222d] px-2.5 py-1.5 font-mono text-[10.5px] text-[#d1d4dc] shadow-xl"
+                className="pointer-events-none absolute z-20 rounded-lg border border-white/15 bg-[#1e222d]/95 px-2.5 py-1.5 font-mono text-[10.5px] text-[#d1d4dc] shadow-xl backdrop-blur-sm"
               >
                 {bars[hoveredIdx] && (
                   <div className="mb-1 flex items-center justify-between gap-3 border-b border-white/10 pb-1 text-[10px] text-[#9ca3af]">

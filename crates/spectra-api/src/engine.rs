@@ -660,6 +660,20 @@ fn backtest_inputs(payload: &Json) -> Result<(String, usize, usize, String), (u1
     if experiment_id.trim().is_empty() || experiment_id.len() > 128 {
         return Err(unprocessable("experiment_id is required and must be at most 128 characters."));
     }
+    let strategy_name = str_field(payload, "strategy", "sma_cross")?;
+    if strategy_name != "sma_cross" {
+        let builtin = spectra_backtest::builtin(&strategy_name)
+            .map_err(|_| unprocessable(format!("Unknown built-in strategy '{strategy_name}'.")))?;
+        builtin
+            .resolve_params_json(payload.find("params"))
+            .map_err(|e| unprocessable(format!("Invalid parameters for {strategy_name}: {e}")))?;
+        return Ok((
+            csv,
+            usize::try_from(fast).unwrap_or(5),
+            usize::try_from(slow).unwrap_or(20),
+            experiment_id,
+        ));
+    }
     Ok((csv, usize::try_from(fast).unwrap_or(5), usize::try_from(slow).unwrap_or(20), experiment_id))
 }
 
@@ -743,12 +757,32 @@ pub fn run_registry_backtest(payload: &Json) -> Reply {
     let dataset = spectra_data::load_csv(csv.as_bytes(), &spectra_data::CsvOptions::default())
         .map_err(|error| unprocessable(format!("Dataset CSV is invalid: {error}")))?;
     let config = spectra_engine::BacktestConfig::default();
-    let mut strategy = SmaCross(fast, slow);
-    let result = spectra_engine::run_backtest(&dataset.bars, &mut strategy, &config)
-        .map_err(|error| engine_error(&error))?;
+    let strategy_name = str_field(payload, "strategy", "sma_cross")?;
+    let (result, params, strategy_sha256) = if strategy_name == "sma_cross"
+        && payload.find("params").is_none()
+    {
+        let mut strategy = SmaCross(fast, slow);
+        let result = spectra_engine::run_backtest(&dataset.bars, &mut strategy, &config)
+            .map_err(|error| engine_error(&error))?;
+        let params = spectra_research::ParamSet::from_pairs([("fast", fast as f64), ("slow", slow as f64)]);
+        let sha = spectra_core::sha256_hex(b"spectra:builtin:sma-cross:v1");
+        (result, params, sha)
+    } else {
+        let builtin = spectra_backtest::builtin(&strategy_name)
+            .map_err(|_| unprocessable(format!("Unknown built-in strategy '{strategy_name}'.")))?;
+        let resolved_params = builtin
+            .resolve_params_json(payload.find("params"))
+            .map_err(|e| unprocessable(format!("Invalid parameters for {strategy_name}: {e}")))?;
+        let mut strategy = builtin
+            .build(&resolved_params)
+            .map_err(|e| unprocessable(format!("Could not build strategy {strategy_name}: {e}")))?;
+        let result = spectra_engine::run_backtest(&dataset.bars, strategy.as_mut(), &config)
+            .map_err(|error| engine_error(&error))?;
+        let sha = spectra_core::sha256_hex(format!("spectra:builtin:{strategy_name}:v1").as_bytes());
+        (result, resolved_params, sha)
+    };
     let returns = spectra_engine::returns_from_curve(&result.equity_curve);
     let artifacts = backtest_artifacts(&result, &returns);
-    let params = spectra_research::ParamSet::from_pairs([("fast", fast as f64), ("slow", slow as f64)]);
     let metrics = spectra_registry::registry::metrics_to_json(&result.metrics)
         .map_err(|error| unprocessable(error.to_string()))?;
     let config_json = spectra_registry::registry::config_to_json(&config)
@@ -759,13 +793,12 @@ pub fn run_registry_backtest(payload: &Json) -> Reply {
         .into_iter()
         .map(|value| Json::number(value).map_err(|error| unprocessable(error.to_string())))
         .collect::<Result<Vec<_>, _>>()?;
-    let strategy_sha256 = spectra_core::sha256_hex(b"spectra:builtin:sma-cross:v1");
     Ok(Json::object()
         .with("experiment_id", Json::string(experiment_id))
         .with("dataset_id", Json::string(dataset.info.id))
         .with("currency", Json::string("USD"))
         .with("base_currency", Json::string("USD"))
-        .with("strategy", Json::string("sma_cross"))
+        .with("strategy", Json::string(strategy_name))
         .with("strategy_sha256", Json::string(strategy_sha256))
         .with("params", params_json)
         .with("config", config_json)

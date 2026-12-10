@@ -16,27 +16,9 @@ export interface WidgetLayoutItem {
 
 export const DEFAULT_LAYOUT: WidgetLayoutItem[] = [
   {
-    id: 'pre_market_cues',
-    title: '9:00 AM Pre-Market Intelligence Card',
-    description: 'GIFT Nifty overnight cues, opening gap probability, global macro cues, and portfolio beta exposure.',
-    visible: true,
-  },
-  {
     id: 'summary_kpis',
-    title: 'Workspace KPIs & Capital Posture',
-    description: 'Risk controls status, total backtests, pre-trade verdicts, and live capital summary.',
-    visible: true,
-  },
-  {
-    id: 'risk_gauges',
-    title: 'Live Risk Limits & Breaches',
-    description: 'Live gauges for gross exposure, net exposure, leverage, drawdown, and daily loss.',
-    visible: true,
-  },
-  {
-    id: 'kill_switches',
-    title: 'Active Kill Switches & Halts',
-    description: 'Emergency trading halt indicators and circuit breaker controls.',
+    title: 'Workspace Summary',
+    description: 'Account equity, risk status, recorded backtests, and pre-trade checks.',
     visible: true,
   },
   {
@@ -46,20 +28,38 @@ export const DEFAULT_LAYOUT: WidgetLayoutItem[] = [
     visible: true,
   },
   {
+    id: 'risk_gauges',
+    title: 'Live Risk Limits & Breaches',
+    description: 'Live utilization for gross exposure, net exposure, leverage, drawdown, and daily loss.',
+    visible: true,
+  },
+  {
+    id: 'pre_market_cues',
+    title: '9:00 AM Pre-Market Intelligence Card',
+    description: 'GIFT Nifty overnight cues, opening gap probability, global macro cues, and portfolio beta exposure.',
+    visible: false,
+  },
+  {
+    id: 'kill_switches',
+    title: 'Active Kill Switches & Halts',
+    description: 'Emergency trading halt indicators and circuit breaker controls.',
+    visible: false,
+  },
+  {
     id: 'audit_decisions',
     title: 'Latest Pre-Trade Risk Verdicts',
     description: 'Enforcement audit trail of approved, reduced, and blocked orders.',
-    visible: true,
+    visible: false,
   },
   {
     id: 'quick_actions',
     title: 'Quick Actions & Studio Shortcuts',
     description: 'One-click launch pads for backtests, risk parameters, and research.',
-    visible: true,
+    visible: false,
   },
 ];
 
-const STORAGE_PREFIX = 'spectra_overview_layout';
+const STORAGE_PREFIX = 'spectra_overview_layout_v2';
 
 export function getLayoutStorageKey(workspaceId?: string | null): string {
   return `${STORAGE_PREFIX}_${workspaceId || 'default'}`;

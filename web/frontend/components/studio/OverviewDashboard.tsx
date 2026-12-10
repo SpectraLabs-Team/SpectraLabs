@@ -591,137 +591,75 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
 
   const breachedLimits = limitItems.filter((l) => l.utilization >= 100);
 
-  // Render individual widget blocks
+  // Render individual widget blocks — single hairline-divided summary strip instead of 4 separate icon boxes
   const renderSummaryKpis = () => (
-    <div key="summary_kpis" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      {/* Risk Posture & Kill Switch Widget */}
-      <GlassCard
-        className={cn(
-          'p-4 transition',
-          isHalted
-            ? 'border-rose-500/40 bg-rose-500/[0.08] dark:border-rose-500/30 dark:bg-rose-950/20'
-            : 'border-emerald-500/20 bg-emerald-500/[0.03] dark:border-emerald-500/20'
-        )}
-      >
-        <div className="flex items-start justify-between">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-ink/50">
-            Risk Controls
-          </span>
-          <div
-            className={cn(
-              'flex h-7 w-7 items-center justify-center rounded-lg shadow-xs',
-              isHalted ? 'bg-rose-500 text-white animate-pulse' : 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400'
-            )}
-          >
-            {isHalted ? <ShieldAlert className="h-4 w-4" /> : <ShieldCheck className="h-4 w-4" />}
-          </div>
-        </div>
-        <div className="mt-2">
-          <p className={cn('text-lg font-bold', isHalted ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400')}>
-            {isHalted ? 'Trading Halted' : 'Normal Operations'}
-          </p>
-          <p className="mt-0.5 truncate text-[11px] text-ink/60" title={isHalted ? haltReason : '0 open kill switches'}>
-            {isHalted ? haltReason : 'All circuit breakers clear'}
-          </p>
-        </div>
-      </GlassCard>
+    <div
+      key="summary_kpis"
+      className="grid grid-cols-1 divide-y divide-ink/[0.07] rounded-xl border border-ink/[0.08] bg-surface sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4"
+    >
+      <div className="px-5 py-4">
+        <p className="text-[11px] font-medium text-ink/50">Account Equity</p>
+        <p className="num mt-1 text-xl font-semibold tracking-tight text-ink">
+          {cash(account.equity || 100_000, 0)}
+        </p>
+        <p className="mt-1 text-xs text-ink/50">
+          {cash(account.cash || 100_000, 0)} cash · {account.grossLeverage.toFixed(2)}x lev
+        </p>
+      </div>
 
-      {/* Recent Backtests KPI */}
-      <GlassCard className="p-4">
-        <div className="flex items-start justify-between">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-ink/50">
-            Backtests
-          </span>
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent/15 text-accent">
-            <LineChart className="h-4 w-4" />
-          </div>
-        </div>
-        <div className="mt-2">
-          <p className="num text-lg font-bold text-ink">
-            {runs.length > 0 ? `${runs.length} recorded` : '0 runs'}
-          </p>
-          <p className="mt-0.5 text-[11px] text-ink/60">
-            {runs.filter((r) => r.status === 'succeeded').length} succeeded · {runs.filter((r) => r.status === 'running').length} running
-          </p>
-        </div>
-      </GlassCard>
+      <div className={cn('px-5 py-4', isHalted && 'bg-rose-500/[0.05]')}>
+        <p className="text-[11px] font-medium text-ink/50">Risk Status</p>
+        <p className={cn('mt-1 text-xl font-semibold tracking-tight', isHalted ? 'text-rose-600 dark:text-rose-400' : 'text-ink')}>
+          {isHalted ? 'Halted' : 'Normal'}
+        </p>
+        <p className="mt-1 truncate text-xs text-ink/50" title={isHalted ? haltReason : 'All circuit breakers clear'}>
+          {isHalted ? haltReason : 'Circuit breakers clear'}
+        </p>
+      </div>
 
-      {/* Pre-Trade Checks KPI */}
-      <GlassCard className="p-4">
-        <div className="flex items-start justify-between">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-ink/50">
-            Pre-Trade Audit
-          </span>
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-purple-500/15 text-purple-600 dark:text-purple-400">
-            <ShieldCheck className="h-4 w-4" />
-          </div>
-        </div>
-        <div className="mt-2">
-          <p className="num text-lg font-bold text-ink">
-            {verdicts.length} Decisions
-          </p>
-          <p className="mt-0.5 text-[11px] text-ink/60">
-            <span className="text-profit">{approvedCount} approved</span> ·{' '}
-            <span className="text-amber-500">{reducedCount} reduced</span> ·{' '}
-            <span className="text-loss">{rejectedCount} blocked</span>
-          </p>
-        </div>
-      </GlassCard>
+      <div className="px-5 py-4">
+        <p className="text-[11px] font-medium text-ink/50">Backtests</p>
+        <p className="num mt-1 text-xl font-semibold tracking-tight text-ink">
+          {runs.length}
+        </p>
+        <p className="mt-1 text-xs text-ink/50">
+          {runs.filter((r) => r.status === 'succeeded').length} succeeded · {runs.filter((r) => r.status === 'running').length} running
+        </p>
+      </div>
 
-      {/* Portfolio / Engine Balance */}
-      <GlassCard className="p-4">
-        <div className="flex items-start justify-between">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-ink/50">
-            Capital & Day P&L
-          </span>
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-profit/15 text-profit">
-            <TrendingUp className="h-4 w-4" />
-          </div>
-        </div>
-        <div className="mt-2">
-          <p className="num text-lg font-bold text-ink">
-            {cash(account.equity || 100_000, 0)}
-          </p>
-          <p className="mt-0.5 text-[11px] text-ink/60">
-            Cash: {cash(account.cash || 100_000, 0)} · Lev: {account.grossLeverage.toFixed(2)}x
-          </p>
-        </div>
-      </GlassCard>
+      <div className="px-5 py-4">
+        <p className="text-[11px] font-medium text-ink/50">Pre-Trade Checks</p>
+        <p className="num mt-1 text-xl font-semibold tracking-tight text-ink">
+          {verdicts.length}
+        </p>
+        <p className="mt-1 text-xs text-ink/50">
+          {approvedCount} approved · {rejectedCount} blocked
+        </p>
+      </div>
     </div>
   );
 
   const renderRiskGauges = () => (
     <GlassCard key="risk_gauges" as="section" data-tour="overview-risk" className="overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between border-b border-ink/[0.06] px-5 py-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-accent" />
-            <h2 className="text-sm font-semibold text-ink">Live Risk Limits &amp; Breaches</h2>
-            {breachedLimits.length > 0 ? (
-              <Badge tone="loss">
-                {breachedLimits.length} BREACHED
-              </Badge>
-            ) : (
-              <Badge tone="profit">
-                ENFORCED
-              </Badge>
-            )}
-          </div>
-          <p className="text-xs text-ink/50">
-            Real-time pre-trade risk thresholds. Any limit exceeding 100% blocks or throttles new orders.
-          </p>
-          <RiskSourceNote grossExposure={metrics?.gross_exposure} className="mt-2" />
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/[0.06] px-5 py-3.5">
+        <div className="flex items-center gap-2">
+          <h2 className="text-sm font-semibold text-ink">Risk Limits</h2>
+          {breachedLimits.length > 0 && (
+            <Badge tone="loss">
+              {breachedLimits.length} BREACHED
+            </Badge>
+          )}
         </div>
         <button
           type="button"
           onClick={() => onTab('risk-center')}
           className="text-xs font-medium text-accent hover:underline"
         >
-          Manage Limits in Risk Center <ArrowRight className="inline h-3 w-3" />
+          Manage in Risk Center <ArrowRight className="inline h-3 w-3" />
         </button>
       </div>
 
-      <div className="grid grid-cols-1 divide-y divide-ink/[0.06] sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-5">
+      <div className="grid grid-cols-1 divide-y divide-ink/[0.06] sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-3">
         {limitItems.map((item) => {
           const isBreached = item.utilization >= 100;
           const isWarning = item.utilization >= 80 && !isBreached;
@@ -1128,32 +1066,34 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
               </span>
             )}
             {isSharedView && (
-              <span className="rounded-full bg-accent/20 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-accent animate-pulse">
+              <span className="rounded-full bg-accent/20 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-accent">
                 Shared View
               </span>
             )}
-            {!isSharedView && isServerDefault && (
-              <span className="rounded-full bg-ink/5 px-2 py-0.5 font-mono text-[10px] text-ink/50" title="Viewing the team workspace default layout">
-                Workspace Default
-              </span>
-            )}
           </div>
-          <p className="mt-0.5 text-xs text-ink/60">
-            Real runs, pre-trade risk verdicts, and live system state at a glance.
-          </p>
-          <p className="mt-1 text-[10px] font-mono text-ink/40" aria-live="polite">
-            {loading ? 'Refreshing data…' : lastUpdated ? `Updated ${ago(new Date(lastUpdated).toISOString())}` : 'Awaiting first refresh'}
+          <p className="mt-0.5 text-xs text-ink/55">
+            Key account, backtest, and risk metrics. Use <span className="font-medium text-ink/75">Customize</span> to show or hide extra panels.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setShareModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-ink/10 bg-surface px-3 py-1.5 text-xs font-medium text-ink/70 transition hover:bg-ink/5"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-ink/10 bg-surface p-1.5 text-xs font-medium text-ink/70 transition hover:bg-ink/5"
             aria-label="Share current dashboard layout"
+            title="Share View"
           >
-            <Share2 className="h-3.5 w-3.5 text-accent" />
-            Share View
+            <Share2 className="h-3.5 w-3.5 text-ink/60" />
+          </button>
+          <button
+            type="button"
+            onClick={loadData}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-ink/10 bg-surface p-1.5 text-xs font-medium text-ink/70 transition hover:bg-ink/5"
+            aria-label="Refresh overview data"
+            title={lastUpdated ? `Refresh (updated ${ago(new Date(lastUpdated).toISOString())})` : 'Refresh'}
+          >
+            <RotateCcw className={cn('h-3.5 w-3.5 text-ink/60', loading && 'animate-spin')} />
           </button>
           {isReadOnlyView || userRole === 'viewer' ? (
             <button
@@ -1173,20 +1113,10 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
               className="inline-flex items-center gap-1.5 rounded-lg border border-ink/10 bg-surface px-3 py-1.5 text-xs font-medium text-ink/70 transition hover:bg-ink/5"
               aria-label="Customize dashboard layout"
             >
-              <SlidersHorizontal className="h-3.5 w-3.5 text-accent" />
-              Customize Layout
+              <SlidersHorizontal className="h-3.5 w-3.5 text-ink/60" />
+              Customize
             </button>
           )}
-          <button
-            type="button"
-            onClick={loadData}
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-ink/10 bg-surface px-3 py-1.5 text-xs font-medium text-ink/70 transition hover:bg-ink/5"
-            aria-label="Refresh overview data"
-          >
-            <RotateCcw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
-            Refresh
-          </button>
           {canRun ? (
             <button
               type="button"

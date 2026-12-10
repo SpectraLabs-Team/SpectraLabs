@@ -572,7 +572,6 @@ export function RiskCenter() {
                 <span className="text-2xl font-bold font-mono text-ink">
                   {formatCurrency(effectiveMetrics?.gross_exposure ?? 0)}
                 </span>
-                <InfoTip metric="gross_exposure" label="Gross exposure" className="self-center" />
                 <span className="text-xs font-mono text-ink/40">
                   / {formatCurrency(effectiveMetrics?.gross_exposure_limit ?? 1_000_000)}
                 </span>
@@ -604,7 +603,6 @@ export function RiskCenter() {
                 <span className="text-2xl font-bold font-mono text-ink">
                   {formatCurrency(effectiveMetrics?.net_exposure ?? 0)}
                 </span>
-                <InfoTip metric="net_exposure" label="Net exposure" className="self-center" />
                 <span className="text-xs font-mono text-ink/40">
                   / {formatCurrency(effectiveMetrics?.net_exposure_limit ?? 500_000)}
                 </span>
@@ -1256,7 +1254,7 @@ export function RiskCenter() {
                           {log.verdict}
                         </span>
                       </td>
-                      <td className="px-3 py-2.5 font-sans text-xs text-ink/60 max-w-xs truncate">
+                      <td className="px-3 py-2.5 font-sans text-xs text-ink/60 max-w-sm whitespace-normal break-words">
                         {log.reasons?.length > 0 ? log.reasons.join('; ') : '—'}
                       </td>
                       <td className="px-3 py-2.5 font-sans">

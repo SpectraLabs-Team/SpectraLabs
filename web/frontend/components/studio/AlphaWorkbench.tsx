@@ -282,12 +282,29 @@ export function AlphaWorkbench() {
     if (reportData?.decay?.horizon_ics) {
       return reportData.decay.horizon_ics;
     }
+    const rawHorizons = (reportData?.decay as { horizons?: Array<{ horizon: number; mean_ic: number; ic_stdev: number; t_stat?: number; ic_t_stat?: number }> } | undefined)?.horizons;
+    if (Array.isArray(rawHorizons)) {
+      return rawHorizons.map((h) => ({
+        horizon: h.horizon,
+        mean_ic: h.mean_ic,
+        ic_stdev: h.ic_stdev,
+        ic_t_stat: h.ic_t_stat ?? h.t_stat ?? 0,
+      }));
+    }
     return [];
   }, [reportData]);
 
   const quantileReturns: QuantileRow[] = useMemo(() => {
     if (reportData?.quantiles?.quantile_returns) {
       return reportData.quantiles.quantile_returns;
+    }
+    const rawMeans = (reportData?.quantiles as { quantile_mean_returns?: number[] } | undefined)?.quantile_mean_returns;
+    if (Array.isArray(rawMeans)) {
+      return rawMeans.map((val, idx) => ({
+        quantile: idx + 1,
+        mean_forward_return: val,
+        observation_count: 0,
+      }));
     }
     return [];
   }, [reportData]);
@@ -621,7 +638,7 @@ export function AlphaWorkbench() {
                   </div>
 
                   {/* Export Buttons */}
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
                     <button
                       type="button"
                       disabled={exporting !== null}

@@ -1236,7 +1236,7 @@ function CommodityAnalysesSection({
                 </div>
 
                 <div className="rounded bg-panel/50 p-2">
-                  <span className="text-[10px] text-ink/50 uppercase tracking-wider block">Realized Vol (<span className="normal-case">σ</span>)</span>
+                  <span className="text-[10px] text-ink/50 tracking-wider block">Realized Vol (σ)</span>
                   <div className="flex items-center justify-between mt-0.5">
                     <span className="font-semibold text-ink">{(c.annualizedVolatility * 100).toFixed(1)}%</span>
                     <span className="text-[10px] text-ink/50">{c.liquidity}</span>

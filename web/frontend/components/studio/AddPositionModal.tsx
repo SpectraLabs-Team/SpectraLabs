@@ -114,6 +114,15 @@ export function AddPositionModal({
     onClose();
   };
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
@@ -318,14 +327,14 @@ export function AddPositionModal({
                 </div>
 
                 <div>
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <label className="text-xs font-semibold uppercase tracking-wider text-ink/60">
                       Annualized Volatility (analyzed)
                     </label>
                     <button
                       type="button"
                       onClick={() => setVolatility(String(getEstimatedAssetVolatility(activeSymbol)))}
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-accent hover:underline"
+                      className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[11px] font-medium text-accent hover:underline"
                     >
                       <Sparkles className="h-3 w-3" /> Auto-analyze ({Math.round(getEstimatedAssetVolatility(activeSymbol) * 100)}%)
                     </button>

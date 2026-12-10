@@ -1724,7 +1724,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
           <p className="mt-2 font-mono text-2xl font-bold text-ink">
             {maskValue(formatCurrency(effectiveCash), hidePnl)}
           </p>
-          <p className="mt-1 text-[11px] text-ink/55">Available settle funds</p>
+          <p className="mt-1 text-[11px] text-ink/55">Available settled funds</p>
         </GlassCard>
 
         <GlassCard className="p-4 border border-ink/10 bg-panel">
@@ -2943,7 +2943,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
                     <th className="py-2">Side</th>
                     <th className="py-2">Type</th>
                     <th className="py-2 text-right">Qty</th>
-                    <th className="py-2 text-right">Avg Fill Price</th>
+                    <th className="py-2 pr-4 text-right">Avg Fill Price</th>
                     <th className="py-2">
                       <span className="inline-flex items-center gap-1">
                         Status <InfoTip metric="order_status" className="text-ink/45" />

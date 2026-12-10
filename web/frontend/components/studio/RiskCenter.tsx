@@ -1256,7 +1256,7 @@ export function RiskCenter() {
                           {log.verdict}
                         </span>
                       </td>
-                      <td className="px-3 py-2.5 font-sans text-xs text-ink/60 max-w-xs truncate">
+                      <td className="px-3 py-2.5 font-sans text-xs text-ink/60 max-w-sm whitespace-normal break-words">
                         {log.reasons?.length > 0 ? log.reasons.join('; ') : '—'}
                       </td>
                       <td className="px-3 py-2.5 font-sans">

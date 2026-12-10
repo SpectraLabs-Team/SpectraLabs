@@ -2944,7 +2944,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
                     <th className="py-2">Type</th>
                     <th className="py-2 text-right">Qty</th>
                     <th className="py-2 pr-4 text-right">Avg Fill Price</th>
-                    <th className="py-2">
+                    <th className="py-2 pl-6">
                       <span className="inline-flex items-center gap-1">
                         Status <InfoTip metric="order_status" className="text-ink/45" />
                       </span>

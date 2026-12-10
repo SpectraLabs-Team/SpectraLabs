@@ -215,9 +215,14 @@ export function PortfolioStudio() {
               sectorWeights[sec] = (sectorWeights[sec] || 0) + Math.abs(p.quantity * p.price) / totalGross;
             }
             const sectorHhi = Object.values(sectorWeights).reduce((s, w) => s + w * w, 0);
+            const top3Share = [...positions]
+              .map((p) => Math.abs(p.quantity * p.price) / totalGross)
+              .sort((a, b) => b - a)
+              .slice(0, 3)
+              .reduce((s, w) => s + w, 0);
             const compositeScore = Math.max(
               0,
-              Math.min(1, 0.35 * Math.sqrt(stats.hhi) + 0.30 * Math.sqrt(volHhi) + 0.35 * Math.sqrt(sectorHhi))
+              Math.min(1, 0.25 * stats.hhi + 0.20 * volHhi + 0.25 * sectorHhi + 0.30 * top3Share)
             );
             const normBand =
               compositeScore >= 0.80

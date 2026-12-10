@@ -839,22 +839,22 @@ export function ExperimentRegistry() {
                   })}
                 </tbody>
               </table>
-              {!filteredRuns.length && (
-                <p className="py-6 text-center text-sm text-ink/45">
-                  {runs.length > 0
-                    ? 'No runs match the current search / filter criteria.'
-                    : myRunsOnly
-                    ? 'No runs recorded by you yet.'
-                    : selected
-                    ? 'No backtest runs recorded for this experiment yet.'
-                    : 'No runs recorded in this workspace yet. Select an experiment to view its runs.'}
-                </p>
-              )}
-              {nextCursor && (
-                <button type="button" onClick={() => void loadRuns(selected, nextCursor, myRunsOnly).catch((cause) => setError(cause instanceof Error ? cause.message : 'Could not load more runs.'))}
-                  className="btn-secondary mt-3 w-full text-xs">Load more runs</button>
-              )}
             </div>
+            {!filteredRuns.length && (
+              <p className="py-6 text-center text-sm text-ink/45">
+                {runs.length > 0
+                  ? 'No runs match the current search / filter criteria.'
+                  : myRunsOnly
+                  ? 'No runs recorded by you yet.'
+                  : selected
+                  ? 'No backtest runs recorded for this experiment yet.'
+                  : 'No runs recorded in this workspace yet. Select an experiment to view its runs.'}
+              </p>
+            )}
+            {nextCursor && (
+              <button type="button" onClick={() => void loadRuns(selected, nextCursor, myRunsOnly).catch((cause) => setError(cause instanceof Error ? cause.message : 'Could not load more runs.'))}
+                className="btn-secondary mt-3 w-full text-xs">Load more runs</button>
+            )}
           </div>
 
           {openRun && (

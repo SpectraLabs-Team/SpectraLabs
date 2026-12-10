@@ -2452,7 +2452,9 @@ export function TradingChart({
                 priceFlash === 'down' && 'bg-rose-500/20 text-rose-400 ring-1 ring-rose-500/30 scale-105'
               )}
             >
-              {formatCurrency(latestPrice)}
+              {symbol.endsWith('.NS') || symbol.endsWith('.BO') || symbol === '^NSEI'
+                ? formatCurrency(latestPrice).replace('$', '₹')
+                : formatCurrency(latestPrice)}
             </span>
             <span
               className={`flex items-center gap-0.5 font-mono text-xs font-semibold ${

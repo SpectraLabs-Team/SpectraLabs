@@ -196,9 +196,14 @@ export function PortfolioStudio() {
             const normVolHhi = nPos <= 1 ? 1 : Math.max(0, Math.min(1, (volHhi - 1 / nPos) / (1 - 1 / nPos)));
             const inferSector = (sym: string) => {
               const s = sym.toUpperCase();
-              if (/^(AAPL|MSFT|NVDA|GOOGL|GOOG|META|AMZN|TSLA|AMD|INTC|AVGO|ORCL|CRM|ADBE|NFLX|PLTR|SNOW|CRWD|NET|ARM|MU|TCS\.NS|INFY\.NS|WIPRO\.NS|HCLTECH\.NS|TECHM\.NS)$/.test(s)) return 'Tech';
-              if (/^(JPM|BAC|GS|MS|V|MA|BLK|PYPL|HDFCBANK\.NS|ICICIBANK\.NS|SBIN\.NS|KOTAKBANK\.NS|AXISBANK\.NS|BAJFINANCE\.NS)$/.test(s)) return 'Financials';
-              if (/^(CL=F|BZ=F|GC=F|SI=F|NG=F|HG=F|GLD|SLV|USO|XOM|CVX|ONGC\.NS|BPCL\.NS)$/.test(s)) return 'Commodities/Energy';
+              if (/^(AAPL|MSFT|NVDA|GOOGL|GOOG|META|AMZN|TSLA|AMD|INTC|AVGO|ORCL|CRM|ADBE|NFLX|PLTR|SNOW|CRWD|NET|ARM|MU|QCOM|CSCO|AMAT|LRCX|INTU|NOW|SHOP|SPOT|UBER|ABNB|COIN|TCS\.NS|INFY\.NS|WIPRO\.NS|HCLTECH\.NS|TECHM\.NS|ZOMATO\.NS)$/.test(s)) return 'Tech';
+              if (/^(JPM|BAC|GS|MS|V|MA|BLK|PYPL|BRK\.B|HDFCBANK\.NS|ICICIBANK\.NS|SBIN\.NS|KOTAKBANK\.NS|AXISBANK\.NS|BAJFINANCE\.NS|BAJAJFINSV\.NS|INDUSINDBK\.NS)$/.test(s)) return 'Financials';
+              if (/^(UNH|LLY|JNJ|MRK|ABBV|SUNPHARMA\.NS|DRREDDY\.NS|CIPLA\.NS|APOLLOHOSP\.NS)$/.test(s)) return 'Healthcare';
+              if (/^(WMT|COST|HD|PG|KO|PEP|MCD|DIS|NKE|HINDUNILVR\.NS|ITC\.NS|NESTLEIND\.NS|BRITANNIA\.NS|TITAN\.NS|ASIANPAINT\.NS|TRENT\.NS|DMART\.NS)$/.test(s)) return 'Consumer';
+              if (/^(BA|CAT|LMT|LT\.NS|HAL\.NS|BEL\.NS|ADANIENT\.NS|ADANIPORTS\.NS|TATAMOTORS\.NS|MARUTI\.NS|M&M\.NS|HEROMOTOCO\.NS|EICHERMOT\.NS|BAJAJ-AUTO\.NS|ULTRACEMCO\.NS|GRASIM\.NS)$/.test(s)) return 'Industrials & Auto';
+              if (/^(TATASTEEL\.NS|JSWSTEEL\.NS|HINDALCO\.NS|COALINDIA\.NS|NTPC\.NS|POWERGRID\.NS)$/.test(s)) return 'Materials & Utilities';
+              if (/^(BHARTIARTL\.NS)$/.test(s)) return 'Telecom';
+              if (/^(CL=F|BZ=F|GC=F|SI=F|NG=F|HG=F|ZC=F|ZW=F|GLD|SLV|USO|XOM|CVX|ONGC\.NS|BPCL\.NS|RELIANCE\.NS)$/.test(s)) return 'Energy & Commodities';
               if (s.includes('/USD') || /^(BTC|ETH|SOL|DOGE|AVAX|LINK|XRP)$/.test(s)) return 'Crypto';
               if (/^(SPY|QQQ|IWM|DIA|TLT|\^NSEI)$/.test(s)) return 'Index/ETF';
               return s;

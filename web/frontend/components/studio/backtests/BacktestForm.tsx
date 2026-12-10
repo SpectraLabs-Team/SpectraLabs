@@ -622,7 +622,7 @@ export function BacktestForm({ catalog, datasets, canRun, onCreated, prefill, on
                 <Layers className="h-3.5 w-3.5" /> Strategies on one account
               </p>
               <span className={cn('num text-[11px]', overAllocated ? 'text-loss' : 'text-ink/50')}>
-                {totalPct.toFixed(1)}% allocated{!overAllocated && totalPct < 100 ? ` · ${(100 - totalPct).toFixed(1)}% stays in cash` : ''}
+                {totalPct.toFixed(1)}% allocated{!overAllocated && totalPct < 100 ? ` · ${(100 - totalPct).toFixed(1)}% stays in cash` : ''}{overAllocated ? ' · Exceeds 100% — reduce weights' : ''}
               </span>
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-ink/5" aria-hidden>

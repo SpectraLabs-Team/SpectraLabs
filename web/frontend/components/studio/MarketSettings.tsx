@@ -56,6 +56,7 @@ export function MarketSettings() {
   const { probe, run } = useAlpacaProbe();
   const [capital, setCapital] = useState(String(paper.startingCapital));
   const [limit, setLimit] = useState(String(paper.leverageLimit));
+  const [paperNotice, setPaperNotice] = useState<string>('');
   useEffect(() => {
     setCapital(String(paper.startingCapital));
     setLimit(String(paper.leverageLimit));
@@ -93,13 +94,29 @@ export function MarketSettings() {
             <input className="input num" inputMode="decimal" value={limit} onChange={(e) => setLimit(e.target.value)} />
           </label>
         </div>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button type="button" className="btn-primary px-3 py-1.5 text-xs" disabled={!valid} onClick={() => setPaper({ startingCapital: capitalN, leverageLimit: limitN })}>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            className="btn-primary px-3 py-1.5 text-xs"
+            disabled={!valid}
+            onClick={() => {
+              setPaper({ startingCapital: capitalN, leverageLimit: limitN });
+              setPaperNotice('Saved');
+            }}
+          >
             Save
           </button>
-          <button type="button" className="btn-secondary px-3 py-1.5 text-xs" onClick={() => setPaper(DEFAULT_PAPER)}>
+          <button
+            type="button"
+            className="btn-secondary px-3 py-1.5 text-xs"
+            onClick={() => {
+              setPaper(DEFAULT_PAPER);
+              setPaperNotice('Reset to defaults');
+            }}
+          >
             Reset to defaults
           </button>
+          {paperNotice && <span className="text-xs text-profit">{paperNotice}</span>}
         </div>
         <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-ink/[0.06] pt-4 text-sm sm:grid-cols-4">
           {([
@@ -109,7 +126,7 @@ export function MarketSettings() {
             { k: 'Gross leverage', v: `${account.grossLeverage.toFixed(2)}×`, m: 'gross_leverage' },
           ] as { k: string; v: string; m: MetricId }[]).map(({ k, v, m }) => (
             <div key={k}>
-              <dt className="text-[10.5px] uppercase tracking-wider text-ink/45"><MetricLabel metric={m}>{k}</MetricLabel></dt>
+              <dt className="whitespace-nowrap text-[10.5px] uppercase tracking-wider text-ink/45"><MetricLabel metric={m}>{k}</MetricLabel></dt>
               <dd className="num mt-1 text-ink">{v}</dd>
             </div>
           ))}

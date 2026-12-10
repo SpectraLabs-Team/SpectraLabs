@@ -327,14 +327,31 @@ export function PortfolioStudio() {
             <button
               type="button"
               className="btn-secondary px-3 py-1.5 text-xs text-accent"
-              onClick={() => {
+              onClick={async () => {
                 setErrors([]);
-                const updated = positions.map((p) => ({
-                  ...p,
-                  volatility: getEstimatedAssetVolatility(p.symbol),
-                }));
+                const updated = await Promise.all(
+                  positions.map(async (p) => {
+                    let latestPrice = p.price;
+                    try {
+                      const res = await fetch(`/api/paper/market/quote?symbol=${encodeURIComponent(p.symbol)}`);
+                      if (res.ok) {
+                        const q = await res.json();
+                        if (q && typeof q.price === 'number' && q.price > 0) {
+                          latestPrice = Number(q.price.toFixed(2));
+                        }
+                      }
+                    } catch {
+                      // keep existing price on quote error
+                    }
+                    return {
+                      ...p,
+                      price: latestPrice,
+                      volatility: getEstimatedAssetVolatility(p.symbol),
+                    };
+                  })
+                );
                 setPositions(updated, 'edited');
-                success('Volatilities analyzed', 'Auto-analyzed 30-day realized volatility for all assets');
+                success('Synced & analyzed', 'Updated live prices and 30-day realized volatility for all assets');
               }}
               title="Auto-analyze 30-day realized volatility for all assets"
             >

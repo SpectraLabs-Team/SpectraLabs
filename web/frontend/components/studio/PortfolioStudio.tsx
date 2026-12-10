@@ -222,7 +222,7 @@ export function PortfolioStudio() {
               .reduce((s, w) => s + w, 0);
             const compositeScore = Math.max(
               0,
-              Math.min(1, 0.25 * Math.sqrt(stats.hhi) + 0.20 * Math.sqrt(volHhi) + 0.25 * sectorHhi + 0.30 * top3Share)
+              Math.min(1, 0.20 * Math.sqrt(stats.hhi) + 0.15 * Math.sqrt(volHhi) + 0.30 * sectorHhi + 0.35 * top3Share)
             );
             const normBand =
               compositeScore >= 0.80

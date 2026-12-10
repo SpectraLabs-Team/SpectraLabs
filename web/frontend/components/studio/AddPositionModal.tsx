@@ -29,7 +29,7 @@ export function AddPositionModal({
   const [volatility, setVolatility] = useState(() => String(getEstimatedAssetVolatility(CURATED_WATCHLIST_ITEMS[0]?.symbol ?? 'AAPL')));
   const [search, setSearch] = useState('');
   const [liveResults, setLiveResults] = useState<CuratedAsset[]>([]);
-  const [category, setCategory] = useState<'all' | 'tech' | 'etfs' | 'volatility'>('all');
+  const [category, setCategory] = useState<'all' | 'stocks' | 'india' | 'crypto' | 'etfs' | 'commodities'>('all');
 
   useEffect(() => {
     const q = search.trim();
@@ -79,6 +79,16 @@ export function AddPositionModal({
     setCustomSymbol(asset.symbol);
     setPrice(String(asset.defaultPrice));
     setVolatility(String(getEstimatedAssetVolatility(asset.symbol)));
+    if (asset.defaultPrice === 100 && asset.changePct === 0) {
+      fetch(`/api/paper/market/quote?symbol=${encodeURIComponent(asset.symbol)}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((q) => {
+          if (q && typeof q.price === 'number' && q.price > 0) {
+            setPrice(String(Number(q.price.toFixed(2))));
+          }
+        })
+        .catch(() => {});
+    }
   };
 
   const parsedQty = Math.max(1, parseFloat(quantity) || 100);
@@ -159,7 +169,6 @@ export function AddPositionModal({
                   <label className="text-xs font-semibold uppercase tracking-wider text-ink/60">
                     Stock / Asset Selector
                   </label>
-                  <span className="text-[11px] text-ink/40">{filteredAssets.length} options</span>
                 </div>
 
                 {/* Search */}
@@ -175,13 +184,13 @@ export function AddPositionModal({
                 </div>
 
                 {/* Categories */}
-                <div className="flex gap-1.5">
-                  {(['all', 'tech', 'etfs', 'volatility'] as const).map((cat) => (
+                <div className="flex flex-wrap gap-1.5">
+                  {(['all', 'stocks', 'india', 'crypto', 'etfs', 'commodities'] as const).map((cat) => (
                     <button
                       key={cat}
                       type="button"
                       onClick={() => setCategory(cat)}
-                      className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
+                      className={`rounded-lg px-2 py-1 text-[11px] font-medium transition ${
                         category === cat
                           ? 'bg-accent/15 text-accent'
                           : 'bg-ink/[0.04] text-ink/60 hover:text-ink'
@@ -189,11 +198,15 @@ export function AddPositionModal({
                     >
                       {cat === 'all'
                         ? 'All'
-                        : cat === 'tech'
-                        ? 'Tech'
+                        : cat === 'stocks'
+                        ? 'US Stocks'
+                        : cat === 'india'
+                        ? 'Indian Stocks'
+                        : cat === 'crypto'
+                        ? 'Crypto'
                         : cat === 'etfs'
                         ? 'ETFs'
-                        : 'High Beta'}
+                        : 'Commodities'}
                     </button>
                   ))}
                 </div>

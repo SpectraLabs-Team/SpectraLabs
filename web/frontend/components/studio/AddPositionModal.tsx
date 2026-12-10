@@ -324,7 +324,7 @@ export function AddPositionModal({
                     <div className="flex justify-between">
                       <dt className="text-ink/60">Projected Portfolio Weight:</dt>
                       <dd className="font-mono text-accent">
-                        {formatPercent(projectedWeight, 1)}
+                        {formatPercent(projectedWeight, 2)}
                       </dd>
                     </div>
                   </dl>

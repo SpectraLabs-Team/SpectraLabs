@@ -217,7 +217,7 @@ export function PortfolioStudio() {
             const sectorHhi = Object.values(sectorWeights).reduce((s, w) => s + w * w, 0);
             const compositeScore = Math.max(
               0,
-              Math.min(1, 0.45 * normWeightHhi + 0.35 * normVolHhi + 0.20 * sectorHhi)
+              Math.min(1, 0.40 * normWeightHhi + 0.30 * normVolHhi + 0.30 * sectorHhi)
             );
             const normBand =
               compositeScore >= 0.60

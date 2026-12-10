@@ -154,7 +154,7 @@ export function StressPanel({ simulations, horizonDays, backend }: { simulations
                 </motion.div>
               ) : (
                 <div className="mt-3 flex items-center gap-2">
-                  {s.source.kind === 'engine' ? <Badge tone="accent">/api/stress</Badge> : <Badge>shocked CSV → /api/risk</Badge>}
+                  {s.source.kind === 'engine' ? <Badge tone="accent">Engine Scenario</Badge> : <Badge>Shocked Portfolio</Badge>}
                 </div>
               )}
             </div>

@@ -252,7 +252,7 @@ export function CompanyResearch() {
                             : 'text-ink/55 hover:bg-ink/[0.04] hover:text-ink'
                         }`}
                       >
-                        {tab.label} ({count})
+                        {tab.label}
                       </button>
                     );
                   })}
@@ -274,7 +274,7 @@ export function CompanyResearch() {
                         }
                       }
                     }
-                    return merged;
+                    return merged.sort((a, b) => a.symbol.localeCompare(b.symbol));
                   })().map((c) => {
                     const badge =
                       c.category === 'etfs'

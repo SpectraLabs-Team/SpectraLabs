@@ -107,6 +107,18 @@ export function InstrumentsManager() {
     timestamp: number;
   } | null>(null);
 
+  useEffect(() => {
+    if (!modalOpen && !quoteResult) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (modalOpen) setModalOpen(false);
+        if (quoteResult) setQuoteResult(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [modalOpen, quoteResult]);
+
   const handleTestQuote = async (sym: string) => {
     setTestingQuoteSymbol(sym);
     try {

@@ -141,6 +141,15 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
   const [screenNameInput, setScreenNameInput] = useState<string>('');
   const [isSavingModalOpen, setIsSavingModalOpen] = useState<boolean>(false);
 
+  useEffect(() => {
+    if (!isSavingModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsSavingModalOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isSavingModalOpen]);
+
   // 1. Load userState['watchlist'] (Task 8 backwards compatibility)
   useEffect(() => {
     let alive = true;

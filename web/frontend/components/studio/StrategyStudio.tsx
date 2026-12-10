@@ -1298,7 +1298,7 @@ export function StrategyStudio() {
 
       {/* New Strategy Modal */}
       {showNewStrategyModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-lg rounded-2xl border border-ink/15 bg-panel p-6 shadow-2xl">
             <h3 className="text-base font-bold text-ink">Create New Strategy</h3>
             <p className="mt-1 text-xs text-ink/60">
@@ -1484,7 +1484,7 @@ export function StrategyStudio() {
 
       {/* Share Strategy Modal - Workspace scoped, public sharing deferred to M32 sandbox */}
       {showShareModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-md rounded-2xl border border-ink/15 bg-white p-6 shadow-2xl dark:bg-zinc-900">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-ink">Strategy Sharing</h3>
@@ -1509,14 +1509,14 @@ export function StrategyStudio() {
                   <input
                     type="text"
                     readOnly
-                    value={typeof window !== 'undefined' ? `${window.location.origin}/studio/strategies?id=${selectedStrategy?.id || ''}` : ''}
+                    value={typeof window !== 'undefined' ? `${window.location.origin}/studio?tab=strategies&id=${selectedStrategy?.id || ''}` : ''}
                     className="flex-1 rounded border border-ink/15 bg-ink/[0.03] px-2 py-1 text-[11px] font-mono text-ink/80 select-all"
                   />
                   <button
                     type="button"
                     onClick={() => {
                       if (typeof window !== 'undefined') {
-                        navigator.clipboard.writeText(`${window.location.origin}/studio/strategies?id=${selectedStrategy?.id || ''}`);
+                        navigator.clipboard.writeText(`${window.location.origin}/studio?tab=strategies&id=${selectedStrategy?.id || ''}`);
                         setCopiedLink(true);
                         setTimeout(() => setCopiedLink(false), 2000);
                       }

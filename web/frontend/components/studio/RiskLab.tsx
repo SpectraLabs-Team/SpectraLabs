@@ -172,10 +172,12 @@ export function RiskLab() {
   const setConfidence = (confidence: number) => setRiskParams({ confidence });
   const setSimulations = (sims: number) => {
     if (sims > limits.maxMonteCarloPaths) {
-      warning(
-        'Simulation Limit',
-        `${sims.toLocaleString()} paths requires a Plus Trader (₹499/mo) or Pro Trader plan. Clamped to ${limits.maxMonteCarloPaths.toLocaleString()} paths.`
-      );
+      if (simulations !== limits.maxMonteCarloPaths) {
+        warning(
+          'Simulation Limit',
+          `${sims.toLocaleString()} paths requires a Plus Trader (₹499/mo) or Pro Trader plan. Clamped to ${limits.maxMonteCarloPaths.toLocaleString()} paths.`
+        );
+      }
       setRiskParams({ simulations: limits.maxMonteCarloPaths });
       return;
     }
@@ -359,7 +361,7 @@ export function RiskLab() {
             display={`${simulations.toLocaleString()} paths`}
             hint={
               <>
-                <span>10k</span>
+                <span>{limits.maxMonteCarloPaths < 10_000 ? `${Math.round(limits.maxMonteCarloPaths / 1000)}k` : '10k'}</span>
                 <span>1M</span>
               </>
             }

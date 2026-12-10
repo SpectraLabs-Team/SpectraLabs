@@ -183,18 +183,26 @@ export function PortfolioStudio() {
         </GlassCard>
         <GlassCard className="p-5">
           <div className="flex items-center justify-between">
-            <p className="text-xs text-ink/60"><MetricLabel metric="hhi">HHI concentration</MetricLabel></p>
+            <p className="text-xs text-ink/60"><MetricLabel metric="hhi">HHI concentration (0–1)</MetricLabel></p>
             <Badge tone={band.tone}>{band.label}</Badge>
           </div>
-          <p className="num mt-2 text-2xl font-semibold text-ink">{formatNumber(stats.hhi, 4)}</p>
-          <p className="num mt-1 flex items-center gap-1.5 text-[11.5px] text-ink/50">
-            {formatNumber(stats.hhi * 10_000, 0)} pts · effective N {formatNumber(stats.effectiveN, 2)}
-            {hhiMatch && (
-              <span className="flex items-center gap-1 text-profit" title={`Engine HHI ${engineHhi}`}>
-                <CheckCircle2 className="h-3 w-3" /> engine
-              </span>
-            )}
-          </p>
+          {(() => {
+            const nPos = Math.max(1, positions.length);
+            const normHhi = nPos <= 1 ? 1 : Math.max(0, Math.min(1, (stats.hhi - 1 / nPos) / (1 - 1 / nPos)));
+            return (
+              <>
+                <p className="num mt-2 text-2xl font-semibold text-ink">{formatNumber(normHhi, 4)}</p>
+                <p className="num mt-1 flex items-center gap-1.5 text-[11.5px] text-ink/50">
+                  raw {formatNumber(stats.hhi, 4)} · effective N {formatNumber(stats.effectiveN, 2)}
+                  {hhiMatch && (
+                    <span className="flex items-center gap-1 text-profit" title={`Engine HHI ${engineHhi}`}>
+                      <CheckCircle2 className="h-3 w-3" /> engine
+                    </span>
+                  )}
+                </p>
+              </>
+            );
+          })()}
         </GlassCard>
         <GlassCard className="p-5">
           <p className="text-xs text-ink/60"><MetricLabel metric="risk_volatility">Model volatility</MetricLabel></p>

@@ -162,6 +162,15 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
     };
   }, [isOpen, embedded]);
 
+  useEffect(() => {
+    if (embedded || !onClose) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [embedded, onClose]);
+
   const allRows = useMemo(() => {
     const base = data?.sensitivities ?? [];
     const seen = new Set(base.map((r) => r.symbol));

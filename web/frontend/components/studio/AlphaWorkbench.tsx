@@ -376,7 +376,7 @@ export function AlphaWorkbench() {
                 <select
                   value={signalType}
                   onChange={(e) => setSignalType(e.target.value as typeof signalType)}
-                  className="mt-1.5 block w-full rounded-lg border border-ink/[0.12] bg-canvas px-3 py-2 text-xs text-ink focus:border-accent focus:outline-none"
+                  className="mt-1.5 block h-9 w-full truncate rounded-lg border border-ink/[0.12] bg-canvas px-3 pr-7 text-xs text-ink focus:border-accent focus:outline-none"
                 >
                   <option value="momentum_5d">5-Day Momentum (momentum_5d)</option>
                   <option value="mean_reversion_5d">5-Day Mean Reversion (mean_reversion_5d)</option>
@@ -394,7 +394,7 @@ export function AlphaWorkbench() {
                     value={customSignalName}
                     onChange={(e) => setCustomSignalName(e.target.value)}
                     placeholder="e.g. analyst_revisions_score"
-                    className="mt-1.5 block w-full rounded-lg border border-ink/[0.12] bg-canvas px-3 py-2 text-xs text-ink focus:border-accent focus:outline-none"
+                    className="mt-1.5 block h-9 w-full truncate rounded-lg border border-ink/[0.12] bg-canvas px-3 pr-7 text-xs text-ink focus:border-accent focus:outline-none"
                     required
                   />
                 </div>
@@ -433,7 +433,7 @@ export function AlphaWorkbench() {
                   <select
                     value={primaryHorizon}
                     onChange={(e) => setPrimaryHorizon(parseInt(e.target.value, 10))}
-                    className="mt-1.5 block w-full rounded-lg border border-ink/[0.12] bg-canvas px-3 py-2 text-xs text-ink focus:border-accent focus:outline-none"
+                    className="mt-1.5 block h-9 w-full truncate rounded-lg border border-ink/[0.12] bg-canvas px-3 pr-7 text-xs text-ink focus:border-accent focus:outline-none"
                   >
                     <option value={1}>1 Day</option>
                     <option value={5}>5 Days</option>
@@ -446,7 +446,7 @@ export function AlphaWorkbench() {
                   <select
                     value={quantileCount}
                     onChange={(e) => setQuantileCount(parseInt(e.target.value, 10))}
-                    className="mt-1.5 block w-full rounded-lg border border-ink/[0.12] bg-canvas px-3 py-2 text-xs text-ink focus:border-accent focus:outline-none"
+                    className="mt-1.5 block h-9 w-full truncate rounded-lg border border-ink/[0.12] bg-canvas px-3 pr-7 text-xs text-ink focus:border-accent focus:outline-none"
                   >
                     <option value={3}>3 (Tertiaries)</option>
                     <option value={5}>5 (Quintiles)</option>

@@ -307,7 +307,12 @@ export function AddPositionModal({
                     <div className="flex justify-between">
                       <dt className="text-ink/60">Position Market Value:</dt>
                       <dd className="font-mono font-medium text-ink">
-                        {formatCurrency(positionValue)}
+                        {positionValue.toLocaleString('en-US', {
+                          style: 'currency',
+                          currency: 'USD',
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}
                       </dd>
                     </div>
                     <div className="flex justify-between">

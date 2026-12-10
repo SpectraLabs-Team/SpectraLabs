@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Search, Plus, X, TrendingUp, Sparkles, Check } from 'lucide-react';
 import { CURATED_WATCHLIST_ITEMS, getEstimatedAssetVolatility, type CuratedAsset } from '@/lib/marketStatus';
@@ -28,17 +28,51 @@ export function AddPositionModal({
   const [price, setPrice] = useState(String(CURATED_WATCHLIST_ITEMS[0]?.defaultPrice ?? 100));
   const [volatility, setVolatility] = useState(() => String(getEstimatedAssetVolatility(CURATED_WATCHLIST_ITEMS[0]?.symbol ?? 'AAPL')));
   const [search, setSearch] = useState('');
+  const [liveResults, setLiveResults] = useState<CuratedAsset[]>([]);
   const [category, setCategory] = useState<'all' | 'tech' | 'etfs' | 'volatility'>('all');
 
+  useEffect(() => {
+    const q = search.trim();
+    if (q.length < 2) {
+      setLiveResults([]);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/paper/market/search?q=${encodeURIComponent(q)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        setLiveResults(
+          (data?.results || []).map((r: { symbol: string; name: string; type?: string }) => ({
+            symbol: r.symbol,
+            name: r.name,
+            category: r.type === 'CRYPTOCURRENCY' ? 'crypto' : r.symbol.endsWith('.NS') || r.symbol.endsWith('.BO') || r.symbol === '^NSEI' ? 'india' : 'stocks',
+            defaultPrice: 100,
+            changePct: 0,
+          }))
+        );
+      } catch {
+        // ignore search errors
+      }
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [search]);
+
   const filteredAssets = useMemo(() => {
-    return CURATED_WATCHLIST_ITEMS.filter((item) => {
+    const local = CURATED_WATCHLIST_ITEMS.filter((item) => {
       const matchCat = category === 'all' || item.category === category;
       const q = search.trim().toLowerCase();
       const matchSearch =
         !q || item.symbol.toLowerCase().includes(q) || item.name.toLowerCase().includes(q);
       return matchCat && matchSearch;
     });
-  }, [category, search]);
+    if (search.trim().length < 2) return local;
+    const merged = [...local];
+    for (const r of liveResults) {
+      if (!merged.some((m) => m.symbol === r.symbol)) merged.push(r);
+    }
+    return merged;
+  }, [category, search, liveResults]);
 
   const selectAsset = (asset: CuratedAsset) => {
     setSelectedAsset(asset);

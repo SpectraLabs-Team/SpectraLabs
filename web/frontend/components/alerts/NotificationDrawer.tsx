@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Bell, Check, CheckCheck, ChevronDown, ChevronRight, ExternalLink, Settings, X } from 'lucide-react';
@@ -127,6 +127,15 @@ function NotificationCard({ notification }: { notification: InboxNotification })
 
 export function NotificationDrawer() {
   const { drawerOpen, closeDrawer, notifications, unreadCount, markAllAsRead, loading } = useNotifications();
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeDrawer();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [drawerOpen, closeDrawer]);
 
   return (
     <AnimatePresence>

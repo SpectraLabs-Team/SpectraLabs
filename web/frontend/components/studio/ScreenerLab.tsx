@@ -935,7 +935,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
 
                 {/* CSV Export Button (Task 7) */}
                 <div className="flex items-center gap-2">
-                  <button type="button" onClick={handleExecuteRun} disabled={isRunning} className="flex items-center gap-1.5 rounded-xl border border-cyan-500/20 bg-cyan-500/10 px-3 py-1.5 text-xs font-semibold text-cyan-500 hover:bg-cyan-500/20 transition disabled:opacity-40">
+                  <button type="button" onClick={handleExecuteRun} disabled={isRunning || !screenResult} className="flex items-center gap-1.5 rounded-xl border border-cyan-500/20 bg-cyan-500/10 px-3 py-1.5 text-xs font-semibold text-cyan-500 hover:bg-cyan-500/20 transition disabled:opacity-40">
                     <RefreshCw className={cn('h-3.5 w-3.5', isRunning && 'animate-spin')} /> Rerun
                   </button>
                   <button type="button" onClick={handleExportCsv} disabled={!screenResult || screenResult.matches.length === 0} className="flex items-center gap-1.5 rounded-xl border border-ink/10 bg-canvas/70 px-3 py-1.5 text-xs font-semibold text-ink/80 hover:text-ink hover:bg-ink/[0.05] transition disabled:opacity-40">
@@ -1197,7 +1197,14 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
 
       {/* Save Screen Modal */}
       {isSavingModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setIsSavingModalOpen(false);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+        >
           <GlassCard className="w-full max-w-md p-5 rounded-2xl border border-ink/15 shadow-2xl">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-bold">
@@ -1205,6 +1212,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
               </h3>
               <button
                 type="button"
+                aria-label="Close modal"
                 onClick={() => setIsSavingModalOpen(false)}
                 className="p-1 text-ink/50 hover:text-ink"
               >

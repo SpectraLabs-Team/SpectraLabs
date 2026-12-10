@@ -680,10 +680,10 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
         </div>
         <div className="mt-2">
           <p className="num text-lg font-bold text-ink">
-            {cash(account.equity || 100_000, 0)}
+            ${cash(account.equity || 100_000, 0)}
           </p>
           <p className="mt-0.5 text-[11px] text-ink/60">
-            Cash: {cash(account.cash || 100_000, 0)} · Lev: {account.grossLeverage.toFixed(2)}x
+            Cash: ${cash(account.cash || 100_000, 0)} · Lev: {account.grossLeverage.toFixed(2)}x · Day P&amp;L: $0
           </p>
         </div>
       </GlassCard>
@@ -692,7 +692,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
 
   const renderRiskGauges = () => (
     <GlassCard key="risk_gauges" as="section" data-tour="overview-risk" className="overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between border-b border-ink/[0.06] px-5 py-4">
+      <div className="flex items-start justify-between gap-4 border-b border-ink/[0.06] px-5 py-4">
         <div>
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-accent" />
@@ -715,7 +715,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
         <button
           type="button"
           onClick={() => onTab('risk-center')}
-          className="text-xs font-medium text-accent hover:underline"
+          className="shrink-0 whitespace-nowrap text-xs font-medium text-accent hover:underline"
         >
           Manage Limits in Risk Center <ArrowRight className="inline h-3 w-3" />
         </button>
@@ -979,7 +979,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
         <button
           type="button"
           onClick={() => onTab('risk-center')}
-          className="text-xs font-medium text-accent hover:underline"
+          className="shrink-0 whitespace-nowrap text-xs font-medium text-accent hover:underline"
         >
           Controls <ArrowRight className="inline h-3 w-3" />
         </button>

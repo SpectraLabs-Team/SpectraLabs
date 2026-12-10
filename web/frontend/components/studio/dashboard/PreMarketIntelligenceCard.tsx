@@ -492,11 +492,11 @@ export function PreMarketIntelligenceCard() {
 
             {/* Opening Gap Probability Gauge */}
             <div className="rounded-xl border border-ink/10 bg-panel/40 p-4">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-ink/60">
                   Predicted Opening Sentiment
                 </span>
-                <span className="font-mono text-xs font-bold text-accent">
+                <span className="shrink-0 whitespace-nowrap font-mono text-xs font-bold text-accent">
                   {data.gap_prediction.probability_pct.toFixed(1)}% Confidence
                 </span>
               </div>
@@ -640,11 +640,11 @@ export function PreMarketIntelligenceCard() {
             {/* Interactive Pre-Market Operational Checklist */}
             <div className="flex flex-col justify-between rounded-xl border border-ink/10 bg-panel/40 p-4">
               <div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-ink/60">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="whitespace-nowrap text-xs font-semibold uppercase tracking-wider text-ink/60">
                     9:00 AM Open Checklist
                   </span>
-                  <div className="flex items-center gap-2 text-[10px]">
+                  <div className="flex shrink-0 items-center gap-2 whitespace-nowrap text-[10px]">
                     <button
                       type="button"
                       onClick={toggleHideDone}

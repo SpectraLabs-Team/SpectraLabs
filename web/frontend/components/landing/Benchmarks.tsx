@@ -11,6 +11,7 @@ import { useAuth } from '@/lib/auth';
 import { chartColors, useTheme } from '@/lib/theme';
 import { useEngineHealth } from '@/lib/useEngineHealth';
 import { cn, formatCompact, formatDuration } from '@/lib/utils';
+import { useLaunchStudio } from './Header';
 import { Segmented, Spinner } from '@/components/ui/primitives';
 
 type Metric = 'throughput' | 'time' | 'memory';
@@ -37,6 +38,7 @@ export function Benchmarks() {
   const cc = chartColors(useTheme().theme);
   const engine = useEngineHealth();
   const { isAuthenticated, openAuthModal } = useAuth();
+  const launch = useLaunchStudio();
   const [metric, setMetric] = useState<Metric>('throughput');
   const [live, setLive] = useState<Record<number, number> | null>(null);
   const [running, setRunning] = useState(false);
@@ -78,15 +80,18 @@ export function Benchmarks() {
   const rustLabel = live ? 'Spectra Labs (Rust) · your engine, live' : 'Spectra Labs (Rust)';
 
   return (
-    <section id="benchmarks" className="py-16">
-      <div className="mx-auto grid max-w-[1320px] gap-10 px-5 sm:px-8 lg:grid-cols-[0.42fr_1fr] lg:items-center">
-        <div className="min-w-0">
-          <p className="font-mono text-[11.5px] font-medium uppercase tracking-[0.22em] text-ink/60">Benchmarking</p>
-          <h2 className="mt-3 text-3xl font-bold leading-tight tracking-tight text-ink sm:text-[2.15rem]">
-            Real Performance.
-            <br />
-            Real Results.
-          </h2>
+    <>
+      <section id="benchmarks" className="scroll-mt-24 border-b border-ink/[0.08] py-24 lg:py-32">
+        <div className="mx-auto grid max-w-[1360px] gap-12 px-6 sm:px-10 lg:grid-cols-[0.42fr_1fr] lg:items-center">
+          <div className="min-w-0">
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.24em] text-accent">
+              04 · Engine Benchmarks
+            </p>
+            <h2 className="mt-4 text-3xl font-bold leading-[1.12] tracking-tight text-ink sm:text-[2.45rem]">
+              Real Performance.
+              <br />
+              Measured Honestly.
+            </h2>
           <p className="mt-4 text-sm leading-6 text-ink/65">
             Same VaR kernel, same machine: <span className="text-ink">{HEADLINE.speedupVsNumpy.toFixed(1)}× faster</span> than vectorised NumPy at {formatCompact(HEADLINE.largestPaths, 0)} paths, using{' '}
             <span className="text-ink">{HEADLINE.memoryRatio.toFixed(1)}× less memory</span>. A 10k-path VaR runs in {HEADLINE.smallMs ? formatDuration(HEADLINE.smallMs) : '—'}.
@@ -172,5 +177,40 @@ export function Benchmarks() {
         </div>
       </div>
     </section>
+
+      {/* Section 05: Get Started CTA Band */}
+      <section className="py-24 lg:py-28">
+        <div className="mx-auto flex max-w-[1360px] flex-col items-start justify-between gap-10 px-6 sm:px-10 lg:flex-row lg:items-end">
+          <div className="max-w-2xl">
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.24em] text-accent">
+              05 · Get Started
+            </p>
+            <h2 className="mt-4 text-3xl font-bold leading-[1.1] tracking-tight text-ink sm:text-[2.75rem]">
+              Validate your next strategy before risking real capital.
+            </h2>
+            <p className="mt-4 text-[15.5px] leading-7 text-ink/65">
+              Start on the free tier with interactive backtesting, statistical validation, and Learning Center modules—or
+              launch Quant Studio directly.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3.5">
+            <button
+              type="button"
+              onClick={launch}
+              className="group inline-flex items-center gap-2 rounded-full bg-accent px-7 py-3.5 text-sm font-bold text-onaccent transition-all hover:brightness-110 active:scale-[0.98]"
+            >
+              Launch Quant Studio
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            </button>
+            <Link
+              href="/learn"
+              className="inline-flex items-center rounded-full border border-ink/15 px-6 py-3.5 text-sm font-semibold text-ink transition hover:border-accent hover:text-accent"
+            >
+              Learning Center
+            </Link>
+          </div>
+        </div>
+      </section>
+    </>
   );
 }

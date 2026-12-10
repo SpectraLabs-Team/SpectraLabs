@@ -1,96 +1,94 @@
 'use client';
 
 import { motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight, CheckCircle2, Cpu, Database, LayoutDashboard, ShieldCheck } from 'lucide-react';
 
-const PILLARS = [
+const LAYERS = [
   {
     step: '01',
-    title: 'Quant Studio UI',
-    subtitle: 'Next.js 15 · React 19',
-    desc: 'Company Research, live Macro Ticker, Paper Trading, and interactive risk & benchmark visualizations.',
-    icon: LayoutDashboard,
+    title: 'Quant Studio Interface',
+    stack: 'Next.js 16 · React 19 · TypeScript',
+    desc: 'Interactive chart workspaces, Safe-AST code editor, SEC EDGAR company research, and real-time portfolio risk telemetry.',
   },
   {
     step: '02',
-    title: 'Async Orchestration',
-    subtitle: 'Axum 0.8 · Tokio · PostgreSQL',
-    desc: 'Streaming SSE job heartbeats, Alpaca broker proxy, SEC EDGAR ingestion, and hash-chained audit logs.',
-    icon: Database,
+    title: 'Async API & Broker Orchestration',
+    stack: 'Axum 0.8 · Tokio · PostgreSQL 16',
+    desc: 'Streaming SSE job progress, Alpaca paper proxy, live market ingestion, and tamper-evident hash-chained audit logs.',
   },
   {
     step: '03',
-    title: 'Std-Only Rust Engines',
-    subtitle: 'unsafe_code = "forbid"',
-    desc: 'Zero external runtime crates. Monte Carlo VaR, event-driven backtester, and DSR/CSCV validation.',
-    icon: Cpu,
+    title: 'Deterministic Rust Compute Core',
+    stack: 'Std-only Rust · unsafe_code = "forbid"',
+    desc: 'Zero external runtime dependencies in the simulation kernel. Monte Carlo VaR/CVaR, event-driven backtester, and DSR/CSCV validation.',
   },
 ];
 
-const PARITY_BADGES = [
+const INVARIANTS = [
   'Byte-exact C++ golden-file parity',
-  '39 backtester golden runs',
+  '39 backtester golden runs verified',
   '4,800 ledger operations verified',
   '0 unsafe code blocks',
 ];
 
+/**
+ * Section 6: Why users should trust SpectraLabs — architectural separation and deterministic verification.
+ */
 export function Architecture() {
   const reduce = useReducedMotion();
+
   return (
-    <section id="architecture" className="scroll-mt-24" aria-labelledby="architecture-title">
-      <div className="mx-auto max-w-[1320px] px-5 sm:px-8">
-        <p className="font-mono text-[11.5px] font-medium uppercase tracking-[0.22em] text-ink/60">Architecture</p>
-        <h2 id="architecture-title" className="mt-3 text-3xl font-bold tracking-tight text-ink sm:text-[2.15rem]">
-          Built for Speed. Verified Against C++.
-        </h2>
-        <p className="mt-3 text-sm leading-6 text-ink/60">
-          Clean separation between the interactive Quant Studio, async API orchestration, and deterministic Rust compute engines.
-        </p>
+    <section id="architecture" className="scroll-mt-24 border-b border-ink/[0.08] py-24 lg:py-32" aria-labelledby="architecture-title">
+      <div className="mx-auto grid max-w-[1360px] gap-14 px-6 sm:px-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-start">
+        {/* Left: Editorial Trust Anchor */}
+        <motion.div
+          initial={reduce ? false : { opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: '-80px' }}
+          transition={{ duration: 0.55 }}
+          className="lg:sticky lg:top-28"
+        >
+          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.24em] text-accent">
+            03 · Architecture &amp; Trust
+          </p>
+          <h2 id="architecture-title" className="mt-4 text-3xl font-bold leading-[1.12] tracking-tight text-ink sm:text-[2.65rem]">
+            Deterministic by construction. Verified against C++.
+          </h2>
+          <p className="mt-5 text-[15.5px] leading-7 text-ink/70">
+            Every simulation run is fingerprinted across dataset, strategy, and configuration hashes—so results are
+            reproducible months later, not ephemeral numbers on a screen.
+          </p>
 
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
-          {PILLARS.map((p, i) => {
-            const Icon = p.icon;
-            return (
-              <motion.div
-                key={p.step}
-                initial={reduce ? false : { opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: '-40px' }}
-                transition={{ delay: i * 0.08, duration: 0.4 }}
-                className="glass relative flex flex-col justify-between p-6"
-              >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-accent/25 bg-accent/10 text-accent">
-                      <Icon className="h-4 w-4" />
-                    </span>
-                    <span className="font-mono text-xs text-ink/35">{p.step}</span>
-                  </div>
-                  <h3 className="mt-4 text-base font-semibold text-ink">{p.title}</h3>
-                  <p className="mt-0.5 font-mono text-[11px] text-accent">{p.subtitle}</p>
-                  <p className="mt-2.5 text-xs leading-5 text-ink/60">{p.desc}</p>
-                </div>
-                {i < PILLARS.length - 1 && (
-                  <ArrowRight className="mt-4 hidden h-4 w-4 text-ink/25 md:block self-end" />
-                )}
-              </motion.div>
-            );
-          })}
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink/[0.08] bg-panel/60 px-5 py-3.5">
-          <div className="flex items-center gap-2 text-xs font-semibold text-ink">
-            <ShieldCheck className="h-4 w-4 text-profit" />
-            <span>Frozen C++ Golden-File Parity</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 font-mono text-[11px] text-ink/65">
-            {PARITY_BADGES.map((b) => (
-              <span key={b} className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-profit" />
-                {b}
-              </span>
+          <ul className="mt-8 space-y-2.5 border-t border-ink/10 pt-6 font-mono text-xs text-ink/70">
+            {INVARIANTS.map((inv) => (
+              <li key={inv} className="flex items-center gap-2.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden />
+                <span>{inv}</span>
+              </li>
             ))}
-          </div>
+          </ul>
+        </motion.div>
+
+        {/* Right: Staggered Architectural Strata */}
+        <div className="space-y-4">
+          {LAYERS.map((layer, i) => (
+            <motion.div
+              key={layer.step}
+              initial={reduce ? false : { opacity: 0, x: 18 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true, margin: '-50px' }}
+              transition={{ duration: 0.5, delay: i * 0.08 }}
+              className="group rounded-2xl border border-ink/12 bg-panel/60 p-6 transition-colors hover:border-accent/40 sm:p-7"
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div className="flex items-baseline gap-4">
+                  <span className="font-mono text-xs font-semibold text-accent">{layer.step}</span>
+                  <h3 className="text-lg font-bold tracking-tight text-ink">{layer.title}</h3>
+                </div>
+                <span className="font-mono text-[11px] text-ink/50">{layer.stack}</span>
+              </div>
+              <p className="mt-3 pl-8 text-sm leading-6 text-ink/70">{layer.desc}</p>
+            </motion.div>
+          ))}
         </div>
       </div>
     </section>

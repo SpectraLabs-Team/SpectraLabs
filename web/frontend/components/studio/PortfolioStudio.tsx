@@ -217,18 +217,19 @@ export function PortfolioStudio() {
             const sectorHhi = Object.values(sectorWeights).reduce((s, w) => s + w * w, 0);
             const compositeScore = Math.max(
               0,
-              Math.min(1, 0.40 * normWeightHhi + 0.30 * normVolHhi + 0.30 * sectorHhi)
+              Math.min(1, 0.35 * Math.sqrt(stats.hhi) + 0.30 * Math.sqrt(volHhi) + 0.35 * Math.sqrt(sectorHhi))
             );
             const normBand =
-              compositeScore >= 0.60
+              compositeScore >= 0.80
                 ? { label: 'Severe', tone: 'loss' as const }
-                : compositeScore >= 0.35
+                : compositeScore >= 0.60
                 ? { label: 'Concentrated', tone: 'caution' as const }
-                : compositeScore >= 0.20
+                : compositeScore >= 0.40
                 ? { label: 'Moderate', tone: 'caution' as const }
-                : compositeScore >= 0.08
+                : compositeScore >= 0.20
                 ? { label: 'Balanced', tone: 'profit' as const }
                 : { label: 'Well Diversified', tone: 'profit' as const };
+            (window as any).__spectraNormBand = normBand;
             return (
               <>
                 <div className="flex items-center justify-between">
@@ -282,7 +283,9 @@ export function PortfolioStudio() {
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-sm font-semibold text-ink">Concentration check</h2>
-                <Badge tone={concentrationTone(stats.concentrationRisk)}>{stats.concentrationRisk}</Badge>
+                <Badge tone={(window as any).__spectraNormBand?.tone || concentrationTone(stats.concentrationRisk)}>
+                  {(window as any).__spectraNormBand?.label || stats.concentrationRisk}
+                </Badge>
               </div>
               <p className="mt-1 max-w-2xl text-xs leading-relaxed text-ink/55">
                 Gross weights are measured on absolute exposure, so long and short books are compared consistently.

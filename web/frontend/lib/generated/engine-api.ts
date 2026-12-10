@@ -3640,6 +3640,8 @@ export interface components {
             fast?: number;
             /** @description Optional note recorded with the run. */
             note?: string;
+            /** @description Optional strategy parameters; when omitted for `sma_cross`, `fast` and `slow` are used. */
+            params?: Record<string, never> | null;
             /**
              * Format: int32
              * @description Job priority, -10 through 10.
@@ -3650,6 +3652,8 @@ export interface components {
              * @description Long SMA period; 2 through 1,000 and greater than `fast`.
              */
             slow?: number;
+            /** @description Built-in strategy name (e.g. `sma_cross`, `zscore_reversion`, `buy_and_hold`, `equal_weight`). */
+            strategy?: string;
         };
         /** @description `POST /api/v1/uploads/sessions` body. */
         CreateSession: {

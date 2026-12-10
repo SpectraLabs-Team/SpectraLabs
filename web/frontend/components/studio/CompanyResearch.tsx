@@ -501,7 +501,7 @@ function Header({ profile, onExport }: { profile: ProfileView; onExport: () => v
         <button
           type="button"
           onClick={onExport}
-          className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-lg border border-ink/15 px-3 py-2 text-xs font-semibold text-ink hover:border-accent"
+          className="inline-flex w-full shrink-0 whitespace-nowrap sm:w-auto items-center justify-center gap-2 rounded-lg border border-ink/15 px-3 py-2 text-xs font-semibold text-ink hover:border-accent"
         >
           <Download className="h-4 w-4" aria-hidden /> Export CSV
         </button>
@@ -906,7 +906,16 @@ function HistoryChart({ history }: { history: ValuationHistoryView }) {
           </span>
           <span className="text-ink/60">
             Percentile in {history.window_years}-year history:{' '}
-            <span className="font-mono font-semibold text-ink">{history.percentile === null ? DASH : `${history.percentile.toFixed(0)}th`}</span>
+            <span className="font-mono font-semibold text-ink">
+              {history.percentile === null
+                ? DASH
+                : (() => {
+                    const n = Math.round(history.percentile);
+                    const mod100 = n % 100;
+                    const suffix = mod100 >= 11 && mod100 <= 13 ? 'th' : n % 10 === 1 ? 'st' : n % 10 === 2 ? 'nd' : n % 10 === 3 ? 'rd' : 'th';
+                    return `${n}${suffix}`;
+                  })()}
+            </span>
           </span>
         </div>
         <div className="flex items-center gap-4 font-mono text-[11px] text-ink/55">

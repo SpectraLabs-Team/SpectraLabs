@@ -182,15 +182,21 @@ export function PortfolioStudio() {
           <p className="num mt-1 text-[11.5px] text-ink/50">Σ |quantity × price|</p>
         </GlassCard>
         <GlassCard className="p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-xs text-ink/60"><MetricLabel metric="hhi">HHI concentration (0–1)</MetricLabel></p>
-            <Badge tone={band.tone}>{band.label}</Badge>
-          </div>
           {(() => {
             const nPos = Math.max(1, positions.length);
             const normHhi = nPos <= 1 ? 1 : Math.max(0, Math.min(1, (stats.hhi - 1 / nPos) / (1 - 1 / nPos)));
+            const normBand =
+              normHhi > 0.25
+                ? { label: 'Highly Concentrated', tone: 'loss' as const }
+                : normHhi >= 0.15
+                ? { label: 'Moderate', tone: 'caution' as const }
+                : { label: 'Diversified', tone: 'profit' as const };
             return (
               <>
+                <div className="flex items-center justify-between">
+                  <p className="text-xs text-ink/60"><MetricLabel metric="hhi">HHI concentration (0–1)</MetricLabel></p>
+                  <Badge tone={normBand.tone}>{normBand.label}</Badge>
+                </div>
                 <p className="num mt-2 text-2xl font-semibold text-ink">{formatNumber(normHhi, 4)}</p>
                 <p className="num mt-1 flex items-center gap-1.5 text-[11.5px] text-ink/50">
                   raw {formatNumber(stats.hhi, 4)} · effective N {formatNumber(stats.effectiveN, 2)}

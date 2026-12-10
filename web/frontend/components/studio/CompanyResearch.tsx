@@ -94,8 +94,22 @@ export function CompanyResearch() {
       // comprehensive baseline profile synthesizer so users can seamlessly research 
       // any company, inspect tie-out checks, evaluate scorecard rules, and view statements!
       const fallback = getFallbackCompanyProfile(symbol, asOfInput || undefined);
+      let secLive = false;
+      try {
+        const secRes = await fetch(`/api/research/sec?symbol=${encodeURIComponent(symbol)}`);
+        if (secRes.ok) {
+          const sec = await secRes.json();
+          if (sec?.found) {
+            secLive = true;
+            fallback.period = sec.period || fallback.period;
+            if (sec.filed) fallback.as_of = sec.filed;
+          }
+        }
+      } catch {
+        // ignore SEC fetch errors
+      }
       setProfile(fallback);
-      setIsFallback(true);
+      setIsFallback(!secLive);
       setStatus({ kind: 'idle' });
       setHistory(getFallbackValuationHistory(symbol, multiple, asOfInput || undefined));
     }
@@ -252,7 +266,7 @@ export function CompanyResearch() {
                             : 'text-ink/55 hover:bg-ink/[0.04] hover:text-ink'
                         }`}
                       >
-                        {tab.label} ({count})
+                        {tab.label}
                       </button>
                     );
                   })}
@@ -274,7 +288,7 @@ export function CompanyResearch() {
                         }
                       }
                     }
-                    return merged;
+                    return merged.sort((a, b) => a.symbol.localeCompare(b.symbol));
                   })().map((c) => {
                     const badge =
                       c.category === 'etfs'

@@ -185,11 +185,16 @@ export function PortfolioStudio() {
           {(() => {
             const nPos = Math.max(1, positions.length);
             const normWeightHhi = nPos <= 1 ? 1 : Math.max(0, Math.min(1, (stats.hhi - 1 / nPos) / (1 - 1 / nPos)));
-            const totalVolRisk = positions.reduce((s, p) => s + Math.abs(p.quantity * p.price) * (p.volatility || 0.2), 0);
+            const totalVolRisk = positions.reduce(
+              (s, p) => s + Math.abs(p.quantity * p.price) * (p.volatility ?? getEstimatedAssetVolatility(p.symbol)),
+              0
+            );
             const volHhi =
               totalVolRisk > 0
                 ? positions.reduce((s, p) => {
-                    const rw = (Math.abs(p.quantity * p.price) * (p.volatility || 0.2)) / totalVolRisk;
+                    const rw =
+                      (Math.abs(p.quantity * p.price) * (p.volatility ?? getEstimatedAssetVolatility(p.symbol))) /
+                      totalVolRisk;
                     return s + rw * rw;
                   }, 0)
                 : stats.hhi;

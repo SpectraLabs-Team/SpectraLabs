@@ -184,20 +184,53 @@ export function PortfolioStudio() {
         <GlassCard className="p-5">
           {(() => {
             const nPos = Math.max(1, positions.length);
-            const normHhi = nPos <= 1 ? 1 : Math.max(0, Math.min(1, (stats.hhi - 1 / nPos) / (1 - 1 / nPos)));
+            const normWeightHhi = nPos <= 1 ? 1 : Math.max(0, Math.min(1, (stats.hhi - 1 / nPos) / (1 - 1 / nPos)));
+            const totalVolRisk = positions.reduce((s, p) => s + Math.abs(p.quantity * p.price) * (p.volatility || 0.2), 0);
+            const volHhi =
+              totalVolRisk > 0
+                ? positions.reduce((s, p) => {
+                    const rw = (Math.abs(p.quantity * p.price) * (p.volatility || 0.2)) / totalVolRisk;
+                    return s + rw * rw;
+                  }, 0)
+                : stats.hhi;
+            const normVolHhi = nPos <= 1 ? 1 : Math.max(0, Math.min(1, (volHhi - 1 / nPos) / (1 - 1 / nPos)));
+            const inferSector = (sym: string) => {
+              const s = sym.toUpperCase();
+              if (/^(AAPL|MSFT|NVDA|GOOGL|GOOG|META|AMZN|TSLA|AMD|INTC|AVGO|ORCL|CRM|ADBE|NFLX|PLTR|SNOW|CRWD|NET|ARM|MU|TCS\.NS|INFY\.NS|WIPRO\.NS|HCLTECH\.NS|TECHM\.NS)$/.test(s)) return 'Tech';
+              if (/^(JPM|BAC|GS|MS|V|MA|BLK|PYPL|HDFCBANK\.NS|ICICIBANK\.NS|SBIN\.NS|KOTAKBANK\.NS|AXISBANK\.NS|BAJFINANCE\.NS)$/.test(s)) return 'Financials';
+              if (/^(CL=F|BZ=F|GC=F|SI=F|NG=F|HG=F|GLD|SLV|USO|XOM|CVX|ONGC\.NS|BPCL\.NS)$/.test(s)) return 'Commodities/Energy';
+              if (s.includes('/USD') || /^(BTC|ETH|SOL|DOGE|AVAX|LINK|XRP)$/.test(s)) return 'Crypto';
+              if (/^(SPY|QQQ|IWM|DIA|TLT|\^NSEI)$/.test(s)) return 'Index/ETF';
+              return s;
+            };
+            const sectorWeights: Record<string, number> = {};
+            const totalGross = stats.grossExposure || 1;
+            for (const p of positions) {
+              const sec = inferSector(p.symbol);
+              sectorWeights[sec] = (sectorWeights[sec] || 0) + Math.abs(p.quantity * p.price) / totalGross;
+            }
+            const sectorHhi = Object.values(sectorWeights).reduce((s, w) => s + w * w, 0);
+            const compositeScore = Math.max(
+              0,
+              Math.min(1, 0.45 * normWeightHhi + 0.35 * normVolHhi + 0.20 * sectorHhi)
+            );
             const normBand =
-              normHhi > 0.25
-                ? { label: 'Highly Concentrated', tone: 'loss' as const }
-                : normHhi >= 0.15
+              compositeScore >= 0.60
+                ? { label: 'Severe', tone: 'loss' as const }
+                : compositeScore >= 0.35
+                ? { label: 'Concentrated', tone: 'caution' as const }
+                : compositeScore >= 0.20
                 ? { label: 'Moderate', tone: 'caution' as const }
-                : { label: 'Diversified', tone: 'profit' as const };
+                : compositeScore >= 0.08
+                ? { label: 'Balanced', tone: 'profit' as const }
+                : { label: 'Well Diversified', tone: 'profit' as const };
             return (
               <>
                 <div className="flex items-center justify-between">
-                  <p className="text-xs text-ink/60"><MetricLabel metric="hhi">HHI concentration (0–1)</MetricLabel></p>
+                  <p className="text-xs text-ink/60"><MetricLabel metric="hhi">Concentration (0–1)</MetricLabel></p>
                   <Badge tone={normBand.tone}>{normBand.label}</Badge>
                 </div>
-                <p className="num mt-2 text-2xl font-semibold text-ink">{formatNumber(normHhi, 4)}</p>
+                <p className="num mt-2 text-2xl font-semibold text-ink">{formatNumber(compositeScore, 4)}</p>
                 <p className="num mt-1 flex items-center gap-1.5 text-[11.5px] text-ink/50">
                   raw {formatNumber(stats.hhi, 4)} · effective N {formatNumber(stats.effectiveN, 2)}
                   {hhiMatch && (

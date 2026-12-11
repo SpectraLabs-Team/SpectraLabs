@@ -7,7 +7,7 @@ import { useRef } from 'react';
 import { SAMPLE_CSV, parseCsv } from '@/lib/portfolio';
 import { formatCurrency } from '@/lib/utils';
 import { useLaunchStudio } from './Header';
-import { QuantitativeManifold3D } from './QuantitativeManifold3D';
+import { BullBearScene3D } from './BullBearScene3D';
 
 const SAMPLE_POSITIONS = parseCsv(SAMPLE_CSV).positions;
 
@@ -64,8 +64,8 @@ export function Hero() {
         }}
       />
 
-      {/* 3D Volatility Skew Surface, Market Pillars & Multi-Horizon Trajectories */}
-      <QuantitativeManifold3D className="pointer-events-none absolute inset-0 -z-20" />
+      {/* Sculptural 3D Bull & Bear Market Confrontation */}
+      <BullBearScene3D className="pointer-events-none absolute inset-0 -z-20" />
 
       {/* Editorial directional vignette keeping left typography sharp */}
       <div

@@ -9,6 +9,7 @@ import { SAMPLE_CSV, parseCsv } from '@/lib/portfolio';
 import { formatCurrency } from '@/lib/utils';
 import { useLaunchStudio } from './Header';
 import { BullBearScene3D } from './BullBearScene3D';
+import { NetworkBullBear3D } from './NetworkBullBear3D';
 
 const SAMPLE_POSITIONS = parseCsv(SAMPLE_CSV).positions;
 
@@ -33,6 +34,7 @@ export function Hero() {
   const sectionRef = useRef<HTMLElement>(null);
   const launch = useLaunchStudio();
   const [pointer, setPointer] = useState({ x: 0, y: 0 });
+  const [modelsReady, setModelsReady] = useState(true);
 
   useEffect(() => {
     if (reduce) return;
@@ -67,26 +69,34 @@ export function Hero() {
       ref={sectionRef}
       className="dark relative isolate flex min-h-[740px] flex-col justify-between overflow-hidden bg-[#070709] text-[#F4F0E8] lg:min-h-[100svh]"
     >
-      {/* Cinematic Sculpted Bull & Bear Confrontation Backdrop with Scroll Dolly & Pointer Parallax */}
-      <motion.div
-        aria-hidden
-        style={{
-          scale: bgScale,
-          x: reduce ? 0 : pointer.x * -10,
-          y: reduce ? 0 : pointer.y * -6,
-        }}
-        className="pointer-events-none absolute -inset-4 -z-30 transition-transform duration-700 ease-out will-change-transform"
-      >
-        <Image
-          src="/images/hero-bull-bear.jpg"
-          alt=""
-          fill
-          priority
-          unoptimized
-          sizes="100vw"
-          className="object-cover object-[center_58%] sm:object-[center_54%]"
-        />
-      </motion.div>
+      {/* Fallback Cinematic Plate when /models/bull.glb & bear.glb are not yet mounted */}
+      {!modelsReady && (
+        <motion.div
+          aria-hidden
+          style={{
+            scale: bgScale,
+            x: reduce ? 0 : pointer.x * -10,
+            y: reduce ? 0 : pointer.y * -6,
+          }}
+          className="pointer-events-none absolute -inset-4 -z-30 transition-transform duration-700 ease-out will-change-transform"
+        >
+          <Image
+            src="/images/hero-bull-bear.jpg"
+            alt=""
+            fill
+            priority
+            unoptimized
+            sizes="100vw"
+            className="object-cover object-[center_58%] sm:object-[center_54%]"
+          />
+        </motion.div>
+      )}
+
+      {/* 3D Surface-Sampled Network Bull & Bear (activates automatically when /models/bull.glb & bear.glb exist) */}
+      <NetworkBullBear3D
+        className="pointer-events-none absolute inset-0 -z-25 h-full w-full"
+        onModelsUnavailable={() => setModelsReady(false)}
+      />
 
       {/* Atmospheric Embers & Mist Overlay */}
       <BullBearScene3D className="pointer-events-none absolute inset-0 -z-20 h-full w-full" />

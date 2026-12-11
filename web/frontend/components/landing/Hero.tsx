@@ -133,18 +133,6 @@ export function Hero() {
               </a>
             </motion.div>
           </div>
-
-          {/* Subtle Mathematical Coordinate Readout on Desktop */}
-          <motion.div
-            {...reveal(0.28)}
-            className="hidden border-l border-[#F4F0E8]/15 pl-6 font-mono text-[11px] leading-6 text-[#A1A1AA] lg:col-span-4 lg:block"
-          >
-            <p className="text-[#C8A96E]">MODEL SURFACE · σ(K, T)</p>
-            <p className="mt-1 text-[#F4F0E8]/80">dSₜ = μSₜ dt + σ(K, T) Sₜ dWₜ</p>
-            <p className="mt-2 text-[#A1A1AA]/75">
-              Zero look-ahead bar loop · Monte Carlo VaR/CVaR · DSR / CSCV Overfitting Defense
-            </p>
-          </motion.div>
         </div>
       </motion.div>
 

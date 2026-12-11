@@ -4,69 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import * as THREE from 'three';
 
-const VERTEX_SHADER = /* glsl */ `
-  uniform float uTime;
-  uniform float uScroll;
-  varying vec3 vNormalView;
-  varying vec3 vViewPos;
-  varying float vHarmonic;
-
-  void main() {
-    float phase = position.x * 1.45 + position.y * 1.15 - position.z * 1.3;
-    float wave = sin(phase + uTime * 0.75) * 0.045 + cos(position.z * 2.2 - uTime * 0.5) * 0.025;
-    vec3 displaced = position + normal * (wave * (1.0 + uScroll * 0.5));
-
-    vec4 mvPos = modelViewMatrix * vec4(displaced, 1.0);
-    vViewPos = -mvPos.xyz;
-    vNormalView = normalize(normalMatrix * normal);
-    vHarmonic = 0.5 + 0.5 * sin(phase + uTime * 0.6);
-
-    gl_Position = projectionMatrix * mvPos;
-  }
-`;
-
-const FRAGMENT_SHADER = /* glsl */ `
-  uniform float uTime;
-  varying vec3 vNormalView;
-  varying vec3 vViewPos;
-  varying float vHarmonic;
-
-  void main() {
-    vec3 N = normalize(vNormalView);
-    vec3 V = normalize(vViewPos);
-
-    // Dual institutional key + rim lighting
-    vec3 L1 = normalize(vec3(0.65, 0.85, 0.75));
-    vec3 L2 = normalize(vec3(-0.85, -0.45, 0.35));
-
-    float diff1 = max(dot(N, L1), 0.0);
-    float diff2 = max(dot(N, L2), 0.0);
-    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.8);
-
-    // Specular metallic highlight
-    vec3 H = normalize(L1 + V);
-    float spec = pow(max(dot(N, H), 0.0), 42.0);
-
-    vec3 graphite = vec3(0.055, 0.058, 0.075);
-    vec3 silver = vec3(0.76, 0.78, 0.82);
-    vec3 champagne = vec3(0.784, 0.663, 0.431); // #C8A96E
-    vec3 ivory = vec3(0.957, 0.941, 0.910);     // #F4F0E8
-
-    vec3 base = mix(graphite, silver * 0.42, diff1 * 0.75 + diff2 * 0.25);
-    base = mix(base, champagne, fresnel * (0.55 + 0.45 * vHarmonic));
-    base += ivory * spec * 0.55;
-
-    // Subtle contour bands along harmonic phase
-    float contour = smoothstep(0.92, 0.99, abs(sin(vHarmonic * 18.0 - uTime * 0.4)));
-    base = mix(base, champagne * 1.15, contour * 0.28);
-
-    gl_FragColor = vec4(base, 0.94);
-  }
-`;
-
 /**
- * Sculptural 3D Mathematical Harmonic Manifold + Metallic Covariance Orbitals + Phase-Space Particles.
- * Custom GLSL shaders with scroll-linked rotation/scale and pointer parallax.
+ * 3D Quantitative Market Surface, Trajectory Ribbons & Precision Coordinate Bars.
+ * Represents multi-horizon return trajectories, volatility skew surfaces, and discrete market bars
+ * in a tilted architectural 3D coordinate space.
  */
 export function QuantitativeManifold3D({ className }: { className?: string }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -91,93 +32,169 @@ export function QuantitativeManifold3D({ className }: { className?: string }) {
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
-    camera.position.set(0, 0.2, 8.2);
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+    camera.position.set(0.4, 3.1, 8.8);
+    camera.lookAt(0.4, 0.15, 0);
 
     const root = new THREE.Group();
-    root.position.set(1.65, 0.05, 0);
+    root.position.set(1.75, -0.25, 0);
+    root.rotation.set(0.12, -0.48, 0);
     scene.add(root);
 
-    // 1. Central Harmonic Torus-Knot Manifold with custom GLSL shader
-    const uniforms = {
-      uTime: { value: 0 },
-      uScroll: { value: 0 },
-    };
-    const knotGeo = new THREE.TorusKnotGeometry(1.55, 0.36, 220, 44, 2, 3);
-    const knotMat = new THREE.ShaderMaterial({
-      vertexShader: VERTEX_SHADER,
-      fragmentShader: FRAGMENT_SHADER,
-      uniforms,
-      transparent: true,
-    });
-    const knotMesh = new THREE.Mesh(knotGeo, knotMat);
-    root.add(knotMesh);
+    // 1. 3D Volatility / Probability Surface Grid
+    const segX = 44;
+    const segZ = 32;
+    const surfaceGeo = new THREE.PlaneGeometry(7.6, 5.2, segX, segZ);
+    surfaceGeo.rotateX(-Math.PI / 2);
 
-    // Fine metallic wireframe cage hugging the manifold
-    const cageGeo = new THREE.TorusKnotGeometry(1.56, 0.365, 96, 16, 2, 3);
-    const cageMat = new THREE.MeshBasicMaterial({
-      color: 0xc8a96e,
+    const sPos = surfaceGeo.attributes.position as THREE.BufferAttribute;
+    const sBase = new Float32Array(sPos.array.length);
+    sBase.set(sPos.array as Float32Array);
+
+    const sColors = new Float32Array(sPos.count * 3);
+    surfaceGeo.setAttribute('color', new THREE.BufferAttribute(sColors, 3));
+
+    const surfaceMat = new THREE.MeshBasicMaterial({
+      vertexColors: true,
       wireframe: true,
       transparent: true,
-      opacity: 0.12,
+      opacity: 0.34,
     });
-    const cageMesh = new THREE.Mesh(cageGeo, cageMat);
-    root.add(cageMesh);
+    const surfaceMesh = new THREE.Mesh(surfaceGeo, surfaceMat);
+    surfaceMesh.position.y = -0.85;
+    root.add(surfaceMesh);
 
-    // 2. Three Tilted Metallic Covariance Orbital Filaments
-    const orbitSpecs = [
-      { radius: 2.85, tube: 0.009, color: 0xc8a96e, opacity: 0.45, rx: 1.05, ry: 0.35, rz: 0.2 },
-      { radius: 3.35, tube: 0.007, color: 0xf4f0e8, opacity: 0.22, rx: -0.65, ry: 0.9, rz: -0.3 },
-      { radius: 3.85, tube: 0.006, color: 0xa1a1aa, opacity: 0.18, rx: 0.4, ry: -0.7, rz: 0.85 },
+    // 2. Precision Coordinate Base Axes
+    const axesPoints = [
+      new THREE.Vector3(-3.8, -0.85, 2.6),
+      new THREE.Vector3(3.8, -0.85, 2.6),
+      new THREE.Vector3(-3.8, -0.85, 2.6),
+      new THREE.Vector3(-3.8, -0.85, -2.6),
+      new THREE.Vector3(-3.8, -0.85, -2.6),
+      new THREE.Vector3(-3.8, 1.85, -2.6),
     ];
-    const orbits: { mesh: THREE.Mesh; geo: THREE.TorusGeometry; mat: THREE.MeshBasicMaterial; speed: number }[] = [];
-    orbitSpecs.forEach((spec, idx) => {
-      const geo = new THREE.TorusGeometry(spec.radius, spec.tube, 12, 160);
+    const axesGeo = new THREE.BufferGeometry().setFromPoints(axesPoints);
+    const axesMat = new THREE.LineBasicMaterial({
+      color: 0xc8a96e,
+      transparent: true,
+      opacity: 0.35,
+    });
+    const axesLines = new THREE.LineSegments(axesGeo, axesMat);
+    root.add(axesLines);
+
+    // 3. Discrete 3D Market Price / Volume Pillars along the primary trajectory
+    const barCount = 26;
+    const barGeo = new THREE.BoxGeometry(0.11, 1, 0.11);
+    const barMeshes: { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; phase: number; baseH: number }[] = [];
+
+    for (let i = 0; i < barCount; i++) {
+      const u = i / (barCount - 1);
+      const x = -3.2 + u * 6.4;
+      const trend = -0.35 + u * 1.65 + Math.sin(u * 5.2) * 0.28 + Math.cos(u * 11.0) * 0.12;
+      const h = Math.max(0.22, trend + 0.85);
+      const isUp = Math.sin(u * 11.0 + 0.4) > -0.25;
       const mat = new THREE.MeshBasicMaterial({
+        color: isUp ? 0xc8a96e : 0xa1a1aa,
+        transparent: true,
+        opacity: isUp ? 0.62 : 0.32,
+      });
+      const mesh = new THREE.Mesh(barGeo, mat);
+      mesh.position.set(x, -0.85 + h * 0.5, 0.55);
+      mesh.scale.y = h;
+      root.add(mesh);
+      barMeshes.push({ mesh, mat, phase: i * 0.35, baseH: h });
+    }
+
+    // 4. Three Multi-Horizon Quantitative Trajectory Curves (Sharpe / Equity / Benchmark)
+    const curveSpecs = [
+      { z: 0.55, amp: 0.28, freq: 5.2, lift: 1.75, color: 0xf4f0e8, opacity: 0.92 },
+      { z: -0.45, amp: 0.22, freq: 4.1, lift: 1.35, color: 0xc8a96e, opacity: 0.78 },
+      { z: -1.35, amp: 0.16, freq: 3.3, lift: 0.95, color: 0x94a3b8, opacity: 0.45 },
+    ];
+    const curvePtsCount = 80;
+    const trajectories: {
+      geo: THREE.BufferGeometry;
+      mat: THREE.LineBasicMaterial;
+      spec: (typeof curveSpecs)[number];
+    }[] = [];
+
+    for (const spec of curveSpecs) {
+      const pts = new Float32Array(curvePtsCount * 3);
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pts, 3));
+      const mat = new THREE.LineBasicMaterial({
         color: spec.color,
         transparent: true,
         opacity: spec.opacity,
       });
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.rotation.set(spec.rx, spec.ry, spec.rz);
-      root.add(mesh);
-      orbits.push({ mesh, geo, mat, speed: (idx % 2 === 0 ? 1 : -1) * (0.06 + idx * 0.025) });
-    });
-
-    // 3. Phase-Space Stochastic Particle Cloud (1,200 nodes)
-    const particleCount = 1200;
-    const pPositions = new Float32Array(particleCount * 3);
-    const pColors = new Float32Array(particleCount * 3);
-    let seed = 918273;
-    const rand = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
-
-    for (let i = 0; i < particleCount; i++) {
-      const theta = rand() * Math.PI * 2;
-      const phi = Math.acos(2 * rand() - 1);
-      const r = 2.4 + Math.pow(rand(), 0.7) * 3.1;
-      pPositions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-      pPositions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta) * 0.78;
-      pPositions[i * 3 + 2] = r * Math.cos(phi);
-
-      const isGold = rand() > 0.62;
-      pColors[i * 3] = isGold ? 0.78 : 0.88;
-      pColors[i * 3 + 1] = isGold ? 0.66 : 0.87;
-      pColors[i * 3 + 2] = isGold ? 0.43 : 0.84;
+      const line = new THREE.Line(geo, mat);
+      root.add(line);
+      trajectories.push({ geo, mat, spec });
     }
 
+    // 5. Sparse Coordinate Lattice Points above the surface
+    const pCount = 260;
+    const pPos = new Float32Array(pCount * 3);
+    let seed = 424242;
+    const rand = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+    for (let i = 0; i < pCount; i++) {
+      pPos[i * 3] = (rand() - 0.5) * 7.8;
+      pPos[i * 3 + 1] = -0.6 + rand() * 2.5;
+      pPos[i * 3 + 2] = (rand() - 0.5) * 5.2;
+    }
     const pGeo = new THREE.BufferGeometry();
-    pGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
-    pGeo.setAttribute('color', new THREE.BufferAttribute(pColors, 3));
+    pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
     const pMat = new THREE.PointsMaterial({
-      size: 0.032,
-      vertexColors: true,
+      color: 0xc8a96e,
+      size: 0.035,
       transparent: true,
-      opacity: 0.55,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
+      opacity: 0.45,
     });
-    const particles = new THREE.Points(pGeo, pMat);
-    root.add(particles);
+    const points = new THREE.Points(pGeo, pMat);
+    root.add(points);
+
+    const updateScene = (t: number) => {
+      // Update 3D volatility skew surface
+      const colAttr = surfaceGeo.attributes.color as THREE.BufferAttribute;
+      for (let i = 0; i < sPos.count; i++) {
+        const bx = sBase[i * 3];
+        const bz = sBase[i * 3 + 2];
+        // Skew smile along Z + harmonic wave along X
+        const skew = 0.085 * bz * bz;
+        const wave = Math.sin(bx * 0.75 - t * 0.7) * 0.16 + Math.cos(bz * 0.9 + t * 0.45) * 0.09;
+        const y = skew + wave;
+        sPos.setY(i, y);
+
+        const norm = Math.min(1, Math.max(0, (y + 0.25) / 1.15));
+        colAttr.setXYZ(i, 0.22 + norm * 0.56, 0.21 + norm * 0.45, 0.24 + norm * 0.2);
+      }
+      sPos.needsUpdate = true;
+      colAttr.needsUpdate = true;
+
+      // Subtle breathing on 3D market pillars
+      for (let i = 0; i < barMeshes.length; i++) {
+        const b = barMeshes[i];
+        const h = Math.max(0.18, b.baseH + Math.sin(t * 0.9 + b.phase) * 0.06);
+        b.mesh.scale.y = h;
+        b.mesh.position.y = -0.85 + h * 0.5;
+      }
+
+      // Update trajectory curves
+      for (const tr of trajectories) {
+        const pos = tr.geo.attributes.position as THREE.BufferAttribute;
+        for (let i = 0; i < curvePtsCount; i++) {
+          const u = i / (curvePtsCount - 1);
+          const x = -3.4 + u * 6.8;
+          const y =
+            -0.35 +
+            u * tr.spec.lift +
+            Math.sin(u * tr.spec.freq + t * 0.65) * tr.spec.amp +
+            Math.cos(u * 11.0 - t * 0.4) * 0.08;
+          pos.setXYZ(i, x, y, tr.spec.z);
+        }
+        pos.needsUpdate = true;
+      }
+    };
 
     const resize = () => {
       const rect = container.getBoundingClientRect();
@@ -187,9 +204,8 @@ export function QuantitativeManifold3D({ className }: { className?: string }) {
       renderer.domElement.style.width = '100%';
       renderer.domElement.style.height = '100%';
       camera.aspect = w / h;
-      // Keep sculpture well-framed on narrow mobile viewports
-      root.position.x = w < 768 ? 0.0 : 1.65;
-      root.scale.setScalar(w < 768 ? 0.72 : 1.0);
+      root.position.x = w < 768 ? 0.0 : 1.75;
+      root.scale.setScalar(w < 768 ? 0.68 : 1.0);
       camera.updateProjectionMatrix();
     };
 
@@ -212,26 +228,15 @@ export function QuantitativeManifold3D({ className }: { className?: string }) {
     const start = performance.now();
 
     const renderFrame = (now: number) => {
-      const t = reduce ? 1.8 : (now - start) / 1000;
+      const t = reduce ? 1.0 : (now - start) / 1000;
       const scrollRatio = Math.min(1, window.scrollY / Math.max(1, window.innerHeight));
 
-      uniforms.uTime.value = t;
-      uniforms.uScroll.value = scrollRatio;
+      updateScene(t);
 
-      // Sculptural rotation + scroll-linked camera evolution
-      const targetRotY = t * 0.11 + pointerX * 0.22 + scrollRatio * 0.85;
-      const targetRotX = 0.18 - pointerY * 0.14 + scrollRatio * 0.35;
-      knotMesh.rotation.y += (targetRotY - knotMesh.rotation.y) * 0.05;
-      knotMesh.rotation.x += (targetRotX - knotMesh.rotation.x) * 0.05;
-      cageMesh.rotation.copy(knotMesh.rotation);
-
-      orbits.forEach((o, idx) => {
-        o.mesh.rotation.z += reduce ? 0 : o.speed * 0.008;
-        o.mesh.rotation.y += reduce ? 0 : (idx === 1 ? -0.002 : 0.0015);
-      });
-
-      particles.rotation.y = t * 0.025 + pointerX * 0.06;
-      particles.rotation.x = -pointerY * 0.04;
+      const targetRotY = -0.48 + pointerX * 0.14 + scrollRatio * 0.32;
+      const targetRotX = 0.12 - pointerY * 0.08 + scrollRatio * 0.16;
+      root.rotation.y += (targetRotY - root.rotation.y) * 0.06;
+      root.rotation.x += (targetRotX - root.rotation.x) * 0.06;
 
       renderer.render(scene, camera);
 
@@ -256,13 +261,15 @@ export function QuantitativeManifold3D({ className }: { className?: string }) {
       ro.disconnect();
       io.disconnect();
       window.removeEventListener('pointermove', onPointerMove);
-      knotGeo.dispose();
-      knotMat.dispose();
-      cageGeo.dispose();
-      cageMat.dispose();
-      orbits.forEach((o) => {
-        o.geo.dispose();
-        o.mat.dispose();
+      surfaceGeo.dispose();
+      surfaceMat.dispose();
+      axesGeo.dispose();
+      axesMat.dispose();
+      barGeo.dispose();
+      barMeshes.forEach((b) => b.mat.dispose());
+      trajectories.forEach((tr) => {
+        tr.geo.dispose();
+        tr.mat.dispose();
       });
       pGeo.dispose();
       pMat.dispose();

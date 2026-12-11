@@ -1,12 +1,14 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { ArrowDown, ArrowRight, ArrowUpRight } from 'lucide-react';
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SAMPLE_CSV, parseCsv } from '@/lib/portfolio';
 import { formatCurrency } from '@/lib/utils';
 import { useLaunchStudio } from './Header';
+import { BullBearScene3D } from './BullBearScene3D';
 import { NetworkBullBear3D } from './NetworkBullBear3D';
 
 const SAMPLE_POSITIONS = parseCsv(SAMPLE_CSV).positions;
@@ -30,11 +32,25 @@ export function Hero() {
   const reduce = useReducedMotion();
   const sectionRef = useRef<HTMLElement>(null);
   const launch = useLaunchStudio();
+  const [pointer, setPointer] = useState({ x: 0, y: 0 });
+  const [modelsReady, setModelsReady] = useState(true);
+
+  useEffect(() => {
+    if (reduce) return;
+    const onMove = (e: PointerEvent) => {
+      const nx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+      const ny = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+      setPointer({ x: nx, y: ny });
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => window.removeEventListener('pointermove', onMove);
+  }, [reduce]);
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ['start start', 'end start'],
   });
+  const bgScale = useTransform(scrollYProgress, [0, 1], reduce ? [1, 1] : [1.02, 1.1]);
   const textY = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [0, 52]);
   const textOpacity = useTransform(scrollYProgress, [0, 0.72], reduce ? [1, 1] : [1, 0.14]);
 
@@ -52,8 +68,37 @@ export function Hero() {
       ref={sectionRef}
       className="dark relative isolate flex min-h-[760px] flex-col justify-between overflow-hidden bg-[#070709] text-[#F4F0E8] lg:min-h-[100svh]"
     >
-      {/* Real-time 3D Surface-Sampled Animated Network Bull & Bear */}
-      <NetworkBullBear3D className="pointer-events-none absolute inset-0 -z-20 h-full w-full" />
+      {/* Networked Champagne-Gold Bull & Silver-Graphite Bear Backdrop */}
+      {!modelsReady && (
+        <motion.div
+          aria-hidden
+          style={{
+            scale: bgScale,
+            x: reduce ? 0 : pointer.x * -9,
+            y: reduce ? 0 : pointer.y * -5,
+          }}
+          className="pointer-events-none absolute -inset-4 -z-30 transition-transform duration-700 ease-out will-change-transform"
+        >
+          <Image
+            src="/images/hero-network-bull-bear.jpg"
+            alt=""
+            fill
+            priority
+            unoptimized
+            sizes="100vw"
+            className="object-cover object-[72%_64%] sm:object-[64%_62%]"
+          />
+        </motion.div>
+      )}
+
+      {/* Real-time 3D Surface-Sampled GLB Network (activates automatically if /models/bull.glb & bear.glb exist) */}
+      <NetworkBullBear3D
+        className="pointer-events-none absolute inset-0 -z-25 h-full w-full"
+        onModelsUnavailable={() => setModelsReady(false)}
+      />
+
+      {/* Live Atmospheric Embers & Subtle Mist Pulse */}
+      <BullBearScene3D className="pointer-events-none absolute inset-0 -z-20 h-full w-full" />
 
       {/* Directional Vignettes preserving left headline readability while keeping Bull & Bear vivid */}
       <div

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
-import { ArrowDownRight, ArrowRight } from 'lucide-react';
+import { ArrowDown, ArrowRight } from 'lucide-react';
 import { useRef } from 'react';
 import { useLaunchStudio } from './Header';
 import { QuantitativeManifold3D } from './QuantitativeManifold3D';
@@ -16,110 +16,123 @@ export function Hero() {
     target: sectionRef,
     offset: ['start start', 'end start'],
   });
-  const textY = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [0, 56]);
-  const textOpacity = useTransform(scrollYProgress, [0, 0.75], reduce ? [1, 1] : [1, 0.15]);
+  const textY = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [0, 64]);
+  const textOpacity = useTransform(scrollYProgress, [0, 0.7], reduce ? [1, 1] : [1, 0.12]);
 
-  const rise = (delay: number) =>
+  const reveal = (delay: number) =>
     reduce
       ? {}
       : {
-          initial: { opacity: 0, y: 22 },
+          initial: { opacity: 0, y: 26 },
           animate: { opacity: 1, y: 0 },
-          transition: { duration: 0.7, delay, ease: [0.22, 1, 0.36, 1] as const },
+          transition: { duration: 0.85, delay, ease: [0.16, 1, 0.3, 1] as const },
         };
 
   return (
     <section
       ref={sectionRef}
-      className="dark relative isolate flex min-h-[680px] flex-col justify-between overflow-hidden bg-[#040711] text-slate-100 lg:min-h-[100svh]"
+      className="dark relative isolate flex min-h-[700px] flex-col justify-between overflow-hidden bg-[#09090C] text-[#F4F0E8] lg:min-h-[100svh]"
     >
-      {/* Real-time 3D Stochastic Probability Manifold */}
+      {/* Subtle architectural coordinate hairlines */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 -z-30 opacity-[0.045]"
+        style={{
+          backgroundImage:
+            'linear-gradient(to right, #F4F0E8 1px, transparent 1px), linear-gradient(to bottom, #F4F0E8 1px, transparent 1px)',
+          backgroundSize: '96px 96px',
+        }}
+      />
+
+      {/* Sculptural 3D Harmonic Manifold & Covariance Orbitals */}
       <QuantitativeManifold3D className="pointer-events-none absolute inset-0 -z-20" />
 
-      {/* Directional contrast scrim so editorial typography stays razor-sharp */}
+      {/* Editorial directional vignette keeping left typography crisp */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(100deg,rgba(4,7,17,0.92)_0%,rgba(4,7,17,0.72)_42%,rgba(4,7,17,0.22)_78%,rgba(4,7,17,0.55)_100%)]"
+        className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(95deg,rgba(9,9,12,0.94)_0%,rgba(9,9,12,0.78)_38%,rgba(9,9,12,0.18)_74%,rgba(9,9,12,0.55)_100%)]"
       />
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-36 bg-gradient-to-t from-canvas via-[#040711]/70 to-transparent"
+        className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-32 bg-gradient-to-t from-[#09090C] to-transparent"
       />
 
-      {/* Main editorial composition */}
+      {/* Main Editorial Composition */}
       <motion.div
         style={{ y: textY, opacity: textOpacity }}
-        className="relative mx-auto flex w-full max-w-[1360px] flex-1 flex-col justify-center px-6 pb-12 pt-28 sm:px-10 lg:pt-32"
+        className="relative mx-auto flex w-full max-w-[1380px] flex-1 flex-col justify-center px-6 pb-10 pt-28 sm:px-10 lg:pt-32"
       >
-        <div className="max-w-[740px]">
-          <motion.div {...rise(0)} className="flex items-center gap-3">
-            <span className="h-px w-8 bg-cyan-400/70" aria-hidden />
-            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.26em] text-cyan-300">
-              SpectraLabs · Quantitative Validation Engine
+        <div className="max-w-[780px]">
+          <motion.div {...reveal(0)} className="flex items-center gap-3.5">
+            <span className="h-px w-10 bg-[#C8A96E]" aria-hidden />
+            <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-[#C8A96E]">
+              00 / SpectraLabs — Quantitative Research Institution
             </p>
           </motion.div>
 
           <motion.h1
-            {...rise(0.08)}
-            className="mt-6 text-[2.65rem] font-bold leading-[1.02] tracking-[-0.035em] text-white sm:text-[3.75rem] lg:text-[4.5rem]"
+            {...reveal(0.08)}
+            className="mt-7 text-[2.8rem] font-semibold leading-[0.98] tracking-[-0.035em] text-[#F4F0E8] sm:text-[4.1rem] lg:text-[5.15rem]"
           >
-            Validate quantitative edge{' '}
-            <span className="bg-gradient-to-r from-[#38BDF8] via-[#22D3EE] to-slate-200 bg-clip-text text-transparent">
-              before capital is at risk.
+            Precision{' '}
+            <span className="font-[family-name:var(--font-editorial)] font-normal italic tracking-[-0.015em] text-[#C8A96E]">
+              validation
+            </span>
+            <br />
+            for systematic{' '}
+            <span className="font-[family-name:var(--font-editorial)] font-normal italic tracking-[-0.015em] text-[#F4F0E8]">
+              alpha.
             </span>
           </motion.h1>
 
           <motion.p
-            {...rise(0.16)}
-            className="mt-6 max-w-[560px] text-base leading-7 text-slate-300/90 sm:text-[17px]"
+            {...reveal(0.18)}
+            className="mt-7 max-w-[520px] text-[15.5px] leading-7 text-[#A1A1AA] sm:text-[16.5px]"
           >
-            SpectraLabs is a deterministic research environment for developing, backtesting, and statistically
-            stress-testing systematic strategies—separating genuine signal from backtest illusion.
+            Research, backtest, and statistically stress-test quantitative investment strategies in a deterministic
+            environment—separating durable market edge from historical coincidence before capital is at risk.
           </motion.p>
 
-          <motion.div {...rise(0.24)} className="mt-9 flex flex-wrap items-center gap-4">
+          <motion.div {...reveal(0.26)} className="mt-10 flex flex-wrap items-center gap-4">
             <button
               type="button"
               onClick={launch}
-              className="group inline-flex items-center gap-2.5 rounded-full bg-cyan-400 px-7 py-3.5 text-sm font-bold text-[#03131A] transition-all hover:bg-cyan-300 hover:shadow-[0_0_32px_rgba(34,211,238,0.45)] active:scale-[0.98]"
+              className="group inline-flex items-center gap-3 rounded-full bg-[#F4F0E8] px-7 py-3.5 text-sm font-semibold text-[#09090C] transition-all hover:bg-[#C8A96E] active:scale-[0.98]"
             >
               Launch Quant Studio
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+              <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
             </button>
 
             <a
               href="#features"
-              className="group inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/[0.03] px-6 py-3.5 text-sm font-semibold text-white backdrop-blur-sm transition-all hover:border-cyan-300/50 hover:bg-white/[0.07]"
+              className="group inline-flex items-center gap-2.5 rounded-full border border-[#F4F0E8]/20 px-6 py-3.5 text-sm font-medium text-[#F4F0E8] transition-all hover:border-[#C8A96E]/60 hover:text-[#C8A96E]"
             >
-              Why Validation Matters
-              <ArrowDownRight className="h-4 w-4 text-cyan-300 transition-transform group-hover:translate-x-0.5 group-hover:translate-y-0.5" />
+              Explore Methodology
+              <ArrowDown className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-y-0.5" />
             </a>
           </motion.div>
         </div>
       </motion.div>
 
-      {/* Bottom architectural metadata strip */}
+      {/* Bottom Architectural Metadata Strip */}
       <motion.div
-        {...rise(0.32)}
-        className="relative mx-auto w-full max-w-[1360px] border-t border-white/10 px-6 py-5 sm:px-10"
+        {...reveal(0.34)}
+        className="relative mx-auto w-full max-w-[1380px] border-t border-[#F4F0E8]/10 px-6 py-5 sm:px-10"
       >
-        <div className="flex flex-wrap items-center justify-between gap-4 font-mono text-[11px] tracking-wide text-slate-400">
+        <div className="flex flex-wrap items-center justify-between gap-4 font-mono text-[11px] tracking-[0.06em] text-[#A1A1AA]">
           <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
             <span>
-              <strong className="font-semibold text-slate-200">ENGINE</strong> · Std-only Rust (0 unsafe blocks)
+              <strong className="font-medium text-[#F4F0E8]">CORE</strong> · Std-only Rust (0 unsafe blocks)
             </span>
             <span>
-              <strong className="font-semibold text-slate-200">SIMULATION</strong> · Zero look-ahead event loop
+              <strong className="font-medium text-[#F4F0E8]">BACKTESTER</strong> · Zero look-ahead event loop
             </span>
             <span>
-              <strong className="font-semibold text-slate-200">DEFENSE</strong> · DSR, PBO &amp; Metered Holdout Vault
+              <strong className="font-medium text-[#F4F0E8]">VALIDATION</strong> · DSR, PBO / CSCV &amp; Holdout Vault
             </span>
           </div>
-          <Link
-            href="/learn"
-            className="text-cyan-300/90 transition hover:text-cyan-200"
-          >
-            New to systematic investing? Start in Learning Center →
+          <Link href="/learn" className="text-[#C8A96E] transition hover:text-[#F4F0E8]">
+            New to systematic research? Learning Center →
           </Link>
         </div>
       </motion.div>

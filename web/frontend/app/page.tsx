@@ -1,3 +1,4 @@
+import { Instrument_Serif } from 'next/font/google';
 import { Benchmarks } from '@/components/landing/Benchmarks';
 import { Architecture } from '@/components/landing/Architecture';
 import { Capabilities } from '@/components/landing/Capabilities';
@@ -7,13 +8,21 @@ import { Hero } from '@/components/landing/Hero';
 import { AuthRedirectPrompt, PendingSectionScroll } from '@/components/landing/NavLink';
 import { Taxonomy } from '@/components/landing/Taxonomy';
 
+const editorialSerif = Instrument_Serif({
+  subsets: ['latin'],
+  weight: '400',
+  style: ['normal', 'italic'],
+  variable: '--font-editorial',
+  display: 'swap',
+});
+
 export default function LandingPage() {
   return (
-    <>
+    <div className={editorialSerif.variable}>
       <Header overHero />
       <PendingSectionScroll />
       <AuthRedirectPrompt />
-      <main>
+      <main className="bg-[#09090C] text-[#F4F0E8]">
         <Hero />
         <Capabilities />
         <Taxonomy />
@@ -21,6 +30,6 @@ export default function LandingPage() {
         <Benchmarks />
       </main>
       <Footer />
-    </>
+    </div>
   );
 }

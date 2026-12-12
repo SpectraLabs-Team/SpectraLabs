@@ -62,6 +62,21 @@ function broadcast(type: 'login' | 'logout') {
   } catch {}
 }
 
+function clearSessionStudioSelections() {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.removeItem('spectra_alpha_selected_test_id');
+    for (let i = window.sessionStorage.length - 1; i >= 0; i--) {
+      const k = window.sessionStorage.key(i);
+      if (k && k.startsWith('spectra_survival_selected_')) {
+        window.sessionStorage.removeItem(k);
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -104,6 +119,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const msg = JSON.parse(e.newValue) as { type: 'login' | 'logout' };
         if (msg.type === 'logout') {
           reqId.current++; // drop any in-flight refresh
+          clearSessionStudioSelections();
           apply(null);
           setIsLoading(false);
         } else {
@@ -136,6 +152,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(
     async (redirectTo?: string) => {
       reqId.current++;
+      clearSessionStudioSelections();
       // When leaving a protected page, keep it rendered until the browser navigates away,
       // so the sign-in gate never flashes; the full reload also drops all in-memory state.
       if (!redirectTo) apply(null);

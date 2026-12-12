@@ -127,7 +127,24 @@ export function SurvivalLabPanel({ runId, enabled, strategy, params, datasetId }
   const [presetName, setPresetName] = useState('');
   const [advanced, setAdvanced] = useState(false);
   const [configText, setConfigText] = useState('');
-  const [selected, setSelected] = useState('');
+  const [selected, setSelected] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    try {
+      return window.sessionStorage.getItem(`spectra_survival_selected_${runId}`) ?? '';
+    } catch {
+      return '';
+    }
+  });
+  const selectReport = useCallback((id: string) => {
+    setSelected(id);
+    try {
+      const key = `spectra_survival_selected_${runId}`;
+      if (id) window.sessionStorage.setItem(key, id);
+      else window.sessionStorage.removeItem(key);
+    } catch {
+      // ignore storage errors
+    }
+  }, [runId]);
   const [comparison, setComparison] = useState('');
   const [progress, setProgress] = useState<Job | null>(null);
   const [busy, setBusy] = useState(false);
@@ -136,7 +153,7 @@ export function SurvivalLabPanel({ runId, enabled, strategy, params, datasetId }
   const load = useCallback(async () => {
     const list = await request<SurvivalReport[]>(`/api/v1/runs/${encodeURIComponent(runId)}/survival`);
     setReports(list);
-    setSelected((current) => current && list.some((item) => item.id === current) ? current : list[0]?.id ?? '');
+    setSelected((current) => (current && list.some((item) => item.id === current) ? current : ''));
   }, [runId]);
   useEffect(() => { void load().catch((e) => setError(e instanceof Error ? e.message : 'Could not load survival reports.')); }, [load]);
   const loadPresets = useCallback(async () => {
@@ -168,7 +185,7 @@ export function SurvivalLabPanel({ runId, enabled, strategy, params, datasetId }
       });
       setProgress(queued.job);
       await waitForJob(queued.job.id, { timeoutMs: 15 * 60_000, onUpdate: setProgress });
-      await load(); setSelected(queued.report_id);
+      await load(); selectReport(queued.report_id);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Survival analysis did not finish.');
       await load().catch(() => undefined);
@@ -235,7 +252,8 @@ export function SurvivalLabPanel({ runId, enabled, strategy, params, datasetId }
       {reports.length > 0 && (
         <div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
           <label className="text-[10px] uppercase tracking-wider text-ink/45">Report history
-            <select value={selected} onChange={(e) => setSelected(e.target.value)} className="input mt-1 block w-full text-xs">
+            <select value={selected} onChange={(e) => selectReport(e.target.value)} className="input mt-1 block w-full text-xs">
+              <option value="">Select a previous report to view results…</option>
               {reports.map((item) => <option key={item.id} value={item.id}>{new Date(item.created_at).toLocaleString()} · {item.status} · {item.worst_verdict ?? 'pending'}</option>)}
             </select>
           </label>

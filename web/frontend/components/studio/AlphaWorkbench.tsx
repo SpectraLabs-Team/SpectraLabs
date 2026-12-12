@@ -64,12 +64,30 @@ interface QuantileRow {
   observation_count: number;
 }
 
+const SESSION_TEST_KEY = 'spectra_alpha_selected_test_id';
+
 export function AlphaWorkbench() {
   const { theme } = useTheme();
   const colors = chartColors(theme);
 
   const [tests, setTests] = useState<SignalTestSummaryView[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      return window.sessionStorage.getItem(SESSION_TEST_KEY);
+    } catch {
+      return null;
+    }
+  });
+  const selectTestId = (id: string | null) => {
+    setSelectedId(id);
+    try {
+      if (id) window.sessionStorage.setItem(SESSION_TEST_KEY, id);
+      else window.sessionStorage.removeItem(SESSION_TEST_KEY);
+    } catch {
+      // ignore storage errors
+    }
+  };
   const [selectedTest, setSelectedTest] = useState<SignalTestDetailView | null>(null);
   const [loading, setLoading] = useState(false);
   const [running, setRunning] = useState(false);
@@ -107,9 +125,9 @@ export function AlphaWorkbench() {
       const list = await listSignalTests();
       setTests(list);
       if (selectLatest && list.length > 0) {
-        setSelectedId(list[0].id);
-      } else if (!selectedId && list.length > 0) {
-        setSelectedId(list[0].id);
+        selectTestId(list[0].id);
+      } else if (selectedId && !list.some((item) => item.id === selectedId)) {
+        selectTestId(null);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to list signal tests');
@@ -249,7 +267,7 @@ export function AlphaWorkbench() {
       });
 
       await loadTests();
-      setSelectedId(res.id);
+      selectTestId(res.id);
       setSelectedTest(res);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to run signal test');
@@ -551,7 +569,7 @@ export function AlphaWorkbench() {
                     <button
                       key={t.id}
                       type="button"
-                      onClick={() => setSelectedId(t.id)}
+                      onClick={() => selectTestId(t.id)}
                       className={cn(
                         'flex w-full items-center justify-between py-2.5 text-left transition',
                         active ? 'text-accent' : 'text-ink hover:text-accent',
@@ -861,12 +879,22 @@ export function AlphaWorkbench() {
               <SignalTestReportPanel signalTestId={selectedTest.id} refreshKey={reportsRefresh} />
             </>
           ) : (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-ink/10 p-12 text-center">
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-ink/10 bg-surface/50 p-12 text-center">
               <FlaskConical className="h-10 w-10 text-ink/30" />
-              <h3 className="mt-4 text-sm font-semibold text-ink">No signal test selected</h3>
+              <h3 className="mt-4 text-sm font-semibold text-ink">Ready to evaluate</h3>
               <p className="mt-1 max-w-sm text-xs text-ink/50">
-                Choose an existing test from the sidebar or run a new signal evaluation using the form.
+                Run a signal evaluation using the form on the left, or click a previous run in Recent Evaluations to view its results.
               </p>
+              {tests.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => selectTestId(tests[0].id)}
+                  className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-canvas px-3 py-1.5 text-xs font-medium text-ink transition hover:border-accent/40 hover:text-accent"
+                >
+                  <History className="h-3.5 w-3.5" />
+                  View Latest Run ({tests[0].signal_name})
+                </button>
+              )}
             </div>
           )}
         </div>

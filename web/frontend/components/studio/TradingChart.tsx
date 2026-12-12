@@ -1912,7 +1912,7 @@ export function TradingChart({
         const yTarget = getYForPrice(target);
         const yStop = getYForPrice(stop);
         const leftX = Math.min(x1, x2);
-        const boxW = Math.max(48, Math.abs(x2 - x1));
+        const boxW = Math.max(120, Math.abs(x2 - x1));
 
         // Profit zone
         ctx.fillStyle = 'rgba(8, 153, 129, 0.20)';
@@ -1927,6 +1927,23 @@ export function TradingChart({
         ctx.moveTo(leftX, yEntry);
         ctx.lineTo(leftX + boxW, yEntry);
         ctx.stroke();
+
+        const targetPct = entry > 0 ? ((target - entry) / entry) * 100 : 0;
+        const stopPct = entry > 0 ? ((stop - entry) / entry) * 100 : 0;
+        ctx.font = '10px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#089981';
+        ctx.fillText(
+          `TP ${targetPct >= 0 ? '+' : ''}${targetPct.toFixed(1)}% (${target.toFixed(2)})`,
+          leftX + 6,
+          isLong ? Math.min(yEntry, yTarget) + 12 : Math.max(yEntry, yTarget) - 5
+        );
+        ctx.fillStyle = '#f23645';
+        ctx.fillText(
+          `SL ${stopPct >= 0 ? '+' : ''}${stopPct.toFixed(1)}% (${stop.toFixed(2)})`,
+          leftX + 6,
+          isLong ? Math.max(yEntry, yStop) - 5 : Math.min(yEntry, yStop) + 12
+        );
 
         const rr = risk > 0 ? Math.abs(target - entry) / risk : 2;
         const rrLabel = `${isLong ? 'LONG' : 'SHORT'} R:R 1:${rr.toFixed(1)}`;
@@ -2051,10 +2068,27 @@ export function TradingChart({
         onSaveDrawing?.(newD);
         return true;
       } else if (
-        activeDrawingTool === 'parallel_channel' ||
-        activeDrawingTool === 'measure' ||
         activeDrawingTool === 'long_position' ||
         activeDrawingTool === 'short_position'
+      ) {
+        const isLong = activeDrawingTool === 'long_position';
+        const targetPrice = isLong ? clickedPrice * 1.04 : clickedPrice * 0.96;
+        const newD: ChartDrawing = {
+          id: `draw_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          tool: activeDrawingTool,
+          points: [
+            { time: clickedTime, price: clickedPrice },
+            { time: clickedTime, price: targetPrice },
+          ],
+          style: { color: drawingColor, lineWidth: 2 },
+        };
+        pushToUndo([...localDrawings, newD]);
+        onSaveDrawing?.(newD);
+        setActiveDrawingTool(null);
+        return true;
+      } else if (
+        activeDrawingTool === 'parallel_channel' ||
+        activeDrawingTool === 'measure'
       ) {
         if (!inProgressDrawing) {
           setInProgressDrawing({

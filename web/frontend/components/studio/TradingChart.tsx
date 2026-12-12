@@ -1905,14 +1905,15 @@ export function TradingChart({
         const x2 = getXForTime(d.points[1].time || d.points[1].ts_ns || 0);
         const entry = d.points[0].price || 0;
         const target = d.points[1].price || 0;
-        const risk = Math.abs(target - entry) * 0.5 || entry * 0.02;
-        const stop = isLong ? entry - risk : entry + risk;
+        const defaultRisk = Math.abs(target - entry) * 0.5 || entry * 0.02;
+        const stop = d.points[2]?.price ?? (isLong ? entry - defaultRisk : entry + defaultRisk);
+        const risk = Math.abs(entry - stop) || entry * 0.02;
 
         const yEntry = getYForPrice(entry);
         const yTarget = getYForPrice(target);
         const yStop = getYForPrice(stop);
         const leftX = Math.min(x1, x2);
-        const boxW = Math.max(48, Math.abs(x2 - x1));
+        const boxW = Math.max(120, Math.abs(x2 - x1));
 
         // Profit zone
         ctx.fillStyle = 'rgba(8, 153, 129, 0.20)';
@@ -1928,6 +1929,23 @@ export function TradingChart({
         ctx.lineTo(leftX + boxW, yEntry);
         ctx.stroke();
 
+        const targetPct = entry > 0 ? ((target - entry) / entry) * 100 : 0;
+        const stopPct = entry > 0 ? ((stop - entry) / entry) * 100 : 0;
+        ctx.font = '10px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#089981';
+        ctx.fillText(
+          `TP ${targetPct >= 0 ? '+' : ''}${targetPct.toFixed(1)}% (${target.toFixed(2)})`,
+          leftX + 6,
+          isLong ? Math.min(yEntry, yTarget) + 12 : Math.max(yEntry, yTarget) - 5
+        );
+        ctx.fillStyle = '#f23645';
+        ctx.fillText(
+          `SL ${stopPct >= 0 ? '+' : ''}${stopPct.toFixed(1)}% (${stop.toFixed(2)})`,
+          leftX + 6,
+          isLong ? Math.max(yEntry, yStop) - 5 : Math.min(yEntry, yStop) + 12
+        );
+
         const rr = risk > 0 ? Math.abs(target - entry) / risk : 2;
         const rrLabel = `${isLong ? 'LONG' : 'SHORT'} R:R 1:${rr.toFixed(1)}`;
         ctx.font = 'bold 10px monospace';
@@ -1936,6 +1954,22 @@ export function TradingChart({
         ctx.fillStyle = '#ffffff';
         ctx.textAlign = 'left';
         ctx.fillText(rrLabel, leftX + 9, yEntry - 7);
+
+        // Drag handles on TP, Entry, SL edges
+        const hx = leftX + boxW / 2;
+        for (const [hy, col] of [
+          [yTarget, '#089981'],
+          [yEntry, '#d1d4dc'],
+          [yStop, '#f23645'],
+        ] as const) {
+          ctx.beginPath();
+          ctx.arc(hx, hy, 4, 0, Math.PI * 2);
+          ctx.fillStyle = col;
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = '#131722';
+          ctx.stroke();
+        }
       }
     }
 
@@ -2051,10 +2085,29 @@ export function TradingChart({
         onSaveDrawing?.(newD);
         return true;
       } else if (
-        activeDrawingTool === 'parallel_channel' ||
-        activeDrawingTool === 'measure' ||
         activeDrawingTool === 'long_position' ||
         activeDrawingTool === 'short_position'
+      ) {
+        const isLong = activeDrawingTool === 'long_position';
+        const targetPrice = isLong ? clickedPrice * 1.04 : clickedPrice * 0.96;
+        const stopPrice = isLong ? clickedPrice * 0.98 : clickedPrice * 1.02;
+        const newD: ChartDrawing = {
+          id: `draw_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          tool: activeDrawingTool,
+          points: [
+            { time: clickedTime, price: clickedPrice },
+            { time: clickedTime, price: targetPrice },
+            { time: clickedTime, price: stopPrice },
+          ],
+          style: { color: drawingColor, lineWidth: 2 },
+        };
+        pushToUndo([...localDrawings, newD]);
+        onSaveDrawing?.(newD);
+        setActiveDrawingTool(null);
+        return true;
+      } else if (
+        activeDrawingTool === 'parallel_channel' ||
+        activeDrawingTool === 'measure'
       ) {
         if (!inProgressDrawing) {
           setInProgressDrawing({
@@ -2227,6 +2280,70 @@ export function TradingChart({
   }, [selectedDrawingId, handleDeleteSelected, handleUndo, handleRedo]);
 
   // Mouse interaction handlers
+  const rrDragRef = useRef<{ id: string; role: 'entry' | 'target' | 'stop' } | null>(null);
+
+  const getChartPriceBounds = (rect: DOMRect) => {
+    const chartWidth = rect.width - 65;
+    const chartHeight = rect.height - 28;
+    const { start, end } = viewWindow;
+    const visibleBars = bars.slice(start, end + 1);
+    let minP = Infinity;
+    let maxP = -Infinity;
+    for (const b of visibleBars) {
+      if (b.l < minP) minP = b.l;
+      if (b.h > maxP) maxP = b.h;
+    }
+    const pad = (maxP - minP) * 0.08 || 1;
+    const center = (maxP + minP) / 2;
+    const halfSpan = ((maxP - minP) / 2 + pad) / yScaleFactor;
+    minP = center - halfSpan;
+    maxP = center + halfSpan;
+    const priceToY = (p: number) => 20 + ((maxP - p) / (maxP - minP || 1)) * (chartHeight - 40);
+    const yToPrice = (py: number) => maxP - ((py - 20) / (chartHeight - 40)) * (maxP - minP || 1);
+    const count = end - start + 1;
+    const minSlots = 30;
+    const effectiveSlots = Math.max(count, minSlots);
+    const candleSlotWidth = chartWidth / effectiveSlots;
+    const xOffset = count < minSlots ? Math.max(0, chartWidth - count * candleSlotWidth - 10) : 0;
+    const timeToX = (t: number) => {
+      let bestIdx = 0;
+      let bestDiff = Infinity;
+      for (let i = 0; i < bars.length; i++) {
+        const bt = typeof bars[i].t === 'number' ? bars[i].t : new Date(bars[i].t).getTime();
+        const diff = Math.abs(Number(bt) - t);
+        if (diff < bestDiff) {
+          bestDiff = diff;
+          bestIdx = i;
+        }
+      }
+      return xOffset + (bestIdx - start + 0.5) * candleSlotWidth;
+    };
+    return { priceToY, yToPrice, timeToX };
+  };
+
+  const hitTestRRHandle = (x: number, y: number, rect: DOMRect): { id: string; role: 'entry' | 'target' | 'stop' } | null => {
+    if (bars.length === 0) return null;
+    const { priceToY, timeToX } = getChartPriceBounds(rect);
+    for (let i = localDrawings.length - 1; i >= 0; i--) {
+      const d = localDrawings[i];
+      if ((d.tool !== 'long_position' && d.tool !== 'short_position') || d.points.length < 2) continue;
+      const isLong = d.tool === 'long_position';
+      const x1 = timeToX(d.points[0].time || d.points[0].ts_ns || 0);
+      const x2 = timeToX(d.points[1].time || d.points[1].ts_ns || 0);
+      const leftX = Math.min(x1, x2);
+      const boxW = Math.max(120, Math.abs(x2 - x1));
+      if (x < leftX - 6 || x > leftX + boxW + 6) continue;
+      const entry = d.points[0].price || 0;
+      const target = d.points[1].price || 0;
+      const defaultRisk = Math.abs(target - entry) * 0.5 || entry * 0.02;
+      const stop = d.points[2]?.price ?? (isLong ? entry - defaultRisk : entry + defaultRisk);
+      if (Math.abs(y - priceToY(target)) <= 8) return { id: d.id, role: 'target' };
+      if (Math.abs(y - priceToY(entry)) <= 8) return { id: d.id, role: 'entry' };
+      if (Math.abs(y - priceToY(stop)) <= 8) return { id: d.id, role: 'stop' };
+    }
+    return null;
+  };
+
   const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
     if (!canvas || bars.length === 0) return;
@@ -2243,6 +2360,36 @@ export function TradingChart({
       const nextFactor = Math.max(0.25, Math.min(4, yScaleDragRef.current.startFactor * Math.exp(-dy * 0.006)));
       setYScaleFactor(nextFactor);
       return;
+    }
+
+    if (rrDragRef.current) {
+      const { id, role } = rrDragRef.current;
+      const { yToPrice } = getChartPriceBounds(rect);
+      const newPrice = Math.max(0.01, yToPrice(y));
+      setLocalDrawings((prev) =>
+        prev.map((d) => {
+          if (d.id !== id || d.points.length < 2) return d;
+          const isLong = d.tool === 'long_position';
+          const pts = [...d.points];
+          const entry = pts[0].price || 0;
+          if (role === 'entry') {
+            pts[0] = { ...pts[0], price: newPrice };
+          } else if (role === 'target') {
+            const clamped = isLong ? Math.max(entry * 1.001, newPrice) : Math.min(entry * 0.999, newPrice);
+            pts[1] = { ...pts[1], price: clamped };
+          } else {
+            const clamped = isLong ? Math.min(entry * 0.999, newPrice) : Math.max(entry * 1.001, newPrice);
+            if (pts[2]) pts[2] = { ...pts[2], price: clamped };
+            else pts.push({ time: pts[0].time, price: clamped });
+          }
+          return { ...d, points: pts };
+        })
+      );
+      return;
+    }
+
+    if (!activeDrawingTool) {
+      canvas.style.cursor = hitTestRRHandle(x, y, rect) ? 'ns-resize' : '';
     }
 
     if (x <= chartWidth && x >= 0) {
@@ -2282,6 +2429,16 @@ export function TradingChart({
       const chartWidth = rect.width - 65;
       if (x > chartWidth && e.button === 0) {
         yScaleDragRef.current = { startY: e.clientY, startFactor: yScaleFactor };
+        return;
+      }
+    }
+    if (canvas && !activeDrawingTool && e.button === 0) {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const hit = hitTestRRHandle(x, y, rect);
+      if (hit) {
+        rrDragRef.current = hit;
         return;
       }
     }
@@ -2365,6 +2522,13 @@ export function TradingChart({
   };
 
   const handleMouseUp = () => {
+    if (rrDragRef.current) {
+      const { id } = rrDragRef.current;
+      rrDragRef.current = null;
+      const updated = localDrawings.find((d) => d.id === id);
+      if (updated) onSaveDrawing?.(updated);
+      pushToUndo(localDrawings);
+    }
     setIsDragging(false);
     dragStartRef.current = null;
     yScaleDragRef.current = null;

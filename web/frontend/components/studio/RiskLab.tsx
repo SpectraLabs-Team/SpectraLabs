@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
+  ArrowRight,
   BarChart3,
   Cpu,
   Download,
@@ -187,6 +188,7 @@ export function RiskLab() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [tearSheetOpen, setTearSheetOpen] = useState(false);
+  const [riskSection, setRiskSection] = useState<'overview' | 'simulation' | 'tail' | 'distributions' | 'stress'>('overview');
   const reqId = useRef(0);
 
   // M7: Regime detection & GARCH states
@@ -330,10 +332,95 @@ export function RiskLab() {
   const label = ran ? confidenceLabel(ran.confidence) : confidenceLabel(confidence);
   const days = ran ? ran.horizon : horizon;
 
+  const riskSections: { id: 'overview' | 'simulation' | 'tail' | 'distributions' | 'stress'; label: string }[] = [
+    { id: 'overview', label: 'Overview' },
+    { id: 'simulation', label: 'Simulation' },
+    { id: 'tail', label: 'Tail Risk' },
+    { id: 'distributions', label: 'Distributions' },
+    { id: 'stress', label: 'Stress Scenarios' },
+  ];
+
   return (
-    <div className="grid gap-5 xl:grid-cols-[340px_1fr] [&>*]:min-w-0">
-      {/* Controls */}
-      <GlassCard as="section" data-tour="risk-controls" className="flex flex-col xl:sticky xl:top-16 xl:max-h-[calc(100dvh-5rem)] overflow-hidden !p-0">
+    <div className="space-y-6">
+      {/* Workspace Header, Section Tabs & Primary Action */}
+      <div className="flex flex-col gap-4 border-b border-ink/[0.08] pb-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <h2 className="text-lg font-semibold tracking-tight text-ink">Risk &amp; Stress Lab</h2>
+          <p className="mt-0.5 text-xs text-ink/55">
+            Monte Carlo VaR/CVaR, extreme-value tail analysis, regime volatility, and historical stress shocks.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={run} disabled={!online || loading} className="btn-primary py-2 px-4 text-xs shadow-sm">
+            {loading ? <Spinner /> : <Play className="h-3.5 w-3.5" />} {loading ? 'Simulating…' : 'Run Simulation'}
+          </button>
+          {results && (
+            <>
+              <button
+                type="button"
+                onClick={() => setTearSheetOpen(true)}
+                className="btn-secondary py-2 px-3 text-xs font-medium border-accent/30 text-accent hover:bg-accent/10"
+              >
+                <FileText className="h-3.5 w-3.5" /> Tear-Sheet
+              </button>
+              <button
+                type="button"
+                onClick={() => exportRiskReport(results, fresh)}
+                className="btn-ghost py-2 px-2.5 border border-ink/10 text-xs"
+                title="Download audit JSON"
+              >
+                <Download className="h-3.5 w-3.5" /> JSON
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Page-Level Section Navigation */}
+      <div role="tablist" aria-label="Risk & Stress Lab sections" className="flex flex-wrap items-center gap-1.5 rounded-xl border border-ink/[0.08] bg-panel/60 p-1.5">
+        {riskSections.map((sec) => {
+          const active = riskSection === sec.id;
+          return (
+            <button
+              key={sec.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setRiskSection(sec.id)}
+              className={cn(
+                'rounded-lg px-3.5 py-2 text-xs font-medium transition-colors',
+                active
+                  ? 'bg-accent text-onaccent font-semibold shadow-sm'
+                  : 'text-ink/65 hover:bg-ink/[0.05] hover:text-ink',
+              )}
+            >
+              {sec.label}
+            </button>
+          );
+        })}
+        <span className="ml-auto hidden font-mono text-[11px] text-ink/50 md:inline px-2">
+          {label} · {days}d · {simulations.toLocaleString()} paths · {dependence === 'gaussian_copula' ? 'Gaussian' : dependence === 't_copula' ? 't-Copula' : 'Aggregate'}
+        </span>
+      </div>
+
+      {dirty && !loading && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-caution/30 bg-caution/[0.07] px-4 py-2.5 text-xs font-medium text-amber-800 dark:text-amber-200">
+          <span className="flex items-center gap-2">
+            <SlidersHorizontal className="h-4 w-4 shrink-0" />
+            Simulation parameters were modified since the last run. Re-run to update metrics and charts.
+          </span>
+          <button type="button" onClick={run} disabled={!online || loading} className="rounded-lg bg-caution/20 px-3 py-1 text-xs font-semibold hover:bg-caution/30">
+            Re-run now
+          </button>
+        </div>
+      )}
+
+      {error && <ErrorNote>{error}</ErrorNote>}
+
+      {/* Simulation Controls (Shown in dedicated Simulation tab) */}
+      {riskSection === 'simulation' && (
+      <GlassCard as="section" data-tour="risk-controls" className="flex flex-col overflow-hidden !p-0">
         {/* Pinned Card Header */}
         <div className="flex items-center justify-between border-b border-ink/[0.07] px-5 py-3.5 bg-panel/70">
           <h2 className="text-sm font-semibold text-ink">Simulation</h2>
@@ -504,8 +591,9 @@ export function RiskLab() {
           {error && <ErrorNote>{error}</ErrorNote>}
         </div>
       </GlassCard>
+      )}
 
-      <div className="min-w-0 space-y-5">
+      <div className="min-w-0 space-y-6">
         {positions.length === 0 && (
           <GlassCard className="border-accent/30 bg-accent/[0.03] p-6 text-center">
             <Sparkles className="mx-auto h-7 w-7 text-accent" />
@@ -535,16 +623,43 @@ export function RiskLab() {
           </GlassCard>
         )}
 
-        {/* Metric cards */}
-        <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
-          <MetricCard icon={Wallet} metric="portfolio_value" label="Portfolio value" value={results ? formatCurrency(results.var.portfolio_value) : '—'} sub={results ? `gross ${formatCurrency(runGross)}` : 'Run a simulation'} loading={loading} />
-          <MetricCard icon={ShieldAlert} tone="loss" metric="var_monte_carlo" label={`Value at Risk · ${label}`} value={results ? formatCurrency(results.var.value) : '—'} sub={results ? `${formatPercent(results.var.value / results.var.portfolio_value)} of book · ${days}d` : `${days}d horizon`} loading={loading} />
-          <MetricCard icon={TrendingDown} tone="loss" metric="cvar_monte_carlo" label="Expected shortfall (CVaR)" value={results ? formatCurrency(results.cvar.value) : '—'} sub={results ? `${formatPercent(results.cvar.value / results.var.portfolio_value)} · mean of worst ${formatPercent(1 - ran!.confidence, ran!.confidence > 0.99 ? 1 : 0)}` : 'mean loss beyond VaR'} loading={loading} />
-          <MetricCard icon={Sigma} tone="accent" metric="risk_volatility" label="Annualized volatility" value={results ? formatPercent(results.var.model_volatility) : '—'} sub={results ? `σ of ${days}d P&L ${formatCurrency(results.vol.value)}` : 'model volatility'} loading={loading} />
-        </div>
+        {/* Overview: 4 Primary KPIs + Current Risk State Summary */}
+        {riskSection === 'overview' && (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <MetricCard icon={Wallet} metric="portfolio_value" label="Portfolio value" value={results ? formatCurrency(results.var.portfolio_value) : '—'} sub={results ? `gross ${formatCurrency(runGross)}` : 'Run a simulation'} loading={loading} />
+              <MetricCard icon={ShieldAlert} tone="loss" metric="var_monte_carlo" label={`Value at Risk · ${label}`} value={results ? formatCurrency(results.var.value) : '—'} sub={results ? `${formatPercent(results.var.value / results.var.portfolio_value)} of book · ${days}d` : `${days}d horizon`} loading={loading} />
+              <MetricCard icon={TrendingDown} tone="loss" metric="cvar_monte_carlo" label="Expected shortfall (CVaR)" value={results ? formatCurrency(results.cvar.value) : '—'} sub={results ? `${formatPercent(results.cvar.value / results.var.portfolio_value)} · mean of worst ${formatPercent(1 - ran!.confidence, ran!.confidence > 0.99 ? 1 : 0)}` : 'mean loss beyond VaR'} loading={loading} />
+              <MetricCard icon={Sigma} tone="accent" metric="risk_volatility" label="Annualized volatility" value={results ? formatPercent(results.var.model_volatility) : '—'} sub={results ? `σ of ${days}d P&L ${formatCurrency(results.vol.value)}` : 'model volatility'} loading={loading} />
+            </div>
 
-        {/* M7 EVT Heavy-Tail Alert / Metrics */}
-        {results?.var.evt_var != null && results.var.evt_var > 0 && (
+            <GlassCard className="flex flex-wrap items-center justify-between gap-4 p-5">
+              <div className="max-w-2xl">
+                <p className="font-mono text-[10.5px] uppercase tracking-wider text-accent">Current Risk State</p>
+                <p className="mt-1 text-sm leading-6 text-ink/80">
+                  {results
+                    ? `At ${label} confidence over ${days} trading day(s), modeled Value at Risk is ${formatCurrency(results.var.value)} (${formatPercent(results.var.value / results.var.portfolio_value)} of book) with Expected Shortfall of ${formatCurrency(results.cvar.value)}.${
+                        results.var.evt_var != null && results.var.evt_var > results.var.value
+                          ? ` Extreme Value Theory indicates elevated fat-tail risk (${formatCurrency(results.var.evt_var)} EVT VaR).`
+                          : ''
+                      }`
+                    : 'No Monte Carlo simulation has been run for the current book yet. Run a simulation or adjust parameters in the Simulation tab.'}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => setRiskSection('simulation')} className="btn-secondary text-xs">
+                  <SlidersHorizontal className="h-3.5 w-3.5" /> Configure Simulation
+                </button>
+                <button type="button" onClick={() => setRiskSection('tail')} className="btn-secondary text-xs">
+                  Tail Risk &amp; Regimes <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </GlassCard>
+          </>
+        )}
+
+        {/* Tail Risk Tab: EVT + Euler Attribution + HMM/GARCH */}
+        {riskSection === 'tail' && results?.var.evt_var != null && results.var.evt_var > 0 && (
           <GlassCard as="section" className="border-loss/20 bg-loss/[0.02] p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
@@ -591,8 +706,9 @@ export function RiskLab() {
           </GlassCard>
         )}
 
-        {/* Distribution */}
-        <GlassCard as="section" data-tour="risk-distribution" className="p-5">
+        {/* Distribution (Shown in Overview and Distributions tabs) */}
+        {(riskSection === 'overview' || riskSection === 'distributions') && (
+        <GlassCard as="section" data-tour="risk-distribution" className="p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="text-sm font-semibold text-ink">Loss distribution · density histogram</h2>
@@ -613,7 +729,7 @@ export function RiskLab() {
               )}
             </div>
           </div>
-          <div className="mt-4 h-[320px]">
+          <div className={cn('mt-4', riskSection === 'distributions' ? 'h-[400px]' : 'h-[340px]')}>
             {results && ran ? (
               <LossHistogram input={ran.model} varValue={results.var.value} cvarValue={results.cvar.value} confidenceLabel={label} />
             ) : (
@@ -643,9 +759,10 @@ export function RiskLab() {
               : 'Bars are loss bin probabilities of the portfolio distribution. Markers denote Monte Carlo VaR & CVaR thresholds.'}
           </p>
         </GlassCard>
+        )}
 
-        {/* M7: Euler Risk Attribution */}
-        {results?.var.position_contributions && results.var.position_contributions.length > 0 && (
+        {/* M7: Euler Risk Attribution (Tail Risk tab) */}
+        {riskSection === 'tail' && results?.var.position_contributions && results.var.position_contributions.length > 0 && (
           <GlassCard as="section" className="p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -685,7 +802,8 @@ export function RiskLab() {
           </GlassCard>
         )}
 
-        {/* M7: Regime-Aware Risk & Dynamic Volatility Forecasting */}
+        {/* M7: Regime-Aware Risk & Dynamic Volatility Forecasting (Tail Risk tab) */}
+        {riskSection === 'tail' && (
         <GlassCard as="section" className="p-5">
           {currentTier === 'free' && (
             <div className="mb-4 rounded-xl border border-blue-500/30 bg-blue-500/10 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
@@ -1211,10 +1329,14 @@ export function RiskLab() {
             </div>
           )}
         </GlassCard>
+        )}
 
-        <StressPanel simulations={simulations} horizonDays={horizon} backend={backend} />
+        {riskSection === 'stress' && (
+          <StressPanel simulations={simulations} horizonDays={horizon} backend={backend} />
+        )}
 
-        {/* Run metadata */}
+        {/* Run metadata (Distributions tab) */}
+        {riskSection === 'distributions' && (
         <div>
           <GlassCard as="section" className="p-5">
             <h2 className="text-sm font-semibold text-ink">Run record</h2>
@@ -1243,6 +1365,7 @@ export function RiskLab() {
           </GlassCard>
 
         </div>
+        )}
       </div>
 
       {results && runBook && (

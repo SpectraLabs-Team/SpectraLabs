@@ -378,6 +378,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
   const [publishingDefault, setPublishingDefault] = useState(false);
   const [compressRuns, setCompressRuns] = useState(false);
   const [compressVerdicts, setCompressVerdicts] = useState(false);
+  const [showSecondaryWidgets, setShowSecondaryWidgets] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<number | null>(null);
   const loadRequestRef = useRef(0);
 
@@ -1300,10 +1301,10 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
         </div>
       )}
 
-      {/* Render Dashboard Widgets according to saved layout order & visibility */}
+      {/* Render Dashboard Widgets with Progressive Disclosure */}
       <div className="space-y-6">
         {layout
-          .filter((w) => w.visible)
+          .filter((w) => w.visible && (showSecondaryWidgets || ['summary_kpis', 'risk_gauges', 'quick_actions', 'recent_runs'].includes(w.id)))
           .map((w) => {
             switch (w.id) {
               case 'pre_market_cues':
@@ -1324,6 +1325,20 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
                 return null;
             }
           })}
+
+        {layout.some((w) => w.visible && !['summary_kpis', 'risk_gauges', 'quick_actions', 'recent_runs'].includes(w.id)) && (
+          <div className="flex justify-center pt-1">
+            <button
+              type="button"
+              onClick={() => setShowSecondaryWidgets((s) => !s)}
+              className="inline-flex items-center gap-2 rounded-full border border-ink/15 bg-panel/70 px-5 py-2 text-xs font-medium text-ink/75 transition hover:border-accent/40 hover:text-accent"
+            >
+              {showSecondaryWidgets
+                ? 'Hide Pre-Market Cues, Kill Switches & Audit Decisions'
+                : 'Show Pre-Market Cues, Kill Switches & Audit Decisions'}
+            </button>
+          </div>
+        )}
       </div>
 
       {layout.every((w) => !w.visible) && (

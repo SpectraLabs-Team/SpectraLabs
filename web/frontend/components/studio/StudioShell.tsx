@@ -38,23 +38,27 @@ import {
 
 export type StudioTab = 'overview' | 'alpha' | 'risk' | 'risk-center' | 'paper' | 'screener' | 'research' | 'portfolio' | 'data' | 'strategies' | 'backtests' | 'optimization' | 'benchmark' | 'registry' | 'settings';
 
-export const TABS: { id: StudioTab; label: string; short: string; icon: typeof Cpu }[] = [
-  { id: 'overview', label: 'Workspace Overview', short: 'Overview', icon: LayoutDashboard },
-  { id: 'alpha', label: 'Alpha Workbench', short: 'Alpha', icon: FlaskConical },
-  { id: 'risk', label: 'Risk & Stress Lab', short: 'Risk', icon: ShieldAlert },
-  { id: 'risk-center', label: 'Risk Center & Controls', short: 'Risk Center', icon: ShieldCheck },
-  { id: 'paper', label: 'Paper Trading & Execution', short: 'Paper Trading', icon: TrendingUp },
-  { id: 'screener', label: 'Watchlists & Screener', short: 'Screener', icon: Compass },
-  { id: 'research', label: 'Company Research', short: 'Research', icon: Building2 },
-  { id: 'portfolio', label: 'Portfolio Studio', short: 'Portfolio', icon: Briefcase },
-  { id: 'data', label: 'Data', short: 'Data', icon: Database },
-  { id: 'strategies', label: 'Strategy Studio', short: 'Strategies', icon: FileCode2 },
-  { id: 'backtests', label: 'Backtests', short: 'Backtests', icon: LineChart },
-  { id: 'optimization', label: 'Optimization Lab', short: 'Optimization', icon: Sliders },
-  { id: 'benchmark', label: 'Hardware Benchmarks', short: 'Benchmarks', icon: Cpu },
-  { id: 'registry', label: 'Experiment Registry', short: 'Experiments', icon: Database },
-  { id: 'settings', label: 'Market Data & Alpaca Settings', short: 'Settings', icon: PlugZap },
+export type TabGroup = 'Overview' | 'Research & Strategy' | 'Risk & Execution' | 'System & Data';
+
+export const TABS: { id: StudioTab; label: string; short: string; group: TabGroup; summary: string; icon: typeof Cpu }[] = [
+  { id: 'overview', label: 'Workspace Overview', short: 'Overview', group: 'Overview', summary: 'Portfolio health, recent runs, and quick workspace actions.', icon: LayoutDashboard },
+  { id: 'research', label: 'Company Research', short: 'Research', group: 'Research & Strategy', summary: 'SEC EDGAR fundamentals, valuation history, and peer comparisons.', icon: Building2 },
+  { id: 'screener', label: 'Watchlists & Screener', short: 'Screener', group: 'Research & Strategy', summary: 'Filter stocks by technical and fundamental criteria.', icon: Compass },
+  { id: 'strategies', label: 'Strategy Studio', short: 'Strategies', group: 'Research & Strategy', summary: 'Author and validate Python Safe-AST and DSL strategies.', icon: FileCode2 },
+  { id: 'alpha', label: 'Alpha Workbench', short: 'Alpha', group: 'Research & Strategy', summary: 'Evaluate signal IC, decay curves, and quantile spreads.', icon: FlaskConical },
+  { id: 'backtests', label: 'Backtests', short: 'Backtests', group: 'Research & Strategy', summary: 'Zero-lookahead historical simulation and trade attribution.', icon: LineChart },
+  { id: 'optimization', label: 'Optimization Lab', short: 'Optimization', group: 'Research & Strategy', summary: 'Parameter sweeps, walk-forward, DSR/PBO, and Holdout Vault.', icon: Sliders },
+  { id: 'registry', label: 'Experiment Registry', short: 'Experiments', group: 'Research & Strategy', summary: 'Track hypotheses, experiment lineage, and run comparisons.', icon: Database },
+  { id: 'portfolio', label: 'Portfolio Studio', short: 'Portfolio', group: 'Risk & Execution', summary: 'Manage holdings, concentration (HHI), and volatility.', icon: Briefcase },
+  { id: 'risk', label: 'Risk & Stress Lab', short: 'Risk', group: 'Risk & Execution', summary: 'Monte Carlo VaR/CVaR, tail risk, and stress scenarios.', icon: ShieldAlert },
+  { id: 'risk-center', label: 'Risk Center & Controls', short: 'Risk Center', group: 'Risk & Execution', summary: 'Exposure limits, kill switches, and pre-trade risk audits.', icon: ShieldCheck },
+  { id: 'paper', label: 'Paper Trading & Execution', short: 'Paper Trading', group: 'Risk & Execution', summary: 'Live market charts, simulated orders, and gap analysis.', icon: TrendingUp },
+  { id: 'data', label: 'Data & Instruments', short: 'Data', group: 'System & Data', summary: 'Datasets, ingest pipelines, options, futures, and bonds.', icon: Database },
+  { id: 'benchmark', label: 'Hardware Benchmarks', short: 'Benchmarks', group: 'System & Data', summary: 'Rust vs. NumPy Monte Carlo throughput and latency benchmarks.', icon: Cpu },
+  { id: 'settings', label: 'Market Data & Alpaca Settings', short: 'Settings', group: 'System & Data', summary: 'Broker keys, market data feeds, and workspace preferences.', icon: PlugZap },
 ];
+
+const TAB_GROUPS: TabGroup[] = ['Overview', 'Research & Strategy', 'Risk & Execution', 'System & Data'];
 
 const COLLAPSE_KEY = 'spectra-sidebar-collapsed';
 
@@ -98,47 +102,14 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
           )}
         </Link>
 
-        {/* Trading mode */}
+        {/* Compact Portfolio Account & Execution Mode Summary */}
         {!collapsed ? (
-          <div>
-            <p className="mb-2 px-1 font-mono text-[10px] uppercase tracking-[0.16em] text-ink/40">Trading mode</p>
-            <div className="space-y-1.5" role="radiogroup" aria-label="Trading mode">
-              <button type="button" role="radio" aria-checked className="flex w-full items-center gap-2.5 rounded-lg border border-profit/40 bg-profit/10 px-3 py-2 text-left">
-                <span className="h-2 w-2 rounded-full bg-profit shadow-[0_0_8px_rgb(var(--profit))]" />
-                <span className="min-w-0">
-                  <span className="block text-[13px] font-medium text-ink">Alpaca Paper Trading</span>
-                  <span className="block text-[10.5px] text-ink/50">Broker execution & real market data</span>
-                </span>
-              </button>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={false}
-                aria-disabled
-                disabled
-                title="Live / Broker Paper Trading: Add your Alpaca keys in Broker Keys to enable broker synchronization."
-                className="flex w-full cursor-not-allowed items-center gap-2.5 rounded-lg border border-ink/[0.07] px-3 py-2 text-left opacity-60"
-              >
-                <span className="h-2 w-2 rounded-full bg-loss/60" />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[13px] font-medium text-ink/70">Live Trading</span>
-                  <span className="block text-[10.5px] text-ink/45">Alpaca · not connected</span>
-                </span>
-                <Lock className="h-3.5 w-3.5 text-ink/40" />
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="flex justify-center" title="Paper trading (simulated)">
-            <span className="h-2.5 w-2.5 rounded-full bg-profit shadow-[0_0_8px_rgb(var(--profit))]" />
-          </div>
-        )}
-
-        {/* Account health */}
-        {!collapsed && (
           <div className="rounded-xl border border-ink/[0.07] bg-ink/[0.02] p-3">
-            <div className="flex items-center justify-between">
-              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink/40">Portfolio Account</p>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-profit" aria-hidden />
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink/55">Paper · Alpaca</span>
+              </div>
               <button
                 type="button"
                 onClick={toggleHidePnl}
@@ -149,21 +120,19 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
                 {hidePnl ? <EyeOff className="h-3.5 w-3.5 text-accent" /> : <Eye className="h-3.5 w-3.5" />}
               </button>
             </div>
-            <dl className="mt-2.5 space-y-2 text-[12.5px]">
+            <dl className="mt-2.5 space-y-1.5 text-[12px]">
               <div className="flex justify-between gap-2">
-                <dt className="text-ink/55"><MetricLabel metric="cash_balance" className="text-ink/55">Cash balance</MetricLabel></dt>
-                <dd className={cn('num', !hidePnl && account.cash < 0 ? 'text-loss' : 'text-ink')}>{maskValue(formatCurrency(account.cash), hidePnl)}</dd>
+                <dt className="text-ink/55">Equity</dt>
+                <dd className="num font-medium text-ink">{maskValue(formatCompactCurrency(account.equity), hidePnl)}</dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-ink/55">
-                  <MetricLabel metric="buying_power">Buying power</MetricLabel>
-                </dt>
-                <dd className="num text-ink">{maskValue(formatCurrency(account.buyingPower), hidePnl)}</dd>
+                <dt className="text-ink/55"><MetricLabel metric="cash_balance" className="text-ink/55">Cash</MetricLabel></dt>
+                <dd className={cn('num', !hidePnl && account.cash < 0 ? 'text-loss' : 'text-ink')}>{maskValue(formatCurrency(account.cash), hidePnl)}</dd>
               </div>
               <div>
                 <div className="flex justify-between gap-2">
                   <dt className="text-ink/55">
-                    <MetricLabel metric="gross_leverage">Gross leverage</MetricLabel>
+                    <MetricLabel metric="gross_leverage">Leverage</MetricLabel>
                   </dt>
                   <dd className={cn('num', account.withinLimit ? 'text-profit' : 'text-loss')}>
                     {account.grossLeverage.toFixed(2)}× <span className="text-ink/40">/ {paper.leverageLimit.toFixed(1)}×</span>
@@ -174,36 +143,53 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
                 </div>
               </div>
             </dl>
-            <p className="mt-2.5 text-[10.5px] leading-4 text-ink/40">Total portfolio equity: {maskValue(formatCompactCurrency(account.equity), hidePnl)}.</p>
+          </div>
+        ) : (
+          <div className="flex justify-center" title="Alpaca Paper Trading">
+            <span className="h-2.5 w-2.5 rounded-full bg-profit" />
           </div>
         )}
 
-        {/* Navigation */}
-        <nav aria-label="Studio" className="space-y-0.5">
-          {!collapsed && <p className="mb-2 px-1 font-mono text-[10px] uppercase tracking-[0.16em] text-ink/40">Workspaces</p>}
-          {(showAllTabs ? TABS : TABS.filter((t) => visibleTabs.includes(t.id) || t.id === 'settings')).map((t) => {
-            const active = t.id === tab;
+        {/* Grouped Workspace Navigation */}
+        <nav aria-label="Studio" className="space-y-4">
+          {TAB_GROUPS.map((group) => {
+            const groupTabs = TABS.filter(
+              (t) => t.group === group && (showAllTabs || visibleTabs.includes(t.id) || t.id === 'settings'),
+            );
+            if (groupTabs.length === 0) return null;
             return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => {
-                  onTab(t.id);
-                  onNavigate?.();
-                }}
-                aria-current={active ? 'page' : undefined}
-                data-tour={`nav-${t.id}`}
-                title={collapsed ? t.label : undefined}
-                className={cn(
-                  'relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[13px] transition-colors',
-                  collapsed && 'justify-center px-0',
-                  active ? 'bg-accent/10 text-ink' : 'text-ink/60 hover:bg-ink/[0.04] hover:text-ink',
+              <div key={group} className="space-y-0.5">
+                {!collapsed && (
+                  <p className="mb-1.5 px-2 font-mono text-[10px] uppercase tracking-[0.16em] text-ink/40">
+                    {group}
+                  </p>
                 )}
-              >
-                {active && <motion.span layoutId="studio-nav" className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-accent shadow-glow" />}
-                <t.icon className={cn('h-4 w-4 shrink-0', active && 'text-accent')} />
-                {!collapsed && <span className="leading-tight">{t.label}</span>}
-              </button>
+                {groupTabs.map((t) => {
+                  const active = t.id === tab;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => {
+                        onTab(t.id);
+                        onNavigate?.();
+                      }}
+                      aria-current={active ? 'page' : undefined}
+                      data-tour={`nav-${t.id}`}
+                      title={collapsed ? `${t.label} — ${t.summary}` : undefined}
+                      className={cn(
+                        'relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[13px] transition-colors',
+                        collapsed && 'justify-center px-0',
+                        active ? 'bg-accent/12 font-medium text-ink' : 'text-ink/60 hover:bg-ink/[0.04] hover:text-ink',
+                      )}
+                    >
+                      {active && <motion.span layoutId="studio-nav" className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-accent" />}
+                      <t.icon className={cn('h-4 w-4 shrink-0', active && 'text-accent')} />
+                      {!collapsed && <span className="truncate leading-tight">{t.label}</span>}
+                    </button>
+                  );
+                })}
+              </div>
             );
           })}
           <Link
@@ -445,8 +431,16 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
           <span aria-hidden className="hidden h-5 w-px shrink-0 bg-ink/10 sm:block" />
           <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
             <current.icon className="hidden h-4 w-4 shrink-0 text-accent sm:block" />
-            <h1 className="hidden whitespace-nowrap text-sm font-semibold text-ink sm:block xl:hidden">{current.short}</h1>
-            <h1 className="hidden truncate text-sm font-semibold text-ink xl:block">{current.label}</h1>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="hidden font-mono text-[10px] uppercase tracking-wider text-ink/45 xl:inline">
+                  {current.group} /
+                </span>
+                <h1 className="hidden whitespace-nowrap text-sm font-semibold text-ink sm:block xl:hidden">{current.short}</h1>
+                <h1 className="hidden truncate text-sm font-semibold text-ink xl:block">{current.label}</h1>
+              </div>
+              <p className="hidden truncate text-[11px] text-ink/45 2xl:block">{current.summary}</p>
+            </div>
           </div>
           <div className="ml-auto flex shrink-0 items-center gap-2">
             <span className="hidden shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-ink/10 bg-ink/[0.03] px-3 py-1 text-xs text-ink/60 2xl:inline-flex">

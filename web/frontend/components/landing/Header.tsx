@@ -13,11 +13,11 @@ import { cn } from '@/lib/utils';
 import { NavLink } from './NavLink';
 
 const navLink =
-  'rounded-lg px-3 py-1.5 text-[13.5px] font-medium transition text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/5';
+  'rounded-lg px-3 py-1.5 text-[13.5px] font-medium transition text-[#111115]/70 hover:text-[#111115] hover:bg-[#111115]/5 dark:text-[#A1A1AA] dark:hover:text-[#F4F0E8] dark:hover:bg-white/5';
 const ghostBtn =
-  'rounded-xl px-3 py-2 text-sm font-semibold transition text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white';
+  'rounded-xl px-3 py-2 text-sm font-semibold transition text-[#111115]/75 hover:text-[#111115] dark:text-[#A1A1AA] dark:hover:text-[#F4F0E8]';
 const primaryBtn =
-  'inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#00F2FE] via-[#38BDF8] to-[#0284C7] px-4 py-2 text-sm font-bold text-[#03131A] shadow-glow transition hover:brightness-110 active:scale-[0.98]';
+  'inline-flex items-center gap-1.5 rounded-full bg-[#111115] px-4 py-2 text-sm font-semibold text-[#F4F0E8] transition hover:bg-[#8B6F3D] active:scale-[0.98] dark:bg-[#F4F0E8] dark:text-[#09090C] dark:hover:bg-[#C8A96E]';
 
 /** "Launch Quant Studio": straight to /studio when signed in, otherwise opens Sign Up. */
 export function useLaunchStudio() {
@@ -76,7 +76,7 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
         // While transparent over the always-dark hero, force dark tokens so text stays legible in light mode.
         !solid && 'dark',
         solid
-          ? 'border-b border-slate-200/80 bg-white/85 shadow-sm backdrop-blur-xl dark:border-cyan-500/15 dark:bg-[#040711]/85 dark:shadow-[0_4px_20px_rgba(0,0,0,0.6)]'
+          ? 'border-b border-[#111115]/10 bg-[#F4F0E8]/90 shadow-sm backdrop-blur-xl dark:border-[#F4F0E8]/10 dark:bg-[#09090C]/90 dark:shadow-[0_4px_20px_rgba(0,0,0,0.65)]'
           : 'border-b border-transparent bg-transparent',
       )}
     >
@@ -137,7 +137,7 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
       </nav>
 
       {open && (
-        <div className="border-t border-slate-200/80 bg-white/95 px-6 pb-6 pt-4 backdrop-blur-2xl dark:border-cyan-500/15 dark:bg-[#040711]/95 lg:hidden">
+        <div className="border-t border-[#111115]/10 bg-[#F4F0E8]/95 px-6 pb-6 pt-4 backdrop-blur-2xl dark:border-[#F4F0E8]/10 dark:bg-[#09090C]/95 lg:hidden">
           <div className="grid gap-1">
             {NAV.map((l) => (
               <NavLink

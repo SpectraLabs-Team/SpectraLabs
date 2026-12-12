@@ -5,37 +5,39 @@
 /* Theme tokens as RGB triplets so Tailwind opacity modifiers work (bg-ink/10). */
 :root {
   color-scheme: light;
-  /* #F8FAFC */
-  --canvas: 248 250 252;
-  --panel: 255 255 255;
-  /* slate-900 */
-  --ink: 15 23 42;
-  /* cyan-600 */
-  --accent: 8 145 178;
-  --accent-ice: 2 132 199;
-  --violet: 99 102 241;
+  /* Warm Ivory #F4F0E8 */
+  --canvas: 244 240 232;
+  --panel: 250 248 243;
+  /* Deep Charcoal #111115 */
+  --ink: 17 17 21;
+  /* Muted Champagne Brass #8B6F3D */
+  --accent: 139 111 61;
+  --accent-ice: 176 141 76;
+  --violet: 113 113 122;
   --profit: 5 150 105;
   --loss: 225 29 72;
   --caution: 217 119 6;
-  --grid-dot: rgba(15, 23, 42, 0.07);
-  --panel-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px -16px rgba(15, 23, 42, 0.18);
+  --grid-dot: rgba(17, 17, 21, 0.07);
+  --panel-shadow: 0 1px 2px rgba(17, 17, 21, 0.04), 0 12px 32px -16px rgba(17, 17, 21, 0.14);
 }
 
 .dark {
   color-scheme: dark;
-  /* #050811 */
-  --canvas: 5 8 17;
-  --panel: 11 15 23;
-  --ink: 241 245 249;
-  /* #22D3EE */
-  --accent: 34 211 238;
-  --accent-ice: 56 189 248;
-  --violet: 139 92 246;
+  /* Deep Obsidian Charcoal #09090C */
+  --canvas: 9 9 12;
+  /* Graphite #101015 */
+  --panel: 16 16 21;
+  /* Warm Ivory #F4F0E8 */
+  --ink: 244 240 232;
+  /* Champagne Gold #C8A96E */
+  --accent: 200 169 110;
+  --accent-ice: 226 202 153;
+  --violet: 161 161 170;
   --profit: 16 185 129;
   --loss: 244 63 94;
   --caution: 245 158 11;
-  --grid-dot: rgba(148, 163, 184, 0.09);
-  --panel-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.04) inset, 0 24px 48px -24px rgba(0, 0, 0, 0.8);
+  --grid-dot: rgba(244, 240, 232, 0.06);
+  --panel-shadow: 0 1px 0 0 rgba(244, 240, 232, 0.04) inset, 0 24px 48px -24px rgba(0, 0, 0, 0.82);
 }
 
 @layer base {
@@ -57,7 +59,7 @@
 
 @layer components {
   .glass {
-    @apply rounded-2xl border border-ink/10 bg-panel/70 shadow-panel backdrop-blur-md dark:bg-slate-900/60;
+    @apply rounded-2xl border border-ink/10 bg-panel/75 shadow-panel backdrop-blur-md dark:bg-[#101015]/75;
   }
   .glass-subtle {
     @apply rounded-xl border border-ink/[0.07] bg-ink/[0.02];
@@ -71,7 +73,7 @@
     @apply font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-accent;
   }
   .text-gradient {
-    @apply bg-gradient-to-r from-cyan-500 via-sky-500 to-indigo-500 bg-clip-text text-transparent dark:from-[#00F2FE] dark:via-[#38BDF8] dark:to-[#7AA7FF];
+    @apply bg-gradient-to-r from-[#8B6F3D] via-[#B08D4C] to-[#52525B] bg-clip-text text-transparent dark:from-[#F4F0E8] dark:via-[#C8A96E] dark:to-[#A1A1AA];
   }
   .btn-primary {
     @apply relative inline-flex items-center justify-center gap-2 rounded-lg bg-accent-gradient px-4 py-2.5 text-sm font-semibold text-onaccent shadow-glow transition duration-200 hover:shadow-glow-lg hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none;
@@ -279,8 +281,8 @@ input[type='range'].range::-moz-range-thumb {
   background: rgb(var(--ink) / 0.03);
 }
 .spectra-tour .driver-popover-footer button.driver-popover-next-btn {
-  color: #03131a;
-  background: linear-gradient(135deg, #00f2fe 0%, #38bdf8 55%, #4f8bff 100%);
+  color: #09090c;
+  background: linear-gradient(135deg, #e2ca99 0%, #c8a96e 55%, #9e7e43 100%);
 }
 .spectra-tour .driver-popover-footer button:focus-visible,
 .spectra-tour .spectra-tour-skip:focus-visible {

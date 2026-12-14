@@ -460,16 +460,38 @@ pub(crate) async fn transact_sandbox(
     )
     .await
     {
-        Ok(user_state::TransactOutcome::Saved { state, order }) => to_json(
-            200,
-            &json!({
-                "saved": true,
-                "version": state.version,
-                "updated_at": state.updated_at,
-                "value": state.payload,
-                "order": {"id": order.id, "payload": order.payload, "created_at": order.created_at},
-            }),
-        ),
+        Ok(user_state::TransactOutcome::Saved { state, order }) => {
+            let sym = order.payload.get("symbol").and_then(|v| v.as_str()).unwrap_or("UNKNOWN").to_string();
+            let side = order.payload.get("side").and_then(|v| v.as_str()).unwrap_or("BUY").to_string();
+            let qty = order
+                .payload
+                .get("qty")
+                .or_else(|| order.payload.get("shares"))
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.0);
+            let price = order
+                .payload
+                .get("price")
+                .or_else(|| order.payload.get("fillPrice"))
+                .or_else(|| order.payload.get("avgPrice"))
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.0);
+            let pool_c = pool.clone();
+            let order_id = order.id;
+            tokio::spawn(async move {
+                crate::notify::paper_fill(&pool_c, user, ws, order_id, &sym, &side, qty, price).await;
+            });
+            to_json(
+                200,
+                &json!({
+                    "saved": true,
+                    "version": state.version,
+                    "updated_at": state.updated_at,
+                    "value": state.payload,
+                    "order": {"id": order.id, "payload": order.payload, "created_at": order.created_at},
+                }),
+            )
+        }
         Ok(user_state::TransactOutcome::Conflict(current)) => {
             let view = state_view(StateKey::Sandbox, current);
             to_json(

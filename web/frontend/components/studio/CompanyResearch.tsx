@@ -6,6 +6,7 @@ import { ApiError } from '@/lib/api';
 import { CURATED_WATCHLIST_ITEMS } from '@/lib/marketStatus';
 import { cn } from '@/lib/utils';
 import { GlassCard, Segmented } from '@/components/ui/primitives';
+import { CompanyEventsPanel } from '@/components/studio/CompanyEventsPanel';
 import { disclaimer } from '@/lib/disclaimers';
 import {
   buildCompanyCsv,
@@ -395,6 +396,7 @@ export function CompanyResearch() {
               {staleWarning(profile)}
             </Banner>
           )}
+          <CompanyEventsPanel symbol={profile.symbol} asOf={asOfInput || undefined} />
           <TieOut profile={profile} />
           <Statements profile={profile} />
           <FinancialSnapshot profile={profile} />

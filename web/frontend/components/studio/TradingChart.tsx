@@ -174,7 +174,7 @@ export function TradingChart({
     if (rawBars.length === 0 || (timeframe !== '1Week' && timeframe !== '1Month')) {
       return rawBars;
     }
-    const buckets = new Map<string, OHLCVBar>();
+    const buckets = new Map<string, (typeof rawBars)[number]>();
     for (const b of rawBars) {
       const d = new Date(b.t);
       let key: string;

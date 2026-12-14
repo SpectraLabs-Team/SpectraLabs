@@ -48,7 +48,54 @@ export async function GET(req: NextRequest) {
   if (res) return res;
 
   const symbol = (req.nextUrl.searchParams.get('symbol') || '').trim().toUpperCase();
-  if (!symbol || symbol.includes('.')) {
+  if (!symbol) {
+    return NextResponse.json({ found: false });
+  }
+
+  if (symbol.endsWith('.NS') || symbol.endsWith('.BO')) {
+    try {
+      const yfRes = await fetch(
+        `https://query1.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(symbol)}?modules=price,financialData,incomeStatementHistory,balanceSheetHistory,cashflowStatementHistory,defaultKeyStatistics`,
+        { headers: { 'User-Agent': 'Mozilla/5.0' }, next: { revalidate: 3600 } }
+      );
+      if (!yfRes.ok) return NextResponse.json({ found: false });
+      const yfData = await yfRes.json();
+      const result = yfData?.quoteSummary?.result?.[0];
+      if (!result) return NextResponse.json({ found: false });
+      const price = result.price;
+      const fin = result.financialData;
+      const stats = result.defaultKeyStatistics;
+      const income = result.incomeStatementHistory?.incomeStatementHistory?.[0];
+      const bs = result.balanceSheetHistory?.balanceSheetStatements?.[0];
+      const cf = result.cashflowStatementHistory?.cashflowStatements?.[0];
+      const revenue = income?.totalRevenue?.raw ?? fin?.totalRevenue?.raw ?? null;
+      const netIncome = income?.netIncome?.raw ?? null;
+      const assets = bs?.totalAssets?.raw ?? null;
+      if (revenue === null && assets === null && netIncome === null) {
+        return NextResponse.json({ found: false });
+      }
+      const endFmt: string | undefined = income?.endDate?.fmt || bs?.endDate?.fmt;
+      return NextResponse.json({
+        found: true,
+        symbol,
+        cik: symbol.endsWith('.NS') ? 'NSE' : 'BSE',
+        name: price?.longName || price?.shortName || symbol,
+        period: endFmt ? `${endFmt.slice(0, 4)}-FY` : 'Latest NSE/BSE Filing',
+        filed: endFmt || new Date().toISOString().slice(0, 10),
+        revenue,
+        net_income: netIncome,
+        assets,
+        liabilities: bs?.totalLiab?.raw ?? null,
+        equity: bs?.totalStockholderEquity?.raw ?? null,
+        operating_cash_flow: cf?.totalCashFromOperatingActivities?.raw ?? fin?.operatingCashflow?.raw ?? null,
+        eps: stats?.trailingEps?.raw ?? null,
+      });
+    } catch {
+      return NextResponse.json({ found: false });
+    }
+  }
+
+  if (symbol.includes('.')) {
     return NextResponse.json({ found: false });
   }
 

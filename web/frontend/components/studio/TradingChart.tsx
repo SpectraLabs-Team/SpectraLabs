@@ -136,7 +136,7 @@ const EMPTY_TEMPLATES: ChartTemplate[] = [];
 
 export function TradingChart({
   symbol,
-  bars,
+  bars: rawBars,
   currentPrice,
   timeframe,
   onTimeframeChange,
@@ -168,6 +168,36 @@ export function TradingChart({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const plotRef = useRef<HTMLDivElement>(null);
   const { theme } = useTheme();
+
+  // Aggregate daily bars into weekly or monthly OHLCV candles when timeframe is 1Week or 1Month
+  const bars = useMemo(() => {
+    if (rawBars.length === 0 || (timeframe !== '1Week' && timeframe !== '1Month')) {
+      return rawBars;
+    }
+    const buckets = new Map<string, OHLCVBar>();
+    for (const b of rawBars) {
+      const d = new Date(b.t);
+      let key: string;
+      if (timeframe === '1Month') {
+        key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+      } else {
+        const day = d.getUTCDay() || 7;
+        const mon = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - day + 1));
+        key = mon.toISOString().slice(0, 10);
+      }
+      const existing = buckets.get(key);
+      if (!existing) {
+        buckets.set(key, { ...b });
+      } else {
+        existing.h = Math.max(existing.h, b.h);
+        existing.l = Math.min(existing.l, b.l);
+        existing.c = b.c;
+        existing.v += b.v;
+        existing.t = b.t;
+      }
+    }
+    return Array.from(buckets.values());
+  }, [rawBars, timeframe]);
   const { isTierAllowed } = useSubscriptionTier();
   const [tierUpgradePrompt, setTierUpgradePrompt] = useState<{ feature: string; requiredTier: PlanTier } | null>(null);
   const [plotSize, setPlotSize] = useState({ w: 0, h: 0 });
@@ -516,12 +546,14 @@ export function TradingChart({
     }
   }, [bars.length, symbol, timeframe]);
 
-  // Derived price stats
-  const activeBar = hoveredIdx !== null && bars[hoveredIdx] ? bars[hoveredIdx] : bars[bars.length - 1];
-  const firstBar = bars[0];
+  // Derived price stats (compare active bar against previous bar's close)
+  const activeIdx = hoveredIdx !== null && bars[hoveredIdx] ? hoveredIdx : bars.length - 1;
+  const activeBar = bars[activeIdx];
+  const prevBar = activeIdx > 0 ? bars[activeIdx - 1] : undefined;
+  const baseline = prevBar ? prevBar.c : activeBar ? activeBar.o : 0;
   const latestPrice = currentPrice ?? (activeBar ? activeBar.c : 0);
-  const priceChange = firstBar && activeBar ? activeBar.c - firstBar.o : 0;
-  const pctChange = firstBar && firstBar.o > 0 ? (priceChange / firstBar.o) * 100 : 0;
+  const priceChange = activeBar ? activeBar.c - baseline : 0;
+  const pctChange = baseline > 0 ? (priceChange / baseline) * 100 : 0;
   const isUp = priceChange >= 0;
 
   // Zoom handler — cursorRatio: 0=left edge, 1=right edge; default 0.5 (center)

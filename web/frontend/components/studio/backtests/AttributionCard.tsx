@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Layers, HelpCircle, BookOpen, X } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Layers, HelpCircle, BookOpen, X, ChevronDown, ChevronRight } from 'lucide-react';
 import { ApiError, getPaperAttribution, getWorkspacePaperAttribution } from '@/lib/api';
 import { getAttribution } from '@/lib/backtests';
 import { hasNoFills, sharePct, sortByShare, waterfallBars, type Attribution, type AttributionDirection, type WorkspaceAttribution } from '@/lib/attribution';
@@ -146,13 +147,16 @@ export function Glossary({
     );
   });
 
-  return (
+  const modal = (
     <div
       ref={dialogRef}
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 dark:bg-black/65"
       role="dialog"
       aria-modal="true"
       aria-labelledby="attribution-glossary-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       onKeyDown={(e) => e.key === 'Escape' && onClose()}
     >
       <div className="relative flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-ink/15 bg-panel shadow-2xl ring-1 ring-white/10">
@@ -248,6 +252,7 @@ export function Glossary({
       </div>
     </div>
   );
+  return typeof document !== 'undefined' ? createPortal(modal, document.body) : modal;
 }
 
 function Waterfall({ a, currency, onOpenGlossary }: { a: Attribution; currency?: string; onOpenGlossary?: (term: string) => void }) {
@@ -478,6 +483,7 @@ export function AttributionCard({
 }) {
   const [glossaryOpen, setGlossaryOpen] = useState(false);
   const [activeTerm, setActiveTerm] = useState<string | undefined>();
+  const [expanded, setExpanded] = useState(false);
 
   const handleOpenGlossary = (term?: string) => {
     setActiveTerm(term);
@@ -507,6 +513,14 @@ export function AttributionCard({
         <div className="flex items-center gap-2">
           <button
             type="button"
+            onClick={() => setExpanded((v) => !v)}
+            className="inline-flex items-center gap-1 rounded border border-ink/15 bg-ink/[0.04] px-2 py-1 text-[11px] font-medium text-ink/75 hover:bg-ink/[0.08] hover:text-ink transition-colors"
+          >
+            {expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+            {expanded ? 'Collapse' : 'Expand'}
+          </button>
+          <button
+            type="button"
             onClick={() => handleOpenGlossary()}
             className="inline-flex items-center gap-1.5 rounded border border-ink/15 bg-ink/[0.04] px-2.5 py-1 text-[11px] font-medium text-ink/75 hover:bg-ink/[0.08] hover:text-ink transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
@@ -516,7 +530,8 @@ export function AttributionCard({
           {!hasNoFills(a) && <ExportButtons a={a} exportId={exportId} currency={currency} />}
         </div>
       </div>
-      <div className="space-y-6 p-5">
+      {expanded && (
+        <div className="space-y-6 p-5">
         {hasNoFills(a) ? (
           <p className="text-[12.5px] text-ink/55">{source === 'backtest' ? 'This run has no fills, so there is nothing to attribute.' : 'No fills yet, so there is nothing to attribute.'}</p>
         ) : (
@@ -528,6 +543,7 @@ export function AttributionCard({
           </>
         )}
       </div>
+      )}
 
       <Glossary
         key={activeTerm ?? 'all'}

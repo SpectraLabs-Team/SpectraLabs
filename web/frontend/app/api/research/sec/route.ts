@@ -7,6 +7,28 @@ const SEC_HEADERS = {
 };
 
 let tickerMapCache: Record<string, { cik: string; title: string }> | null = null;
+let yahooAuthCache: { cookie: string; crumb: string; expiresAt: number } | null = null;
+
+async function getYahooAuth(): Promise<{ cookie: string; crumb: string } | null> {
+  if (yahooAuthCache && Date.now() < yahooAuthCache.expiresAt) {
+    return { cookie: yahooAuthCache.cookie, crumb: yahooAuthCache.crumb };
+  }
+  const initRes = await fetch('https://fc.yahoo.com', {
+    headers: { 'User-Agent': 'Mozilla/5.0' },
+    redirect: 'manual',
+  });
+  const setCookie = initRes.headers.get('set-cookie') || '';
+  const cookie = setCookie.split(';')[0];
+  if (!cookie) return null;
+  const crumbRes = await fetch('https://query1.finance.yahoo.com/v1/test/getcrumb', {
+    headers: { 'User-Agent': 'Mozilla/5.0', Cookie: cookie },
+  });
+  if (!crumbRes.ok) return null;
+  const crumb = (await crumbRes.text()).trim();
+  if (!crumb) return null;
+  yahooAuthCache = { cookie, crumb, expiresAt: Date.now() + 30 * 60 * 1000 };
+  return { cookie, crumb };
+}
 
 async function getTickerMap(): Promise<Record<string, { cik: string; title: string }>> {
   if (tickerMapCache) return tickerMapCache;
@@ -48,7 +70,56 @@ export async function GET(req: NextRequest) {
   if (res) return res;
 
   const symbol = (req.nextUrl.searchParams.get('symbol') || '').trim().toUpperCase();
-  if (!symbol || symbol.includes('.')) {
+  if (!symbol) {
+    return NextResponse.json({ found: false });
+  }
+
+  if (symbol.endsWith('.NS') || symbol.endsWith('.BO')) {
+    try {
+      const auth = await getYahooAuth();
+      if (!auth) return NextResponse.json({ found: false });
+      const yfRes = await fetch(
+        `https://query1.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(symbol)}?modules=price,financialData,incomeStatementHistory,balanceSheetHistory,cashflowStatementHistory,defaultKeyStatistics&crumb=${encodeURIComponent(auth.crumb)}`,
+        { headers: { 'User-Agent': 'Mozilla/5.0', Cookie: auth.cookie }, next: { revalidate: 3600 } }
+      );
+      if (!yfRes.ok) return NextResponse.json({ found: false });
+      const yfData = await yfRes.json();
+      const result = yfData?.quoteSummary?.result?.[0];
+      if (!result) return NextResponse.json({ found: false });
+      const price = result.price;
+      const fin = result.financialData;
+      const stats = result.defaultKeyStatistics;
+      const income = result.incomeStatementHistory?.incomeStatementHistory?.[0];
+      const bs = result.balanceSheetHistory?.balanceSheetStatements?.[0];
+      const cf = result.cashflowStatementHistory?.cashflowStatements?.[0];
+      const revenue = income?.totalRevenue?.raw ?? fin?.totalRevenue?.raw ?? null;
+      const netIncome = income?.netIncome?.raw ?? null;
+      const assets = bs?.totalAssets?.raw ?? null;
+      if (revenue === null && assets === null && netIncome === null) {
+        return NextResponse.json({ found: false });
+      }
+      const endFmt: string | undefined = income?.endDate?.fmt || bs?.endDate?.fmt;
+      return NextResponse.json({
+        found: true,
+        symbol,
+        cik: symbol.endsWith('.NS') ? 'NSE' : 'BSE',
+        name: price?.longName || price?.shortName || symbol,
+        period: endFmt ? `${endFmt.slice(0, 4)}-FY` : 'Latest NSE/BSE Filing',
+        filed: endFmt || new Date().toISOString().slice(0, 10),
+        revenue,
+        net_income: netIncome,
+        assets,
+        liabilities: bs?.totalLiab?.raw ?? null,
+        equity: bs?.totalStockholderEquity?.raw ?? null,
+        operating_cash_flow: cf?.totalCashFromOperatingActivities?.raw ?? fin?.operatingCashflow?.raw ?? null,
+        eps: stats?.trailingEps?.raw ?? null,
+      });
+    } catch {
+      return NextResponse.json({ found: false });
+    }
+  }
+
+  if (symbol.includes('.')) {
     return NextResponse.json({ found: false });
   }
 

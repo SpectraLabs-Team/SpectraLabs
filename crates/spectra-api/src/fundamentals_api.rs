@@ -688,7 +688,14 @@ pub(crate) async fn events(
     let mut daily_returns: std::collections::BTreeMap<String, f64> = std::collections::BTreeMap::new();
     let mut daily_rel_vol: std::collections::BTreeMap<String, f64> = std::collections::BTreeMap::new();
     let mut events_out: Vec<CompanyEventItem> = Vec::new();
-    let currency_sym = if sym.ends_with(".NS") || sym.ends_with(".BO") { "₹" } else { "$" };
+    let currency_sym = if std::path::Path::new(&sym)
+        .extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("NS") || ext.eq_ignore_ascii_case("BO"))
+    {
+        "₹"
+    } else {
+        "$"
+    };
 
     if let Ok(resp) = chart_res {
         if let Ok(json) = resp.json::<serde_json::Value>().await {
@@ -835,22 +842,17 @@ pub(crate) async fn events(
                     if title.is_empty() {
                         continue;
                     }
-                    let related_match = item
-                        .get("relatedTickers")
-                        .and_then(|v| v.as_array())
-                        .map(|arr| {
-                            arr.iter()
-                                .any(|t| t.as_str().map(|s| s.eq_ignore_ascii_case(&sym)).unwrap_or(false))
-                        })
-                        .unwrap_or(false);
+                    let related_match =
+                        item.get("relatedTickers").and_then(|v| v.as_array()).is_some_and(|arr| {
+                            arr.iter().any(|t| t.as_str().is_some_and(|s| s.eq_ignore_ascii_case(&sym)))
+                        });
                     let title_match = title.to_uppercase().contains(sym_base);
                     if !related_match && !title_match {
                         continue;
                     }
                     let ts = item.get("providerPublishTime").and_then(|v| v.as_i64()).unwrap_or(0);
                     let d_str = DateTime::from_timestamp(ts, 0)
-                        .map(|dt| dt.format("%Y-%m-%d").to_string())
-                        .unwrap_or_else(|| as_of_str.clone());
+                        .map_or_else(|| as_of_str.clone(), |dt| dt.format("%Y-%m-%d").to_string());
                     if d_str > as_of_str {
                         continue;
                     }
@@ -963,7 +965,7 @@ pub(crate) async fn events(
                     if let Some(best_idx) = candidates
                         .iter()
                         .position(|(t, _)| !is_clickbait(t))
-                        .or_else(|| if candidates.is_empty() { None } else { Some(0) })
+                        .or(if candidates.is_empty() { None } else { Some(0) })
                     {
                         let (best_t, best_u) = &candidates[best_idx];
                         title = best_t.clone();

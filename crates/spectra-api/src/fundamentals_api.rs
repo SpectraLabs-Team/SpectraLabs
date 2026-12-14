@@ -623,6 +623,430 @@ pub(crate) async fn statement(
     to_json(200, &view)
 }
 
+#[derive(Debug, Deserialize)]
+pub struct EventsQuery {
+    pub symbol: Option<String>,
+    pub ticker: Option<String>,
+    pub as_of: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct CompanyEventItem {
+    pub id: String,
+    pub date: String,
+    pub category: String,
+    pub title: String,
+    pub summary: String,
+    pub source: String,
+    pub url: Option<String>,
+    pub return_1d: Option<f64>,
+    pub rel_volume: Option<f64>,
+}
+
+/// `GET /api/v1/fundamentals/events?symbol=AAPL&as_of=2026-12-14`
+pub(crate) async fn events(
+    State(st): State<AppState>,
+    Extension(id): Extension<Identity>,
+    q: Result<Query<EventsQuery>, QueryRejection>,
+) -> Response {
+    let (_pool, _ws) = match context(&st, &id) {
+        Ok(c) => c,
+        Err(r) => return r,
+    };
+    let Query(q) = match q {
+        Ok(q) => q,
+        Err(e) => return error_response(400, format!("Invalid query: {e}")),
+    };
+    let raw_sym = q.symbol.or(q.ticker).unwrap_or_default();
+    let sym = raw_sym.trim().to_uppercase();
+    if sym.is_empty() {
+        return error_response(422, "symbol is required.");
+    }
+    let as_of_dt = match parse_as_of(q.as_of.as_deref()) {
+        Ok(d) => d,
+        Err(msg) => return error_response(422, msg),
+    };
+    let as_of_str = as_of_dt.format("%Y-%m-%d").to_string();
+
+    let client = match reqwest::Client::builder()
+        .user_agent("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)")
+        .timeout(std::time::Duration::from_secs(10))
+        .build()
+    {
+        Ok(c) => c,
+        Err(e) => return error_response(500, format!("HTTP client error: {e}")),
+    };
+
+    let range = if (Utc::now() - as_of_dt).num_days() > 360 { "5y" } else { "1y" };
+    let chart_url = format!(
+        "https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range={range}&interval=1d&events=div,split,earnings"
+    );
+    let search_url = format!("https://query1.finance.yahoo.com/v1/finance/search?q={sym}&newsCount=15");
+
+    let (chart_res, search_res) = tokio::join!(client.get(&chart_url).send(), client.get(&search_url).send());
+
+    let mut daily_returns: std::collections::BTreeMap<String, f64> = std::collections::BTreeMap::new();
+    let mut daily_rel_vol: std::collections::BTreeMap<String, f64> = std::collections::BTreeMap::new();
+    let mut events_out: Vec<CompanyEventItem> = Vec::new();
+    let currency_sym = if std::path::Path::new(&sym)
+        .extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("NS") || ext.eq_ignore_ascii_case("BO"))
+    {
+        "₹"
+    } else {
+        "$"
+    };
+
+    if let Ok(resp) = chart_res {
+        if let Ok(json) = resp.json::<serde_json::Value>().await {
+            if let Some(result) = json.pointer("/chart/result/0") {
+                let timestamps = result.get("timestamp").and_then(|v| v.as_array());
+                let closes = result.pointer("/indicators/quote/0/close").and_then(|v| v.as_array());
+                let volumes = result.pointer("/indicators/quote/0/volume").and_then(|v| v.as_array());
+                if let (Some(ts_arr), Some(cl_arr)) = (timestamps, closes) {
+                    let mut prev_close: Option<f64> = None;
+                    let mut vol_pairs: Vec<(String, f64)> = Vec::new();
+                    for (idx, (t_val, c_val)) in ts_arr.iter().zip(cl_arr.iter()).enumerate() {
+                        if let (Some(ts), Some(close)) = (t_val.as_i64(), c_val.as_f64()) {
+                            if let Some(dt) = DateTime::from_timestamp(ts, 0) {
+                                let d_str = dt.format("%Y-%m-%d").to_string();
+                                if d_str <= as_of_str {
+                                    if let Some(pc) = prev_close {
+                                        if pc > 0.0 {
+                                            daily_returns.insert(d_str.clone(), ((close - pc) / pc) * 100.0);
+                                        }
+                                    }
+                                    if let Some(v) =
+                                        volumes.and_then(|va| va.get(idx)).and_then(|x| x.as_f64())
+                                    {
+                                        if v > 0.0 {
+                                            vol_pairs.push((d_str, v));
+                                        }
+                                    }
+                                    prev_close = Some(close);
+                                }
+                            }
+                        }
+                    }
+                    if !vol_pairs.is_empty() {
+                        let avg_vol: f64 =
+                            vol_pairs.iter().map(|(_, v)| *v).sum::<f64>() / (vol_pairs.len() as f64);
+                        if avg_vol > 0.0 {
+                            for (d_str, v) in vol_pairs {
+                                daily_rel_vol.insert(d_str, v / avg_vol);
+                            }
+                        }
+                    }
+                }
+
+                if let Some(ev) = result.get("events") {
+                    if let Some(divs) = ev.get("dividends").and_then(|v| v.as_object()) {
+                        for (k, v) in divs {
+                            if let Some(ts) =
+                                v.get("date").and_then(|x| x.as_i64()).or_else(|| k.parse::<i64>().ok())
+                            {
+                                if let Some(dt) = DateTime::from_timestamp(ts, 0) {
+                                    let d_str = dt.format("%Y-%m-%d").to_string();
+                                    if d_str <= as_of_str {
+                                        let amt = v.get("amount").and_then(|x| x.as_f64()).unwrap_or(0.0);
+                                        events_out.push(CompanyEventItem {
+                                            id: format!("div-{d_str}"),
+                                            date: d_str.clone(),
+                                            category: "corporate_action".to_string(),
+                                            title: format!("Dividend: {currency_sym}{amt:.2}/sh"),
+                                            summary: format!(
+                                                "Cash dividend of {currency_sym}{amt:.2} per share."
+                                            ),
+                                            source: "Yahoo Finance".to_string(),
+                                            url: None,
+                                            return_1d: daily_returns.get(&d_str).copied(),
+                                            rel_volume: daily_rel_vol.get(&d_str).copied(),
+                                        });
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if let Some(splits) = ev.get("splits").and_then(|v| v.as_object()) {
+                        for (k, v) in splits {
+                            if let Some(ts) =
+                                v.get("date").and_then(|x| x.as_i64()).or_else(|| k.parse::<i64>().ok())
+                            {
+                                if let Some(dt) = DateTime::from_timestamp(ts, 0) {
+                                    let d_str = dt.format("%Y-%m-%d").to_string();
+                                    if d_str <= as_of_str {
+                                        let ratio =
+                                            v.get("splitRatio").and_then(|x| x.as_str()).unwrap_or("Split");
+                                        events_out.push(CompanyEventItem {
+                                            id: format!("split-{d_str}"),
+                                            date: d_str.clone(),
+                                            category: "corporate_action".to_string(),
+                                            title: format!("Stock Split: {ratio}"),
+                                            summary: format!("Corporate stock split ({ratio})."),
+                                            source: "Yahoo Finance".to_string(),
+                                            url: None,
+                                            return_1d: daily_returns.get(&d_str).copied(),
+                                            rel_volume: daily_rel_vol.get(&d_str).copied(),
+                                        });
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if let Some(earnings) = ev.get("earnings").and_then(|v| v.as_object()) {
+                        for (k, v) in earnings {
+                            if let Some(ts) =
+                                v.get("date").and_then(|x| x.as_i64()).or_else(|| k.parse::<i64>().ok())
+                            {
+                                if let Some(dt) = DateTime::from_timestamp(ts, 0) {
+                                    let d_str = dt.format("%Y-%m-%d").to_string();
+                                    if d_str <= as_of_str {
+                                        let eps_act = v.get("epsActual").and_then(|x| x.as_f64());
+                                        let eps_est = v.get("epsEstimate").and_then(|x| x.as_f64());
+                                        let summary = match (eps_act, eps_est) {
+                                            (Some(a), Some(e)) => format!("EPS Actual: {currency_sym}{a:.2} vs Est: {currency_sym}{e:.2}"),
+                                            (Some(a), None) => format!("EPS Reported: {currency_sym}{a:.2}"),
+                                            _ => "Quarterly earnings release.".to_string(),
+                                        };
+                                        events_out.push(CompanyEventItem {
+                                            id: format!("earn-{d_str}"),
+                                            date: d_str.clone(),
+                                            category: "earnings".to_string(),
+                                            title: format!("{sym} Earnings Release"),
+                                            summary,
+                                            source: "Yahoo Finance".to_string(),
+                                            url: None,
+                                            return_1d: daily_returns.get(&d_str).copied(),
+                                            rel_volume: daily_rel_vol.get(&d_str).copied(),
+                                        });
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if let Ok(resp) = search_res {
+        if let Ok(json) = resp.json::<serde_json::Value>().await {
+            if let Some(news_arr) = json.get("news").and_then(|v| v.as_array()) {
+                let sym_base = sym.split('.').next().unwrap_or(&sym);
+                let mut news_by_day: std::collections::BTreeMap<
+                    String,
+                    Vec<(String, String, Option<String>)>,
+                > = std::collections::BTreeMap::new();
+                for item in news_arr {
+                    let title = item.get("title").and_then(|v| v.as_str()).unwrap_or("").trim();
+                    if title.is_empty() {
+                        continue;
+                    }
+                    let related_match =
+                        item.get("relatedTickers").and_then(|v| v.as_array()).is_some_and(|arr| {
+                            arr.iter().any(|t| t.as_str().is_some_and(|s| s.eq_ignore_ascii_case(&sym)))
+                        });
+                    let title_match = title.to_uppercase().contains(sym_base);
+                    if !related_match && !title_match {
+                        continue;
+                    }
+                    let ts = item.get("providerPublishTime").and_then(|v| v.as_i64()).unwrap_or(0);
+                    let d_str = DateTime::from_timestamp(ts, 0)
+                        .map_or_else(|| as_of_str.clone(), |dt| dt.format("%Y-%m-%d").to_string());
+                    if d_str > as_of_str {
+                        continue;
+                    }
+                    let publisher =
+                        item.get("publisher").and_then(|v| v.as_str()).unwrap_or("News").to_string();
+                    let link = item.get("link").and_then(|v| v.as_str()).map(|s| s.to_string());
+                    news_by_day.entry(d_str).or_default().push((title.to_string(), publisher, link));
+                }
+
+                for (d_str, items) in news_by_day.into_iter().rev().take(5) {
+                    if let Some((first_title, first_pub, first_link)) = items.first() {
+                        let extras: Vec<String> =
+                            items.iter().skip(1).take(2).map(|(t, _, _)| t.clone()).collect();
+                        let summary = if extras.is_empty() {
+                            format!("Published by {first_pub}")
+                        } else {
+                            format!("Also: {}", extras.join(" · "))
+                        };
+                        let ret = daily_returns.get(&d_str).copied();
+                        let rel_v = daily_rel_vol.get(&d_str).copied();
+                        events_out.push(CompanyEventItem {
+                            id: format!("news-{d_str}"),
+                            date: d_str,
+                            category: "news".to_string(),
+                            title: first_title.clone(),
+                            summary,
+                            source: first_pub.clone(),
+                            url: first_link.clone(),
+                            return_1d: ret,
+                            rel_volume: rel_v,
+                        });
+                    }
+                }
+            }
+        }
+    }
+
+    // Detect top real-life price catalysts (largest |1D return| >= 2.5% not already covered by earnings/corporate actions)
+    let covered_dates: std::collections::HashSet<String> =
+        events_out.iter().map(|e| e.date.clone()).collect();
+    let mut big_moves: Vec<(String, f64)> = daily_returns
+        .iter()
+        .filter(|(d, r)| r.abs() >= 2.5 && !covered_dates.contains(*d))
+        .map(|(d, r)| (d.clone(), *r))
+        .collect();
+    big_moves.sort_by(|a, b| b.1.abs().partial_cmp(&a.1.abs()).unwrap_or(std::cmp::Ordering::Equal));
+    big_moves.truncate(6);
+
+    for (d_str, ret) in big_moves {
+        let mut title = if ret >= 0.0 {
+            format!("{sym} Major Rally (+{ret:.2}% 1D)")
+        } else {
+            format!("{sym} Sharp Selloff ({ret:.2}% 1D)")
+        };
+        let mut source = "Price Action".to_string();
+        let mut url: Option<String> = None;
+        let mut summary = format!("Single-day move of {ret:+.2}%.");
+
+        if let Ok(nd) = NaiveDate::parse_from_str(&d_str, "%Y-%m-%d") {
+            let after = (nd - chrono::Duration::days(1)).format("%Y-%m-%d").to_string();
+            let before = (nd + chrono::Duration::days(2)).format("%Y-%m-%d").to_string();
+            let rss_url = format!(
+                "https://news.google.com/rss/search?q={sym}+stock+after:{after}+before:{before}&hl=en-US&gl=US&ceid=US:en"
+            );
+            if let Ok(resp) = client.get(&rss_url).send().await {
+                if let Ok(xml) = resp.text().await {
+                    let mut candidates: Vec<(String, Option<String>)> = Vec::new();
+                    let mut rest = xml.as_str();
+                    while let Some(item_start) = rest.find("<item>") {
+                        let after_start = &rest[item_start + 6..];
+                        let item_end = after_start.find("</item>").unwrap_or(after_start.len());
+                        let item_xml = &after_start[..item_end];
+                        rest = &after_start[item_end..];
+
+                        let mut item_title = String::new();
+                        if let (Some(ts), Some(te)) = (item_xml.find("<title>"), item_xml.find("</title>")) {
+                            item_title = item_xml[ts + 7..te]
+                                .trim_start_matches("<![CDATA[")
+                                .trim_end_matches("]]>")
+                                .replace("&amp;", "&")
+                                .replace("&quot;", "\"")
+                                .replace("&#39;", "'")
+                                .trim()
+                                .to_string();
+                        }
+                        if item_title.is_empty() {
+                            continue;
+                        }
+                        let mut item_url = None;
+                        if let (Some(ls), Some(le)) = (item_xml.find("<link>"), item_xml.find("</link>")) {
+                            let raw_l = item_xml[ls + 6..le].trim();
+                            if raw_l.starts_with("http") {
+                                item_url = Some(raw_l.to_string());
+                            }
+                        }
+                        candidates.push((item_title, item_url));
+                        if candidates.len() >= 6 {
+                            break;
+                        }
+                    }
+
+                    let is_clickbait = |t: &str| {
+                        let l = t.to_lowercase();
+                        l.starts_with("why ")
+                            || l.contains("is trading up")
+                            || l.contains("is trading down")
+                            || l.contains("here's why")
+                    };
+
+                    if let Some(best_idx) = candidates
+                        .iter()
+                        .position(|(t, _)| !is_clickbait(t))
+                        .or(if candidates.is_empty() { None } else { Some(0) })
+                    {
+                        let (best_t, best_u) = &candidates[best_idx];
+                        title = best_t.clone();
+                        source = "Google News".to_string();
+                        url = best_u.clone();
+
+                        let extras: Vec<String> = candidates
+                            .iter()
+                            .enumerate()
+                            .filter(|(i, (t, _))| *i != best_idx && !is_clickbait(t))
+                            .take(2)
+                            .map(|(_, (t, _))| t.split(" - ").next().unwrap_or(t).trim().to_string())
+                            .collect();
+                        if !extras.is_empty() {
+                            let combined = format!("{} {}", title, extras.join(" ")).to_lowercase();
+                            let driver = if combined.contains("earnings")
+                                || combined.contains("guidance")
+                                || combined.contains("outlook")
+                                || combined.contains("revenue")
+                                || combined.contains("eps")
+                            {
+                                "Earnings & Outlook"
+                            } else if combined.contains("upgrade")
+                                || combined.contains("downgrade")
+                                || combined.contains("rating")
+                                || combined.contains("price target")
+                                || combined.contains("hsbc")
+                                || combined.contains("reiterate")
+                            {
+                                "Analyst Rating"
+                            } else if combined.contains("ai")
+                                || combined.contains("siri")
+                                || combined.contains("chip")
+                                || combined.contains("launch")
+                                || combined.contains("product")
+                            {
+                                "Product & AI"
+                            } else if combined.contains("tariff")
+                                || combined.contains("antitrust")
+                                || combined.contains("doj")
+                                || combined.contains("sec")
+                                || combined.contains("fda")
+                                || combined.contains("fed")
+                            {
+                                "Macro & Regulatory"
+                            } else {
+                                "Market Catalyst"
+                            };
+                            summary = format!("{driver} · {}", extras.join(" · "));
+                        }
+                    }
+                }
+            }
+        }
+
+        let rel_v = daily_rel_vol.get(&d_str).copied();
+        events_out.push(CompanyEventItem {
+            id: format!("catalyst-{d_str}"),
+            date: d_str,
+            category: "price_catalyst".to_string(),
+            title,
+            summary,
+            source,
+            url,
+            return_1d: Some(ret),
+            rel_volume: rel_v,
+        });
+    }
+
+    events_out.sort_by(|a, b| b.date.cmp(&a.date));
+
+    to_json(
+        200,
+        &serde_json::json!({
+            "symbol": sym,
+            "as_of": as_of_str,
+            "events": events_out,
+        }),
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::parse_as_of;

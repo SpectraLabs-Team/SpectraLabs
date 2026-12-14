@@ -129,14 +129,14 @@ export function DrawingToolbar({
   return (
     <div
       className={cn(
-        'flex flex-col items-center gap-0.5 rounded-l-2xl border-r border-[#2a2e39] bg-[#131722] p-1 shadow-md',
+        'flex h-full flex-col items-center justify-between gap-0.5 rounded-l-2xl border-r border-[#2a2e39] bg-[#131722] p-1 shadow-md',
         className
       )}
       role="toolbar"
       aria-label="Drawing tools"
     >
       {/* Tool Selection Buttons */}
-      <div className="flex flex-col gap-0.5">
+      <div className="flex flex-1 flex-col justify-evenly gap-0.5">
         {tools.map((t) => {
           const isActive = activeTool === t.id;
           return (
@@ -145,7 +145,7 @@ export function DrawingToolbar({
               type="button"
               onClick={() => onSelectTool(isActive ? null : t.id)}
               className={cn(
-                'group relative flex h-6 w-6 items-center justify-center rounded-md text-[#b2b5be] transition-all hover:bg-[#2a2e39] hover:text-white',
+                'group relative flex h-5 w-5 items-center justify-center rounded text-[#b2b5be] transition-all hover:bg-[#2a2e39] hover:text-white',
                 isActive && 'bg-[#2962ff] text-white font-semibold shadow-sm'
               )}
               title={t.label}
@@ -199,12 +199,12 @@ export function DrawingToolbar({
       <div className="my-0.5 h-px w-5 bg-[#2a2e39]" />
 
       {/* Undo / Redo */}
-      <div className="flex flex-col gap-0.5">
+      <div className="grid grid-cols-2 gap-0.5">
         <button
           type="button"
           onClick={onUndo}
           disabled={!canUndo}
-          className="flex h-6 w-6 items-center justify-center rounded-md text-[#b2b5be] transition-all hover:bg-[#2a2e39] hover:text-white disabled:opacity-30"
+          className="flex h-6 w-6 items-center justify-center rounded text-white/90 transition-all hover:bg-[#2a2e39] hover:text-white disabled:opacity-75"
           title="Undo (Ctrl+Z)"
           aria-label="Undo drawing"
         >
@@ -214,7 +214,7 @@ export function DrawingToolbar({
           type="button"
           onClick={onRedo}
           disabled={!canRedo}
-          className="flex h-6 w-6 items-center justify-center rounded-md text-[#b2b5be] transition-all hover:bg-[#2a2e39] hover:text-white disabled:opacity-30"
+          className="flex h-6 w-6 items-center justify-center rounded text-white/90 transition-all hover:bg-[#2a2e39] hover:text-white disabled:opacity-75"
           title="Redo (Ctrl+Y)"
           aria-label="Redo drawing"
         >
@@ -223,12 +223,12 @@ export function DrawingToolbar({
       </div>
 
       {/* Delete / Clear */}
-      <div className="flex flex-col gap-0.5">
+      <div className="grid grid-cols-2 gap-0.5">
         <button
           type="button"
           onClick={onDeleteSelected}
           disabled={!hasSelection}
-          className="flex h-6 w-6 items-center justify-center rounded-md text-rose-400 transition-all hover:bg-rose-500/15 hover:text-rose-300 disabled:opacity-30"
+          className="flex h-6 w-6 items-center justify-center rounded text-rose-400 transition-all hover:bg-rose-500/15 hover:text-rose-300 disabled:opacity-75"
           title="Delete selected (Delete / Backspace)"
           aria-label="Delete selected drawing"
         >
@@ -238,7 +238,7 @@ export function DrawingToolbar({
           <button
             type="button"
             onClick={onClearAll}
-            className="flex h-6 w-6 items-center justify-center rounded-md text-[#b2b5be] transition-all hover:bg-rose-500/15 hover:text-rose-400"
+            className="flex h-6 w-6 items-center justify-center rounded text-white/90 transition-all hover:bg-rose-500/15 hover:text-rose-300"
             title={`Clear all drawings (${drawingCount})`}
             aria-label="Clear all drawings"
           >

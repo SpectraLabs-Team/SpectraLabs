@@ -838,7 +838,7 @@ async fn test_remaining_risk_alerts_monitoring_and_m27_dispatch() {
     let (code, res) = fx.call("POST", "/api/v1/risk/alerts/dispatch", &Value::Null).await;
     assert_eq!(code, 200, "{res}");
     assert_eq!(res["status"], "queued", "{res}");
-    assert_eq!(res["channels"], json!(["email"]));
+    assert_eq!(res["channels"], json!(["email", "in_app"]));
     assert_eq!(res["count"], alerts.len());
     assert_eq!(res["queued"], alerts.len());
 

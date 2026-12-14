@@ -145,7 +145,7 @@ export function DrawingToolbar({
               type="button"
               onClick={() => onSelectTool(isActive ? null : t.id)}
               className={cn(
-                'group relative flex h-7 w-7 items-center justify-center rounded-lg text-[#787b86] transition-all hover:bg-[#2a2e39] hover:text-[#d1d4dc]',
+                'group relative flex h-6 w-6 items-center justify-center rounded-md text-[#b2b5be] transition-all hover:bg-[#2a2e39] hover:text-white',
                 isActive && 'bg-[#2962ff] text-white font-semibold shadow-sm'
               )}
               title={t.label}
@@ -167,27 +167,27 @@ export function DrawingToolbar({
           type="button"
           onClick={onToggleMagnet}
           className={cn(
-            'flex h-8 w-8 items-center justify-center rounded-lg text-[#787b86] transition-all hover:bg-[#2a2e39] hover:text-[#d1d4dc]',
+            'flex h-6 w-6 items-center justify-center rounded-md text-[#b2b5be] transition-all hover:bg-[#2a2e39] hover:text-white',
             magnetEnabled && 'bg-amber-500/20 text-amber-400 ring-1 ring-amber-400/50'
           )}
           title={magnetEnabled ? 'OHLC Magnet Snap: ON (click to disable)' : 'OHLC Magnet Snap: OFF (snap to High/Low/Close)'}
           aria-label="Toggle OHLC Magnet Snap"
           aria-pressed={magnetEnabled}
         >
-          <Magnet className="h-4 w-4" />
+          <Magnet className="h-3.5 w-3.5" />
         </button>
       )}
 
-      {/* Color Picker Dropdown / Dot */}
-      <div className="mt-1 flex flex-col gap-1 border-t border-[#2a2e39] pt-1">
+      {/* Color Picker 2x2 Grid */}
+      <div className="mt-0.5 grid grid-cols-2 gap-1 border-t border-[#2a2e39] pt-1">
         {DRAWING_COLOR_PALETTE.slice(0, 4).map((c) => (
           <button
             key={c}
             type="button"
             onClick={() => onSelectColor(c)}
             className={cn(
-              'h-4 w-4 rounded-full transition-all border border-black/20 hover:scale-125',
-              currentColor === c && 'ring-2 ring-accent ring-offset-1 ring-offset-[#131722]'
+              'h-3 w-3 rounded-full transition-all border border-black/30 hover:scale-125',
+              currentColor === c && 'ring-2 ring-white ring-offset-1 ring-offset-[#131722]'
             )}
             style={{ backgroundColor: c }}
             title={`Color ${c}`}
@@ -196,49 +196,49 @@ export function DrawingToolbar({
         ))}
       </div>
 
-      <div className="my-1 h-px w-5 bg-[#2a2e39]" />
+      <div className="my-0.5 h-px w-5 bg-[#2a2e39]" />
 
       {/* Undo / Redo */}
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-0.5">
         <button
           type="button"
           onClick={onUndo}
           disabled={!canUndo}
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-ink/70 transition-all hover:bg-ink/[0.08] hover:text-ink disabled:opacity-30"
+          className="flex h-6 w-6 items-center justify-center rounded-md text-[#b2b5be] transition-all hover:bg-[#2a2e39] hover:text-white disabled:opacity-30"
           title="Undo (Ctrl+Z)"
           aria-label="Undo drawing"
         >
-          <Undo2 className="h-4 w-4" />
+          <Undo2 className="h-3.5 w-3.5" />
         </button>
         <button
           type="button"
           onClick={onRedo}
           disabled={!canRedo}
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-ink/70 transition-all hover:bg-ink/[0.08] hover:text-ink disabled:opacity-30"
+          className="flex h-6 w-6 items-center justify-center rounded-md text-[#b2b5be] transition-all hover:bg-[#2a2e39] hover:text-white disabled:opacity-30"
           title="Redo (Ctrl+Y)"
           aria-label="Redo drawing"
         >
-          <Redo2 className="h-4 w-4" />
+          <Redo2 className="h-3.5 w-3.5" />
         </button>
       </div>
 
       {/* Delete / Clear */}
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-0.5">
         <button
           type="button"
           onClick={onDeleteSelected}
           disabled={!hasSelection}
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-rose-500/80 transition-all hover:bg-rose-500/10 hover:text-rose-600 disabled:opacity-30"
+          className="flex h-6 w-6 items-center justify-center rounded-md text-rose-400 transition-all hover:bg-rose-500/15 hover:text-rose-300 disabled:opacity-30"
           title="Delete selected (Delete / Backspace)"
           aria-label="Delete selected drawing"
         >
-          <Trash2 className="h-4 w-4" />
+          <Trash2 className="h-3.5 w-3.5" />
         </button>
         {drawingCount > 0 && (
           <button
             type="button"
             onClick={onClearAll}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-ink/40 transition-all hover:bg-rose-500/10 hover:text-rose-500"
+            className="flex h-6 w-6 items-center justify-center rounded-md text-[#b2b5be] transition-all hover:bg-rose-500/15 hover:text-rose-400"
             title={`Clear all drawings (${drawingCount})`}
             aria-label="Clear all drawings"
           >

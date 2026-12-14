@@ -2648,9 +2648,9 @@ export function TradingChart({
                 priceFlash === 'down' && 'bg-rose-500/20 text-rose-400 ring-1 ring-rose-500/30 scale-105'
               )}
             >
-              {symbol.endsWith('.NS') || symbol.endsWith('.BO') || symbol === '^NSEI'
-                ? formatCurrency(latestPrice).replace('$', '₹')
-                : formatCurrency(latestPrice)}
+              {`${
+                symbol.endsWith('.NS') || symbol.endsWith('.BO') || symbol === '^NSEI' ? '₹' : '$'
+              }${latestPrice.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
             </span>
             <span
               className={`flex items-center gap-0.5 font-mono text-xs font-semibold ${
@@ -3011,7 +3011,10 @@ export function TradingChart({
             )}
             <DrawingToolbar
               activeTool={activeDrawingTool}
-              onSelectTool={setActiveDrawingTool}
+              onSelectTool={(tool) => {
+                setInProgressDrawing(null);
+                setActiveDrawingTool(tool);
+              }}
               currentColor={drawingColor}
               onSelectColor={setDrawingColor}
               magnetEnabled={magnetEnabled}

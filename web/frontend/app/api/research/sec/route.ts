@@ -7,6 +7,28 @@ const SEC_HEADERS = {
 };
 
 let tickerMapCache: Record<string, { cik: string; title: string }> | null = null;
+let yahooAuthCache: { cookie: string; crumb: string; expiresAt: number } | null = null;
+
+async function getYahooAuth(): Promise<{ cookie: string; crumb: string } | null> {
+  if (yahooAuthCache && Date.now() < yahooAuthCache.expiresAt) {
+    return { cookie: yahooAuthCache.cookie, crumb: yahooAuthCache.crumb };
+  }
+  const initRes = await fetch('https://fc.yahoo.com', {
+    headers: { 'User-Agent': 'Mozilla/5.0' },
+    redirect: 'manual',
+  });
+  const setCookie = initRes.headers.get('set-cookie') || '';
+  const cookie = setCookie.split(';')[0];
+  if (!cookie) return null;
+  const crumbRes = await fetch('https://query1.finance.yahoo.com/v1/test/getcrumb', {
+    headers: { 'User-Agent': 'Mozilla/5.0', Cookie: cookie },
+  });
+  if (!crumbRes.ok) return null;
+  const crumb = (await crumbRes.text()).trim();
+  if (!crumb) return null;
+  yahooAuthCache = { cookie, crumb, expiresAt: Date.now() + 30 * 60 * 1000 };
+  return { cookie, crumb };
+}
 
 async function getTickerMap(): Promise<Record<string, { cik: string; title: string }>> {
   if (tickerMapCache) return tickerMapCache;
@@ -54,9 +76,11 @@ export async function GET(req: NextRequest) {
 
   if (symbol.endsWith('.NS') || symbol.endsWith('.BO')) {
     try {
+      const auth = await getYahooAuth();
+      if (!auth) return NextResponse.json({ found: false });
       const yfRes = await fetch(
-        `https://query1.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(symbol)}?modules=price,financialData,incomeStatementHistory,balanceSheetHistory,cashflowStatementHistory,defaultKeyStatistics`,
-        { headers: { 'User-Agent': 'Mozilla/5.0' }, next: { revalidate: 3600 } }
+        `https://query1.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(symbol)}?modules=price,financialData,incomeStatementHistory,balanceSheetHistory,cashflowStatementHistory,defaultKeyStatistics&crumb=${encodeURIComponent(auth.crumb)}`,
+        { headers: { 'User-Agent': 'Mozilla/5.0', Cookie: auth.cookie }, next: { revalidate: 3600 } }
       );
       if (!yfRes.ok) return NextResponse.json({ found: false });
       const yfData = await yfRes.json();

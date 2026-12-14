@@ -628,6 +628,7 @@ pub struct EventsQuery {
     pub symbol: Option<String>,
     pub ticker: Option<String>,
     pub as_of: Option<String>,
+    pub range: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -677,7 +678,17 @@ pub(crate) async fn events(
         Err(e) => return error_response(500, format!("HTTP client error: {e}")),
     };
 
-    let range = if (Utc::now() - as_of_dt).num_days() > 360 { "5y" } else { "1y" };
+    let (yf_range_base, days_back, max_catalysts) =
+        match q.range.as_deref().map(str::to_ascii_lowercase).as_deref() {
+            Some("1m" | "1mo") => ("1mo", 31i64, 5usize),
+            Some("3m" | "3mo") => ("3mo", 92, 6),
+            Some("6m" | "6mo") => ("6mo", 183, 8),
+            Some("3y") => ("5y", 365 * 3, 20),
+            Some("5y") => ("5y", 365 * 5, 25),
+            _ => ("1y", 366, 12),
+        };
+    let start_str = (as_of_dt - chrono::Duration::days(days_back)).format("%Y-%m-%d").to_string();
+    let range = if (Utc::now() - as_of_dt).num_days() > 360 { "5y" } else { yf_range_base };
     let chart_url = format!(
         "https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range={range}&interval=1d&events=div,split,earnings"
     );
@@ -899,7 +910,7 @@ pub(crate) async fn events(
         .map(|(d, r)| (d.clone(), *r))
         .collect();
     big_moves.sort_by(|a, b| b.1.abs().partial_cmp(&a.1.abs()).unwrap_or(std::cmp::Ordering::Equal));
-    big_moves.truncate(6);
+    big_moves.truncate(max_catalysts);
 
     for (d_str, ret) in big_moves {
         let mut title = if ret >= 0.0 {
@@ -1035,6 +1046,7 @@ pub(crate) async fn events(
         });
     }
 
+    events_out.retain(|e| e.date >= start_str && e.date <= as_of_str);
     events_out.sort_by(|a, b| b.date.cmp(&a.date));
 
     to_json(

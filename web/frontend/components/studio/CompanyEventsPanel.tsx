@@ -30,16 +30,33 @@ const CATEGORY_LABELS: Record<string, string> = {
   news: 'News',
 };
 
+const HORIZONS = [
+  { id: '1m', label: '1M' },
+  { id: '3m', label: '3M' },
+  { id: '6m', label: '6M' },
+  { id: '1y', label: '1Y' },
+  { id: '3y', label: '3Y' },
+  { id: '5y', label: '5Y' },
+] as const;
+
+const PAGE_SIZE = 20;
+
 export function CompanyEventsPanel({ symbol, asOf }: { symbol: string; asOf?: string }) {
   const [events, setEvents] = useState<CompanyEventItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [filter, setFilter] = useState<string>('all');
+  const [range, setRange] = useState<string>('1y');
+  const [page, setPage] = useState<number>(1);
+
+  useEffect(() => {
+    setPage(1);
+  }, [symbol, asOf, range, filter]);
 
   useEffect(() => {
     if (!symbol) return;
     let cancelled = false;
     setLoading(true);
-    const qs = new URLSearchParams({ symbol });
+    const qs = new URLSearchParams({ symbol, range });
     if (asOf) qs.set('as_of', asOf);
     fetch(`${API_BASE}/api/v1/fundamentals/events?${qs.toString()}`, { credentials: 'include' })
       .then((res) => (res.ok ? res.json() : null))
@@ -57,9 +74,12 @@ export function CompanyEventsPanel({ symbol, asOf }: { symbol: string; asOf?: st
     return () => {
       cancelled = true;
     };
-  }, [symbol, asOf]);
+  }, [symbol, asOf, range]);
 
   const filtered = filter === 'all' ? events : events.filter((e) => e.category === filter);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pagedEvents = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   return (
     <div className="rounded-2xl border border-ink/10 bg-surface p-5 shadow-sm">
@@ -76,21 +96,40 @@ export function CompanyEventsPanel({ symbol, asOf }: { symbol: string; asOf?: st
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          {(['all', 'price_catalyst', 'earnings', 'corporate_action', 'news'] as const).map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setFilter(cat)}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors ${
-                filter === cat
-                  ? 'bg-ink text-canvas'
-                  : 'bg-ink/[0.04] text-ink/65 hover:bg-ink/[0.08] hover:text-ink'
-              }`}
-            >
-              {CATEGORY_LABELS[cat]}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center rounded-lg border border-ink/10 bg-ink/[0.02] p-0.5">
+            {HORIZONS.map((h) => (
+              <button
+                key={h.id}
+                type="button"
+                onClick={() => setRange(h.id)}
+                className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold transition-colors ${
+                  range === h.id
+                    ? 'bg-ink text-canvas'
+                    : 'text-ink/60 hover:text-ink'
+                }`}
+              >
+                {h.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(['all', 'price_catalyst', 'earnings', 'corporate_action', 'news'] as const).map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setFilter(cat)}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors ${
+                  filter === cat
+                    ? 'bg-ink text-canvas'
+                    : 'bg-ink/[0.04] text-ink/65 hover:bg-ink/[0.08] hover:text-ink'
+                }`}
+              >
+                {CATEGORY_LABELS[cat]}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -101,8 +140,9 @@ export function CompanyEventsPanel({ symbol, asOf }: { symbol: string; asOf?: st
           No events found for {symbol} in this category.
         </div>
       ) : (
-        <div className="divide-y divide-ink/[0.06] max-h-96 overflow-y-auto pr-1">
-          {filtered.map((ev) => {
+        <>
+          <div className="divide-y divide-ink/[0.06]">
+            {pagedEvents.map((ev) => {
             const ret = ev.return_1d;
             const hasRet = typeof ret === 'number' && Number.isFinite(ret);
             const isPos = hasRet && ret >= 0;
@@ -181,7 +221,36 @@ export function CompanyEventsPanel({ symbol, asOf }: { symbol: string; asOf?: st
               </div>
             );
           })}
-        </div>
+          </div>
+
+          <div className="mt-4 pt-3 border-t border-ink/[0.06] flex items-center justify-between text-[11px] text-ink/60">
+            <span>
+              Showing {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, filtered.length)} of{' '}
+              {filtered.length}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="px-2.5 py-1 rounded-lg border border-ink/10 bg-ink/[0.03] font-medium text-ink disabled:opacity-40 disabled:cursor-not-allowed hover:bg-ink/[0.08]"
+              >
+                Prev
+              </button>
+              <span className="font-mono">
+                Page {safePage} of {totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                className="px-2.5 py-1 rounded-lg border border-ink/10 bg-ink/[0.03] font-medium text-ink disabled:opacity-40 disabled:cursor-not-allowed hover:bg-ink/[0.08]"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        </>
       )}
     </div>
   );

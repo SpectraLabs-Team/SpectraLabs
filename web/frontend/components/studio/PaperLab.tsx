@@ -1872,7 +1872,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
               <span className="font-mono text-accent">{selectedSymbol}</span>
             </button>
           ) : (
-          <div data-tour="paper-search" className="flex w-full flex-col rounded-2xl border border-ink/10 bg-panel p-3 text-ink">
+          <div data-tour="paper-search" className="flex h-full w-full flex-col rounded-2xl border border-ink/10 bg-panel p-3 text-ink">
           <div className="mb-2 flex items-center justify-between font-mono text-[11px] uppercase tracking-wider text-ink/55">
             <span>Symbol Search</span>
             <div className="flex items-center gap-1">
@@ -1967,7 +1967,8 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
           </div>
 
           {/* Watchlist Items */}
-          <div className="mt-1 space-y-1 overflow-y-auto max-h-[380px]">
+          <div className="relative mt-1 flex-1 min-h-[380px]">
+          <div className="absolute inset-0 space-y-1 overflow-y-auto">
             {watchlistCategory === 'my' ? (
               watchlist.length === 0 ? (
                 <div className="p-4 text-center text-xs text-ink/45">
@@ -2102,6 +2103,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
                 );
               })
             )}
+          </div>
           </div>
         </div>
         )}

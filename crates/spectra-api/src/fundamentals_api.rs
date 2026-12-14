@@ -825,9 +825,26 @@ pub(crate) async fn events(
     if let Ok(resp) = search_res {
         if let Ok(json) = resp.json::<serde_json::Value>().await {
             if let Some(news_arr) = json.get("news").and_then(|v| v.as_array()) {
-                for (idx, item) in news_arr.iter().enumerate() {
+                let sym_base = sym.split('.').next().unwrap_or(&sym);
+                let mut news_by_day: std::collections::BTreeMap<
+                    String,
+                    Vec<(String, String, Option<String>)>,
+                > = std::collections::BTreeMap::new();
+                for item in news_arr {
                     let title = item.get("title").and_then(|v| v.as_str()).unwrap_or("").trim();
                     if title.is_empty() {
+                        continue;
+                    }
+                    let related_match = item
+                        .get("relatedTickers")
+                        .and_then(|v| v.as_array())
+                        .map(|arr| {
+                            arr.iter()
+                                .any(|t| t.as_str().map(|s| s.eq_ignore_ascii_case(&sym)).unwrap_or(false))
+                        })
+                        .unwrap_or(false);
+                    let title_match = title.to_uppercase().contains(sym_base);
+                    if !related_match && !title_match {
                         continue;
                     }
                     let ts = item.get("providerPublishTime").and_then(|v| v.as_i64()).unwrap_or(0);
@@ -840,19 +857,32 @@ pub(crate) async fn events(
                     let publisher =
                         item.get("publisher").and_then(|v| v.as_str()).unwrap_or("News").to_string();
                     let link = item.get("link").and_then(|v| v.as_str()).map(|s| s.to_string());
-                    let ret = daily_returns.get(&d_str).copied();
-                    let rel_v = daily_rel_vol.get(&d_str).copied();
-                    events_out.push(CompanyEventItem {
-                        id: format!("news-{d_str}-{idx}"),
-                        date: d_str,
-                        category: "news".to_string(),
-                        title: title.to_string(),
-                        summary: format!("Published by {publisher}"),
-                        source: publisher,
-                        url: link,
-                        return_1d: ret,
-                        rel_volume: rel_v,
-                    });
+                    news_by_day.entry(d_str).or_default().push((title.to_string(), publisher, link));
+                }
+
+                for (d_str, items) in news_by_day.into_iter().rev().take(5) {
+                    if let Some((first_title, first_pub, first_link)) = items.first() {
+                        let extras: Vec<String> =
+                            items.iter().skip(1).take(2).map(|(t, _, _)| t.clone()).collect();
+                        let summary = if extras.is_empty() {
+                            format!("Published by {first_pub}")
+                        } else {
+                            format!("Also: {}", extras.join(" · "))
+                        };
+                        let ret = daily_returns.get(&d_str).copied();
+                        let rel_v = daily_rel_vol.get(&d_str).copied();
+                        events_out.push(CompanyEventItem {
+                            id: format!("news-{d_str}"),
+                            date: d_str,
+                            category: "news".to_string(),
+                            title: first_title.clone(),
+                            summary,
+                            source: first_pub.clone(),
+                            url: first_link.clone(),
+                            return_1d: ret,
+                            rel_volume: rel_v,
+                        });
+                    }
                 }
             }
         }

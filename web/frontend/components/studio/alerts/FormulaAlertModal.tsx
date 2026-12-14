@@ -23,8 +23,8 @@ interface FormulaAlertModalProps {
 }
 
 const FORMULA_PRESETS = [
-  { label: 'RSI(14) > 70 Overbought', formula: 'RSI(14) > 70' },
-  { label: 'RSI(14) < 30 Oversold', formula: 'RSI(14) < 30' },
+  { label: 'RSI(14) > 70 Overbought', formula: 'RSI(close, 14) > 70' },
+  { label: 'RSI(14) < 30 Oversold', formula: 'RSI(close, 14) < 30' },
   { label: 'Bullish Golden Cross', formula: 'EMA(50) > EMA(200) AND CLOSE > EMA(50)' },
   { label: 'Volume Surge Breakout', formula: 'VOLUME > 2.0 * SMA(VOLUME, 20) AND CLOSE > HIGH_PREV' },
 ];
@@ -38,7 +38,7 @@ export function FormulaAlertModal({
   const [name, setName] = useState(initialRule?.name || '');
   const [conditionType, setConditionType] = useState(initialRule?.condition_type || 'formula');
   const [symbol, setSymbol] = useState(initialRule?.symbol || 'NIFTY');
-  const [formula, setFormula] = useState(initialRule?.formula || 'RSI(14) > 70');
+  const [formula, setFormula] = useState(initialRule?.formula || 'RSI(close, 14) > 70');
   const [targetPrice, setTargetPrice] = useState<string>(initialRule?.target_price?.toString() || '25000');
   const [baselinePrice, setBaselinePrice] = useState<string>(initialRule?.baseline_price?.toString() || '24500');
   const [pctThreshold, setPctThreshold] = useState<string>(
@@ -281,7 +281,7 @@ export function FormulaAlertModal({
                 required
                 value={formula}
                 onChange={(e) => setFormula(e.target.value)}
-                placeholder="e.g. RSI(14) > 70 AND CLOSE > EMA(200)"
+                placeholder="e.g. RSI(close, 14) > 70 AND close > EMA(close, 200)"
                 className="w-full rounded-xl border border-border bg-background p-3 font-mono text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 resize-none"
               />
               <div className="flex flex-wrap gap-1.5 pt-1">

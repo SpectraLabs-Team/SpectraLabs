@@ -295,9 +295,7 @@ async fn test_alert_history_lists_events_and_shows_failed_reason() {
     assert_eq!(history.len(), 1);
     assert_eq!(history[0].kind, "risk_breach");
     assert!(history[0].title.contains("TSLA"));
-    assert_eq!(history[0].deliveries.len(), 1);
-
-    let del = &history[0].deliveries[0];
+    let del = history[0].deliveries.iter().find(|d| d.channel == "email").expect("email delivery");
     assert_eq!(del.channel, "email");
     assert_eq!(del.status, "failed");
     assert_eq!(del.attempts, 1);

@@ -319,10 +319,23 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
       const current = conflictCurrent<SandboxValue>(e);
       if (current) {
         sandboxVersionRef.current = current.version;
-        setSandboxCash(current.value.cash);
-        setSandboxPositions(current.value.positions as AlpacaPosition[]);
-        writeCache(who, 'sandbox', current.value);
-        toastError('Trade not placed', 'Your sandbox changed on another device and has been reloaded. Try the order again.');
+        try {
+          const retried = await transactSandbox({
+            expected_version: current.version,
+            cash: nextCash,
+            positions: nextPositions,
+            order,
+          });
+          sandboxVersionRef.current = retried.version;
+          serverOrderIds.current[order.id] = retried.order.id;
+          showTrade();
+          return true;
+        } catch {
+          setSandboxCash(current.value.cash);
+          setSandboxPositions(current.value.positions as AlpacaPosition[]);
+          writeCache(who, 'sandbox', current.value);
+          toastError('Trade not placed', 'Your sandbox changed on another device and has been reloaded. Try the order again.');
+        }
       } else {
         toastError('Trade not placed', e instanceof Error ? e.message : 'The trade could not be saved. Try again.');
       }
@@ -1121,7 +1134,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
 
   // 6. Effective States (Sandbox vs Alpaca Live)
   const isSandbox = tradingMode === 'sandbox';
-  const effectivePositions = isSandbox ? sandboxPositions : positions;
+  const effectivePositions = (isSandbox ? sandboxPositions : positions).filter((p) => Number(p.qty) !== 0);
   const effectiveOrders = isSandbox ? sandboxOrders : orders;
   const effectiveCash = isSandbox ? sandboxCash : (account ? parseFloat(account.cash) : 0);
   const effectiveEquity = isSandbox

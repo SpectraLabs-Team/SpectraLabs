@@ -1902,35 +1902,16 @@ export function TradingChart({
         ctx.lineTo(x2, y2 - offsetPx);
         ctx.stroke();
       } else if (d.tool === 'measure' && d.points.length >= 2) {
-        const toMs = (t: number) => (t > 1e15 ? t / 1e6 : t < 1e12 ? t * 1000 : t);
-        const t1 = toMs(d.points[0].time || d.points[0].ts_ns || 0);
-        const t2 = toMs(d.points[1].time || d.points[1].ts_ns || 0);
-        const rawP1 = d.points[0].price || 0;
-        const rawP2 = d.points[1].price || 0;
-        const nearestIdx = (targetMs: number) => {
-          let best = 0;
-          let bestDiff = Infinity;
-          for (let i = 0; i < bars.length; i++) {
-            const diff = Math.abs(bars[i].t - targetMs);
-            if (diff < bestDiff) {
-              bestDiff = diff;
-              best = i;
-            }
-          }
-          return best;
-        };
-        const idx1 = bars.length > 0 ? nearestIdx(t1) : -1;
-        const idx2 = bars.length > 0 ? nearestIdx(t2) : -1;
-        const b1 = idx1 >= 0 ? bars[idx1] : undefined;
-        const b2 = idx2 >= 0 ? bars[idx2] : undefined;
-        const snapHL = (b: typeof b1, p: number) =>
-          b ? (Math.abs(p - b.h) <= Math.abs(p - b.l) ? b.h : b.l) : p;
-        const p1 = snapHL(b1, rawP1);
-        const p2 = snapHL(b2, rawP2);
-        const x1 = getXForTime(d.points[0].time || d.points[0].ts_ns || 0);
+        const t1 = d.points[0].time || d.points[0].ts_ns || 0;
+        const t2 = d.points[1].time || d.points[1].ts_ns || 0;
+        const p1 = d.points[0].price || 0;
+        const p2 = d.points[1].price || 0;
+        const x1 = getXForTime(t1);
         const y1 = getYForPrice(p1);
-        const x2 = getXForTime(d.points[1].time || d.points[1].ts_ns || 0);
+        const x2 = getXForTime(t2);
         const y2 = getYForPrice(p2);
+        const idx1 = 0;
+        const idx2 = 0;
 
         const isUp = p2 >= p1;
         const boxColor = isUp ? '#089981' : '#F23645';

@@ -64,6 +64,20 @@ export const CUSTOM_PRICING_MODULES: CustomFeatureModule[] = [
     minEquivalentTier: 'pro',
   },
   {
+    id: 'live_broker_integration',
+    label: 'Live Broker Account Integration (Groww)',
+    description: 'Connect your live Groww account now (additional brokers coming in future updates; requires signed non-advisory & loss-liability agreement).',
+    monthlyInr: 499,
+    minEquivalentTier: 'pro',
+  },
+  {
+    id: 'stock_price_alerts',
+    label: 'Stock Watch & Price Alerts ("Notify Me")',
+    description: 'Track stocks for instant price/move alerts (up to 2 stocks on Plus/Pro; 25 on Institutional).',
+    monthlyInr: 99,
+    minEquivalentTier: 'plus',
+  },
+  {
     id: 'exports_pdf',
     label: 'PDF Tear Sheets & CSV Exports',
     description: 'Export institutional PDF tear sheets and full equity-curve CSVs.',

@@ -1980,7 +1980,12 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
                   const pos = effectivePositions.find((p) => p.symbol === sym);
                   const curated = CURATED_WATCHLIST_ITEMS.find((c) => c.symbol === sym);
                   const isSelected = selectedSymbol === sym;
-                  const price = pos ? parseFloat(pos.current_price) : curated?.defaultPrice ?? getBaselineTickerPrice(sym);
+                  const price =
+                    sym === selectedSymbol && currentSymbolPrice > 0
+                      ? currentSymbolPrice
+                      : pos
+                        ? parseFloat(pos.current_price)
+                        : curated?.defaultPrice ?? getBaselineTickerPrice(sym);
                   const chg = curated?.changePct ?? 0;
 
                   return (
@@ -2043,7 +2048,12 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
                 const isSelected = selectedSymbol === item.symbol;
                 const isStarred = watchlist.includes(item.symbol);
                 const pos = effectivePositions.find((p) => p.symbol === item.symbol);
-                const price = pos ? parseFloat(pos.current_price) : item.defaultPrice;
+                const price =
+                  item.symbol === selectedSymbol && currentSymbolPrice > 0
+                    ? currentSymbolPrice
+                    : pos
+                      ? parseFloat(pos.current_price)
+                      : item.defaultPrice;
 
                 return (
                   <div
@@ -2418,7 +2428,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
             <div className="flex justify-between text-ink/55">
               <span>Est. Execution Price:</span>
               <span className="text-ink">
-                {formatCurrency(orderPrice)}
+                ${orderPrice.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 {orderType === 'market' && <span className="ml-1 text-[10px] text-ink/45">(+{slippageBps} bps slip)</span>}
               </span>
             </div>
@@ -2452,7 +2462,9 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
             </div>
             <div className="flex justify-between border-t border-ink/10 pt-1.5 font-semibold">
               <span className="text-ink/70">Estimated Total:</span>
-              <span className="text-accent font-bold">{formatCurrency(estimatedOrderTotal)}</span>
+              <span className="text-accent font-bold">
+                ${estimatedOrderTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </span>
             </div>
             <div className="flex justify-between text-[11px] text-ink/45">
               <span>Post-Trade Buying Power:</span>
@@ -2832,22 +2844,43 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
                         <td className="py-2.5 text-right text-ink/80">
                           {formatCurrency(parseFloat(pos.avg_entry_price))}
                         </td>
-                        <td className="py-2.5 text-right font-bold text-ink">
-                          {formatCurrency(parseFloat(pos.current_price))}
-                        </td>
-                        <td className="py-2.5 text-right text-ink/80">
-                          {formatCurrency(parseFloat(pos.market_value))}
-                        </td>
-                        <td
-                          className={cn(
-                            'py-2.5 text-right font-semibold',
-                            pl >= 0 ? 'text-profit' : 'text-loss'
-                          )}
-                        >
-                          {pl >= 0 ? '+' : ''}
-                          {formatCurrency(pl)} ({plPct >= 0 ? '+' : ''}
-                          {plPct.toFixed(2)}%)
-                        </td>
+                        {(() => {
+                          const livePx =
+                            pos.symbol === selectedSymbol && currentSymbolPrice > 0
+                              ? currentSymbolPrice
+                              : parseFloat(pos.current_price);
+                          const shares = parseFloat(pos.qty);
+                          const avgEntry = parseFloat(pos.avg_entry_price);
+                          const isLive = pos.symbol === selectedSymbol && currentSymbolPrice > 0;
+                          const mv = isLive ? livePx * shares : parseFloat(pos.market_value);
+                          const livePl = isLive
+                            ? (livePx - avgEntry) * shares * (pos.side === 'short' ? -1 : 1)
+                            : pl;
+                          const livePlPct =
+                            isLive && avgEntry > 0
+                              ? ((livePx - avgEntry) / avgEntry) * 100 * (pos.side === 'short' ? -1 : 1)
+                              : plPct;
+                          return (
+                            <>
+                              <td className="py-2.5 text-right font-bold text-ink">
+                                ${livePx.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              </td>
+                              <td className="py-2.5 text-right text-ink/80">
+                                ${mv.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              </td>
+                              <td
+                                className={cn(
+                                  'py-2.5 text-right font-semibold',
+                                  livePl >= 0 ? 'text-profit' : 'text-loss'
+                                )}
+                              >
+                                {livePl >= 0 ? '+$' : '-$'}
+                                {Math.abs(livePl).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ({livePlPct >= 0 ? '+' : ''}
+                                {livePlPct.toFixed(2)}%)
+                              </td>
+                            </>
+                          );
+                        })()}
                         <td className="py-2.5 text-center">
                           <button
                             type="button"

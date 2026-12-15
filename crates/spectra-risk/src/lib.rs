@@ -35,6 +35,7 @@
 
 pub mod backtest;
 pub mod copula;
+pub mod counterparty;
 pub mod credit;
 pub mod enforcement;
 pub mod engine;

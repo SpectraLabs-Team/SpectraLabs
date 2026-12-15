@@ -115,6 +115,21 @@ export const WORKSPACES: Record<StudioTab, WorkspaceGuide> = {
       { title: 'Risk management', href: '/learn/engine/risk-management' },
     ],
   },
+  'counterparty-risk': {
+    purpose: 'Simulate Counterparty Credit Risk (CCR): Replacement Cost, EE(t), EPE, PFE, ENE, ISDA netting, CSA collateral, and Wrong-Way Risk.',
+    steps: [
+      'Load the illustrative OTC derivatives book or inspect netting sets and CSA parameters.',
+      'Analyze the 5Y Exposure Profile (PFE 95%/99%, EE, Effective EE, ENE) and netting/collateral waterfall.',
+      'Stress test volatility surges, collateral haircuts, MPOR delays, and Wrong-Way correlation shocks.',
+    ],
+    inputs: ['OTC trades with notional, current MtM, diffusion volatility, maturity, netting set ID, and CSA terms.'],
+    controls: ['PFE confidence (95% / 99% / 99.5%), profile horizon (2Y / 5Y / 10Y), gross EE overlay, and custom CCR shock parameters.'],
+    outputs: ['Net Replacement Cost, Peak PFE, Aggregate EPE/ENE, Netting Benefit %, WWR-adjusted EPE, and counterparty HHI.'],
+    pitfalls: ['Trades missing notional, MtM, volatility, or maturity are excluded rather than fabricated.'],
+    lessons: [
+      { title: 'Risk management', href: '/learn/engine/risk-management' },
+    ],
+  },
   paper: {
     purpose: 'Execute paper trades via Spectra Paper Trading or an Alpaca paper account with interactive charting, 25 technical indicators, and backtest-to-paper drift analysis.',
     steps: [

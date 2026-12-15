@@ -145,7 +145,7 @@ export function DrawingToolbar({
               type="button"
               onClick={() => onSelectTool(isActive ? null : t.id)}
               className={cn(
-                'group relative flex h-5 w-5 items-center justify-center rounded text-[#b2b5be] transition-all hover:bg-[#2a2e39] hover:text-white',
+                'group relative flex h-6 w-6 items-center justify-center rounded-md text-[#b2b5be] transition-all hover:bg-[#2a2e39] hover:text-white',
                 isActive && 'bg-[#2962ff] text-white font-semibold shadow-sm'
               )}
               title={t.label}

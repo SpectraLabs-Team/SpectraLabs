@@ -1931,8 +1931,10 @@ export function TradingChart({
 
         const delta = p2 - p1;
         const pct = p1 !== 0 ? (delta / p1) * 100 : 0;
-        const barCount = idx1 >= 0 && idx2 >= 0 ? Math.abs(idx2 - idx1) + 1 : 0;
-        const label = `${delta >= 0 ? '+' : ''}${delta.toFixed(2)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)${barCount > 0 ? ` · ${barCount} bars` : ''}`;
+        const pxPerBar = chartWidth / Math.max(1, visibleBars.length);
+        const barCount = Math.max(1, Math.round(Math.abs(x2 - x1) / Math.max(1, pxPerBar)) + 1);
+        const avgPerBar = delta / barCount;
+        const label = `${delta >= 0 ? '+' : ''}${delta.toFixed(2)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%) · ${barCount} ${barCount === 1 ? 'bar' : 'bars'} · Avg ${avgPerBar >= 0 ? '+' : ''}${avgPerBar.toFixed(2)}/bar`;
         ctx.font = 'bold 10.5px monospace';
         const tw = ctx.measureText(label).width + 12;
         const lx = Math.min(Math.max(8, (x1 + x2) / 2 - tw / 2), chartWidth - tw - 8);
@@ -2626,15 +2628,26 @@ export function TradingChart({
     const canvas = canvasRef.current;
     if (!canvas) return;
     const onWheel = (e: WheelEvent) => {
-      if (!(e.ctrlKey || e.metaKey)) return;
-      e.preventDefault();
-      const rect = canvas.getBoundingClientRect();
-      const cursorRatio = (e.clientX - rect.left) / rect.width;
-      handleZoom(e.deltaY < 0 ? 'in' : 'out', 0.12, cursorRatio);
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        const rect = canvas.getBoundingClientRect();
+        const cursorRatio = (e.clientX - rect.left) / rect.width;
+        handleZoom(e.deltaY < 0 ? 'in' : 'out', 0.12, cursorRatio);
+        return;
+      }
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 2 && bars.length > 0) {
+        e.preventDefault();
+        const shift = Math.round(e.deltaX / 8) || (e.deltaX > 0 ? 1 : -1);
+        setViewWindow((prev) => {
+          const span = prev.end - prev.start;
+          const nextStart = Math.max(0, Math.min(bars.length - 1 - span, prev.start + shift));
+          return { start: nextStart, end: nextStart + span };
+        });
+      }
     };
     canvas.addEventListener('wheel', onWheel, { passive: false });
     return () => canvas.removeEventListener('wheel', onWheel);
-  }, [handleZoom]);
+  }, [handleZoom, bars.length]);
 
   return (
     <div

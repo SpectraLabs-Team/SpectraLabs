@@ -36,13 +36,14 @@ import {
   type WorkspacePrefs,
 } from '@/lib/workspacePersona';
 
-export type StudioTab = 'overview' | 'alpha' | 'risk' | 'risk-center' | 'paper' | 'screener' | 'research' | 'portfolio' | 'data' | 'strategies' | 'backtests' | 'optimization' | 'benchmark' | 'registry' | 'settings';
+export type StudioTab = 'overview' | 'alpha' | 'risk' | 'risk-center' | 'credit-risk' | 'paper' | 'screener' | 'research' | 'portfolio' | 'data' | 'strategies' | 'backtests' | 'optimization' | 'benchmark' | 'registry' | 'settings';
 
 export const TABS: { id: StudioTab; label: string; short: string; icon: typeof Cpu }[] = [
   { id: 'overview', label: 'Workspace Overview', short: 'Overview', icon: LayoutDashboard },
   { id: 'alpha', label: 'Alpha Workbench', short: 'Alpha', icon: FlaskConical },
   { id: 'risk', label: 'Risk & Stress Lab', short: 'Risk', icon: ShieldAlert },
   { id: 'risk-center', label: 'Risk Center & Controls', short: 'Risk Center', icon: ShieldCheck },
+  { id: 'credit-risk', label: 'Credit Risk Analytics', short: 'Credit Risk', icon: ShieldAlert },
   { id: 'paper', label: 'Paper Trading & Execution', short: 'Paper Trading', icon: TrendingUp },
   { id: 'screener', label: 'Watchlists & Screener', short: 'Screener', icon: Compass },
   { id: 'research', label: 'Company Research', short: 'Research', icon: Building2 },

@@ -52,6 +52,7 @@ pub mod config;
 pub mod corporate_actions_api;
 pub mod counterparty_risk_api;
 pub mod credit_risk_api;
+pub mod credit_spread_api;
 pub mod dataset_prices;
 pub mod datasets_api;
 pub mod dividend_cashflows;
@@ -1117,6 +1118,11 @@ fn risk_center_routes() -> Router<AppState> {
         .route("/api/v1/risk/counterparty/stress", only(post(counterparty_risk_api::stress)))
         .route("/api/v1/risk/counterparty/sample", only(get(counterparty_risk_api::sample)))
         .route("/api/v1/risk/counterparty/methodology", only(get(counterparty_risk_api::methodology)))
+        .route("/api/v1/risk/spread/analyze", only(post(credit_spread_api::analyze)))
+        .route("/api/v1/risk/spread/stress", only(post(credit_spread_api::stress)))
+        .route("/api/v1/risk/spread/sample", only(get(credit_spread_api::sample)))
+        .route("/api/v1/risk/spread/methodology", only(get(credit_spread_api::methodology)))
+        .route("/api/v1/risk/unified-overview", only(get(credit_spread_api::unified_overview)))
 }
 
 fn alerts_protected_routes() -> Router<AppState> {

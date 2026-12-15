@@ -36,7 +36,7 @@ import {
   type WorkspacePrefs,
 } from '@/lib/workspacePersona';
 
-export type StudioTab = 'overview' | 'alpha' | 'risk' | 'risk-center' | 'credit-risk' | 'counterparty-risk' | 'paper' | 'screener' | 'research' | 'portfolio' | 'data' | 'strategies' | 'backtests' | 'optimization' | 'benchmark' | 'registry' | 'settings';
+export type StudioTab = 'overview' | 'alpha' | 'risk' | 'risk-center' | 'credit-risk' | 'counterparty-risk' | 'credit-spread-risk' | 'paper' | 'screener' | 'research' | 'portfolio' | 'data' | 'strategies' | 'backtests' | 'optimization' | 'benchmark' | 'registry' | 'settings';
 
 export const TABS: { id: StudioTab; label: string; short: string; icon: typeof Cpu }[] = [
   { id: 'overview', label: 'Workspace Overview', short: 'Overview', icon: LayoutDashboard },
@@ -45,6 +45,7 @@ export const TABS: { id: StudioTab; label: string; short: string; icon: typeof C
   { id: 'risk-center', label: 'Risk Center & Controls', short: 'Risk Center', icon: ShieldCheck },
   { id: 'credit-risk', label: 'Credit Risk Analytics', short: 'Credit Risk', icon: ShieldAlert },
   { id: 'counterparty-risk', label: 'Counterparty Credit Risk', short: 'Counterparty', icon: ShieldAlert },
+  { id: 'credit-spread-risk', label: 'Credit Spread Risk', short: 'Credit Spread', icon: ShieldAlert },
   { id: 'paper', label: 'Paper Trading & Execution', short: 'Paper Trading', icon: TrendingUp },
   { id: 'screener', label: 'Watchlists & Screener', short: 'Screener', icon: Compass },
   { id: 'research', label: 'Company Research', short: 'Research', icon: Building2 },

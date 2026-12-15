@@ -130,6 +130,21 @@ export const WORKSPACES: Record<StudioTab, WorkspaceGuide> = {
       { title: 'Risk management', href: '/learn/engine/risk-management' },
     ],
   },
+  'credit-spread-risk': {
+    purpose: 'Measure Credit Spread Risk: OAS monitoring, Spread Duration, CS01, historical spread VaR/CVaR, rating/sector spread comparisons, and MtM stress tests.',
+    steps: [
+      'Load the illustrative corporate bond book or supply fixed-income OAS and Spread Duration inputs.',
+      'Inspect rating and sector CS01 contributions, historical OAS dynamics, and 10D Spread VaR/CVaR.',
+      'Test parallel and rating-tiered widening/tightening scenarios and review the unified non-double-counting risk overview.',
+    ],
+    inputs: ['Instrument market value, current OAS (bps), spread duration (or maturity proxy), convexity, and historical OAS series.'],
+    controls: ['Spread VaR confidence (95% / 99%), holding horizon (1D / 10D / 21D), and custom IG/HY spread shock controls.'],
+    outputs: ['Aggregate CS01, weighted OAS, Spread VaR/CVaR, convexity-adjusted shock ladder, and unified portfolio reconciliation.'],
+    pitfalls: ['Instruments missing market value, OAS, or duration are excluded rather than filled with arbitrary defaults.'],
+    lessons: [
+      { title: 'Risk management', href: '/learn/engine/risk-management' },
+    ],
+  },
   paper: {
     purpose: 'Execute paper trades via Spectra Paper Trading or an Alpaca paper account with interactive charting, 25 technical indicators, and backtest-to-paper drift analysis.',
     steps: [

@@ -15,12 +15,11 @@
 
 use std::collections::BTreeMap;
 
-use serde::{Deserialize, Serialize};
 use spectra_core::{Error, Result};
 
 use crate::credit::inv_norm_cdf;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct SpreadPosition {
     pub instrument_id: String,
     pub issuer: String,
@@ -36,40 +35,25 @@ pub struct SpreadPosition {
     /// Optional spread convexity (years^2).
     pub spread_convexity: Option<f64>,
     /// Historical daily OAS observations in bps (oldest to newest).
-    #[serde(default)]
     pub historical_oas_bps: Vec<f64>,
-    #[serde(default = "default_origin")]
     pub data_origin: String,
 }
 
-fn default_origin() -> String {
-    "user_input".to_string()
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct CreditSpreadConfig {
     /// Confidence level for Spread VaR / CVaR (default 0.99).
-    #[serde(default = "default_conf")]
     pub confidence: f64,
     /// Holding horizon in trading days (default 10.0).
-    #[serde(default = "default_horizon_days")]
     pub horizon_days: f64,
-}
-
-fn default_conf() -> f64 {
-    0.99
-}
-fn default_horizon_days() -> f64 {
-    10.0
 }
 
 impl Default for CreditSpreadConfig {
     fn default() -> Self {
-        Self { confidence: default_conf(), horizon_days: default_horizon_days() }
+        Self { confidence: 0.99, horizon_days: 10.0 }
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct SpreadPositionResult {
     pub instrument_id: String,
     pub issuer: String,
@@ -91,14 +75,14 @@ pub struct SpreadPositionResult {
     pub data_origin: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct IncompleteSpreadPosition {
     pub instrument_id: String,
     pub issuer: String,
     pub missing_or_invalid_fields: Vec<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct SpreadGroupSummary {
     pub key: String,
     pub instrument_count: usize,
@@ -110,7 +94,7 @@ pub struct SpreadGroupSummary {
     pub spread_var: f64,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct SpreadShockLadderPoint {
     pub shock_bps: f64,
     pub linear_mtm_impact: f64,
@@ -118,7 +102,7 @@ pub struct SpreadShockLadderPoint {
     pub pct_of_market_value: f64,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct SpreadStressScenario {
     pub id: String,
     pub name: String,
@@ -128,7 +112,7 @@ pub struct SpreadStressScenario {
     pub target_sector: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct SpreadStressResult {
     pub scenario: SpreadStressScenario,
     pub mtm_impact: f64,
@@ -137,14 +121,14 @@ pub struct SpreadStressResult {
     pub impacted_instruments: usize,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct HistoricalSpreadPoint {
     pub day_index: usize,
     pub portfolio_weighted_oas_bps: f64,
     pub daily_change_bps: f64,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct HistoricalSpreadStats {
     pub observation_days: usize,
     pub mean_daily_change_bps: f64,
@@ -156,7 +140,7 @@ pub struct HistoricalSpreadStats {
     pub series: Vec<HistoricalSpreadPoint>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct CreditSpreadSummary {
     pub instrument_count: usize,
     pub incomplete_count: usize,
@@ -173,7 +157,7 @@ pub struct CreditSpreadSummary {
     pub mtm_impact_minus_50bps: f64,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct CreditSpreadAnalysis {
     pub summary: CreditSpreadSummary,
     pub positions: Vec<SpreadPositionResult>,
@@ -554,9 +538,9 @@ pub fn analyze_credit_spread_risk(
         historical: historical_stats,
         warnings,
         model_assumptions: vec![
-            "CS01 = Market_Value × Spread_Duration × 0.0001 (dollar MtM sensitivity to a +1 bps OAS widening).".to_string(),
-            "Large spread shocks include second-order convexity adjustment: ΔV = −CS01·Δs + 0.5·Convexity·MV·(Δs)².".to_string(),
-            "Portfolio Spread VaR & CVaR use historical simulation of daily OAS changes scaled by √horizon_days when aligned histories exist, or parametric OAS volatility otherwise.".to_string(),
+            "CS01 = Market_Value Ã— Spread_Duration Ã— 0.0001 (dollar MtM sensitivity to a +1 bps OAS widening).".to_string(),
+            "Large spread shocks include second-order convexity adjustment: Î”V = âˆ’CS01Â·Î”s + 0.5Â·ConvexityÂ·MVÂ·(Î”s)Â².".to_string(),
+            "Portfolio Spread VaR & CVaR use historical simulation of daily OAS changes scaled by âˆšhorizon_days when aligned histories exist, or parametric OAS volatility otherwise.".to_string(),
             "Credit Spread Risk measures mark-to-market spread volatility, analytically distinct from jump-to-default ECL (PR 1) and OTC replacement exposure (PR 2).".to_string(),
         ],
     })

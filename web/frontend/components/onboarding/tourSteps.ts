@@ -103,6 +103,15 @@ export const MAIN_TOUR: TourStep[] = [
     side: 'right',
   },
   {
+    id: 'credit-spread-risk',
+    tab: 'credit-spread-risk',
+    requiresTab: 'credit-spread-risk',
+    title: 'Credit Spread Risk',
+    body: 'Monitor OAS spreads, Spread Duration, CS01, historical Spread VaR/CVaR, convexity-adjusted shock ladders, and the unified portfolio risk view.',
+    targets: ['nav-credit-spread-risk', 'studio-main'],
+    side: 'right',
+  },
+  {
     id: 'portfolio',
     tab: 'portfolio',
     requiresTab: 'portfolio',

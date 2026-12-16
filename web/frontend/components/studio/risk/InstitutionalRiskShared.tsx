@@ -34,6 +34,7 @@ export const RISK_SUITE_MODULES: ModuleNavMeta[] = [
   { id: 'risk-center', label: 'Pre-Trade Controls', short: 'Risk Center', badge: 'Limits' },
   { id: 'credit-risk', label: 'Credit Risk', short: 'Credit Risk', badge: 'PD / LGD / ECL' },
   { id: 'counterparty-risk', label: 'Counterparty Credit Risk', short: 'Counterparty', badge: 'PFE / EPE' },
+  { id: 'credit-spread-risk', label: 'Credit Spread Risk', short: 'Credit Spread', badge: 'CS01 / VaR' },
 ];
 
 /**

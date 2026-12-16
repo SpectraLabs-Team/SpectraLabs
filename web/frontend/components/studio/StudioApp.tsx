@@ -20,6 +20,7 @@ import { RiskCenter } from './RiskCenter';
 import { RiskLab } from './RiskLab';
 import { CreditRiskLab } from './CreditRiskLab';
 import { CounterpartyRiskLab } from './CounterpartyRiskLab';
+import { CreditSpreadRiskLab } from './CreditSpreadRiskLab';
 import { StrategyStudio } from './StrategyStudio';
 import { OnboardingProvider } from '@/components/onboarding/OnboardingTour';
 import { StudioShell, TABS, type StudioTab } from './StudioShell';
@@ -53,6 +54,7 @@ export function StudioApp() {
             {tab === 'risk-center' && <RiskCenter />}
             {tab === 'credit-risk' && <CreditRiskLab onNavigateTab={setTab} />}
             {tab === 'counterparty-risk' && <CounterpartyRiskLab onNavigateTab={setTab} />}
+            {tab === 'credit-spread-risk' && <CreditSpreadRiskLab onNavigateTab={setTab} />}
             {tab === 'paper' && <PaperLab onNavigateTab={setTab} />}
             {tab === 'screener' && <ScreenerLab onNavigateTab={setTab} />}
             {tab === 'research' && <CompanyResearch />}

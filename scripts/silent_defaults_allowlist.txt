@@ -64,6 +64,7 @@ crates/spectra-risk/src/counterparty.rs | unreachable | let z = inv_norm_cdf(0.9
 crates/spectra-risk/src/counterparty.rs | defined | let lgd = cp_trades.iter().find_map(|t| t.trade.counterparty_lgd).unwrap_or(0.60); | Basel senior unsecured counterparty LGD benchmark defaults to 0.60 when omitted
 crates/spectra-risk/src/counterparty.rs | defined | let top_1_share = cp_rows.first().map(|r| r.epe_share).unwrap_or(0.0); | empty counterparty breakdown has top-1 EPE share 0.0
 crates/spectra-risk/src/counterparty.rs | defined | return values.first().copied().unwrap_or(0.0); | percentile of empty exposure sample is 0.0
+crates/spectra-risk/src/credit_spread.rs | unreachable | .unwrap_or(0.0); | shock_ladder always contains the +100 bps and -50 bps standard rungs
 
 # spectra-backtest
 crates/spectra-backtest/src/instruments.rs | defined | roll: self.roll.unwrap_or_default() | request without a futures roll rule: the documented default rule

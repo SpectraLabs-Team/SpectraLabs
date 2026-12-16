@@ -26,6 +26,10 @@ pub enum InstrumentType {
     Option,
     /// A fixed-for-floating interest-rate swap, marked from a dated curve history.
     Swap,
+    /// A spot or physical commodity contract.
+    Commodity,
+    /// A spot or perpetual cryptocurrency pair.
+    Crypto,
 }
 
 impl InstrumentType {
@@ -37,12 +41,14 @@ impl InstrumentType {
             Self::Bond => "bond",
             Self::Option => "option",
             Self::Swap => "swap",
+            Self::Commodity => "commodity",
+            Self::Crypto => "crypto",
         }
     }
 
     /// The type called `name`, if any.
     pub fn parse(name: &str) -> Option<Self> {
-        [Self::Equity, Self::Future, Self::Bond, Self::Option, Self::Swap]
+        [Self::Equity, Self::Future, Self::Bond, Self::Option, Self::Swap, Self::Commodity, Self::Crypto]
             .into_iter()
             .find(|t| t.as_str() == name)
     }
@@ -54,7 +60,8 @@ impl InstrumentType {
             Self::Equity => Some("us_equity"),
             Self::Future => Some("us_futures"),
             Self::Option => Some("us_option"),
-            Self::Bond | Self::Swap => None,
+            Self::Crypto => Some("crypto"),
+            Self::Bond | Self::Swap | Self::Commodity => None,
         }
     }
 }
@@ -322,6 +329,12 @@ impl Instrument {
                     return Err("a swap's fixed rate must be between -1 and 1".into());
                 }
             }
+            InstrumentType::Commodity | InstrumentType::Crypto => {
+                forbid(self.strike.is_some(), "a strike")?;
+                forbid(self.maturity_ns.is_some(), "a maturity")?;
+                forbid(self.coupon_rate.is_some(), "a coupon rate")?;
+                forbid(self.underlying.is_some(), "an underlying")?;
+            }
         }
         Ok(())
     }
@@ -404,11 +417,15 @@ mod tests {
             InstrumentType::Bond,
             InstrumentType::Option,
             InstrumentType::Swap,
+            InstrumentType::Commodity,
+            InstrumentType::Crypto,
         ] {
             assert_eq!(InstrumentType::parse(t.as_str()), Some(t));
         }
         assert_eq!(InstrumentType::Equity.broker_asset_class(), Some("us_equity"));
+        assert_eq!(InstrumentType::Crypto.broker_asset_class(), Some("crypto"));
         assert_eq!(InstrumentType::Bond.broker_asset_class(), None);
+        assert_eq!(InstrumentType::Commodity.broker_asset_class(), None);
     }
 
     #[test]
@@ -431,5 +448,21 @@ mod tests {
         s.day_count = None;
         s.strike = Some(Price::from_raw(1));
         assert!(s.validate().unwrap_err().contains("a strike"));
+    }
+
+    #[test]
+    fn commodity_and_crypto_validate_cleanly() {
+        let mut gold = Instrument::equity("XAUUSD", "USD", Price::from_raw(1), lot());
+        gold.kind = InstrumentType::Commodity;
+        gold.multiplier = Ratio::from_f64(100.0).unwrap();
+        gold.validate().unwrap();
+        gold.strike = Some(Price::from_raw(100));
+        assert!(gold.validate().unwrap_err().contains("a strike"));
+
+        let mut btc = Instrument::equity("BTCUSD", "USD", Price::from_raw(1), lot());
+        btc.kind = InstrumentType::Crypto;
+        btc.validate().unwrap();
+        btc.maturity_ns = Some(1);
+        assert!(btc.validate().unwrap_err().contains("a maturity"));
     }
 }

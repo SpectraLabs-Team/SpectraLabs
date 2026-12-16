@@ -60,6 +60,10 @@ crates/spectra-risk/src/credit.rs | defined | let maturity = f.maturity_years.un
 crates/spectra-risk/src/credit.rs | defined | let eir = f.effective_interest_rate.unwrap_or(0.0); | effective interest rate defaults to 0.0 (no discounting) when omitted
 crates/spectra-risk/src/credit.rs | defined | by_rating.sort_by_key(|b| rating_order.iter().position(|&x| x == b.key).unwrap_or(usize::MAX)); | unranked rating labels sort after all standard ratings
 crates/spectra-risk/src/credit.rs | defined | let top_1_borrower_share = by_borrower.first().map(|b| b.ead_share).unwrap_or(0.0); | empty borrower breakdown has top-1 share 0.0
+crates/spectra-risk/src/counterparty.rs | unreachable | let z = inv_norm_cdf(0.95).unwrap_or(1.645); | inv_norm_cdf(0.95) is a fixed constant in (0, 1) and always returns Some
+crates/spectra-risk/src/counterparty.rs | defined | let lgd = cp_trades.iter().find_map(|t| t.trade.counterparty_lgd).unwrap_or(0.60); | Basel senior unsecured counterparty LGD benchmark defaults to 0.60 when omitted
+crates/spectra-risk/src/counterparty.rs | defined | let top_1_share = cp_rows.first().map(|r| r.epe_share).unwrap_or(0.0); | empty counterparty breakdown has top-1 EPE share 0.0
+crates/spectra-risk/src/counterparty.rs | defined | return values.first().copied().unwrap_or(0.0); | percentile of empty exposure sample is 0.0
 
 # spectra-backtest
 crates/spectra-backtest/src/instruments.rs | defined | roll: self.roll.unwrap_or_default() | request without a futures roll rule: the documented default rule

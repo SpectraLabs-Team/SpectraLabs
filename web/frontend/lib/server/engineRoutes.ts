@@ -199,6 +199,10 @@ export const ENGINE_ROUTES: Record<string, EngineRoute> = {
   'api/v1/risk/credit/stress': { method: 'POST', minRole: 'editor', timeoutMs: 30_000 },
   'api/v1/risk/credit/sample': { method: 'GET', minRole: 'viewer', timeoutMs: 10_000 },
   'api/v1/risk/credit/methodology': { method: 'GET', minRole: 'viewer', timeoutMs: 10_000 },
+  'api/v1/risk/counterparty/analyze': { method: 'POST', minRole: 'editor', timeoutMs: 30_000 },
+  'api/v1/risk/counterparty/stress': { method: 'POST', minRole: 'editor', timeoutMs: 30_000 },
+  'api/v1/risk/counterparty/sample': { method: 'GET', minRole: 'viewer', timeoutMs: 10_000 },
+  'api/v1/risk/counterparty/methodology': { method: 'GET', minRole: 'viewer', timeoutMs: 10_000 },
   // Module 9: Paper Trading & Live Ledger
   'api/v1/paper/account': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
   'api/v1/paper/attribution': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },

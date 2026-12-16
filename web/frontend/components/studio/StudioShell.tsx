@@ -36,7 +36,7 @@ import {
   type WorkspacePrefs,
 } from '@/lib/workspacePersona';
 
-export type StudioTab = 'overview' | 'alpha' | 'risk' | 'risk-center' | 'paper' | 'screener' | 'research' | 'portfolio' | 'data' | 'strategies' | 'backtests' | 'optimization' | 'benchmark' | 'registry' | 'settings';
+export type StudioTab = 'overview' | 'alpha' | 'risk' | 'risk-center' | 'paper' | 'screener' | 'research' | 'portfolio' | 'data' | 'strategies' | 'backtests' | 'optimization' | 'benchmark' | 'registry' | 'enterprise' | 'settings';
 
 export const TABS: { id: StudioTab; label: string; short: string; icon: typeof Cpu }[] = [
   { id: 'overview', label: 'Workspace Overview', short: 'Overview', icon: LayoutDashboard },
@@ -53,6 +53,7 @@ export const TABS: { id: StudioTab; label: string; short: string; icon: typeof C
   { id: 'optimization', label: 'Optimization Lab', short: 'Optimization', icon: Sliders },
   { id: 'benchmark', label: 'Hardware Benchmarks', short: 'Benchmarks', icon: Cpu },
   { id: 'registry', label: 'Experiment Registry', short: 'Experiments', icon: Database },
+  { id: 'enterprise', label: 'Enterprise Suite (VPC / FIX / Basel)', short: 'Enterprise', icon: Building2 },
   { id: 'settings', label: 'Market Data & Alpaca Settings', short: 'Settings', icon: PlugZap },
 ];
 

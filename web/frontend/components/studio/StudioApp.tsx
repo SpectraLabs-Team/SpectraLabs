@@ -19,6 +19,7 @@ import { PortfolioWorkspace } from './PortfolioWorkspace';
 import { RiskCenter } from './RiskCenter';
 import { RiskLab } from './RiskLab';
 import { StrategyStudio } from './StrategyStudio';
+import { EnterpriseSuite } from './EnterpriseSuite';
 import { OnboardingProvider } from '@/components/onboarding/OnboardingTour';
 import { StudioShell, TABS, type StudioTab } from './StudioShell';
 import { ProfileCompletionGate } from '@/components/auth/ProfileCompletionGate';
@@ -59,6 +60,7 @@ export function StudioApp() {
             {tab === 'optimization' && <OptimizationLab />}
             {tab === 'benchmark' && <BenchmarkLab />}
             {tab === 'registry' && <ExperimentRegistry />}
+            {tab === 'enterprise' && <EnterpriseSuite />}
             {tab === 'settings' && <MarketSettings />}
           </motion.div>
         </AnimatePresence>

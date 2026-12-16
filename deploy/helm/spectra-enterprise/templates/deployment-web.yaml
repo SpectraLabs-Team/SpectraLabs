@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-web
+  labels:
+    app: spectra-web
+    tier: enterprise
+spec:
+  replicas: {{ .Values.web.replicaCount }}
+  selector:
+    matchLabels:
+      app: spectra-web
+  template:
+    metadata:
+      labels:
+        app: spectra-web
+    spec:
+      containers:
+        - name: spectra-web
+          image: "{{ .Values.web.image.repository }}:{{ .Values.web.image.tag }}"
+          imagePullPolicy: {{ .Values.web.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .Values.web.port }}
+          env:
+            - name: ENGINE_URL
+              value: "http://{{ .Release.Name }}-api:{{ .Values.api.port }}"
+            - name: SPECTRA_SSO_ENABLED
+              value: "{{ .Values.sso.enabled }}"
+            - name: SPECTRA_SSO_PROTOCOL
+              value: "{{ .Values.sso.protocol }}"

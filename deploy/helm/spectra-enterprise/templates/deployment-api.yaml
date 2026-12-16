@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-api
+  labels:
+    app: spectra-api
+    tier: enterprise
+spec:
+  replicas: {{ .Values.api.replicaCount }}
+  selector:
+    matchLabels:
+      app: spectra-api
+  template:
+    metadata:
+      labels:
+        app: spectra-api
+    spec:
+      containers:
+        - name: spectra-api
+          image: "{{ .Values.api.image.repository }}:{{ .Values.api.image.tag }}"
+          imagePullPolicy: {{ .Values.api.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .Values.api.port }}
+          envFrom:
+            - secretRef:
+                name: {{ .Values.secrets.existingSecretName }}
+          env:
+            - name: SPECTRA_API_ADDR
+              value: "0.0.0.0:{{ .Values.api.port }}"
+            - name: SPECTRA_VPC_ISOLATED
+              value: "{{ .Values.global.vpcIsolated }}"
+            - name: SPECTRA_KMS_PROVIDER
+              value: "{{ .Values.global.kmsProvider }}"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: {{ .Values.api.port }}
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: {{ .Values.api.port }}
+          resources:
+            {{- toYaml .Values.api.resources | nindent 12 }}

@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-worker
+  labels:
+    app: spectra-worker
+    tier: enterprise
+spec:
+  replicas: {{ .Values.worker.replicaCount }}
+  selector:
+    matchLabels:
+      app: spectra-worker
+  template:
+    metadata:
+      labels:
+        app: spectra-worker
+    spec:
+      containers:
+        - name: spectra-worker
+          image: "{{ .Values.worker.image.repository }}:{{ .Values.worker.image.tag }}"
+          imagePullPolicy: {{ .Values.worker.image.pullPolicy }}
+          envFrom:
+            - secretRef:
+                name: {{ .Values.secrets.existingSecretName }}
+          env:
+            - name: SPECTRA_WORKER_CONCURRENCY
+              value: "{{ .Values.worker.concurrency }}"
+          resources:
+            {{- toYaml .Values.worker.resources | nindent 12 }}

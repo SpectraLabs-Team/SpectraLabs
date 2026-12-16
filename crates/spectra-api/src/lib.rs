@@ -54,6 +54,7 @@ pub mod dataset_prices;
 pub mod datasets_api;
 pub mod dividend_cashflows;
 pub mod engine;
+pub mod enterprise_api;
 pub mod fundamentals;
 pub mod fundamentals_api;
 pub mod gap_api;
@@ -1107,6 +1108,16 @@ fn risk_center_routes() -> Router<AppState> {
         .route("/api/v1/risk/alerts", only(get(risk_center_api::get_alerts)))
         .route("/api/v1/risk/alerts/dispatch", only(post(risk_center_api::dispatch_alerts)))
         .route("/api/v1/risk/replay/{decision_id}", only(post(risk_center_api::replay_decision)))
+        .route("/api/v1/enterprise/rbac/roles", only(get(enterprise_api::rbac_roles)))
+        .route("/api/v1/enterprise/approvals/check", only(post(enterprise_api::maker_checker_approve)))
+        .route("/api/v1/enterprise/audit/siem", only(post(enterprise_api::export_siem)))
+        .route("/api/v1/enterprise/model-cards/validate", only(post(enterprise_api::validate_model_card)))
+        .route("/api/v1/enterprise/eod-batch/run", only(post(enterprise_api::run_eod_batch)))
+        .route("/api/v1/enterprise/fix/stage", only(post(enterprise_api::stage_fix_orders)))
+        .route("/api/v1/enterprise/compliance/check", only(post(enterprise_api::check_mandate_compliance)))
+        .route("/api/v1/enterprise/allocations/split", only(post(enterprise_api::split_allocations)))
+        .route("/api/v1/enterprise/reconcile/custody", only(post(enterprise_api::reconcile_custody)))
+        .route("/api/v1/enterprise/regulatory/basel-pack", only(post(enterprise_api::basel_regulatory_pack)))
 }
 
 fn alerts_protected_routes() -> Router<AppState> {

@@ -410,10 +410,8 @@ pub async fn stress(body: Result<Bytes, BytesRejection>) -> Response {
     }
     let trades: Vec<CounterpartyTrade> = req.trades.into_iter().map(Into::into).collect();
     let cfg: CounterpartyRiskConfig = req.config.into();
-    let scenarios: Vec<CcrStressScenario> = req
-        .scenarios
-        .map(|v| v.into_iter().map(Into::into).collect())
-        .unwrap_or_else(default_ccr_stress_scenarios);
+    let scenarios: Vec<CcrStressScenario> =
+        req.scenarios.map_or_else(default_ccr_stress_scenarios, |v| v.into_iter().map(Into::into).collect());
     match analyze_counterparty_risk(&trades, &cfg, Some(&scenarios)) {
         Ok(analysis) => ok_json(&json!({
             "summary": summary_json(&analysis.summary),

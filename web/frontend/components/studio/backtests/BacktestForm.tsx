@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BookmarkCheck, Check, ChevronDown, ChevronUp, Copy, Database, ExternalLink, FileSpreadsheet, Layers, Pencil, Play, Plus, SlidersHorizontal, Sparkles, Trash2 } from 'lucide-react';
 import { ApiError } from '@/lib/api';
+import { RiskDisclaimerBanner } from '@/components/ui/RiskDisclaimerBanner';
 import {
   createBacktest,
   defaultParams,
@@ -779,6 +780,8 @@ export function BacktestForm({ catalog, datasets, canRun, onCreated, prefill, on
         </div>
 
         {error && <ErrorNote>{error}</ErrorNote>}
+
+        <RiskDisclaimerBanner id="backtest_hypothetical" />
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink/[0.06] pt-4">
           <p className="text-[11px] text-ink/45">

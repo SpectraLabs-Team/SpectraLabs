@@ -328,8 +328,7 @@ pub async fn stress(body: Result<Bytes, BytesRejection>) -> Response {
     let cfg: CreditSpreadConfig = req.config.into();
     let scenarios: Vec<SpreadStressScenario> = req
         .scenarios
-        .map(|v| v.into_iter().map(Into::into).collect())
-        .unwrap_or_else(default_spread_stress_scenarios);
+        .map_or_else(default_spread_stress_scenarios, |v| v.into_iter().map(Into::into).collect());
     match analyze_credit_spread_risk(&positions, &cfg, Some(&scenarios)) {
         Ok(analysis) => ok_json(&json!({
             "summary": summary_json(&analysis.summary),

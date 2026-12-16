@@ -85,6 +85,15 @@ export const MAIN_TOUR: TourStep[] = [
     side: 'right',
   },
   {
+    id: 'credit-risk',
+    tab: 'credit-risk',
+    requiresTab: 'credit-risk',
+    title: 'Credit Risk Analytics',
+    body: 'Analyze borrower PD, LGD, EAD, 12-month & lifetime ECL, Vasicek Unexpected Loss, concentration HHI, and Markov rating migration.',
+    targets: ['nav-credit-risk', 'studio-main'],
+    side: 'right',
+  },
+  {
     id: 'portfolio',
     tab: 'portfolio',
     requiresTab: 'portfolio',

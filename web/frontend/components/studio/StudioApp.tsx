@@ -18,6 +18,7 @@ import { PortfolioProvider } from './PortfolioContext';
 import { PortfolioWorkspace } from './PortfolioWorkspace';
 import { RiskCenter } from './RiskCenter';
 import { RiskLab } from './RiskLab';
+import { CreditRiskLab } from './CreditRiskLab';
 import { StrategyStudio } from './StrategyStudio';
 import { OnboardingProvider } from '@/components/onboarding/OnboardingTour';
 import { StudioShell, TABS, type StudioTab } from './StudioShell';
@@ -49,6 +50,7 @@ export function StudioApp() {
             {tab === 'alpha' && <AlphaWorkbench />}
             {tab === 'risk' && <RiskLab />}
             {tab === 'risk-center' && <RiskCenter />}
+            {tab === 'credit-risk' && <CreditRiskLab onNavigateTab={setTab} />}
             {tab === 'paper' && <PaperLab onNavigateTab={setTab} />}
             {tab === 'screener' && <ScreenerLab onNavigateTab={setTab} />}
             {tab === 'research' && <CompanyResearch />}

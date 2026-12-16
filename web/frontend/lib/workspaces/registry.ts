@@ -100,6 +100,21 @@ export const WORKSPACES: Record<StudioTab, WorkspaceGuide> = {
       { title: 'Leverage', href: '/learn/metrics/leverage' },
     ],
   },
+  'credit-risk': {
+    purpose: 'Quantify borrower default risk (PD), LGD, EAD, 12-month & lifetime ECL, Vasicek Unexpected Loss, concentration HHI, and rating migration.',
+    steps: [
+      'Load the illustrative institutional credit book or add custom facilities with PD, LGD, and EAD.',
+      'Inspect rating distribution, borrower/sector/geography concentration HHI, and multi-year Markov rating migration.',
+      'Run built-in or custom stress shocks to measure ECL and Credit VaR sensitivity.',
+    ],
+    inputs: ['Facility EAD (or drawn + CCF × undrawn), 12-month PD, LGD, maturity, rating, and IFRS 9 stage.'],
+    controls: ['Credit VaR confidence selector (99% / 99.9% / 99.95%), migration horizon (1Y / 3Y / 5Y), and custom stress shock sliders.'],
+    outputs: ['12M & Lifetime ECL, Vasicek Unexpected Loss, Credit VaR, HHI concentration, and facility-level drill-down.'],
+    pitfalls: ['Facilities missing required PD, LGD, or EAD inputs are excluded from totals rather than populated with arbitrary defaults.'],
+    lessons: [
+      { title: 'Risk management', href: '/learn/engine/risk-management' },
+    ],
+  },
   paper: {
     purpose: 'Execute paper trades via Spectra Paper Trading or an Alpaca paper account with interactive charting, 25 technical indicators, and backtest-to-paper drift analysis.',
     steps: [

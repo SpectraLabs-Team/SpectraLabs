@@ -2522,7 +2522,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
 
       {/* Confirmation Modal */}
       {confirmModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+        <div role="dialog" aria-modal="true" aria-label="Confirm Paper Order" className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl border border-ink/10 bg-panel p-6 text-ink shadow-2xl">
             <h3 className="text-lg font-bold">Confirm Paper Order</h3>
             <p className="mt-1 text-xs text-ink/55">
@@ -2594,7 +2594,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
 
       {/* Connect Alpaca Modal */}
       {connectModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+        <div role="dialog" aria-modal="true" aria-label="Connect Alpaca Paper Account" className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
           <div className="relative w-full max-w-lg rounded-2xl border border-ink/10 bg-panel p-6 text-ink shadow-2xl">
             <button
               type="button"

@@ -676,7 +676,13 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
           </div>
         )}
 
-        <main data-tour="studio-main" className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 sm:py-8">
+        <a
+          href="#studio-main"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-canvas"
+        >
+          Skip to main content
+        </a>
+        <main id="studio-main" data-tour="studio-main" className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 sm:py-8">
           <WorkspaceGuide tab={tab} />
           {children}
         </main>

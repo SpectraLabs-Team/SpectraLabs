@@ -1,4 +1,4 @@
-//! Institutional Credit Risk Analytics Engine (PR 1).
+﻿//! Institutional Credit Risk Analytics Engine (PR 1).
 //!
 //! Implements quantitative credit risk methodologies:
 //! - Probability of Default (12-month PD and hazard-rate / observed Lifetime PD)
@@ -17,11 +17,10 @@
 
 use std::collections::BTreeMap;
 
-use serde::{Deserialize, Serialize};
 use spectra_core::{Error, Result};
 
 /// Standard institutional credit rating scale (plus Unrated).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum CreditRating {
     AAA,
     AA,
@@ -85,8 +84,7 @@ impl CreditRating {
 }
 
 /// IFRS 9 / CECL credit impairment stage.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum CreditStage {
     #[default]
     Stage1,
@@ -95,7 +93,7 @@ pub enum CreditStage {
 }
 
 /// Input credit facility / exposure record.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct CreditFacility {
     pub facility_id: String,
     pub borrower_id: String,
@@ -103,7 +101,6 @@ pub struct CreditFacility {
     pub sector: String,
     pub geography: String,
     pub rating: CreditRating,
-    #[serde(default)]
     pub stage: CreditStage,
     /// Direct Exposure at Default (if omitted, computed from drawn + ccf * undrawn when available).
     pub ead: Option<f64>,
@@ -126,22 +123,15 @@ pub struct CreditFacility {
     /// Optional collateral market value for transparency.
     pub collateral_value: Option<f64>,
     /// Data provenance label (e.g. "observed", "user_input", "illustrative_sample").
-    #[serde(default = "default_origin")]
     pub data_origin: String,
 }
 
-fn default_origin() -> String {
-    "user_input".to_string()
-}
-
 /// Configuration for portfolio credit risk analysis.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct CreditRiskConfig {
     /// Vasicek Credit VaR / Unexpected Loss confidence level in (0.5, 1.0). Default 0.999.
-    #[serde(default = "default_confidence")]
     pub confidence: f64,
     /// Rating migration horizon in years (1..10). Default 1.
-    #[serde(default = "default_migration_horizon")]
     pub migration_horizon_years: u32,
     /// Optional custom 8x8 annual transition matrix (rows: AAA..D, cols: AAA..D).
     pub transition_matrix: Option<Vec<Vec<f64>>>,
@@ -166,7 +156,7 @@ impl Default for CreditRiskConfig {
 }
 
 /// Facility-level computed credit risk metrics.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct FacilityCreditResult {
     pub facility_id: String,
     pub borrower_id: String,
@@ -197,7 +187,7 @@ pub struct FacilityCreditResult {
 }
 
 /// Facility excluded due to missing or invalid quantitative inputs.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct IncompleteFacility {
     pub facility_id: String,
     pub borrower_name: String,
@@ -205,7 +195,7 @@ pub struct IncompleteFacility {
 }
 
 /// Concentration bucket (borrower, sector, geography, or rating).
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct ConcentrationBucket {
     pub key: String,
     pub facility_count: usize,
@@ -219,7 +209,7 @@ pub struct ConcentrationBucket {
     pub weighted_lgd: f64,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct ConcentrationSummary {
     pub borrower_hhi: f64,
     pub sector_hhi: f64,
@@ -233,7 +223,7 @@ pub struct ConcentrationSummary {
 }
 
 /// Rating migration analysis over `horizon_years`.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct RatingMigrationAnalysis {
     pub horizon_years: u32,
     pub ratings: Vec<String>,
@@ -253,7 +243,7 @@ pub struct RatingMigrationAnalysis {
 }
 
 /// Stress test scenario definition.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct CreditStressScenario {
     pub id: String,
     pub name: String,
@@ -271,7 +261,7 @@ pub struct CreditStressScenario {
 }
 
 /// Stress test scenario result comparing stressed portfolio against baseline.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct CreditStressResult {
     pub scenario: CreditStressScenario,
     pub baseline_ecl_12m: f64,
@@ -288,7 +278,7 @@ pub struct CreditStressResult {
 }
 
 /// Portfolio-level credit risk summary.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct CreditPortfolioSummary {
     pub facility_count: usize,
     pub incomplete_count: usize,
@@ -309,7 +299,7 @@ pub struct CreditPortfolioSummary {
 }
 
 /// Full Credit Risk Analysis output.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct CreditRiskAnalysis {
     pub summary: CreditPortfolioSummary,
     pub facilities: Vec<FacilityCreditResult>,
@@ -321,12 +311,12 @@ pub struct CreditRiskAnalysis {
     pub model_assumptions: Vec<String>,
 }
 
-/// Standard normal CDF Φ(x) using Abramowitz-Stegun / erf.
+/// Standard normal CDF Î¦(x) using Abramowitz-Stegun / erf.
 pub fn norm_cdf(x: f64) -> f64 {
     0.5 * (1.0 + libm_erf(x / std::f64::consts::SQRT_2))
 }
 
-/// Standard normal inverse CDF Φ⁻¹(p) via Acklam's rational approximation (error < 1.15e-9).
+/// Standard normal inverse CDF Î¦â»Â¹(p) via Acklam's rational approximation (error < 1.15e-9).
 pub fn inv_norm_cdf(p: f64) -> Result<f64> {
     if !p.is_finite() || p <= 0.0 || p >= 1.0 {
         return Err(Error::InvalidArgument(format!(
@@ -396,7 +386,7 @@ pub fn basel_corporate_asset_correlation(pd: f64) -> f64 {
     0.12 * weight + 0.24 * (1.0 - weight)
 }
 
-/// Vasicek single-factor conditional default probability Φ((Φ⁻¹(PD) + √R Φ⁻¹(α)) / √(1 - R)).
+/// Vasicek single-factor conditional default probability Î¦((Î¦â»Â¹(PD) + âˆšR Î¦â»Â¹(Î±)) / âˆš(1 - R)).
 pub fn vasicek_conditional_pd(pd: f64, asset_correlation: f64, confidence: f64) -> Result<f64> {
     if pd <= 0.0 {
         return Ok(0.0);
@@ -457,7 +447,7 @@ pub fn validate_transition_matrix(matrix: &[Vec<f64>]) -> Result<()> {
         }
         if (sum - 1.0).abs() > 1e-4 {
             return Err(Error::InvalidArgument(format!(
-                "transition matrix row {i} must sum to 1.0 (±1e-4), got {sum:.6}"
+                "transition matrix row {i} must sum to 1.0 (Â±1e-4), got {sum:.6}"
             )));
         }
     }
@@ -853,9 +843,9 @@ pub fn analyze_credit_portfolio(
         stress_scenarios,
         warnings,
         model_assumptions: vec![
-            "12-Month ECL = EAD × PD_12m × LGD (IFRS 9 Stage 1 horizon).".to_string(),
+            "12-Month ECL = EAD Ã— PD_12m Ã— LGD (IFRS 9 Stage 1 horizon).".to_string(),
             "Lifetime ECL discounts marginal annual PD over remaining maturity using constant hazard rate PD_cum(t) = 1 - (1 - PD_12m)^t unless observed PD_lifetime is provided.".to_string(),
-            "Unexpected Loss (Vasicek IRB) assumes a single systematic Gaussian factor with Basel corporate asset correlation R(PD) ∈ [0.12, 0.24] and portfolio additivity (asymptotic single risk factor / ASRF).".to_string(),
+            "Unexpected Loss (Vasicek IRB) assumes a single systematic Gaussian factor with Basel corporate asset correlation R(PD) âˆˆ [0.12, 0.24] and portfolio additivity (asymptotic single risk factor / ASRF).".to_string(),
             "Transition matrix projection uses time-homogeneous discrete Markov exponentiation T^horizon.".to_string(),
         ],
     })

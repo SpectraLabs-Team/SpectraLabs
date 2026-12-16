@@ -179,6 +179,9 @@ export function BacktestForm({ catalog, datasets, canRun, onCreated, prefill, on
   const [preset, setPreset] = useState(catalog.presets[0]?.name ?? 'default');
   const [overrides, setOverrides] = useState<UserConfig>({});
   const [showConfig, setShowConfig] = useState(false);
+  const [baseCurrency, setBaseCurrency] = useState('');
+  const [fxCurrency, setFxCurrency] = useState('');
+  const [fxRate, setFxRate] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -286,14 +289,24 @@ export function BacktestForm({ catalog, datasets, canRun, onCreated, prefill, on
   const body = useMemo((): CreateBacktest | null => {
     if (!datasetId) return null;
     const config: UserConfig = { preset, ...overrides };
-    if (mode === 'single' && savedId) return version ? { dataset_version_id: datasetId, strategy_version_id: version.id, config } : null;
-    if (mode === 'single') return { dataset_version_id: datasetId, strategy, params, config };
+    const parsedFx = Number(fxRate);
+    const fxOverrides =
+      fxCurrency.trim().length === 3 && Number.isFinite(parsedFx) && parsedFx > 0
+        ? { [fxCurrency.trim().toUpperCase()]: [{ ts_ns: 0, rate: parsedFx }] }
+        : undefined;
+    const currencyFields = {
+      ...(baseCurrency ? { base_currency: baseCurrency } : {}),
+      ...(fxOverrides ? { fx_rates: fxOverrides } : {}),
+    };
+    if (mode === 'single' && savedId) return version ? { dataset_version_id: datasetId, strategy_version_id: version.id, config, ...currencyFields } : null;
+    if (mode === 'single') return { dataset_version_id: datasetId, strategy, params, config, ...currencyFields };
     return {
       dataset_version_id: datasetId,
       strategies: slots.map((s) => ({ strategy: s.strategy, params: s.params, weight: toWeight(s.weightPct) })),
       config,
+      ...currencyFields,
     };
-  }, [datasetId, mode, savedId, version, strategy, params, slots, preset, overrides]);
+  }, [datasetId, mode, savedId, version, strategy, params, slots, preset, overrides, baseCurrency, fxCurrency, fxRate]);
 
   const submit = async () => {
     if (!body) return;
@@ -716,7 +729,50 @@ export function BacktestForm({ catalog, datasets, canRun, onCreated, prefill, on
             </button>
           </div>
           {showConfig && (
-            <div className="rounded-xl border border-ink/[0.07] bg-canvas/40 p-4">
+            <div className="space-y-4 rounded-xl border border-ink/[0.07] bg-canvas/40 p-4">
+              <div className="grid grid-cols-1 gap-3 border-b border-ink/[0.06] pb-3 sm:grid-cols-3">
+                <Field label="Base currency (accounting)">
+                  <select
+                    aria-label="Base currency"
+                    className="input py-1.5 text-[12.5px]"
+                    value={baseCurrency}
+                    disabled={disabled}
+                    onChange={(e) => setBaseCurrency(e.target.value)}
+                  >
+                    <option value="">Workspace default</option>
+                    <option value="USD">USD ($)</option>
+                    <option value="INR">INR (₹)</option>
+                    <option value="EUR">EUR (€)</option>
+                    <option value="GBP">GBP (£)</option>
+                    <option value="JPY">JPY (¥)</option>
+                  </select>
+                </Field>
+                <Field label="FX quote currency (optional)">
+                  <input
+                    type="text"
+                    maxLength={3}
+                    placeholder="e.g. INR"
+                    aria-label="FX quote currency"
+                    className="input py-1.5 text-[12.5px] uppercase"
+                    value={fxCurrency}
+                    disabled={disabled}
+                    onChange={(e) => setFxCurrency(e.target.value.toUpperCase())}
+                  />
+                </Field>
+                <Field label="FX rate to base (optional)">
+                  <input
+                    type="number"
+                    step="any"
+                    min="0"
+                    placeholder="e.g. 0.0118"
+                    aria-label="FX rate to base"
+                    className="input py-1.5 text-[12.5px]"
+                    value={fxRate}
+                    disabled={disabled}
+                    onChange={(e) => setFxRate(e.target.value)}
+                  />
+                </Field>
+              </div>
               <ConfigFields schema={catalog.config_schema} base={base} overrides={overrides} onChange={setOverrides} errors={errors} disabled={disabled} />
             </div>
           )}

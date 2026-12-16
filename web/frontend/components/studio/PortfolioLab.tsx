@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { RiskDisclaimerBanner } from '@/components/ui/RiskDisclaimerBanner';
 import { Briefcase, FileDown, Pencil, Play, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import { listDatasets, type DatasetVersion } from '@/lib/backtests';
 import { LiveMarketRangePicker } from './LiveMarketRangePicker';
@@ -704,6 +705,7 @@ function RunResult({ runId, startedRun, starting, startError, canEdit }: { runId
 
   return (
     <div className="space-y-5">
+      <RiskDisclaimerBanner id="portfolio_analytics" />
       <Panel
         testId="portfolio-run-result"
         state={state}

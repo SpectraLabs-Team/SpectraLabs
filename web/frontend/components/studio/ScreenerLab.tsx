@@ -117,6 +117,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
   const [minPrice, setMinPrice] = useState<string>('10');
   const [maxPrice, setMaxPrice] = useState<string>('');
   const [minAvgVol, setMinAvgVol] = useState<string>('500000');
+  const [excludePennyStocks, setExcludePennyStocks] = useState<boolean>(true);
   const [rsiMin, setRsiMin] = useState<string>('30');
   const [rsiMax, setRsiMax] = useState<string>('70');
   const [smaFilter, setSmaFilter] = useState<'none' | 'above20' | 'below20' | 'above50' | 'below50' | 'above200' | 'below200'>('none');
@@ -228,8 +229,11 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
   // Sync inputs to active definition
   const compileCurrentDefinition = (): ScreenDefinition => {
     const technical_filters: TechnicalFilter[] = [];
-    if (minPrice && !Number.isNaN(parseFloat(minPrice))) {
-      technical_filters.push({ type: 'MinPrice', value: parseFloat(minPrice) });
+    const pennyFloor = universeScope === 'india' ? 50 : 5;
+    const parsedMin = minPrice && !Number.isNaN(parseFloat(minPrice)) ? parseFloat(minPrice) : null;
+    const effectiveMinPrice = excludePennyStocks ? Math.max(parsedMin ?? 0, pennyFloor) : parsedMin;
+    if (effectiveMinPrice !== null) {
+      technical_filters.push({ type: 'MinPrice', value: effectiveMinPrice });
     }
     if (maxPrice && !Number.isNaN(parseFloat(maxPrice))) {
       technical_filters.push({ type: 'MaxPrice', value: parseFloat(maxPrice) });
@@ -742,6 +746,17 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                       className="w-full rounded-lg border border-ink/10 bg-canvas/60 px-2.5 py-1 text-xs"
                     />
                   </div>
+
+                  {/* Penny Stock Guardrail */}
+                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-amber-500/20 bg-amber-500/[0.05] px-2.5 py-1.5 text-[11px] text-ink/75">
+                    <input
+                      type="checkbox"
+                      checked={excludePennyStocks}
+                      onChange={(e) => setExcludePennyStocks(e.target.checked)}
+                      className="rounded border-ink/20 text-amber-500 focus:ring-0"
+                    />
+                    <span>Exclude penny stocks (&lt; $5 / ₹50)</span>
+                  </label>
 
                   {/* RSI Range */}
                   <div className="grid grid-cols-2 gap-2">

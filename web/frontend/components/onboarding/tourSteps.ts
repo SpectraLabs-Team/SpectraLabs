@@ -94,6 +94,15 @@ export const MAIN_TOUR: TourStep[] = [
     side: 'right',
   },
   {
+    id: 'counterparty-risk',
+    tab: 'counterparty-risk',
+    requiresTab: 'counterparty-risk',
+    title: 'Counterparty Credit Risk',
+    body: 'Simulate Replacement Cost, EE(t), EPE, PFE, ENE, ISDA netting, CSA collateral, and Wrong-Way Risk across OTC netting sets.',
+    targets: ['nav-counterparty-risk', 'studio-main'],
+    side: 'right',
+  },
+  {
     id: 'portfolio',
     tab: 'portfolio',
     requiresTab: 'portfolio',

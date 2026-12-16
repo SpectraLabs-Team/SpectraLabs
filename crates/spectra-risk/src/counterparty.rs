@@ -4,7 +4,7 @@
 //! - Current Exposure (CE) & Replacement Cost (RC, gross and net of ISDA netting + CSA collateral)
 //! - Multi-horizon Monte Carlo exposure profile simulation across time buckets:
 //!   - Expected Exposure EE(t) = E[max(V(t), 0)]
-//!   - Potential Future Exposure PFE_α(t) = Quantile_α(max(V(t), 0)) at 95% & 99%
+//!   - Potential Future Exposure PFE_Î±(t) = Quantile_Î±(max(V(t), 0)) at 95% & 99%
 //!   - Effective EE(t) (non-decreasing running max) & Effective EPE / EPE
 //!   - Expected Negative Exposure ENE(t) = E[min(V(t), 0)]
 //! - Netting agreement benefit (Gross vs Netted exposure)
@@ -17,14 +17,12 @@
 
 use std::collections::BTreeMap;
 
-use serde::{Deserialize, Serialize};
 use spectra_core::{Error, Result};
 
 use crate::credit::{inv_norm_cdf, norm_cdf};
 use crate::rng::Mt19937_64;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DerivativeInstrument {
     InterestRateSwap,
     FxForward,
@@ -33,7 +31,7 @@ pub enum DerivativeInstrument {
     CommoditySwap,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct CollateralAgreement {
     /// Whether an ISDA Master Agreement allows close-out netting across trades in the netting set.
     pub netting_enabled: bool,
@@ -62,7 +60,7 @@ impl Default for CollateralAgreement {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct CounterpartyTrade {
     pub trade_id: String,
     pub counterparty_id: String,
@@ -82,60 +80,31 @@ pub struct CounterpartyTrade {
     pub counterparty_pd_12m: Option<f64>,
     /// Counterparty LGD in [0, 1] (optional, default 0.60 when PD is present or reported).
     pub counterparty_lgd: Option<f64>,
-    /// Wrong-Way Risk correlation ρ ∈ [-0.95, 0.95] between counterparty default & exposure.
-    #[serde(default)]
+    /// Wrong-Way Risk correlation Ï âˆˆ [-0.95, 0.95] between counterparty default & exposure.
     pub wrong_way_correlation: f64,
-    #[serde(default)]
     pub collateral: CollateralAgreement,
-    #[serde(default = "default_origin")]
     pub data_origin: String,
 }
 
-fn default_origin() -> String {
-    "user_input".to_string()
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct CounterpartyRiskConfig {
     /// Primary PFE confidence level (default 0.99).
-    #[serde(default = "default_pfe_conf")]
     pub pfe_confidence: f64,
     /// Horizon in years for exposure profile (default 5.0).
-    #[serde(default = "default_horizon")]
     pub horizon_years: f64,
     /// Number of Monte Carlo paths per netting set (default 2000).
-    #[serde(default = "default_paths")]
     pub simulations: usize,
     /// Deterministic RNG seed.
-    #[serde(default = "default_seed")]
     pub seed: u64,
-}
-
-fn default_pfe_conf() -> f64 {
-    0.99
-}
-fn default_horizon() -> f64 {
-    5.0
-}
-fn default_paths() -> usize {
-    2000
-}
-fn default_seed() -> u64 {
-    42
 }
 
 impl Default for CounterpartyRiskConfig {
     fn default() -> Self {
-        Self {
-            pfe_confidence: default_pfe_conf(),
-            horizon_years: default_horizon(),
-            simulations: default_paths(),
-            seed: default_seed(),
-        }
+        Self { pfe_confidence: 0.99, horizon_years: 5.0, simulations: 2000, seed: 42 }
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct ExposureProfilePoint {
     pub time_years: f64,
     pub label: String,
@@ -147,14 +116,14 @@ pub struct ExposureProfilePoint {
     pub gross_ee: f64,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct IncompleteTrade {
     pub trade_id: String,
     pub counterparty_name: String,
     pub missing_or_invalid_fields: Vec<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct CounterpartySummaryRow {
     pub counterparty_id: String,
     pub counterparty_name: String,
@@ -179,7 +148,7 @@ pub struct CounterpartySummaryRow {
     pub epe_share: f64,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct CcrStressScenario {
     pub id: String,
     pub name: String,
@@ -194,7 +163,7 @@ pub struct CcrStressScenario {
     pub wwr_correlation_addon: f64,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct CcrStressResult {
     pub scenario: CcrStressScenario,
     pub baseline_rc: f64,
@@ -207,7 +176,7 @@ pub struct CcrStressResult {
     pub stressed_wwr_epe: f64,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct CounterpartyPortfolioSummary {
     pub trade_count: usize,
     pub incomplete_count: usize,
@@ -232,7 +201,7 @@ pub struct CounterpartyPortfolioSummary {
     pub pfe_confidence: f64,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct CounterpartyRiskAnalysis {
     pub summary: CounterpartyPortfolioSummary,
     pub exposure_profile: Vec<ExposureProfilePoint>,
@@ -599,13 +568,13 @@ fn run_ccr_kernel(
                 cp_ene[ti] += neg_sum / config.simulations as f64;
             }
 
-            // Wrong-Way Risk multiplier using average ρ across netting set trades
+            // Wrong-Way Risk multiplier using average Ï across netting set trades
             let avg_rho = (ns_trades.iter().map(|t| t.trade.wrong_way_correlation).sum::<f64>()
                 / ns_trades.len() as f64
                 + wwr_addon)
                 .clamp(-0.95, 0.95);
             let ns_epe = time_weighted_avg(grid, &ns_ee_vec);
-            // Analytical WWR adjustment factor: 1 + 0.55 * max(ρ, 0) * (Φ⁻¹(0.99)/2.326) + penalty for negative RWR relief
+            // Analytical WWR adjustment factor: 1 + 0.55 * max(Ï, 0) * (Î¦â»Â¹(0.99)/2.326) + penalty for negative RWR relief
             let wwr_factor = if avg_rho >= 0.0 {
                 let z = inv_norm_cdf(0.95).unwrap_or(1.645);
                 1.0 + avg_rho * 0.45 * z
@@ -750,10 +719,10 @@ fn run_ccr_kernel(
         stress_scenarios: Vec::new(),
         warnings: Vec::new(),
         model_assumptions: vec![
-            "Future OTC MtM uncertainty follows a mean-reverting Brownian-bridge diffusion scaled by notional × annualized_volatility × √(t(1 - 0.5t/M)).".to_string(),
+            "Future OTC MtM uncertainty follows a mean-reverting Brownian-bridge diffusion scaled by notional Ã— annualized_volatility Ã— âˆš(t(1 - 0.5t/M)).".to_string(),
             "ISDA close-out netting aggregates positive and negative MtMs within each netting set; without netting, exposure sums max(V_i, 0).".to_string(),
             "CSA collateral reduces exposure above Threshold + MTA subject to Margin Period of Risk (MPOR) call delay.".to_string(),
-            "Wrong-Way Risk adjusts EPE using counterparty-specific correlation ρ between exposure and credit quality.".to_string(),
+            "Wrong-Way Risk adjusts EPE using counterparty-specific correlation Ï between exposure and credit quality.".to_string(),
         ],
     }
 }

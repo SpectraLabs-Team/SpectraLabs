@@ -99,6 +99,8 @@ export type CreateBacktest = {
   dataset_version_id: string;
   config?: UserConfig;
   priority?: number;
+  base_currency?: string;
+  fx_rates?: Record<string, { ts_ns: number; rate: number }[]>;
 } & (
   | { strategy: string; params?: ParamValues; strategies?: never; strategy_version_id?: never }
   | { strategies: StrategyAllocation[]; strategy?: never; params?: never; strategy_version_id?: never }

@@ -50,6 +50,32 @@ function Results({ rows }: { rows: [string, string, ('profit' | 'loss')?][] }) {
   );
 }
 
+function EquityCurveChart({ eq }: { eq: number[] }) {
+  if (eq.length < 2) return null;
+  const W = 520;
+  const H = 140;
+  const pad = { l: 10, r: 10, t: 12, b: 14 };
+  const min = Math.min(...eq);
+  const max = Math.max(...eq);
+  const span = max - min || 1;
+  const pts = eq
+    .map((v, i) => {
+      const x = pad.l + (i / (eq.length - 1)) * (W - pad.l - pad.r);
+      const y = pad.t + (1 - (v - min) / span) * (H - pad.t - pad.b);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(' ');
+  const summary = `Interactive equity curve across ${eq.length} bars from ${usd(eq[0], 0)} to ${usd(eq[eq.length - 1], 0)}.`;
+  return (
+    <div className="mt-3 rounded-lg border border-ink/[0.08] bg-panel/50 p-2.5">
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-32 w-full" role="img" aria-label={summary}>
+        <polyline fill="none" stroke="currentColor" strokeWidth="2.2" className="text-accent" points={pts} />
+      </svg>
+      <p className="sr-only">{summary}</p>
+    </div>
+  );
+}
+
 function EquityMetricsWidget() {
   const id = useId();
   const [text, setText] = useState('100000, 101200, 100400, 102900, 104100, 102300, 105600, 106900, 105200, 108300, 110100, 109000, 111800');
@@ -71,19 +97,22 @@ function EquityMetricsWidget() {
       </div>
       <div className="mt-4">
         {m.valid ? (
-          <Results
-            rows={[
-              ['Total return', pct(m.totalReturn), m.totalReturn >= 0 ? 'profit' : 'loss'],
-              ['Annualized return', pct(m.annualizedReturn)],
-              ['Annualized volatility', pct(m.annualizedVolatility)],
-              ['Sharpe ratio', num(m.sharpe)],
-              ['Sortino ratio', num(m.sortino)],
-              ['Max drawdown', pct(m.maxDrawdown), m.maxDrawdown > 0 ? 'loss' : undefined],
-              ['Current drawdown', pct(dd.currentDrawdown)],
-              ['Longest underwater', `${dd.longestUnderwater} bars`],
-              ['Ulcer index', num(dd.ulcerIndex, 4)],
-            ]}
-          />
+          <>
+            <Results
+              rows={[
+                ['Total return', pct(m.totalReturn), m.totalReturn >= 0 ? 'profit' : 'loss'],
+                ['Annualized return', pct(m.annualizedReturn)],
+                ['Annualized volatility', pct(m.annualizedVolatility)],
+                ['Sharpe ratio', num(m.sharpe)],
+                ['Sortino ratio', num(m.sortino)],
+                ['Max drawdown', pct(m.maxDrawdown), m.maxDrawdown > 0 ? 'loss' : undefined],
+                ['Current drawdown', pct(dd.currentDrawdown)],
+                ['Longest underwater', `${dd.longestUnderwater} bars`],
+                ['Ulcer index', num(dd.ulcerIndex, 4)],
+              ]}
+            />
+            <EquityCurveChart eq={eq} />
+          </>
         ) : (
           <p className="text-xs text-ink/55">Enter at least two equity values.</p>
         )}
@@ -166,6 +195,34 @@ function SpreadCostWidget() {
             ['Cost / notional', `${num((total / (price * qty)) * 10_000, 2)} bps`],
           ]}
         />
+        {Number.isFinite(total) && total > 0 && (
+          <div className="mt-3 rounded-lg border border-ink/[0.08] bg-panel/50 p-2.5">
+            <svg
+              viewBox="0 0 400 36"
+              className="h-9 w-full"
+              role="img"
+              aria-label={`Cost split: slippage ${usd(slipCost)}, commission ${usd(fee)}`}
+            >
+              <rect
+                x="0"
+                y="8"
+                width={Math.max(2, (slipCost / total) * 400)}
+                height="20"
+                rx="4"
+                className="fill-amber-400/80"
+              />
+              <rect
+                x={Math.max(2, (slipCost / total) * 400)}
+                y="8"
+                width={Math.max(2, (fee / total) * 400)}
+                height="20"
+                rx="4"
+                className="fill-cyan-400/80"
+              />
+            </svg>
+            <p className="sr-only">{`Total execution cost ${usd(total)}: ${usd(slipCost)} slippage and ${usd(fee)} commission.`}</p>
+          </div>
+        )}
       </div>
     </Panel>
   );
@@ -196,6 +253,32 @@ function PositionSizingWidget() {
             ['Annualized vol', pct((vol / 100) * Math.sqrt(252), 1)],
           ]}
         />
+        {Number.isFinite(vol) && vol > 0 && (
+          <div className="mt-3 rounded-lg border border-ink/[0.08] bg-panel/50 p-2.5">
+            <svg
+              viewBox="0 0 400 90"
+              className="h-20 w-full"
+              role="img"
+              aria-label={`Position size hyperbola across 0.5% to 6% daily volatility at ${risk}% target risk`}
+            >
+              <polyline
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                className="text-accent"
+                points={[0.5, 1, 1.5, 2, 3, 4, 5, 6]
+                  .map((v, i) => {
+                    const w = Math.min(1, (risk / 100) / (v / 100));
+                    const x = 10 + (i / 7) * 380;
+                    const y = 78 - w * 64;
+                    return `${x.toFixed(1)},${y.toFixed(1)}`;
+                  })
+                  .join(' ')}
+              />
+            </svg>
+            <p className="sr-only">{`At ${vol}% daily volatility and ${risk}% target risk, position is ${pct(value / equity, 1)} of equity.`}</p>
+          </div>
+        )}
       </div>
     </Panel>
   );

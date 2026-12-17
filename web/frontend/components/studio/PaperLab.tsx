@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { isPennyStock } from '@/lib/pennyStock';
+import { RiskDisclaimerBanner } from '@/components/ui/RiskDisclaimerBanner';
 import {
   Activity,
   AlertCircle,
@@ -2472,6 +2474,19 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
             </div>
           </div>
 
+          {/* Penny Stock / Illiquidity Warning */}
+          {(() => {
+            const penny = orderPrice > 0 ? isPennyStock({ symbol: selectedSymbol, price: orderPrice }) : { isPenny: false, reason: null };
+            return penny.isPenny ? (
+              <div
+                role="alert"
+                className="mb-3 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200"
+              >
+                <strong className="font-semibold">Penny Stock Warning:</strong> {penny.reason}
+              </div>
+            ) : null;
+          })()}
+
           {/* Quick-Execute Checkbox */}
           <label className="mb-3 flex cursor-pointer items-center gap-2 text-[11px] text-ink/55">
             <input
@@ -2484,6 +2499,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
           </label>
 
           {/* Place Order Button */}
+          <RiskDisclaimerBanner id="paper_trading" className="mb-3" />
           <button
             type="button"
             onClick={() => {
@@ -2522,7 +2538,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
 
       {/* Confirmation Modal */}
       {confirmModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+        <div role="dialog" aria-modal="true" aria-label="Confirm Paper Order" className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl border border-ink/10 bg-panel p-6 text-ink shadow-2xl">
             <h3 className="text-lg font-bold">Confirm Paper Order</h3>
             <p className="mt-1 text-xs text-ink/55">
@@ -2594,7 +2610,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
 
       {/* Connect Alpaca Modal */}
       {connectModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+        <div role="dialog" aria-modal="true" aria-label="Connect Alpaca Paper Account" className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
           <div className="relative w-full max-w-lg rounded-2xl border border-ink/10 bg-panel p-6 text-ink shadow-2xl">
             <button
               type="button"

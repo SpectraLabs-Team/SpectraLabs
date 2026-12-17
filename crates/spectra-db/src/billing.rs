@@ -208,7 +208,7 @@ pub fn get_plans_catalog() -> Vec<PlanCatalogItem> {
             currency: "INR".to_string(),
             features: vec![
                 "Everything in Pro Quant".to_string(),
-                "CUDA GPU Acceleration for Monte Carlo VaR & sweeps".to_string(),
+                "High-Concurrency Parallel CPU Engine for Monte Carlo VaR & sweeps".to_string(),
                 "Portfolio Lab: multi-asset baskets, risk parity & mean-variance".to_string(),
                 "Dividend Corporate Actions Calendar & TDS Cashflow Projections".to_string(),
                 "Global Macro Regime Classifier & Multi-Factor Sensitivity Matrix".to_string(),

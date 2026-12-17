@@ -201,7 +201,12 @@ export function MarketChart({ currentSymbol, onSelectSymbol, onQuickOrder }: Mar
       </div>
 
       {/* Interactive Chart Surface */}
-      <div className="h-[260px] p-2">
+      <div
+        className="h-[260px] p-2"
+        role="img"
+        aria-label={`Price chart for ${activeMeta.symbol} with ${data.length} bars`}
+      >
+        <p className="sr-only">{`Price chart for ${activeMeta.symbol} showing ${data.length} data points.`}</p>
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} margin={{ top: 10, right: 12, bottom: 0, left: -10 }}>
             <CartesianGrid strokeDasharray="3 3" opacity={0.15} vertical={false} />

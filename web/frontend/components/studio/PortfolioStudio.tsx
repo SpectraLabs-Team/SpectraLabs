@@ -19,6 +19,7 @@ import { AddPositionModal } from './AddPositionModal';
 import { getEstimatedAssetVolatility } from '@/lib/marketStatus';
 import { TierGate } from '@/components/ui/TierGate';
 import { useSubscriptionTier } from '@/lib/useSubscriptionTier';
+import { HniPortfolioPanel } from './HniPortfolioPanel';
 
 const PALETTE = ['#22D3EE', '#38BDF8', '#818CF8', '#34D399', '#F472B6', '#FBBF24', '#A78BFA', '#2DD4BF'];
 
@@ -570,6 +571,8 @@ export function PortfolioStudio() {
         existingPositions={positions}
         currentNetValue={stats.netValue}
       />
+
+      <HniPortfolioPanel portfolioValueUsd={stats.netValue} />
     </div>
   );
 }

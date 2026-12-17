@@ -82,8 +82,13 @@ export function LossHistogram({ input, varValue, cvarValue, confidenceLabel }: {
               height={Math.max(0, H - pad.b - y(b.p))}
               rx={1.5}
               fill={tail ? 'url(#lh-tail)' : 'url(#lh-body)'}
-              className={cn('transition-opacity', hover !== null && hover !== i && 'opacity-50')}
+              className={cn('transition-opacity focus:outline-none', hover !== null && hover !== i && 'opacity-50')}
+              tabIndex={0}
+              role="graphics-symbol"
+              aria-label={`Loss bin ${i + 1}`}
               onMouseEnter={() => setHover(i)}
+              onFocus={() => setHover(i)}
+              onBlur={() => setHover(null)}
             />
           );
         })}

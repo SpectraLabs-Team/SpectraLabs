@@ -33,6 +33,7 @@ import {
   type Summary,
 } from '@/lib/backtests';
 import { ErrorNote, GlassCard, Spinner } from '@/components/ui/primitives';
+import { RiskDisclaimerBanner } from '@/components/ui/RiskDisclaimerBanner';
 import { InfoTip, MetricLabel } from '@/components/ui/MetricInfo';
 import type { MetricId } from '@/lib/learn/metrics';
 import { cn } from '@/lib/utils';
@@ -966,6 +967,7 @@ export function RunDetail({
 
   return (
     <div className="space-y-5">
+      <RiskDisclaimerBanner id="backtest_hypothetical" />
       <GlassCard as="section" data-tour="backtest-results-header" className="p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">

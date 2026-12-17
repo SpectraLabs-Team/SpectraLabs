@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { RiskDisclaimerBanner } from '@/components/ui/RiskDisclaimerBanner';
 import {
   Activity,
   AlertTriangle,
@@ -333,7 +334,9 @@ export function RiskLab() {
   const days = ran ? ran.horizon : horizon;
 
   return (
-    <div className="grid gap-5 xl:grid-cols-[340px_1fr] [&>*]:min-w-0">
+    <div className="space-y-4">
+      <RiskDisclaimerBanner id="risk_simulation" />
+      <div className="grid gap-5 xl:grid-cols-[340px_1fr] [&>*]:min-w-0">
       {/* Controls */}
       <GlassCard as="section" data-tour="risk-controls" className="flex flex-col xl:sticky xl:top-16 xl:max-h-[calc(100dvh-5rem)] overflow-hidden !p-0">
         {/* Pinned Card Header */}
@@ -1370,6 +1373,7 @@ export function RiskLab() {
         />
       )}
 
+      </div>
     </div>
   );
 }

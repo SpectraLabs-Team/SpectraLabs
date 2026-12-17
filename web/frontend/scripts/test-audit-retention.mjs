@@ -15,18 +15,27 @@ test('018_audit_retention.sql defines archive table, retention policy, and archi
   const url = process.env.TEST_DATABASE_URL || process.env.DATABASE_URL;
   if (!url) return;
 
+  const auditSql = fs.readFileSync(path.join(root, 'db/migrations/006_audit.sql'), 'utf8');
+  const schema = `audit_ret_test_${Date.now()}`;
   const pool = new pg.Pool({ connectionString: url });
+  const client = await pool.connect();
   try {
-    await pool.query(sql);
-    const { rows: policyRows } = await pool.query(
+    await client.query(`CREATE SCHEMA ${schema}`);
+    await client.query(`SET search_path TO ${schema}, public`);
+    await client.query(auditSql);
+    await client.query(sql);
+
+    const { rows: policyRows } = await client.query(
       'SELECT retention_days FROM audit_retention_policies WHERE id = 1',
     );
     assert.equal(policyRows.length, 1);
     assert.equal(policyRows[0].retention_days, 2555);
 
-    const { rows: fnRows } = await pool.query('SELECT archive_audit_events_older_than(2555) AS copied');
+    const { rows: fnRows } = await client.query('SELECT archive_audit_events_older_than(2555) AS copied');
     assert.ok(Number(fnRows[0].copied) >= 0);
   } finally {
+    await client.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`).catch(() => {});
+    client.release();
     await pool.end();
   }
 });

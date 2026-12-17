@@ -100,6 +100,51 @@ export const WORKSPACES: Record<StudioTab, WorkspaceGuide> = {
       { title: 'Leverage', href: '/learn/metrics/leverage' },
     ],
   },
+  'credit-risk': {
+    purpose: 'Quantify borrower default risk (PD), LGD, EAD, 12-month & lifetime ECL, Vasicek Unexpected Loss, concentration HHI, and rating migration.',
+    steps: [
+      'Load the illustrative institutional credit book or add custom facilities with PD, LGD, and EAD.',
+      'Inspect rating distribution, borrower/sector/geography concentration HHI, and multi-year Markov rating migration.',
+      'Run built-in or custom stress shocks to measure ECL and Credit VaR sensitivity.',
+    ],
+    inputs: ['Facility EAD (or drawn + CCF × undrawn), 12-month PD, LGD, maturity, rating, and IFRS 9 stage.'],
+    controls: ['Credit VaR confidence selector (99% / 99.9% / 99.95%), migration horizon (1Y / 3Y / 5Y), and custom stress shock sliders.'],
+    outputs: ['12M & Lifetime ECL, Vasicek Unexpected Loss, Credit VaR, HHI concentration, and facility-level drill-down.'],
+    pitfalls: ['Facilities missing required PD, LGD, or EAD inputs are excluded from totals rather than populated with arbitrary defaults.'],
+    lessons: [
+      { title: 'Risk management', href: '/learn/engine/risk-management' },
+    ],
+  },
+  'counterparty-risk': {
+    purpose: 'Simulate Counterparty Credit Risk (CCR): Replacement Cost, EE(t), EPE, PFE, ENE, ISDA netting, CSA collateral, and Wrong-Way Risk.',
+    steps: [
+      'Load the illustrative OTC derivatives book or inspect netting sets and CSA parameters.',
+      'Analyze the 5Y Exposure Profile (PFE 95%/99%, EE, Effective EE, ENE) and netting/collateral waterfall.',
+      'Stress test volatility surges, collateral haircuts, MPOR delays, and Wrong-Way correlation shocks.',
+    ],
+    inputs: ['OTC trades with notional, current MtM, diffusion volatility, maturity, netting set ID, and CSA terms.'],
+    controls: ['PFE confidence (95% / 99% / 99.5%), profile horizon (2Y / 5Y / 10Y), gross EE overlay, and custom CCR shock parameters.'],
+    outputs: ['Net Replacement Cost, Peak PFE, Aggregate EPE/ENE, Netting Benefit %, WWR-adjusted EPE, and counterparty HHI.'],
+    pitfalls: ['Trades missing notional, MtM, volatility, or maturity are excluded rather than fabricated.'],
+    lessons: [
+      { title: 'Risk management', href: '/learn/engine/risk-management' },
+    ],
+  },
+  'credit-spread-risk': {
+    purpose: 'Measure Credit Spread Risk: OAS monitoring, Spread Duration, CS01, historical spread VaR/CVaR, rating/sector spread comparisons, and MtM stress tests.',
+    steps: [
+      'Load the illustrative corporate bond book or supply fixed-income OAS and Spread Duration inputs.',
+      'Inspect rating and sector CS01 contributions, historical OAS dynamics, and 10D Spread VaR/CVaR.',
+      'Test parallel and rating-tiered widening/tightening scenarios and review the unified non-double-counting risk overview.',
+    ],
+    inputs: ['Instrument market value, current OAS (bps), spread duration (or maturity proxy), convexity, and historical OAS series.'],
+    controls: ['Spread VaR confidence (95% / 99%), holding horizon (1D / 10D / 21D), and custom IG/HY spread shock controls.'],
+    outputs: ['Aggregate CS01, weighted OAS, Spread VaR/CVaR, convexity-adjusted shock ladder, and unified portfolio reconciliation.'],
+    pitfalls: ['Instruments missing market value, OAS, or duration are excluded rather than filled with arbitrary defaults.'],
+    lessons: [
+      { title: 'Risk management', href: '/learn/engine/risk-management' },
+    ],
+  },
   paper: {
     purpose: 'Execute paper trades via Spectra Paper Trading or an Alpaca paper account with interactive charting, 25 technical indicators, and backtest-to-paper drift analysis.',
     steps: [

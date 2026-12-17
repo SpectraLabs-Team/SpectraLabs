@@ -1078,56 +1078,86 @@ impl PgRegistry {
         Ok(())
     }
 
-    /// Read and verify the workspace event chain.
+    /// Read and verify the workspace event chain in bounded pages (avoids loading the full log into memory).
     pub async fn verify(&self) -> Result<VerifyReport, PgRegistryError> {
-        let events = self.events().await?;
+        const PAGE_SIZE: i64 = 1_000;
         let mut previous = GENESIS.to_string();
-        for (index, event) in events.iter().enumerate() {
-            if event.seq != index as u64 {
-                return Ok(VerifyReport {
-                    ok: false,
-                    events: index,
-                    last_hash: previous,
-                    detail: format!("unexpected sequence number at event {index}"),
-                });
+        let mut expected_seq: u64 = 0;
+        let mut after_seq: i64 = -1;
+        loop {
+            let page = self.events_page(after_seq, PAGE_SIZE).await?;
+            if page.is_empty() {
+                break;
             }
-            if event.prev != previous {
-                return Ok(VerifyReport {
-                    ok: false,
-                    events: index,
-                    last_hash: previous,
-                    detail: format!("previous-hash mismatch at event {index}"),
-                });
+            for event in &page {
+                if event.seq != expected_seq {
+                    return Ok(VerifyReport {
+                        ok: false,
+                        events: expected_seq as usize,
+                        last_hash: previous,
+                        detail: format!("unexpected sequence number at event {expected_seq}"),
+                    });
+                }
+                if event.prev != previous {
+                    return Ok(VerifyReport {
+                        ok: false,
+                        events: expected_seq as usize,
+                        last_hash: previous,
+                        detail: format!("previous-hash mismatch at event {expected_seq}"),
+                    });
+                }
+                let expected = event_hash(&event.prev, event.seq, &event.kind, event.ts_ns, &event.payload);
+                if event.hash != expected {
+                    return Ok(VerifyReport {
+                        ok: false,
+                        events: expected_seq as usize,
+                        last_hash: previous,
+                        detail: format!("event content does not match its hash at event {expected_seq}"),
+                    });
+                }
+                previous.clone_from(&event.hash);
+                expected_seq += 1;
+                after_seq = event.seq as i64;
             }
-            let expected = event_hash(&event.prev, event.seq, &event.kind, event.ts_ns, &event.payload);
-            if event.hash != expected {
-                return Ok(VerifyReport {
-                    ok: false,
-                    events: index,
-                    last_hash: previous,
-                    detail: format!("event content does not match its hash at event {index}"),
-                });
+            if (page.len() as i64) < PAGE_SIZE {
+                break;
             }
-            previous.clone_from(&event.hash);
         }
-        Ok(VerifyReport { ok: true, events: events.len(), last_hash: previous, detail: String::new() })
+        Ok(VerifyReport {
+            ok: true,
+            events: expected_seq as usize,
+            last_hash: previous,
+            detail: String::new(),
+        })
     }
 
-    /// Export the exact event lines used by the file registry and C++ reference.
+    /// Export the exact event lines used by the file registry and C++ reference, paged in chunks.
     pub async fn export_jsonl(&self) -> Result<String, PgRegistryError> {
+        const PAGE_SIZE: i64 = 1_000;
         let mut output = String::new();
-        for event in self.events().await? {
-            output.push_str(
-                &Json::object()
-                    .with("seq", Json::integer(event.seq as i64))
-                    .with("type", Json::string(event.kind.clone()))
-                    .with("ts_ns", Json::integer(event.ts_ns))
-                    .with("payload", event.payload.clone())
-                    .with("prev", Json::string(event.prev.clone()))
-                    .with("hash", Json::string(event.hash.clone()))
-                    .dump(),
-            );
-            output.push('\n');
+        let mut after_seq: i64 = -1;
+        loop {
+            let page = self.events_page(after_seq, PAGE_SIZE).await?;
+            if page.is_empty() {
+                break;
+            }
+            for event in &page {
+                output.push_str(
+                    &Json::object()
+                        .with("seq", Json::integer(event.seq as i64))
+                        .with("type", Json::string(event.kind.clone()))
+                        .with("ts_ns", Json::integer(event.ts_ns))
+                        .with("payload", event.payload.clone())
+                        .with("prev", Json::string(event.prev.clone()))
+                        .with("hash", Json::string(event.hash.clone()))
+                        .dump(),
+                );
+                output.push('\n');
+                after_seq = event.seq as i64;
+            }
+            if (page.len() as i64) < PAGE_SIZE {
+                break;
+            }
         }
         Ok(output)
     }
@@ -1232,11 +1262,18 @@ impl PgRegistry {
 
     /// Return all events in append order.
     pub async fn events(&self) -> Result<Vec<Event>, PgRegistryError> {
+        self.events_page(-1, i64::MAX).await
+    }
+
+    /// Keyset-paginated slice of workspace events (`seq > after_seq`, up to `limit`).
+    pub async fn events_page(&self, after_seq: i64, limit: i64) -> Result<Vec<Event>, PgRegistryError> {
         let rows = sqlx::query(
             "SELECT seq, type, ts_ns, payload::text, prev_hash, hash FROM registry_events \
-             WHERE workspace_id = $1 ORDER BY seq",
+             WHERE workspace_id = $1 AND seq > $2 ORDER BY seq LIMIT $3",
         )
         .bind(self.workspace_id)
+        .bind(after_seq)
+        .bind(limit)
         .fetch_all(&self.pool)
         .await?;
         rows.into_iter()

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { isPennyStock } from '@/lib/pennyStock';
 import { RiskDisclaimerBanner } from '@/components/ui/RiskDisclaimerBanner';
 import {
   Activity,
@@ -2472,6 +2473,19 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
               <span className="text-ink/55">{formatCurrency(postTradeBuyingPower)}</span>
             </div>
           </div>
+
+          {/* Penny Stock / Illiquidity Warning */}
+          {(() => {
+            const penny = orderPrice > 0 ? isPennyStock({ symbol: selectedSymbol, price: orderPrice }) : { isPenny: false, reason: null };
+            return penny.isPenny ? (
+              <div
+                role="alert"
+                className="mb-3 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200"
+              >
+                <strong className="font-semibold">Penny Stock Warning:</strong> {penny.reason}
+              </div>
+            ) : null;
+          })()}
 
           {/* Quick-Execute Checkbox */}
           <label className="mb-3 flex cursor-pointer items-center gap-2 text-[11px] text-ink/55">

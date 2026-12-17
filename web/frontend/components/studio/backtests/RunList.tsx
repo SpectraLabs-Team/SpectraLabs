@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, CheckSquare, History, RefreshCw, Scale, Square, X } from 'lucide-react';
 import { describeRequest, isFinishedStatus, listBacktests, type BacktestListItem, type Catalog } from '@/lib/backtests';
+import { request } from '@/lib/api';
 import type { JobStatus } from '@/lib/jobs';
 import { Badge, ErrorNote, GlassCard, Spinner } from '@/components/ui/primitives';
 import { cn } from '@/lib/utils';
@@ -51,13 +52,22 @@ export function RunList({
   const [loading, setLoading] = useState(false);
   const [more, setMore] = useState(false);
   const [compareMode, setCompareMode] = useState(false);
+  const [myRunsOnly, setMyRunsOnly] = useState(false);
   const shown = useRef(PAGE);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const page = await listBacktests({ limit: Math.max(PAGE, shown.current) });
-      setItems(page.items);
+      const [page, myRuns] = await Promise.all([
+        listBacktests({ limit: Math.max(PAGE, shown.current) }),
+        myRunsOnly ? request<{ items: { id: string }[] }>('/api/v1/me/runs?limit=200').catch(() => null) : Promise.resolve(null),
+      ]);
+      if (myRunsOnly && myRuns) {
+        const ownedIds = new Set(myRuns.items.map((r) => r.id));
+        setItems(page.items.filter((i) => i.run_id && ownedIds.has(i.run_id)));
+      } else {
+        setItems(page.items);
+      }
       setCursor(page.next_cursor);
       setError('');
     } catch (e) {
@@ -65,7 +75,7 @@ export function RunList({
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [myRunsOnly]);
 
   useEffect(() => {
     load();
@@ -115,6 +125,20 @@ export function RunList({
           <History className="h-4 w-4 text-accent" /> Runs
         </h2>
         <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setMyRunsOnly((v) => !v)}
+            aria-pressed={myRunsOnly}
+            className={cn(
+              'rounded-md px-2 py-1 text-xs font-medium transition',
+              myRunsOnly
+                ? 'bg-accent/15 text-accent font-semibold'
+                : 'text-ink/60 hover:bg-ink/[0.04] hover:text-ink',
+            )}
+            title="Show only backtest runs created by your account"
+          >
+            My runs
+          </button>
           <button
             type="button"
             onClick={() => setCompareMode((m) => !m)}

@@ -11,10 +11,11 @@
 //! by `tests/schema_checks.sql` and by the tests in `tests/`, which run when
 //! `DATABASE_URL` is set.
 
+use std::str::FromStr;
 use std::time::Duration;
 
 use sqlx::migrate::Migrator;
-use sqlx::postgres::PgPoolOptions;
+use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 pub use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -84,12 +85,17 @@ impl PoolConfig {
 /// The last connection error once the timeout has passed, or at once for an
 /// invalid URL.
 pub async fn connect(cfg: &PoolConfig) -> Result<PgPool, Error> {
+    let mut opts = PgConnectOptions::from_str(&cfg.url)?;
+    if pgbouncer_enabled() {
+        // Transaction-mode PgBouncer does not support prepared statement caching.
+        opts = opts.statement_cache_capacity(0);
+    }
     let deadline = tokio::time::Instant::now() + cfg.connect_timeout;
     loop {
         let attempt = PgPoolOptions::new()
             .max_connections(cfg.max_connections)
             .acquire_timeout(Duration::from_secs(5))
-            .connect(&cfg.url)
+            .connect_with(opts.clone())
             .await;
         match attempt {
             Ok(pool) => return Ok(pool),
@@ -98,6 +104,11 @@ pub async fn connect(cfg: &PoolConfig) -> Result<PgPool, Error> {
             Err(_) => tokio::time::sleep(Duration::from_millis(500)).await,
         }
     }
+}
+
+fn pgbouncer_enabled() -> bool {
+    std::env::var("SPECTRA_DB_PGBOUNCER")
+        .is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes"))
 }
 
 /// Applies every pending migration of the shared database: the dashboard's

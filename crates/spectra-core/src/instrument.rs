@@ -30,6 +30,8 @@ pub enum InstrumentType {
     Commodity,
     /// A spot or perpetual cryptocurrency pair.
     Crypto,
+    /// A spot or forward foreign-exchange pair.
+    Fx,
 }
 
 impl InstrumentType {
@@ -43,14 +45,24 @@ impl InstrumentType {
             Self::Swap => "swap",
             Self::Commodity => "commodity",
             Self::Crypto => "crypto",
+            Self::Fx => "fx",
         }
     }
 
     /// The type called `name`, if any.
     pub fn parse(name: &str) -> Option<Self> {
-        [Self::Equity, Self::Future, Self::Bond, Self::Option, Self::Swap, Self::Commodity, Self::Crypto]
-            .into_iter()
-            .find(|t| t.as_str() == name)
+        [
+            Self::Equity,
+            Self::Future,
+            Self::Bond,
+            Self::Option,
+            Self::Swap,
+            Self::Commodity,
+            Self::Crypto,
+            Self::Fx,
+        ]
+        .into_iter()
+        .find(|t| t.as_str() == name)
     }
 
     /// The broker asset class for this type, where the broker has one.
@@ -61,6 +73,7 @@ impl InstrumentType {
             Self::Future => Some("us_futures"),
             Self::Option => Some("us_option"),
             Self::Crypto => Some("crypto"),
+            Self::Fx => Some("fx"),
             Self::Bond | Self::Swap | Self::Commodity => None,
         }
     }
@@ -329,7 +342,7 @@ impl Instrument {
                     return Err("a swap's fixed rate must be between -1 and 1".into());
                 }
             }
-            InstrumentType::Commodity | InstrumentType::Crypto => {
+            InstrumentType::Commodity | InstrumentType::Crypto | InstrumentType::Fx => {
                 forbid(self.strike.is_some(), "a strike")?;
                 forbid(self.maturity_ns.is_some(), "a maturity")?;
                 forbid(self.coupon_rate.is_some(), "a coupon rate")?;
@@ -419,11 +432,13 @@ mod tests {
             InstrumentType::Swap,
             InstrumentType::Commodity,
             InstrumentType::Crypto,
+            InstrumentType::Fx,
         ] {
             assert_eq!(InstrumentType::parse(t.as_str()), Some(t));
         }
         assert_eq!(InstrumentType::Equity.broker_asset_class(), Some("us_equity"));
         assert_eq!(InstrumentType::Crypto.broker_asset_class(), Some("crypto"));
+        assert_eq!(InstrumentType::Fx.broker_asset_class(), Some("fx"));
         assert_eq!(InstrumentType::Bond.broker_asset_class(), None);
         assert_eq!(InstrumentType::Commodity.broker_asset_class(), None);
     }

@@ -387,6 +387,14 @@ pub fn run_screen(
     }
 }
 
+/// Returns `true` when an asset falls below standard institutional price ($5) or
+/// average daily volume (100,000 shares) thresholds.
+#[must_use]
+pub fn is_penny_stock(last_price: f64, avg_volume: f64) -> bool {
+    (last_price.is_finite() && last_price > 0.0 && last_price < 5.0)
+        || (avg_volume.is_finite() && avg_volume >= 0.0 && avg_volume < 100_000.0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -546,5 +554,12 @@ mod tests {
         const TWO_DAYS_NS: i64 = 2 * 86_400 * 1_000_000_000;
         let res_stale = run_screen(&def_high, &universe, &fund_store, 20_000 + TWO_DAYS_NS, "ds1");
         assert!(res_stale.stale_warning.is_some(), "Must warn when screen data is stale");
+    }
+
+    #[test]
+    fn penny_stock_guardrail_flags_low_price_and_illiquid_assets() {
+        assert!(super::is_penny_stock(3.5, 500_000.0));
+        assert!(super::is_penny_stock(25.0, 25_000.0));
+        assert!(!super::is_penny_stock(25.0, 250_000.0));
     }
 }

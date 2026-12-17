@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useId } from 'react';
+import { RiskDisclaimerBanner } from '@/components/ui/RiskDisclaimerBanner';
 import {
   Sliders,
   Play,
@@ -335,6 +336,7 @@ export function OptimizationLab() {
 
   return (
     <div className="space-y-6">
+      <RiskDisclaimerBanner id="backtest_hypothetical" />
       {/* Top Header */}
       <div className="flex flex-col gap-4 border-b border-ink/[0.08] pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>

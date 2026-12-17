@@ -34,6 +34,8 @@ export interface TierComputationLimits {
   maxCompareRuns: number;
   indianBrokersAllowed: boolean;
   gapAnalysisAllowed: boolean;
+  liveBrokerAllowed: boolean;
+  maxTrackedAlertStocks: number;
 }
 
 export const TIER_LIMITS: Record<PlanTier, TierComputationLimits> = {
@@ -55,6 +57,8 @@ export const TIER_LIMITS: Record<PlanTier, TierComputationLimits> = {
     maxCompareRuns: 0,
     indianBrokersAllowed: true,
     gapAnalysisAllowed: true,
+    liveBrokerAllowed: false,
+    maxTrackedAlertStocks: 0,
   },
   plus: {
     dailyBacktests: 50,
@@ -74,6 +78,8 @@ export const TIER_LIMITS: Record<PlanTier, TierComputationLimits> = {
     maxCompareRuns: 2,
     indianBrokersAllowed: true,
     gapAnalysisAllowed: true,
+    liveBrokerAllowed: false,
+    maxTrackedAlertStocks: 2,
   },
   pro: {
     dailyBacktests: Infinity,
@@ -93,6 +99,8 @@ export const TIER_LIMITS: Record<PlanTier, TierComputationLimits> = {
     maxCompareRuns: 5,
     indianBrokersAllowed: true,
     gapAnalysisAllowed: true,
+    liveBrokerAllowed: true,
+    maxTrackedAlertStocks: 2,
   },
   institutional: {
     dailyBacktests: Infinity,
@@ -112,6 +120,8 @@ export const TIER_LIMITS: Record<PlanTier, TierComputationLimits> = {
     maxCompareRuns: Infinity,
     indianBrokersAllowed: true,
     gapAnalysisAllowed: true,
+    liveBrokerAllowed: true,
+    maxTrackedAlertStocks: 25,
   },
 };
 

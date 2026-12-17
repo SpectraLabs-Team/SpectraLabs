@@ -2224,6 +2224,8 @@ fn unsupported(inst: &Instrument) -> Option<&'static str> {
         | InstrumentType::Bond
         | InstrumentType::Option
         | InstrumentType::Swap
+        | InstrumentType::Commodity
+        | InstrumentType::Crypto
         | InstrumentType::Fx => None,
     }
 }

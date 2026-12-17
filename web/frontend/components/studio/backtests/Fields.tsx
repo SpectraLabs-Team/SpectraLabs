@@ -114,7 +114,19 @@ export function ParamFields({ strategy, values, onChange, errors, prefix, disabl
 /** The configuration form fields, grouped. Fields not listed here still show under "Other". */
 export const CONFIG_GROUPS: { title: string; fields: string[] }[] = [
   { title: 'Capital and policy', fields: ['initial_cash', 'allow_short', 'allow_negative_cash', 'max_gross_leverage'] },
-  { title: 'Costs', fields: ['commission_per_unit', 'commission_bps', 'commission_min', 'slippage_bps', 'impact_coefficient', 'impact_window'] },
+  {
+    title: 'Costs',
+    fields: [
+      'commission_per_unit',
+      'commission_bps',
+      'commission_min',
+      'slippage_bps',
+      'spread_bps',
+      'volume_slippage_bps',
+      'impact_coefficient',
+      'impact_window',
+    ],
+  },
   { title: 'Execution', fields: ['delay_bars', 'max_participation', 'exchange'] },
   { title: 'Financing (annual rates, 0.03 = 3%)', fields: ['borrow_fee_rate', 'cash_interest_rate', 'margin_interest_rate'] },
   { title: 'Reporting and seed', fields: ['periods_per_year', 'risk_free_rate', 'seed'] },

@@ -3,6 +3,9 @@ export type StudioTabId =
   | 'alpha'
   | 'risk'
   | 'risk-center'
+  | 'credit-risk'
+  | 'counterparty-risk'
+  | 'credit-spread-risk'
   | 'paper'
   | 'screener'
   | 'research'
@@ -30,6 +33,9 @@ export const ALL_STUDIO_TABS: StudioTabId[] = [
   'alpha',
   'risk',
   'risk-center',
+  'credit-risk',
+  'counterparty-risk',
+  'credit-spread-risk',
   'paper',
   'screener',
   'research',

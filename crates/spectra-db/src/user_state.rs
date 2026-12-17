@@ -19,16 +19,20 @@ pub enum StateKey {
     RiskParams,
     Sandbox,
     Watchlist,
+    LearnProgress,
+    WorkspacePrefs,
 }
 
 impl StateKey {
     /// Every key, in a fixed order.
-    pub const ALL: [StateKey; 5] = [
+    pub const ALL: [StateKey; 7] = [
         StateKey::Portfolio,
         StateKey::PaperAccount,
         StateKey::RiskParams,
         StateKey::Sandbox,
         StateKey::Watchlist,
+        StateKey::LearnProgress,
+        StateKey::WorkspacePrefs,
     ];
 
     /// Parse the API path segment.
@@ -40,6 +44,8 @@ impl StateKey {
             "risk-params" => Some(Self::RiskParams),
             "sandbox" => Some(Self::Sandbox),
             "watchlist" => Some(Self::Watchlist),
+            "learn-progress" => Some(Self::LearnProgress),
+            "workspace-prefs" => Some(Self::WorkspacePrefs),
             _ => None,
         }
     }
@@ -53,6 +59,8 @@ impl StateKey {
             Self::RiskParams => "risk-params",
             Self::Sandbox => "sandbox",
             Self::Watchlist => "watchlist",
+            Self::LearnProgress => "learn-progress",
+            Self::WorkspacePrefs => "workspace-prefs",
         }
     }
 
@@ -69,6 +77,8 @@ impl StateKey {
             Self::RiskParams => "user_risk_params",
             Self::Sandbox => "user_paper_sandbox",
             Self::Watchlist => "user_paper_watchlist",
+            Self::LearnProgress => "user_learn_progress",
+            Self::WorkspacePrefs => "user_workspace_prefs",
         }
     }
 
@@ -76,7 +86,7 @@ impl StateKey {
     fn payload(self) -> &'static str {
         match self {
             Self::Portfolio => "jsonb_build_object('csv', csv, 'source', source)",
-            Self::PaperAccount => "state",
+            Self::PaperAccount | Self::LearnProgress | Self::WorkspacePrefs => "state",
             Self::RiskParams => "params",
             Self::Sandbox => "jsonb_build_object('cash', cash, 'positions', positions)",
             Self::Watchlist => "symbols",
@@ -87,7 +97,7 @@ impl StateKey {
     fn assign(self) -> &'static str {
         match self {
             Self::Portfolio => "csv = COALESCE($3::jsonb->>'csv', ''), source = $3::jsonb->>'source'",
-            Self::PaperAccount => "state = $3::jsonb",
+            Self::PaperAccount | Self::LearnProgress | Self::WorkspacePrefs => "state = $3::jsonb",
             Self::RiskParams => "params = $3::jsonb",
             Self::Sandbox => {
                 "cash = COALESCE(($3::jsonb->>'cash')::double precision, 0), \
@@ -102,7 +112,7 @@ impl StateKey {
     pub fn empty(self) -> JsonValue {
         match self {
             Self::Portfolio => json!({"csv": "", "source": null}),
-            Self::PaperAccount | Self::RiskParams => json!({}),
+            Self::PaperAccount | Self::RiskParams | Self::LearnProgress | Self::WorkspacePrefs => json!({}),
             Self::Sandbox => json!({"cash": 0.0, "positions": []}),
             Self::Watchlist => json!([]),
         }

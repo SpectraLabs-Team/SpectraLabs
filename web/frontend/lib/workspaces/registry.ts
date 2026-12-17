@@ -307,6 +307,21 @@ export const WORKSPACES: Record<StudioTab, WorkspaceGuide> = {
     ],
     lessons: [{ title: 'Trading Fundamentals: Liquidity', href: '/learn/fundamentals/liquidity' }],
   },
+  enterprise: {
+    purpose: 'Operate SpectraLabs side-by-side with institutional Buy-Side, Sell-Side, and Bank/Treasury workflows (RBAC, Maker-Checker, Model Cards, FIX staging, Custody Recon, Basel Pack).',
+    steps: [
+      'Review enterprise RBAC roles, Maker-Checker strategy promotion gates, and tamper-evident SIEM CEF exports.',
+      'Validate SR 11-7 Model Cards and run automated EOD batch VaR/CVaR breach checks.',
+      'Stage FIX 4.2/4.4/5.0 orders, enforce pre-trade mandates, split multi-sleeve allocations, and run read-only custody/Basel packs.',
+    ],
+    inputs: ['Strategy approval metadata, EOD book positions, FIX order fields, mandate limits, and custody statements.'],
+    controls: ['Phase 1–4 tabs, FIX version selector, mandate thresholds, and custody feed format selector.'],
+    outputs: ['Maker-Checker SHA-256 attestations, CEF audit records, FIX wire messages, sleeve splits, and Basel Traffic-Light results.'],
+    pitfalls: ['Maker-Checker requires distinct requester and approver identities; SR 11-7 requires distinct model owner and validator.'],
+    lessons: [
+      { title: 'Risk management', href: '/learn/engine/risk-management' },
+    ],
+  },
   settings: {
     purpose: 'Configure paper trading capital & leverage, broker API keys, market data connectivity, Team Workspace permissions, API tokens, and audit logs.',
     steps: [

@@ -16,6 +16,7 @@ export type StudioTabId =
   | 'optimization'
   | 'benchmark'
   | 'registry'
+  | 'enterprise'
   | 'settings';
 
 export type PersonaId = 'beginner' | 'intermediate' | 'algo_trader' | 'expert';
@@ -46,6 +47,7 @@ export const ALL_STUDIO_TABS: StudioTabId[] = [
   'optimization',
   'benchmark',
   'registry',
+  'enterprise',
   'settings',
 ];
 

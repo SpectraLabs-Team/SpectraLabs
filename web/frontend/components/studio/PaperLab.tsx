@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { RiskDisclaimerBanner } from '@/components/ui/RiskDisclaimerBanner';
 import {
   Activity,
   AlertCircle,
@@ -2484,6 +2485,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
           </label>
 
           {/* Place Order Button */}
+          <RiskDisclaimerBanner id="paper_trading" className="mb-3" />
           <button
             type="button"
             onClick={() => {

@@ -26,6 +26,8 @@ pub enum InstrumentType {
     Option,
     /// A fixed-for-floating interest-rate swap, marked from a dated curve history.
     Swap,
+    /// A spot or forward foreign-exchange pair.
+    Fx,
 }
 
 impl InstrumentType {
@@ -37,12 +39,13 @@ impl InstrumentType {
             Self::Bond => "bond",
             Self::Option => "option",
             Self::Swap => "swap",
+            Self::Fx => "fx",
         }
     }
 
     /// The type called `name`, if any.
     pub fn parse(name: &str) -> Option<Self> {
-        [Self::Equity, Self::Future, Self::Bond, Self::Option, Self::Swap]
+        [Self::Equity, Self::Future, Self::Bond, Self::Option, Self::Swap, Self::Fx]
             .into_iter()
             .find(|t| t.as_str() == name)
     }
@@ -54,6 +57,7 @@ impl InstrumentType {
             Self::Equity => Some("us_equity"),
             Self::Future => Some("us_futures"),
             Self::Option => Some("us_option"),
+            Self::Fx => Some("fx"),
             Self::Bond | Self::Swap => None,
         }
     }
@@ -322,6 +326,12 @@ impl Instrument {
                     return Err("a swap's fixed rate must be between -1 and 1".into());
                 }
             }
+            InstrumentType::Fx => {
+                forbid(self.strike.is_some(), "a strike")?;
+                forbid(self.maturity_ns.is_some(), "a maturity")?;
+                forbid(self.coupon_rate.is_some(), "a coupon rate")?;
+                forbid(self.underlying.is_some(), "an underlying")?;
+            }
         }
         Ok(())
     }
@@ -404,10 +414,12 @@ mod tests {
             InstrumentType::Bond,
             InstrumentType::Option,
             InstrumentType::Swap,
+            InstrumentType::Fx,
         ] {
             assert_eq!(InstrumentType::parse(t.as_str()), Some(t));
         }
         assert_eq!(InstrumentType::Equity.broker_asset_class(), Some("us_equity"));
+        assert_eq!(InstrumentType::Fx.broker_asset_class(), Some("fx"));
         assert_eq!(InstrumentType::Bond.broker_asset_class(), None);
     }
 

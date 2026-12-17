@@ -430,10 +430,16 @@ pub(crate) async fn get_macro_series(_state: State<AppState>, _identity: Extensi
     )
 )]
 pub(crate) async fn post_sensitivity_matrix(
-    _state: State<AppState>,
-    _identity: Extension<Identity>,
+    State(state): State<AppState>,
+    Extension(identity): Extension<Identity>,
     body: Result<Bytes, BytesRejection>,
 ) -> Response {
+    if let Err(resp) =
+        crate::billing_api::require_plan_tier(&state, &identity, spectra_db::billing::PlanTier::Institutional)
+            .await
+    {
+        return resp;
+    }
     let req: SensitivityMatrixRequest = match body {
         Ok(b) if !b.is_empty() => match serde_json::from_slice(&b) {
             Ok(parsed) => parsed,
@@ -479,7 +485,16 @@ pub(crate) async fn post_sync_fred(_state: State<AppState>, _identity: Extension
         (status = 401, description = "Unauthorized", body = ErrorDoc),
     )
 )]
-pub(crate) async fn get_macro_regime(_state: State<AppState>, _identity: Extension<Identity>) -> Response {
+pub(crate) async fn get_macro_regime(
+    State(state): State<AppState>,
+    Extension(identity): Extension<Identity>,
+) -> Response {
+    if let Err(resp) =
+        crate::billing_api::require_plan_tier(&state, &identity, spectra_db::billing::PlanTier::Institutional)
+            .await
+    {
+        return resp;
+    }
     let matrix = build_sensitivity_matrix(None);
     to_json(200, &matrix)
 }

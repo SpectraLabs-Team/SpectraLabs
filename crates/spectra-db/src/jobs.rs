@@ -144,6 +144,14 @@ pub async fn enqueue(pool: &PgPool, job: &NewJob) -> Result<Job, Error> {
         .await
 }
 
+/// Total queued and running jobs across all workspaces, used for queue backpressure.
+pub async fn pending_count(pool: &PgPool) -> Result<i64, Error> {
+    let (count,): (i64,) = sqlx::query_as("SELECT count(*) FROM jobs WHERE status IN ('queued', 'running')")
+        .fetch_one(pool)
+        .await?;
+    Ok(count)
+}
+
 /// One of a workspace's jobs.
 ///
 /// # Errors

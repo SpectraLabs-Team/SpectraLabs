@@ -56,6 +56,15 @@ crates/spectra-research/src/walkforward.rs | defined | ledger.as_ref().map_or(1,
 crates/spectra-risk/src/enforcement.rs | defined | portfolio.positions.get(&order.symbol).map_or(0.0, |p| p.qty) | no position in the symbol = quantity 0
 crates/spectra-risk/src/engine.rs | defined | Vec::with_capacity(usize::try_from(config.simulations).unwrap_or(0)) | capacity hint only; the vector grows to the paths actually run
 crates/spectra-risk/src/simulation.rs | defined | std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get) | thread count unknown: run on one thread (results do not depend on it)
+crates/spectra-risk/src/credit.rs | defined | let maturity = f.maturity_years.unwrap_or(3.0).clamp(0.25, 30.0); | credit facility without explicit maturity defaults to 3.0 years for lifetime PD/ECL horizon
+crates/spectra-risk/src/credit.rs | defined | let eir = f.effective_interest_rate.unwrap_or(0.0); | effective interest rate defaults to 0.0 (no discounting) when omitted
+crates/spectra-risk/src/credit.rs | defined | by_rating.sort_by_key(|b| rating_order.iter().position(|&x| x == b.key).unwrap_or(usize::MAX)); | unranked rating labels sort after all standard ratings
+crates/spectra-risk/src/credit.rs | defined | let top_1_borrower_share = by_borrower.first().map(|b| b.ead_share).unwrap_or(0.0); | empty borrower breakdown has top-1 share 0.0
+crates/spectra-risk/src/counterparty.rs | unreachable | let z = inv_norm_cdf(0.95).unwrap_or(1.645); | inv_norm_cdf(0.95) is a fixed constant in (0, 1) and always returns Some
+crates/spectra-risk/src/counterparty.rs | defined | let lgd = cp_trades.iter().find_map(|t| t.trade.counterparty_lgd).unwrap_or(0.60); | Basel senior unsecured counterparty LGD benchmark defaults to 0.60 when omitted
+crates/spectra-risk/src/counterparty.rs | defined | let top_1_share = cp_rows.first().map(|r| r.epe_share).unwrap_or(0.0); | empty counterparty breakdown has top-1 EPE share 0.0
+crates/spectra-risk/src/counterparty.rs | defined | return values.first().copied().unwrap_or(0.0); | percentile of empty exposure sample is 0.0
+crates/spectra-risk/src/credit_spread.rs | unreachable | .unwrap_or(0.0); | shock_ladder always contains the +100 bps and -50 bps standard rungs
 
 # spectra-backtest
 crates/spectra-backtest/src/instruments.rs | defined | roll: self.roll.unwrap_or_default() | request without a futures roll rule: the documented default rule

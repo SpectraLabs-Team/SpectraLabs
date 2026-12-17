@@ -1,0 +1,1050 @@
+'use client';
+
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Activity,
+  AlertTriangle,
+  ArrowDownUp,
+  Building2,
+  ChevronDown,
+  ChevronRight,
+  Database,
+  Flame,
+  Globe2,
+  Layers,
+  Plus,
+  RefreshCw,
+  ShieldAlert,
+  Sliders,
+} from 'lucide-react';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Legend,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import {
+  analyzeCreditPortfolio,
+  fetchSampleCreditPortfolio,
+  type CreditFacilityInput,
+  type CreditRating,
+  type CreditRiskAnalysis,
+  type CreditStage,
+  type CreditStressScenario,
+} from '@/lib/creditRisk';
+import { cn } from '@/lib/utils';
+import type { StudioTab } from './StudioShell';
+import {
+  DataOriginBanner,
+  EmptyUnavailableState,
+  InstitutionalRiskNav,
+  MethodologyPanel,
+  ObservedVsModelBadge,
+  RATING_COLORS,
+  RiskKpiCard,
+  fmtPct,
+  fmtUsd,
+  hhiLabel,
+} from './risk/InstitutionalRiskShared';
+
+type CreditSection = 'overview' | 'concentration' | 'migration' | 'stress' | 'facilities' | 'methodology';
+type SortField = 'ead' | 'pd_12m' | 'lgd' | 'ecl_12m' | 'ecl_lifetime' | 'ul_vasicek';
+
+const RATINGS: CreditRating[] = ['AAA', 'AA', 'A', 'BBB', 'BB', 'B', 'CCC', 'D', 'Unrated'];
+
+const CREDIT_GLOSSARY = [
+  {
+    term: 'Probability of Default (PD)',
+    formula: 'PD_12m ∈ [0, 1]',
+    explanation:
+      'Likelihood a borrower defaults within 12 months. Lifetime PD models cumulative default probability across facility maturity via constant hazard rate unless observed directly.',
+  },
+  {
+    term: 'Loss Given Default (LGD)',
+    formula: 'LGD = 1 − Recovery',
+    explanation:
+      'Fraction of Exposure at Default lost if default occurs, net of collateral recovery and workout costs.',
+  },
+  {
+    term: 'Exposure at Default (EAD)',
+    formula: 'Drawn + CCF × Undrawn',
+    explanation:
+      'Expected gross exposure at the moment of default, combining drawn balance and Credit Conversion Factor on undrawn commitments.',
+  },
+  {
+    term: 'Expected Credit Loss (ECL)',
+    formula: 'ECL = EAD × PD × LGD',
+    explanation:
+      'IFRS 9 / CECL probability-weighted expected loss: Stage 1 uses 12-month ECL; Stage 2 & Stage 3 use discounted Lifetime ECL.',
+  },
+  {
+    term: 'Unexpected Loss (Vasicek UL)',
+    formula: 'CreditVaR(α) − ECL_12m',
+    explanation:
+      'Tail loss above expected loss under a single-factor Gaussian copula (ASRF) with Basel corporate asset correlation R(PD) ∈ [0.12, 0.24].',
+  },
+  {
+    term: 'Concentration HHI',
+    formula: 'HHI = Σ s_i²',
+    explanation:
+      'Herfindahl-Hirschman Index of EAD shares across borrowers, sectors, or geographies. Values above 0.25 indicate high single-name/sector concentration.',
+  },
+];
+
+export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioTab) => void }) {
+  const [section, setSection] = useState<CreditSection>('overview');
+  const [facilities, setFacilities] = useState<CreditFacilityInput[]>([]);
+  const [dataOrigin, setDataOrigin] = useState<'illustrative_sample' | 'user_input'>('illustrative_sample');
+  const [confidence, setConfidence] = useState<number>(0.999);
+  const [horizonYears, setHorizonYears] = useState<number>(3);
+  const [analysis, setAnalysis] = useState<CreditRiskAnalysis | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Drill-down table filters & sorting
+  const [search, setSearch] = useState('');
+  const [sectorFilter, setSectorFilter] = useState<string>('ALL');
+  const [ratingFilter, setRatingFilter] = useState<string>('ALL');
+  const [sortBy, setSortBy] = useState<SortField>('ecl_12m');
+  const [sortDesc, setSortDesc] = useState<boolean>(true);
+  const [expandedFacilityId, setExpandedFacilityId] = useState<string | null>(null);
+
+  // Custom facility builder
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [newFacility, setNewFacility] = useState({
+    borrower_name: '',
+    sector: 'Technology',
+    geography: 'North America',
+    rating: 'BBB' as CreditRating,
+    stage: 'stage1' as CreditStage,
+    ead: '10000000',
+    pd_12m_pct: '1.20',
+    lgd_pct: '45',
+    maturity_years: '4',
+  });
+
+  // Custom stress shock
+  const [customPdMult, setCustomPdMult] = useState<number>(2.0);
+  const [customPdAddonBps, setCustomPdAddonBps] = useState<number>(100);
+  const [customLgdAddonPct, setCustomLgdAddonPct] = useState<number>(10);
+  const [customStressSector, setCustomStressSector] = useState<string>('ALL');
+
+  const runAnalysis = useCallback(
+    async (
+      book: CreditFacilityInput[],
+      conf: number,
+      horizon: number,
+      customScenarios?: CreditStressScenario[],
+    ) => {
+      if (book.length === 0) {
+        setAnalysis(null);
+        setLoading(false);
+        return;
+      }
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await analyzeCreditPortfolio(
+          book,
+          { confidence: conf, migration_horizon_years: horizon },
+          customScenarios,
+        );
+        setAnalysis(res);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Failed to compute credit risk analytics.');
+      } finally {
+        setLoading(false);
+      }
+    },
+    [],
+  );
+
+  const loadSampleBook = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const sample = await fetchSampleCreditPortfolio();
+      setFacilities(sample.facilities);
+      setDataOrigin('illustrative_sample');
+      await runAnalysis(sample.facilities, confidence, horizonYears);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load illustrative credit portfolio.');
+      setLoading(false);
+    }
+  }, [confidence, horizonYears, runAnalysis]);
+
+  useEffect(() => {
+    void loadSampleBook();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleParamUpdate = (nextConf: number, nextHorizon: number) => {
+    setConfidence(nextConf);
+    setHorizonYears(nextHorizon);
+    void runAnalysis(facilities, nextConf, nextHorizon);
+  };
+
+  const handleAddFacility = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newFacility.borrower_name.trim()) return;
+    const eadVal = Number(newFacility.ead);
+    const pdVal = Number(newFacility.pd_12m_pct) / 100;
+    const lgdVal = Number(newFacility.lgd_pct) / 100;
+    const matVal = Number(newFacility.maturity_years);
+    const created: CreditFacilityInput = {
+      facility_id: `CR-${Math.floor(200 + Math.random() * 799)}`,
+      borrower_id: `B-${newFacility.borrower_name.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)}`,
+      borrower_name: newFacility.borrower_name.trim(),
+      sector: newFacility.sector,
+      geography: newFacility.geography,
+      rating: newFacility.rating,
+      stage: newFacility.stage,
+      ead: Number.isFinite(eadVal) ? eadVal : null,
+      drawn_amount: Number.isFinite(eadVal) ? eadVal : null,
+      undrawn_commitment: 0,
+      ccf: 0.5,
+      pd_12m: Number.isFinite(pdVal) ? pdVal : null,
+      pd_lifetime: null,
+      lgd: Number.isFinite(lgdVal) ? lgdVal : null,
+      maturity_years: Number.isFinite(matVal) ? matVal : 3,
+      effective_interest_rate: 0.065,
+      asset_correlation: null,
+      collateral_value: null,
+      data_origin: 'user_input',
+    };
+    const next = [...facilities, created];
+    setFacilities(next);
+    setDataOrigin('user_input');
+    setShowAddForm(false);
+    setNewFacility((prev) => ({ ...prev, borrower_name: '' }));
+    void runAnalysis(next, confidence, horizonYears);
+  };
+
+  const handleRunCustomStress = () => {
+    const custom: CreditStressScenario = {
+      id: 'custom_shock',
+      name: 'Custom Institutional Shock',
+      description: `${customPdMult.toFixed(1)}x PD, +${customPdAddonBps} bps PD, +${customLgdAddonPct}% LGD${customStressSector === 'ALL' ? '' : ` (${customStressSector})`}`,
+      pd_multiplier: customPdMult,
+      pd_addon_bps: customPdAddonBps,
+      lgd_addon: customLgdAddonPct / 100,
+      notch_downgrades: 1,
+      target_sector: customStressSector === 'ALL' ? null : customStressSector,
+    };
+    void runAnalysis(facilities, confidence, horizonYears, [
+      ...(analysis?.stress_scenarios.map((s) => s.scenario).filter((s) => s.id !== 'custom_shock') ?? []),
+      custom,
+    ]);
+  };
+
+  const sectors = useMemo(() => {
+    if (!analysis) return [];
+    return Array.from(new Set(analysis.facilities.map((f) => f.sector))).sort();
+  }, [analysis]);
+
+  const filteredFacilities = useMemo(() => {
+    if (!analysis) return [];
+    const q = search.trim().toLowerCase();
+    return analysis.facilities
+      .filter((f) => {
+        if (sectorFilter !== 'ALL' && f.sector !== sectorFilter) return false;
+        if (ratingFilter !== 'ALL' && f.rating !== ratingFilter) return false;
+        if (
+          q &&
+          !f.borrower_name.toLowerCase().includes(q) &&
+          !f.facility_id.toLowerCase().includes(q) &&
+          !f.sector.toLowerCase().includes(q)
+        ) {
+          return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const diff = a[sortBy] - b[sortBy];
+        return sortDesc ? -diff : diff;
+      });
+  }, [analysis, search, sectorFilter, ratingFilter, sortBy, sortDesc]);
+
+  const ratingChartData = useMemo(() => {
+    if (!analysis) return [];
+    return analysis.concentration.by_rating.map((b) => ({
+      rating: b.key,
+      eadM: Number((b.ead / 1e6).toFixed(2)),
+      ecl12mK: Number((b.ecl_12m / 1e3).toFixed(2)),
+      ulM: Number((b.ul_vasicek / 1e6).toFixed(2)),
+      pdPct: Number((b.weighted_pd_12m * 100).toFixed(2)),
+    }));
+  }, [analysis]);
+
+  const migrationChartData = useMemo(() => {
+    if (!analysis) return [];
+    return analysis.migration.ratings.map((r, i) => ({
+      rating: r,
+      currentM: Number((analysis.migration.current_rated_ead[i] / 1e6).toFixed(2)),
+      projectedM: Number((analysis.migration.projected_rated_ead[i] / 1e6).toFixed(2)),
+    }));
+  }, [analysis]);
+
+  const stressChartData = useMemo(() => {
+    if (!analysis) return [];
+    return analysis.stress_scenarios.map((s) => ({
+      name: s.scenario.name.split('(')[0].trim(),
+      baselineM: Number((s.baseline_ecl_12m / 1e6).toFixed(3)),
+      stressedM: Number((s.stressed_ecl_12m / 1e6).toFixed(3)),
+      creditVarM: Number((s.stressed_credit_var / 1e6).toFixed(2)),
+    }));
+  }, [analysis]);
+
+  return (
+    <div className="space-y-6 pb-12">
+      <InstitutionalRiskNav
+        active="credit-risk"
+        onNavigate={onNavigateTab}
+        moduleTitle="Credit Risk Analytics"
+        subtitle="Institutional default modeling, 12-month & lifetime ECL, Vasicek Unexpected Loss, Markov rating migration, concentration HHI, and portfolio stress testing."
+        actions={
+          <>
+            <select
+              aria-label="Credit VaR confidence level"
+              value={confidence}
+              onChange={(e) => handleParamUpdate(Number(e.target.value), horizonYears)}
+              className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink"
+            >
+              <option value={0.99}>99.0% Credit VaR</option>
+              <option value={0.999}>99.9% Basel IRB</option>
+              <option value={0.9995}>99.95% Tail</option>
+            </select>
+            <select
+              aria-label="Rating migration horizon"
+              value={horizonYears}
+              onChange={(e) => handleParamUpdate(confidence, Number(e.target.value))}
+              className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink"
+            >
+              <option value={1}>1Y Migration</option>
+              <option value={3}>3Y Migration</option>
+              <option value={5}>5Y Migration</option>
+            </select>
+            <button
+              type="button"
+              onClick={() => setShowAddForm((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-ink/[0.04] px-3 py-1.5 text-xs font-medium text-ink transition hover:border-accent/40"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Facility
+            </button>
+            <button
+              type="button"
+              onClick={() => void loadSampleBook()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-accent/35 bg-accent/15 px-3 py-1.5 text-xs font-medium text-ink transition hover:bg-accent/25"
+            >
+              <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
+              Reload Sample Book
+            </button>
+          </>
+        }
+      />
+
+      {showAddForm && (
+        <form
+          onSubmit={handleAddFacility}
+          className="grid gap-3 rounded-2xl border border-accent/30 bg-accent/[0.04] p-4 sm:grid-cols-3 lg:grid-cols-5"
+        >
+          <input
+            required
+            placeholder="Borrower name"
+            value={newFacility.borrower_name}
+            onChange={(e) => setNewFacility((p) => ({ ...p, borrower_name: e.target.value }))}
+            className="rounded-lg border border-ink/15 bg-canvas px-3 py-1.5 text-xs text-ink"
+          />
+          <input
+            placeholder="Sector"
+            value={newFacility.sector}
+            onChange={(e) => setNewFacility((p) => ({ ...p, sector: e.target.value }))}
+            className="rounded-lg border border-ink/15 bg-canvas px-3 py-1.5 text-xs text-ink"
+          />
+          <input
+            placeholder="Geography"
+            value={newFacility.geography}
+            onChange={(e) => setNewFacility((p) => ({ ...p, geography: e.target.value }))}
+            className="rounded-lg border border-ink/15 bg-canvas px-3 py-1.5 text-xs text-ink"
+          />
+          <select
+            value={newFacility.rating}
+            onChange={(e) => setNewFacility((p) => ({ ...p, rating: e.target.value as CreditRating }))}
+            className="rounded-lg border border-ink/15 bg-canvas px-3 py-1.5 text-xs text-ink"
+          >
+            {RATINGS.map((r) => (
+              <option key={r} value={r}>
+                {r}
+              </option>
+            ))}
+          </select>
+          <select
+            value={newFacility.stage}
+            onChange={(e) => setNewFacility((p) => ({ ...p, stage: e.target.value as CreditStage }))}
+            className="rounded-lg border border-ink/15 bg-canvas px-3 py-1.5 text-xs text-ink"
+          >
+            <option value="stage1">IFRS 9 Stage 1 (12M)</option>
+            <option value="stage2">IFRS 9 Stage 2 (Lifetime)</option>
+            <option value="stage3">IFRS 9 Stage 3 (Impaired)</option>
+          </select>
+          <input
+            type="number"
+            min="0"
+            step="10000"
+            placeholder="EAD ($)"
+            value={newFacility.ead}
+            onChange={(e) => setNewFacility((p) => ({ ...p, ead: e.target.value }))}
+            className="rounded-lg border border-ink/15 bg-canvas px-3 py-1.5 font-mono text-xs text-ink"
+          />
+          <input
+            type="number"
+            min="0"
+            max="100"
+            step="0.01"
+            placeholder="PD 12M (%)"
+            value={newFacility.pd_12m_pct}
+            onChange={(e) => setNewFacility((p) => ({ ...p, pd_12m_pct: e.target.value }))}
+            className="rounded-lg border border-ink/15 bg-canvas px-3 py-1.5 font-mono text-xs text-ink"
+          />
+          <input
+            type="number"
+            min="0"
+            max="100"
+            step="1"
+            placeholder="LGD (%)"
+            value={newFacility.lgd_pct}
+            onChange={(e) => setNewFacility((p) => ({ ...p, lgd_pct: e.target.value }))}
+            className="rounded-lg border border-ink/15 bg-canvas px-3 py-1.5 font-mono text-xs text-ink"
+          />
+          <input
+            type="number"
+            min="0.25"
+            max="30"
+            step="0.5"
+            placeholder="Maturity (yrs)"
+            value={newFacility.maturity_years}
+            onChange={(e) => setNewFacility((p) => ({ ...p, maturity_years: e.target.value }))}
+            className="rounded-lg border border-ink/15 bg-canvas px-3 py-1.5 font-mono text-xs text-ink"
+          />
+          <button
+            type="submit"
+            className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-onaccent shadow-glow transition hover:opacity-90"
+          >
+            Add & Recalculate
+          </button>
+        </form>
+      )}
+
+      {error && (
+        <div className="flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {!loading && !analysis && !error && (
+        <EmptyUnavailableState
+          title="No Credit Facilities Loaded"
+          description="Load the explicitly labeled illustrative institutional credit book or add custom facilities to compute PD, LGD, EAD, ECL, Unexpected Loss, and migration matrices."
+          actionLabel="Load Illustrative Credit Book"
+          onAction={() => void loadSampleBook()}
+        />
+      )}
+
+      {analysis && (
+        <>
+          <DataOriginBanner
+            origin={dataOrigin}
+            completenessRatio={analysis.summary.completeness_ratio}
+            incompleteCount={analysis.summary.incomplete_count}
+            warnings={analysis.warnings}
+          />
+
+          {/* KPI Strip */}
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
+            <RiskKpiCard
+              label="Total Exposure at Default (EAD)"
+              value={fmtUsd(analysis.summary.total_ead, true)}
+              subtext={`${analysis.summary.facility_count} active facilities`}
+              badge={dataOrigin === 'illustrative_sample' ? 'sample' : 'user'}
+            />
+            <RiskKpiCard
+              label="12-Month ECL"
+              value={fmtUsd(analysis.summary.total_ecl_12m, true)}
+              subtext={`Loss rate: ${fmtPct(analysis.summary.expected_loss_rate, 3)}`}
+              badge="model"
+              tone="accent"
+            />
+            <RiskKpiCard
+              label="Lifetime ECL (Discounted)"
+              value={fmtUsd(analysis.summary.total_ecl_lifetime, true)}
+              subtext={`Stage-active ECL: ${fmtUsd(analysis.summary.total_ecl_stage_active, true)}`}
+              badge="model"
+            />
+            <RiskKpiCard
+              label={`Unexpected Loss (${(analysis.summary.confidence * 100).toFixed(2)}% IRB)`}
+              value={fmtUsd(analysis.summary.total_ul_vasicek, true)}
+              subtext={`Credit VaR: ${fmtUsd(analysis.summary.total_credit_var, true)}`}
+              badge="model"
+              tone="warning"
+            />
+            <RiskKpiCard
+              label="Weighted Avg PD / LGD"
+              value={`${fmtPct(analysis.summary.weighted_avg_pd_12m, 2)} / ${fmtPct(analysis.summary.weighted_avg_lgd, 1)}`}
+              subtext={`Lifetime PD: ${fmtPct(analysis.summary.weighted_avg_pd_lifetime, 2)}`}
+              badge={dataOrigin === 'illustrative_sample' ? 'sample' : 'observed'}
+            />
+            <RiskKpiCard
+              label="Borrower HHI"
+              value={analysis.concentration.borrower_hhi.toFixed(3)}
+              subtext={`${hhiLabel(analysis.concentration.borrower_hhi)} · Top 1: ${fmtPct(analysis.concentration.top_1_borrower_share, 1)}`}
+              badge="observed"
+              tone={analysis.concentration.borrower_hhi >= 0.25 ? 'danger' : 'profit'}
+            />
+          </div>
+
+          {/* Sub-module Tabs */}
+          <div className="flex flex-wrap gap-1.5 border-b border-ink/[0.08] pb-2">
+            {(
+              [
+                { id: 'overview', label: 'Rating Distribution & ECL' },
+                { id: 'concentration', label: 'Concentration (Sector / Geo)' },
+                { id: 'migration', label: 'Rating Migration Matrix' },
+                { id: 'stress', label: 'Stress Testing' },
+                { id: 'facilities', label: `Facility Drill-Down (${analysis.facilities.length})` },
+                { id: 'methodology', label: 'Methodology & Assumptions' },
+              ] as { id: CreditSection; label: string }[]
+            ).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setSection(t.id)}
+                className={cn(
+                  'rounded-lg px-3 py-1.5 text-xs font-medium transition',
+                  section === t.id
+                    ? 'bg-accent text-onaccent shadow-glow'
+                    : 'text-ink/60 hover:bg-ink/[0.05] hover:text-ink',
+                )}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Section 1: Overview & Rating Distribution */}
+          {section === 'overview' && (
+            <div className="grid gap-5 lg:grid-cols-2">
+              <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-sm font-semibold text-ink">EAD & Vasicek Unexpected Loss by Rating</h3>
+                    <p className="text-[11px] text-ink/55">Units: USD Millions ($M) across credit quality tiers</p>
+                  </div>
+                  <ObservedVsModelBadge kind="model" />
+                </div>
+                <div className="mt-4 h-72 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={ratingChartData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                      <XAxis dataKey="rating" stroke="#94a3b8" fontSize={11} />
+                      <YAxis stroke="#94a3b8" fontSize={11} unit="M" />
+                      <Tooltip
+                        contentStyle={{ backgroundColor: '#0b0f19', borderColor: 'rgba(255,255,255,0.12)', fontSize: 12 }}
+                        formatter={(value: unknown, name: unknown) => [`$${Number(value).toFixed(2)}M`, String(name)]}
+                      />
+                      <Legend wrapperStyle={{ fontSize: 11 }} />
+                      <Bar dataKey="eadM" name="EAD ($M)" radius={[4, 4, 0, 0]}>
+                        {ratingChartData.map((entry) => (
+                          <Cell key={entry.rating} fill={RATING_COLORS[entry.rating] ?? '#60a5fa'} />
+                        ))}
+                      </Bar>
+                      <Bar dataKey="ulM" name="Unexpected Loss ($M)" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-sm font-semibold text-ink">12-Month ECL & Weighted PD by Rating</h3>
+                    <p className="text-[11px] text-ink/55">Units: 12M Expected Credit Loss ($K) and PD (%)</p>
+                  </div>
+                  <ObservedVsModelBadge kind="model" />
+                </div>
+                <div className="mt-4 h-72 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={ratingChartData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                      <XAxis dataKey="rating" stroke="#94a3b8" fontSize={11} />
+                      <YAxis yAxisId="left" stroke="#94a3b8" fontSize={11} unit="K" />
+                      <YAxis yAxisId="right" orientation="right" stroke="#f43f5e" fontSize={11} unit="%" />
+                      <Tooltip
+                        contentStyle={{ backgroundColor: '#0b0f19', borderColor: 'rgba(255,255,255,0.12)', fontSize: 12 }}
+                      />
+                      <Legend wrapperStyle={{ fontSize: 11 }} />
+                      <Bar yAxisId="left" dataKey="ecl12mK" name="12M ECL ($K)" fill="#38bdf8" radius={[4, 4, 0, 0]} />
+                      <Bar yAxisId="right" dataKey="pdPct" name="Weighted PD (%)" fill="#f43f5e" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Section 2: Concentration Analysis */}
+          {section === 'concentration' && (
+            <div className="grid gap-5 lg:grid-cols-3">
+              {[
+                {
+                  title: 'Sector Concentration',
+                  icon: Building2,
+                  hhi: analysis.concentration.sector_hhi,
+                  rows: analysis.concentration.by_sector,
+                },
+                {
+                  title: 'Geographic Concentration',
+                  icon: Globe2,
+                  hhi: analysis.concentration.geography_hhi,
+                  rows: analysis.concentration.by_geography,
+                },
+                {
+                  title: 'Top Borrower Concentration',
+                  icon: Layers,
+                  hhi: analysis.concentration.borrower_hhi,
+                  rows: analysis.concentration.by_borrower,
+                },
+              ].map((panel) => {
+                const Icon = panel.icon;
+                return (
+                  <div key={panel.title} className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Icon className="h-4 w-4 text-accent" />
+                        <h3 className="text-sm font-semibold text-ink">{panel.title}</h3>
+                      </div>
+                      <span className="rounded bg-ink/[0.06] px-2 py-0.5 font-mono text-[10px] text-ink/75">
+                        HHI {panel.hhi.toFixed(3)} · {hhiLabel(panel.hhi)}
+                      </span>
+                    </div>
+                    <div className="mt-4 space-y-2.5">
+                      {panel.rows.map((row) => (
+                        <div key={row.key} className="space-y-1">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="truncate font-medium text-ink">{row.key}</span>
+                            <span className="font-mono text-ink/70">
+                              {fmtUsd(row.ead, true)} ({fmtPct(row.ead_share, 1)})
+                            </span>
+                          </div>
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-ink/[0.08]">
+                            <div
+                              className="h-full rounded-full bg-accent"
+                              style={{ width: `${Math.min(100, row.ead_share * 100)}%` }}
+                            />
+                          </div>
+                          <div className="flex justify-between text-[10px] text-ink/50">
+                            <span>12M ECL: {fmtUsd(row.ecl_12m, true)}</span>
+                            <span>PD: {fmtPct(row.weighted_pd_12m, 2)} · LGD: {fmtPct(row.weighted_lgd, 0)}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Section 3: Rating Migration & Transition Matrix */}
+          {section === 'migration' && (
+            <div className="space-y-5">
+              <div className="grid gap-4 sm:grid-cols-4">
+                <RiskKpiCard
+                  label={`Expected Upgrades (${analysis.migration.horizon_years}Y)`}
+                  value={fmtPct(analysis.migration.expected_upgrade_share, 2)}
+                  tone="profit"
+                  badge="model"
+                />
+                <RiskKpiCard
+                  label={`Expected Stable (${analysis.migration.horizon_years}Y)`}
+                  value={fmtPct(analysis.migration.expected_stable_share, 2)}
+                  badge="model"
+                />
+                <RiskKpiCard
+                  label={`Expected Downgrades (${analysis.migration.horizon_years}Y)`}
+                  value={fmtPct(analysis.migration.expected_downgrade_share, 2)}
+                  tone="warning"
+                  badge="model"
+                />
+                <RiskKpiCard
+                  label={`Projected Migration Default (${analysis.migration.horizon_years}Y)`}
+                  value={fmtPct(analysis.migration.expected_default_share, 3)}
+                  tone="danger"
+                  badge="model"
+                />
+              </div>
+
+              <div className="grid gap-5 lg:grid-cols-2">
+                <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
+                  <h3 className="text-sm font-semibold text-ink">
+                    Current vs {analysis.migration.horizon_years}-Year Projected Rated EAD ($M)
+                  </h3>
+                  <p className="text-[11px] text-ink/55">Markov chain projection T^{analysis.migration.horizon_years}</p>
+                  <div className="mt-4 h-72 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={migrationChartData}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                        <XAxis dataKey="rating" stroke="#94a3b8" fontSize={11} />
+                        <YAxis stroke="#94a3b8" fontSize={11} unit="M" />
+                        <Tooltip
+                          contentStyle={{ backgroundColor: '#0b0f19', borderColor: 'rgba(255,255,255,0.12)', fontSize: 12 }}
+                        />
+                        <Legend wrapperStyle={{ fontSize: 11 }} />
+                        <Bar dataKey="currentM" name="Current EAD ($M)" fill="#38bdf8" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="projectedM" name={`${analysis.migration.horizon_years}Y Projected EAD ($M)`} fill="#a855f7" radius={[4, 4, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-ink">
+                      {analysis.migration.horizon_years}-Year Rating Transition Matrix (%)
+                    </h3>
+                    <span className="font-mono text-[10px] text-ink/50">{analysis.migration.matrix_source}</span>
+                  </div>
+                  <table className="mt-3 w-full border-collapse text-right font-mono text-[11px]">
+                    <thead>
+                      <tr className="border-b border-ink/10 text-ink/55">
+                        <th className="py-1.5 text-left">From \ To</th>
+                        {analysis.migration.ratings.map((r) => (
+                          <th key={r} className="px-1.5 py-1.5">{r}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {analysis.migration.transition_matrix.map((row, i) => (
+                        <tr key={analysis.migration.ratings[i]} className="border-b border-ink/[0.05]">
+                          <td className="py-1.5 text-left font-semibold text-ink">
+                            {analysis.migration.ratings[i]}
+                          </td>
+                          {row.map((prob, j) => {
+                            const pct = prob * 100;
+                            const isDiag = i === j;
+                            const isDefault = j === 7 && prob > 0.01;
+                            return (
+                              <td
+                                key={j}
+                                className={cn(
+                                  'px-1.5 py-1.5',
+                                  isDiag && 'bg-accent/15 font-semibold text-ink',
+                                  isDefault && !isDiag && 'bg-rose-500/15 text-rose-300',
+                                  !isDiag && !isDefault && 'text-ink/65',
+                                )}
+                              >
+                                {pct.toFixed(2)}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Section 4: Stress Testing */}
+          {section === 'stress' && (
+            <div className="space-y-5">
+              <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-semibold text-ink">Custom Credit Stress Scenario</h3>
+                    <p className="text-[11px] text-ink/55">
+                      Apply multiplicative PD scaling, additive PD bps floor shift, and LGD collateral compression.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleRunCustomStress}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-onaccent shadow-glow"
+                  >
+                    <Flame className="h-3.5 w-3.5" />
+                    Run Custom Shock
+                  </button>
+                </div>
+                <div className="mt-4 grid gap-3 sm:grid-cols-4">
+                  <label className="text-xs text-ink/70">
+                    PD Multiplier (x)
+                    <input
+                      type="number"
+                      min="0.5"
+                      max="10"
+                      step="0.1"
+                      value={customPdMult}
+                      onChange={(e) => setCustomPdMult(Number(e.target.value))}
+                      className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink"
+                    />
+                  </label>
+                  <label className="text-xs text-ink/70">
+                    PD Add-On (bps)
+                    <input
+                      type="number"
+                      min="0"
+                      max="2000"
+                      step="25"
+                      value={customPdAddonBps}
+                      onChange={(e) => setCustomPdAddonBps(Number(e.target.value))}
+                      className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink"
+                    />
+                  </label>
+                  <label className="text-xs text-ink/70">
+                    LGD Add-On (pct pts)
+                    <input
+                      type="number"
+                      min="0"
+                      max="60"
+                      step="1"
+                      value={customLgdAddonPct}
+                      onChange={(e) => setCustomLgdAddonPct(Number(e.target.value))}
+                      className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink"
+                    />
+                  </label>
+                  <label className="text-xs text-ink/70">
+                    Target Sector
+                    <select
+                      value={customStressSector}
+                      onChange={(e) => setCustomStressSector(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 text-xs text-ink"
+                    >
+                      <option value="ALL">Entire Portfolio</option>
+                      {sectors.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+              </div>
+
+              <div className="grid gap-5 lg:grid-cols-2">
+                <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
+                  <h3 className="text-sm font-semibold text-ink">Baseline vs Stressed 12-Month ECL ($M)</h3>
+                  <div className="mt-4 h-72 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={stressChartData}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                        <XAxis dataKey="name" stroke="#94a3b8" fontSize={10} />
+                        <YAxis stroke="#94a3b8" fontSize={11} unit="M" />
+                        <Tooltip
+                          contentStyle={{ backgroundColor: '#0b0f19', borderColor: 'rgba(255,255,255,0.12)', fontSize: 12 }}
+                        />
+                        <Legend wrapperStyle={{ fontSize: 11 }} />
+                        <Bar dataKey="baselineM" name="Baseline 12M ECL ($M)" fill="#38bdf8" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="stressedM" name="Stressed 12M ECL ($M)" fill="#f43f5e" radius={[4, 4, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+
+                <div className="space-y-2.5">
+                  {analysis.stress_scenarios.map((s) => (
+                    <div
+                      key={s.scenario.id}
+                      className="rounded-xl border border-ink/[0.08] bg-ink/[0.02] p-4"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <h4 className="text-xs font-semibold text-ink">{s.scenario.name}</h4>
+                          <p className="mt-0.5 text-[11px] text-ink/55">{s.scenario.description}</p>
+                        </div>
+                        <span className="rounded border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 font-mono text-[10px] text-rose-300">
+                          +{fmtPct(s.ecl_12m_pct_change, 1)} ECL
+                        </span>
+                      </div>
+                      <div className="mt-3 grid grid-cols-3 gap-2 font-mono text-[11px]">
+                        <div>
+                          <span className="block text-[10px] text-ink/45">Stressed 12M ECL</span>
+                          <span className="font-semibold text-ink">{fmtUsd(s.stressed_ecl_12m, true)}</span>
+                        </div>
+                        <div>
+                          <span className="block text-[10px] text-ink/45">Stressed Lifetime ECL</span>
+                          <span className="font-semibold text-ink">{fmtUsd(s.stressed_ecl_lifetime, true)}</span>
+                        </div>
+                        <div>
+                          <span className="block text-[10px] text-ink/45">Stressed Credit VaR</span>
+                          <span className="font-semibold text-amber-300">{fmtUsd(s.stressed_credit_var, true)}</span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Section 5: Facility & Borrower Drill-Down Table */}
+          {section === 'facilities' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Filter borrower, facility ID, or sector..."
+                  className="min-w-[220px] flex-1 rounded-lg border border-ink/15 bg-canvas px-3 py-1.5 text-xs text-ink"
+                />
+                <select
+                  value={sectorFilter}
+                  onChange={(e) => setSectorFilter(e.target.value)}
+                  className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 text-xs text-ink"
+                >
+                  <option value="ALL">All Sectors</option>
+                  {sectors.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={ratingFilter}
+                  onChange={(e) => setRatingFilter(e.target.value)}
+                  className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 text-xs text-ink"
+                >
+                  <option value="ALL">All Ratings</option>
+                  {RATINGS.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="overflow-x-auto rounded-2xl border border-ink/[0.08] bg-ink/[0.02]">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-ink/10 text-[11px] uppercase tracking-wider text-ink/50">
+                      <th className="px-4 py-3">Borrower / Facility</th>
+                      <th className="px-3 py-3">Rating / Stage</th>
+                      <th className="px-3 py-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSortBy('ead');
+                            setSortDesc((d) => (sortBy === 'ead' ? !d : true));
+                          }}
+                          className="inline-flex items-center gap-1 hover:text-ink"
+                        >
+                          EAD <ArrowDownUp className="h-3 w-3" />
+                        </button>
+                      </th>
+                      <th className="px-3 py-3 text-right">PD (12M)</th>
+                      <th className="px-3 py-3 text-right">LGD</th>
+                      <th className="px-3 py-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSortBy('ecl_12m');
+                            setSortDesc((d) => (sortBy === 'ecl_12m' ? !d : true));
+                          }}
+                          className="inline-flex items-center gap-1 hover:text-ink"
+                        >
+                          12M ECL <ArrowDownUp className="h-3 w-3" />
+                        </button>
+                      </th>
+                      <th className="px-3 py-3 text-right">Lifetime ECL</th>
+                      <th className="px-4 py-3 text-right">Vasicek UL</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredFacilities.map((f) => {
+                      const isExpanded = expandedFacilityId === f.facility_id;
+                      return (
+                        <Fragment key={f.facility_id}>
+                          <tr
+                            onClick={() => setExpandedFacilityId(isExpanded ? null : f.facility_id)}
+                            className="cursor-pointer border-b border-ink/[0.05] transition hover:bg-ink/[0.03]"
+                          >
+                            <td className="px-4 py-3">
+                              <div className="flex items-center gap-2">
+                                {isExpanded ? (
+                                  <ChevronDown className="h-3.5 w-3.5 text-ink/50" />
+                                ) : (
+                                  <ChevronRight className="h-3.5 w-3.5 text-ink/50" />
+                                )}
+                                <div>
+                                  <div className="font-medium text-ink">{f.borrower_name}</div>
+                                  <div className="text-[10px] text-ink/50">
+                                    {f.facility_id} · {f.sector} · {f.geography}
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-3 py-3">
+                              <span className="rounded bg-ink/[0.07] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-ink">
+                                {f.rating}
+                              </span>
+                              <span className="ml-1.5 text-[10px] uppercase text-ink/50">{f.stage}</span>
+                            </td>
+                            <td className="px-3 py-3 text-right font-mono">{fmtUsd(f.ead, true)}</td>
+                            <td className="px-3 py-3 text-right font-mono">{fmtPct(f.pd_12m, 2)}</td>
+                            <td className="px-3 py-3 text-right font-mono">{fmtPct(f.lgd, 1)}</td>
+                            <td className="px-3 py-3 text-right font-mono text-sky-300">{fmtUsd(f.ecl_12m)}</td>
+                            <td className="px-3 py-3 text-right font-mono">{fmtUsd(f.ecl_lifetime)}</td>
+                            <td className="px-4 py-3 text-right font-mono text-amber-300">{fmtUsd(f.ul_vasicek, true)}</td>
+                          </tr>
+                          {isExpanded && (
+                            <tr className="border-b border-ink/[0.06] bg-ink/[0.025]">
+                              <td colSpan={8} className="px-6 py-3">
+                                <div className="grid gap-3 text-[11px] sm:grid-cols-4">
+                                  <div>
+                                    <span className="text-ink/50">EAD Source:</span>{' '}
+                                    <span className="font-mono text-ink">{f.ead_source}</span>
+                                  </div>
+                                  <div>
+                                    <span className="text-ink/50">Lifetime PD ({f.pd_lifetime_source}):</span>{' '}
+                                    <span className="font-mono text-ink">{fmtPct(f.pd_lifetime, 2)}</span>
+                                  </div>
+                                  <div>
+                                    <span className="text-ink/50">Asset Correlation R(PD):</span>{' '}
+                                    <span className="font-mono text-ink">{f.asset_correlation.toFixed(4)}</span>
+                                  </div>
+                                  <div>
+                                    <span className="text-ink/50">Credit VaR ({(analysis.summary.confidence * 100).toFixed(2)}%):</span>{' '}
+                                    <span className="font-mono text-ink">{fmtUsd(f.credit_var, true)}</span>
+                                  </div>
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                        </Fragment>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* Section 6: Methodology & Assumptions */}
+          {section === 'methodology' && (
+            <MethodologyPanel
+              title="Credit Risk Quantitative Methodology & Assumptions"
+              assumptions={analysis.model_assumptions}
+              glossary={CREDIT_GLOSSARY}
+            />
+          )}
+        </>
+      )}
+    </div>
+  );
+}

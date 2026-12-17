@@ -10,7 +10,7 @@ WITH busy AS (
     LEFT JOIN busy b ON b.workspace_id = j.workspace_id
      WHERE j.status = 'queued' AND j.run_after <= now() AND j.kind = ANY ($2)
        AND COALESCE(b.running, 0) < $3
-     ORDER BY j.priority DESC, j.run_after, j.id
+     ORDER BY (j.priority + LEAST(GREATEST(EXTRACT(EPOCH FROM (now() - j.run_after)) / 60.0, 0), 20)) DESC, j.run_after, j.id
      LIMIT 1
        FOR UPDATE OF j SKIP LOCKED
 ), claimed AS (

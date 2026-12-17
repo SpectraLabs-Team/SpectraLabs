@@ -3064,6 +3064,8 @@ export function TradingChart({
             >
               <canvas
                 ref={canvasRef}
+                role="img"
+                aria-label="Interactive candlestick and indicator chart"
                 onMouseMove={handleMouseMove}
                 onMouseDown={handleMouseDown}
                 onMouseUp={handleMouseUp}

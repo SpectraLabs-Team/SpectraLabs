@@ -93,8 +93,8 @@ export const PLANS_CATALOG: PlanItem[] = [
     yearlyPricePaisa: 7999000,
     features: [
       'Everything in Pro tier',
-      'CUDA GPU Acceleration for Monte Carlo VaR & sweeps',
-      'Dedicated engine cluster & isolated tenant queues',
+      'High-Concurrency Parallel CPU Engine for Monte Carlo VaR & sweeps',
+      'Multi-seat workspace team access & priority API limits',
       'Multi-member workspaces with granular RBAC',
       'Direct REST & WebSocket Engine API access',
       'Tick-level options chain surface & Greeks history',

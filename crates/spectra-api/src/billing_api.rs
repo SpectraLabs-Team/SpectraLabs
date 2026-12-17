@@ -952,7 +952,7 @@ fn tier_weight(tier: PlanTier) -> u8 {
 /// Resolves the caller's active subscription tier from PostgreSQL and rejects with
 /// 403 Forbidden if below `required`. When running without DB or with non-UUID test
 /// identities, skips enforcement so stateless unit tests remain unaffected.
-#[allow(dead_code, clippy::result_large_err)]
+#[allow(clippy::result_large_err)]
 pub(crate) async fn require_plan_tier(
     st: &AppState,
     id: &Identity,

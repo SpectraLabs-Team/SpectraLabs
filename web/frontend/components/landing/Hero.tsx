@@ -163,13 +163,34 @@ export function Hero() {
 
             <motion.p
               {...reveal(0.16)}
-              className="mt-5 max-w-[460px] text-[15px] leading-6 text-[#D4D4D8]/85 sm:text-[15.5px] sm:leading-7"
+              className="mt-5 max-w-[480px] text-[15px] leading-6 text-[#D4D4D8]/85 sm:text-[15.5px] sm:leading-7"
             >
               Research, backtest, and statistically stress-test quantitative strategies in a deterministic Rust
               environment before capital is at risk.
             </motion.p>
 
-            <motion.div {...reveal(0.24)} className="mt-8 flex flex-wrap items-center gap-3.5">
+            {/* Quick-glance quantitative proof badges */}
+            <motion.div
+              {...reveal(0.2)}
+              className="mt-6 flex flex-wrap items-center gap-2.5"
+              aria-label="Platform highlights"
+            >
+              {[
+                { value: '0 unsafe', label: 'Rust Engine' },
+                { value: '9-Check', label: 'Survival Lab' },
+                { value: 'NSE · BSE · US', label: 'Multi-Asset' },
+              ].map((badge) => (
+                <div
+                  key={badge.label}
+                  className="inline-flex items-center gap-2 rounded-full border border-[#F4F0E8]/15 bg-[#111116]/85 px-3.5 py-1.5 backdrop-blur-sm"
+                >
+                  <span className="font-mono text-[11px] font-semibold text-[#C8A96E]">{badge.value}</span>
+                  <span className="text-[11px] text-[#D4D4D8]/80">{badge.label}</span>
+                </div>
+              ))}
+            </motion.div>
+
+            <motion.div {...reveal(0.24)} className="mt-7 flex flex-wrap items-center gap-3.5">
               <button
                 type="button"
                 onClick={launch}

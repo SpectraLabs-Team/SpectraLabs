@@ -54,10 +54,10 @@ export async function sendOtpEmail({
 }) {
   const title =
     type === 'signup'
-      ? 'Verify your Spectra Labs account'
+      ? 'Verify your MathVest account'
       : type === 'reset'
-        ? 'Reset your Spectra Labs password'
-        : 'Spectra Labs security verification';
+        ? 'Reset your MathVest password'
+        : 'MathVest security verification';
   const heading = type === 'signup' ? 'Complete your registration' : type === 'reset' ? 'Reset your password' : 'Two-Factor Authentication';
 
   const html = `
@@ -77,7 +77,7 @@ export async function sendOtpEmail({
             <td align="center" style="padding-bottom:24px;">
               <div style="display:inline-block;padding:8px 16px;background:rgba(0,242,254,0.08);border:1px solid rgba(0,242,254,0.3);border-radius:999px;">
                 <span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;letter-spacing:0.2em;color:#00F2FE;text-transform:uppercase;">
-                  Spectra Labs · Security
+                  MathVest · Security
                 </span>
               </div>
             </td>
@@ -133,7 +133,7 @@ export async function sendOtpEmail({
                 If you did not request this verification code, please ignore this email. No action is required.
               </p>
               <p style="margin:8px 0 0 0;font-size:10px;color:#334155;font-family:'JetBrains Mono',monospace;">
-                Spectra Labs Inc. · Pure Rust Quantitative Engine
+                MathVest Inc. · Pure Rust Quantitative Engine
               </p>
             </td>
           </tr>
@@ -146,18 +146,18 @@ export async function sendOtpEmail({
   `;
 
   return deliverMail({
-    from: `"Spectra Labs Security" <${user || 'security@spectralabs.dev'}>`,
+    from: `"MathVest Security" <${user || 'security@MathVest.dev'}>`,
     to,
     subject:
       type === 'reset'
-        ? `[${code}] Your Spectra Labs password reset code`
+        ? `[${code}] Your MathVest password reset code`
         : type === 'login'
-          ? `[${code}] Your Spectra Labs login code`
-          : `[${code}] Your Spectra Labs Verification Code`,
+          ? `[${code}] Your MathVest login code`
+          : `[${code}] Your MathVest Verification Code`,
     text:
       type === 'reset'
-        ? `Your Spectra Labs password reset code is: ${code}. It expires in 5 minutes. If you didn't ask to reset your password, ignore this email; your password stays the same.`
-        : `Your Spectra Labs 6-digit verification code is: ${code}. This code expires in 5 minutes.`,
+        ? `Your MathVest password reset code is: ${code}. It expires in 5 minutes. If you didn't ask to reset your password, ignore this email; your password stays the same.`
+        : `Your MathVest 6-digit verification code is: ${code}. This code expires in 5 minutes.`,
     html,
   });
 }
@@ -169,7 +169,7 @@ export async function sendOtpEmail({
 export async function sendLockoutEmail({ to, minutes, ip }: { to: string; minutes: number; ip: string }) {
   const where = ip && ip !== 'unknown' ? ` from IP address ${ip}` : '';
   const text =
-    `There were 10 failed sign-in attempts on your Spectra Labs account${where}, so sign-in is locked for ${minutes} minutes.\n\n` +
+    `There were 10 failed sign-in attempts on your MathVest account${where}, so sign-in is locked for ${minutes} minutes.\n\n` +
     `If this was you, wait or reset your password to unlock it now.\n` +
     `If it wasn't you, someone may know or be guessing your email address: reset your password, and keep two-factor login on.`;
   const html = `
@@ -181,7 +181,7 @@ export async function sendLockoutEmail({ to, minutes, ip }: { to: string; minute
     <tr><td align="center">
       <table width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background-color:#0B0F19;border:1px solid rgba(251,191,36,0.35);border-radius:16px;padding:36px 32px;">
         <tr><td align="center" style="padding-bottom:20px;">
-          <span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;letter-spacing:0.2em;color:#FBBF24;text-transform:uppercase;">Spectra Labs · Security alert</span>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;letter-spacing:0.2em;color:#FBBF24;text-transform:uppercase;">MathVest · Security alert</span>
         </td></tr>
         <tr><td align="center" style="padding-bottom:12px;">
           <h1 style="margin:0;font-size:22px;font-weight:700;color:#FFFFFF;">Sign-in temporarily locked</h1>
@@ -199,14 +199,14 @@ export async function sendLockoutEmail({ to, minutes, ip }: { to: string; minute
           </p>
         </td></tr>
         <tr><td style="border-top:1px solid rgba(255,255,255,0.08);padding-top:16px;" align="center">
-          <p style="margin:0;font-size:10px;color:#334155;font-family:'JetBrains Mono',monospace;">Spectra Labs Inc. · Pure Rust Quantitative Engine</p>
+          <p style="margin:0;font-size:10px;color:#334155;font-family:'JetBrains Mono',monospace;">MathVest Inc. · Pure Rust Quantitative Engine</p>
         </td></tr>
       </table>
     </td></tr>
   </table>
 </body>
 </html>`;
-  return deliverMail({ from: `"Spectra Labs Security" <${user || 'security@spectralabs.dev'}>`, to, subject: 'Sign-in to your Spectra Labs account was locked', text, html });
+  return deliverMail({ from: `"MathVest Security" <${user || 'security@MathVest.dev'}>`, to, subject: 'Sign-in to your MathVest account was locked', text, html });
 }
 
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
@@ -214,14 +214,14 @@ const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', 
 /**
  * "New sign-in to your account" (M19 task 11): a password sign-in from a browser this account
  * hasn't used before. Callers rate-limit it and never let a send failure block the sign-in.
- * APP_URL (optional, e.g. https://app.spectralabs.dev) adds a link to the Account page.
+ * APP_URL (optional, e.g. https://app.MathVest.dev) adds a link to the Account page.
  */
 export async function sendNewDeviceEmail({ to, device, ip, when }: { to: string; device: string; ip: string; when: Date }) {
   const whenText = when.toUTCString();
   const where = ip && ip !== 'unknown' ? ip : 'an unknown network';
   const account = process.env.APP_URL ? `${process.env.APP_URL.replace(/\/+$/, '')}/account` : '';
   const text =
-    `Your Spectra Labs account was just signed in to from a device it hasn't used before.\n\n` +
+    `Your MathVest account was just signed in to from a device it hasn't used before.\n\n` +
     `Device: ${device}\nIP address: ${where}\nTime: ${whenText}\n\n` +
     `If this was you, there's nothing to do.\n` +
     `If it wasn't, reset your password now and sign out the other devices${account ? `: ${account}` : ' on your Account page'}. Keep two-step login on.`;
@@ -236,7 +236,7 @@ export async function sendNewDeviceEmail({ to, device, ip, when }: { to: string;
     <tr><td align="center">
       <table width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background-color:#0B0F19;border:1px solid rgba(0,242,254,0.25);border-radius:16px;padding:36px 32px;">
         <tr><td align="center" style="padding-bottom:20px;">
-          <span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;letter-spacing:0.2em;color:#00F2FE;text-transform:uppercase;">Spectra Labs · Security</span>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;letter-spacing:0.2em;color:#00F2FE;text-transform:uppercase;">MathVest · Security</span>
         </td></tr>
         <tr><td align="center" style="padding-bottom:12px;">
           <h1 style="margin:0;font-size:22px;font-weight:700;color:#FFFFFF;">New sign-in to your account</h1>
@@ -252,20 +252,20 @@ export async function sendNewDeviceEmail({ to, device, ip, when }: { to: string;
           </p>
         </td></tr>
         <tr><td style="border-top:1px solid rgba(255,255,255,0.08);padding-top:16px;" align="center">
-          <p style="margin:0;font-size:10px;color:#334155;font-family:'JetBrains Mono',monospace;">Spectra Labs Inc. · Pure Rust Quantitative Engine</p>
+          <p style="margin:0;font-size:10px;color:#334155;font-family:'JetBrains Mono',monospace;">MathVest Inc. · Pure Rust Quantitative Engine</p>
         </td></tr>
       </table>
     </td></tr>
   </table>
 </body>
 </html>`;
-  return deliverMail({ from: `"Spectra Labs Security" <${user || 'security@spectralabs.dev'}>`, to, subject: 'New sign-in to your Spectra Labs account', text, html });
+  return deliverMail({ from: `"MathVest Security" <${user || 'security@MathVest.dev'}>`, to, subject: 'New sign-in to your MathVest account', text, html });
 }
 
 /** Workspace invitation (M19 task 12). The link is single-use and valid for 7 days. */
 export async function sendInviteEmail({ to, inviter, workspace, role, link }: { to: string; inviter: string; workspace: string; role: string; link: string }) {
   const text =
-    `${inviter} invited you to join the "${workspace}" workspace on Spectra Labs as ${role === 'editor' ? 'an editor' : 'a viewer'}.\n\n` +
+    `${inviter} invited you to join the "${workspace}" workspace on MathVest as ${role === 'editor' ? 'an editor' : 'a viewer'}.\n\n` +
     `Accept: ${link}\n\n` +
     `The link works once and expires in 7 days. Sign in (or create an account) with this email address to accept. ` +
     `If you weren't expecting this, ignore it: nothing happens unless you accept.`;
@@ -278,7 +278,7 @@ export async function sendInviteEmail({ to, inviter, workspace, role, link }: { 
     <tr><td align="center">
       <table width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background-color:#0B0F19;border:1px solid rgba(0,242,254,0.25);border-radius:16px;padding:36px 32px;">
         <tr><td align="center" style="padding-bottom:20px;">
-          <span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;letter-spacing:0.2em;color:#00F2FE;text-transform:uppercase;">Spectra Labs</span>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;letter-spacing:0.2em;color:#00F2FE;text-transform:uppercase;">MathVest</span>
         </td></tr>
         <tr><td align="center" style="padding-bottom:12px;">
           <h1 style="margin:0;font-size:22px;font-weight:700;color:#FFFFFF;">Join ${escapeHtml(workspace)}</h1>
@@ -293,14 +293,14 @@ export async function sendInviteEmail({ to, inviter, workspace, role, link }: { 
           <p style="margin:0;font-size:12px;line-height:18px;color:#64748B;">The link works once and expires in 7 days. Sign in with this email address to accept. Not expecting this? Ignore it.</p>
         </td></tr>
         <tr><td style="border-top:1px solid rgba(255,255,255,0.08);padding-top:16px;" align="center">
-          <p style="margin:0;font-size:10px;color:#334155;font-family:'JetBrains Mono',monospace;">Spectra Labs Inc. · Pure Rust Quantitative Engine</p>
+          <p style="margin:0;font-size:10px;color:#334155;font-family:'JetBrains Mono',monospace;">MathVest Inc. · Pure Rust Quantitative Engine</p>
         </td></tr>
       </table>
     </td></tr>
   </table>
 </body>
 </html>`;
-  return deliverMail({ from: `"Spectra Labs" <${user || 'team@spectralabs.dev'}>`, to, subject: `${inviter} invited you to ${workspace} on Spectra Labs`, text, html });
+  return deliverMail({ from: `"MathVest" <${user || 'team@MathVest.dev'}>`, to, subject: `${inviter} invited you to ${workspace} on MathVest`, text, html });
 }
 
 /**
@@ -325,7 +325,7 @@ export async function sendSecurityAlertEmail({ to, summary, alert }: { to: strin
     <tr><td align="center">
       <table width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background-color:#0B0F19;border:1px solid rgba(244,63,94,0.4);border-radius:16px;padding:32px;">
         <tr><td style="padding-bottom:16px;">
-          <span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;letter-spacing:0.2em;color:#FB7185;text-transform:uppercase;">Spectra Labs · Ops alert</span>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;letter-spacing:0.2em;color:#FB7185;text-transform:uppercase;">MathVest · Ops alert</span>
         </td></tr>
         <tr><td style="padding-bottom:12px;"><h1 style="margin:0;font-size:20px;color:#FFFFFF;">Spike in ${what}</h1></td></tr>
         <tr><td style="padding-bottom:16px;"><p style="margin:0;font-size:14px;line-height:22px;color:#94A3B8;">${escapeHtml(summary)}</p></td></tr>
@@ -337,9 +337,9 @@ export async function sendSecurityAlertEmail({ to, summary, alert }: { to: strin
 </body>
 </html>`;
   return deliverMail({
-    from: `"Spectra Labs Security" <${user || 'security@spectralabs.dev'}>`,
+    from: `"MathVest Security" <${user || 'security@MathVest.dev'}>`,
     to: to.join(', '),
-    subject: `[Spectra Labs] Security alert: spike in ${what}`,
+    subject: `[MathVest] Security alert: spike in ${what}`,
     text: `${summary}\n\n${advice}\nYou won't get another alert of this kind for an hour.`,
     html,
   });

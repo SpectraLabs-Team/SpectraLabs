@@ -17,17 +17,17 @@ const FAQS: FaqItem[] = [
     id: 'backtest-vs-live',
     question: 'Does a passing Survival Lab score guarantee live profits?',
     answer:
-      'No. SpectraLabs is a quantitative research and validation platform, not an investment advisor. Backtests and statistical stress tests (DSR, PBO, Monte Carlo, Holdout Vault) help surface overfitting and fragility before capital is risked, but historical performance never guarantees future returns.',
+      'No. MathVest is a quantitative research and validation platform, not an investment advisor. Backtests and statistical stress tests (DSR, PBO, Monte Carlo, Holdout Vault) help surface overfitting and fragility before capital is risked, but historical performance never guarantees future returns.',
   },
   {
     id: 'indian-brokers',
     question: 'Which brokers are supported for BYOK live integration?',
     answer:
-      'SpectraLabs supports Bring-Your-Own-Key (BYOK) integration with Zerodha Kite Connect, DhanHQ, and Groww, alongside Alpaca for US equities. All live routing requires explicit risk-acknowledgment consent and remains strictly self-directed.',
+      'MathVest supports Bring-Your-Own-Key (BYOK) integration with Zerodha Kite Connect, DhanHQ, and Groww, alongside Alpaca for US equities. All live routing requires explicit risk-acknowledgment consent and remains strictly self-directed.',
   },
   {
     id: 'parquet-lake',
-    question: 'Why does SpectraLabs use a local Parquet data lake for NSE/BSE?',
+    question: 'Why does MathVest use a local Parquet data lake for NSE/BSE?',
     answer:
       'Broker REST APIs enforce strict rate limits that bottleneck multi-year parameter sweeps. The local columnar Parquet lake replays historical NSE/BSE bars directly inside the Rust engine without network throttling.',
   },
@@ -210,14 +210,14 @@ export function PlanSelectorAndFaq() {
         <div className="mt-20 grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-[#C8A96E]">
-              The SpectraLabs Story
+              The MathVest Story
             </p>
             <h2 className="mt-3 text-2xl font-semibold tracking-[-0.02em] text-[#F4F0E8] sm:text-3xl">
               Institutional statistical rigor, built for independent &amp; desk quants.
             </h2>
             <p className="mt-4 text-sm leading-7 text-[#D4D4D8]/80">
               Most retail backtesters celebrate fragile in-sample equity curves while hiding look-ahead bias,
-              brokerage, STT, and multiple-testing inflation. We built SpectraLabs on a deterministic Rust core so
+              brokerage, STT, and multiple-testing inflation. We built MathVest on a deterministic Rust core so
               every strategy—from a first cloned NIFTY template to an institutional multi-asset portfolio—faces
               the same statistical scrutiny before real capital is ever touched.
             </p>

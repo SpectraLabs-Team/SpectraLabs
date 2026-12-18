@@ -72,7 +72,7 @@ export async function POST(req: Request) {
           headers: {
             'APCA-API-KEY-ID': keyId,
             'APCA-API-SECRET-KEY': secretKey,
-            'User-Agent': 'SpectraLabs-Paper/1.0',
+            'User-Agent': 'MathVest-Paper/1.0',
           },
           cache: 'no-store',
         });

@@ -45,13 +45,13 @@ export const ACHIEVEMENT_BADGES: AchievementBadge[] = [
   {
     id: 'five-lessons',
     title: 'Quant Apprentice',
-    description: 'Completed 5 lessons across Spectra Labs.',
+    description: 'Completed 5 lessons across MathVest.',
     tier: 'silver',
   },
   {
     id: 'ten-lessons',
     title: 'Research Scholar',
-    description: 'Completed 10 lessons across Spectra Labs.',
+    description: 'Completed 10 lessons across MathVest.',
     tier: 'gold',
   },
   {
@@ -312,8 +312,8 @@ export function computeUnlockedBadges(state: LearnProgressState): string[] {
   return Array.from(badges);
 }
 
-export function buildBadgeShareLinks(badge: AchievementBadge, siteUrl = 'https://spectralabs.in/learn') {
-  const shareText = `I just earned the "${badge.title}" achievement badge on Spectra Labs Learning Center! #QuantFinance #AlgorithmicTrading #SpectraLabs`;
+export function buildBadgeShareLinks(badge: AchievementBadge, siteUrl = 'https://MathVest.in/learn') {
+  const shareText = `I just earned the "${badge.title}" achievement badge on MathVest Learning Center! #QuantFinance #AlgorithmicTrading #MathVest`;
   const encodedText = encodeURIComponent(shareText);
   const encodedUrl = encodeURIComponent(siteUrl);
   return {

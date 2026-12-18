@@ -284,13 +284,13 @@ export function Hero() {
         </div>
       </motion.div>
 
-      {/* Bottom SpectraLabs Signature & Engine Strip */}
+      {/* Bottom MathVest Signature & Engine Strip */}
       <motion.div
         {...reveal(0.34)}
         className="relative mx-auto flex w-full max-w-[1380px] flex-wrap items-center justify-between gap-4 border-t border-[#F4F0E8]/10 px-6 py-4 font-mono text-[10.5px] tracking-[0.08em] text-[#A1A1AA] sm:px-10"
       >
         <div className="flex items-center gap-4">
-          <span className="font-semibold tracking-[0.2em] text-[#F4F0E8]">SPECTRALABS</span>
+          <span className="font-semibold tracking-[0.2em] text-[#F4F0E8]">MathVest</span>
           <span className="text-[#A1A1AA]/70">RESEARCH FIRST · ZERO LOOK-AHEAD</span>
         </div>
         <div className="hidden items-center gap-6 md:flex">

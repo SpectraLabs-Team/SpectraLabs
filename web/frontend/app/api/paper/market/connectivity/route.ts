@@ -40,7 +40,7 @@ async function pingEndpoint(
     const resp = await fetch(url, {
       method: 'GET',
       headers: {
-        'User-Agent': 'SpectraLabs-ConnectivityProbe/1.0',
+        'User-Agent': 'MathVest-ConnectivityProbe/1.0',
         ...headers,
       },
       cache: 'no-store',

@@ -47,7 +47,7 @@ export function ProfileCompletionGate({ onComplete }: { onComplete?: () => void 
         <input required value={form.name} onChange={(e) => update('name', e.target.value)} placeholder="Full name" className="rounded-lg border p-3" />
         <input value={form.phone} onChange={(e) => update('phone', e.target.value)} placeholder="Phone number (optional)" className="rounded-lg border p-3" />
         <input required value={form.country} onChange={(e) => update('country', e.target.value)} placeholder="Country" className="rounded-lg border p-3" />
-        <select required value={form.purpose} onChange={(e) => update('purpose', e.target.value)} className="rounded-lg border p-3"><option value="">What will you use SpectraLabs for?</option><option value="personal_research">Personal research</option><option value="education">Education</option><option value="professional_research">Professional research</option><option value="other">Other</option></select>
+        <select required value={form.purpose} onChange={(e) => update('purpose', e.target.value)} className="rounded-lg border p-3"><option value="">What will you use MathVest for?</option><option value="personal_research">Personal research</option><option value="education">Education</option><option value="professional_research">Professional research</option><option value="other">Other</option></select>
         <select required value={form.experience} onChange={(e) => update('experience', e.target.value)} className="rounded-lg border p-3"><option value="">Experience level</option><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select>
       </div>
       {error && <p className="mt-3 text-sm text-red-600">{error}</p>}

@@ -2030,7 +2030,7 @@ export function TradingChart({
 
     // Spectra watermark (bottom-right of canvas, like TradingView logo)
     {
-      const wmText = 'SpectraLabs';
+      const wmText = 'MathVest';
       ctx.font = 'bold 11px -apple-system, BlinkMacSystemFont, sans-serif';
       ctx.fillStyle = 'rgba(120, 123, 134, 0.22)';
       ctx.textAlign = 'right';

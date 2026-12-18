@@ -308,7 +308,7 @@ export const WORKSPACES: Record<StudioTab, WorkspaceGuide> = {
     lessons: [{ title: 'Trading Fundamentals: Liquidity', href: '/learn/fundamentals/liquidity' }],
   },
   enterprise: {
-    purpose: 'Operate SpectraLabs side-by-side with institutional Buy-Side, Sell-Side, and Bank/Treasury workflows (RBAC, Maker-Checker, Model Cards, FIX staging, Custody Recon, Basel Pack).',
+    purpose: 'Operate MathVest side-by-side with institutional Buy-Side, Sell-Side, and Bank/Treasury workflows (RBAC, Maker-Checker, Model Cards, FIX staging, Custody Recon, Basel Pack).',
     steps: [
       'Review enterprise RBAC roles, Maker-Checker strategy promotion gates, and tamper-evident SIEM CEF exports.',
       'Validate SR 11-7 Model Cards and run automated EOD batch VaR/CVaR breach checks.',

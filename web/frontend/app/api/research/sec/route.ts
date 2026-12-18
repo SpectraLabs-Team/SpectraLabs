@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireWorkspace } from '@/lib/server/requireUser';
 
 const SEC_HEADERS = {
-  'User-Agent': 'SpectraLabs ops@spectralabs.in',
+  'User-Agent': 'MathVest ops@MathVest.in',
   Accept: 'application/json',
 };
 

@@ -65,7 +65,7 @@ const defaultNotifier: AlertNotifier = async (alert, recipients) => {
       fetch(hook, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: `:rotating_light: Spectra Labs security alert: ${summarize(alert)}` }),
+        body: JSON.stringify({ text: `:rotating_light: MathVest security alert: ${summarize(alert)}` }),
         signal: AbortSignal.timeout(5000),
       }).then((r) => {
         if (!r.ok) throw new Error(`webhook answered ${r.status}`);

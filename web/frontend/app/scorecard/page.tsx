@@ -96,11 +96,11 @@ export default function PublicScorecardPage() {
   };
 
   const shareText = result
-    ? `I just audited "${result.strategy_name}" on SpectraLabs Overfitting Scorecard: Grade ${result.grade} | DSR ${(result.dsr_probability * 100).toFixed(1)}% | PBO ${(result.pbo_estimate * 100).toFixed(1)}% | Sharpe ${result.annualized_sharpe}. Check if your backtest is curve-fitted!`
+    ? `I just audited "${result.strategy_name}" on MathVest Overfitting Scorecard: Grade ${result.grade} | DSR ${(result.dsr_probability * 100).toFixed(1)}% | PBO ${(result.pbo_estimate * 100).toFixed(1)}% | Sharpe ${result.annualized_sharpe}. Check if your backtest is curve-fitted!`
     : '';
 
   const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}`;
-  const linkedInUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent('https://spectralabs.in/scorecard')}`;
+  const linkedInUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent('https://MathVest.in/scorecard')}`;
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
@@ -111,7 +111,7 @@ export default function PublicScorecardPage() {
             <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-500 text-xs font-black text-slate-950">
               SL
             </span>
-            SpectraLabs
+            MathVest
           </Link>
           <div className="flex items-center gap-3">
             <span className="hidden rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-xs font-medium text-cyan-300 sm:inline-block">
@@ -281,7 +281,7 @@ export default function PublicScorecardPage() {
                     <div>
                       <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-cyan-400">
                         <Award className="h-4 w-4" />
-                        SpectraLabs Strategy X-Ray
+                        MathVest Strategy X-Ray
                       </div>
                       <h2 className="mt-1 text-xl font-bold text-white">{result.strategy_name}</h2>
                       <p className="mt-0.5 text-xs text-slate-400">{result.verdict}</p>

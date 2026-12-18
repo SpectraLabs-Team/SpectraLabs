@@ -32,7 +32,7 @@ export async function isBreachedPassword(password: string, options: BreachedChec
     const res = await fetchFn(`https://api.pwnedpasswords.com/range/${prefix}`, {
       headers: {
         'Add-Padding': 'true',
-        'User-Agent': 'SpectraLabs-Auth',
+        'User-Agent': 'MathVest-Auth',
       },
       signal: controller.signal,
     });

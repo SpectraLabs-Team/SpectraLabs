@@ -40,8 +40,8 @@ export function formatAlertEmail(alert: ClaimedAlert): {
           : alert.kind === 'paper_run_finished'
             ? 'Paper Run Finished'
             : 'Paper Alert';
-  const subject = `[Spectra Labs Alert] ${alert.title}`;
-  const baseUrl = process.env.NEXTAUTH_URL || 'https://spectralabs.io';
+  const subject = `[MathVest Alert] ${alert.title}`;
+  const baseUrl = process.env.NEXTAUTH_URL || 'https://MathVest.io';
   const token = alert.unsubscribe_token;
   const unsubscribeUrl = token
     ? `${baseUrl}/settings/notifications?token=${encodeURIComponent(token)}&unsubscribe=1`
@@ -58,7 +58,7 @@ export function formatAlertEmail(alert: ClaimedAlert): {
       <table width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background-color:#0B0F19;border:1px solid ${isBreach ? 'rgba(244,63,94,0.35)' : 'rgba(0,242,254,0.25)'};border-radius:16px;padding:32px;">
         <tr><td style="padding-bottom:16px;">
           <span style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;letter-spacing:0.18em;color:${badgeColor};text-transform:uppercase;">
-            Spectra Labs · ${badgeText}
+            MathVest · ${badgeText}
           </span>
         </td></tr>
         <tr><td style="padding-bottom:12px;">
@@ -95,8 +95,8 @@ export function formatDigestEmail(alerts: ClaimedAlert[]): {
   }
 
   const count = alerts.length;
-  const subject = `[Spectra Labs Alert] Hourly Digest: ${count} updates`;
-  const baseUrl = process.env.NEXTAUTH_URL || 'https://spectralabs.io';
+  const subject = `[MathVest Alert] Hourly Digest: ${count} updates`;
+  const baseUrl = process.env.NEXTAUTH_URL || 'https://MathVest.io';
   const token = alerts[0].unsubscribe_token;
   const unsubscribeUrl = token
     ? `${baseUrl}/settings/notifications?token=${encodeURIComponent(token)}&unsubscribe=1`
@@ -106,7 +106,7 @@ export function formatDigestEmail(alerts: ClaimedAlert[]): {
   const newest = alerts[0].fired_at;
 
   const textLines = [
-    `Spectra Labs · Hourly Digest (${count} updates)`,
+    `MathVest · Hourly Digest (${count} updates)`,
     `Events between ${oldest.toISOString()} and ${newest.toISOString()}:`,
     '',
   ];
@@ -151,14 +151,14 @@ export function formatDigestEmail(alerts: ClaimedAlert[]): {
 
   const html = `<!DOCTYPE html>
 <html>
-<head><meta charset="utf-8"><title>Spectra Labs Hourly Digest</title></head>
+<head><meta charset="utf-8"><title>MathVest Hourly Digest</title></head>
 <body style="margin:0;padding:0;background-color:#040711;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#F1F5F9;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#040711;padding:40px 20px;">
     <tr><td align="center">
       <table width="100%" cellpadding="0" cellspacing="0" style="max-width:540px;background-color:#0B0F19;border:1px solid rgba(0,242,254,0.25);border-radius:16px;padding:32px;">
         <tr><td style="padding-bottom:16px;">
           <span style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;letter-spacing:0.18em;color:#00F2FE;text-transform:uppercase;">
-            Spectra Labs · Hourly Digest
+            MathVest · Hourly Digest
           </span>
         </td></tr>
         <tr><td style="padding-bottom:8px;">
@@ -189,10 +189,10 @@ function escapeHtml(s: string): string {
 }
 
 export async function sendAlertEmail(alert: ClaimedAlert): Promise<void> {
-  const fromUser = process.env.GMAIL_USER || 'alerts@spectralabs.dev';
+  const fromUser = process.env.GMAIL_USER || 'alerts@MathVest.dev';
   const { subject, text, html } = formatAlertEmail(alert);
   await deliverMail({
-    from: `"Spectra Labs Alerts" <${fromUser}>`,
+    from: `"MathVest Alerts" <${fromUser}>`,
     to: alert.email,
     subject,
     text,
@@ -202,10 +202,10 @@ export async function sendAlertEmail(alert: ClaimedAlert): Promise<void> {
 
 export async function sendAlertDigestEmail(alerts: ClaimedAlert[]): Promise<void> {
   if (alerts.length === 0) return;
-  const fromUser = process.env.GMAIL_USER || 'alerts@spectralabs.dev';
+  const fromUser = process.env.GMAIL_USER || 'alerts@MathVest.dev';
   const { subject, text, html } = formatDigestEmail(alerts);
   await deliverMail({
-    from: `"Spectra Labs Alerts" <${fromUser}>`,
+    from: `"MathVest Alerts" <${fromUser}>`,
     to: alerts[0].email,
     subject,
     text,

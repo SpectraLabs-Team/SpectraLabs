@@ -45,7 +45,7 @@ export default function SettingsPage() {
             </Link>
             <p className="eyebrow">Preferences</p>
             <h1 className="mt-2 text-3xl font-bold tracking-tight">Settings</h1>
-            <p className="mt-2 text-sm text-ink/60">Manage your SpectraLabs account, workspace, and appearance.</p>
+            <p className="mt-2 text-sm text-ink/60">Manage your MathVest account, workspace, and appearance.</p>
           </div>
           <div className="flex items-center gap-2 rounded-xl border border-ink/10 bg-panel px-3 py-2 text-xs text-ink/60 shadow-sm">
             <Palette className="h-4 w-4 text-accent" />

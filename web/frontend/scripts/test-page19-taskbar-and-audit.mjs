@@ -15,8 +15,8 @@ test('Page 19: Taskbar modification, Development option & Paper Trading audit', 
     const content = fs.readFileSync(file, 'utf8');
     const logoBlock = content.slice(content.indexOf('export function Logo'), content.indexOf('export function ErrorNote'));
 
-    assert.ok(logoBlock.includes('/images/logo-icon.png'), 'Logo renders logo-icon.png');
-    assert.ok(!logoBlock.includes('SpectraLabs</span>'), 'Logo does not render brand text next to icon');
+    assert.ok(logoBlock.includes('/images/mathvest-logo.png'), 'Logo renders mathvest-logo.png');
+    assert.ok(!logoBlock.includes('MathVest</span>'), 'Logo does not render brand text next to icon');
   });
 
   await t.test('StudioShell.tsx taskbar prevents wrapping and includes Development option', () => {

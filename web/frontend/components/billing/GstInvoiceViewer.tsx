@@ -69,7 +69,7 @@ export function GstInvoiceViewer({ invoice, onClose }: GstInvoiceViewerProps) {
           <div className="flex justify-between items-start border-b border-ink/10 pb-6">
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-xl font-bold tracking-tight text-accent">SPECTRALABS</span>
+                <span className="text-xl font-bold tracking-tight text-accent">MathVest</span>
                 <span className="rounded bg-accent/10 px-2 py-0.5 text-[10px] font-semibold text-accent uppercase">
                   Tax Invoice
                 </span>
@@ -145,7 +145,7 @@ export function GstInvoiceViewer({ invoice, onClose }: GstInvoiceViewerProps) {
               <tbody className="divide-y divide-ink/[0.06]">
                 <tr>
                   <td className="py-3 px-3">
-                    <p className="font-semibold text-ink capitalize">SpectraLabs {invoice.plan_tier} Plan</p>
+                    <p className="font-semibold text-ink capitalize">MathVest {invoice.plan_tier} Plan</p>
                     <p className="text-[11px] text-ink/50">Quantitative strategy engine, pre-market intelligence & risk audit</p>
                   </td>
                   <td className="py-3 px-3 font-mono text-ink/70">{invoice.hsn_sac}</td>

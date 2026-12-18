@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
     const url = `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=20&newsCount=0&enableFuzzyQuery=true`;
     const res = await fetch(url, {
       headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; SpectraLabs/1.0)',
+        'User-Agent': 'Mozilla/5.0 (compatible; MathVest/1.0)',
         Accept: 'application/json',
       },
       next: { revalidate: 60 },

@@ -190,18 +190,21 @@ export function AnimatedValue({ value, className }: { value: string; className?:
 }
 
 /**
- * Brand logo. Shows only the standalone S ribbon icon (`logo-icon.png`).
+ * Brand logo. Renders the MathVest emblem and wordmark (`/images/mathvest-logo.png`).
  */
 export function Logo({ className, compact }: { className?: string; compact?: boolean }) {
   return (
-    <span className={cn('flex items-center justify-center', className)}>
+    <span className={cn('inline-flex items-center justify-center', className)}>
       <Image
-        src="/images/logo-icon.png"
-        alt="SpectraLabs"
-        width={32}
-        height={32}
+        src="/images/mathvest-logo.png"
+        alt="MathVest"
+        width={compact ? 36 : 44}
+        height={compact ? 32 : 38}
         priority
-        className="h-8 w-8 shrink-0 object-contain"
+        className={cn(
+          'shrink-0 rounded-md object-contain',
+          compact ? 'h-8 w-auto' : 'h-9 w-auto'
+        )}
       />
     </span>
   );

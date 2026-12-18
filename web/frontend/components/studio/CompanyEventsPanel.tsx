@@ -39,7 +39,7 @@ const HORIZONS = [
   { id: '5y', label: '5Y' },
 ] as const;
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 
 export function CompanyEventsPanel({ symbol, asOf }: { symbol: string; asOf?: string }) {
   const [events, setEvents] = useState<CompanyEventItem[]>([]);

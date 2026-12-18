@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { clientIp, hit, tooMany } from '@/lib/server/rateLimit';
 
 const SYMBOLS = [
   { query: '^NSEI', sym: 'NIFTY 50', prefix: '' },
@@ -8,7 +9,9 @@ const SYMBOLS = [
   { query: 'GOOGL', sym: 'GOOGL', prefix: '$' },
 ];
 
-export async function GET() {
+export async function GET(req: Request) {
+  const limit = await hit(`market-ticker:${clientIp(req)}`, 60, 60_000);
+  if (!limit.ok) return tooMany(limit.retryAfter, 'market ticker');
   const items = await Promise.all(
     SYMBOLS.map(async (t) => {
       try {

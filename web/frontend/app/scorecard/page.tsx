@@ -107,12 +107,27 @@ export default function PublicScorecardPage() {
       {/* Top Nav */}
       <header className="border-b border-slate-800/80 bg-slate-950/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <Link href="/" className="flex items-center gap-2 text-lg font-bold tracking-tight text-white">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                if (window.history.length > 1) {
+                  window.history.back();
+                } else {
+                  window.location.href = '/';
+                }
+              }}
+              className="inline-flex items-center gap-1 rounded-lg border border-ink/15 bg-surface px-2.5 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/5 hover:text-ink"
+            >
+              ← Back
+            </button>
+            <Link href="/" className="flex items-center gap-2 text-lg font-bold tracking-tight text-white">
             <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-500 text-xs font-black text-slate-950">
               SL
             </span>
             MathVest
           </Link>
+          </div>
           <div className="flex items-center gap-3">
             <span className="hidden rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-xs font-medium text-cyan-300 sm:inline-block">
               Free Public Strategy X-Ray

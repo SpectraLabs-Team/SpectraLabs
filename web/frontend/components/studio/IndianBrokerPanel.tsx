@@ -280,7 +280,7 @@ export function IndianBrokerPanel() {
             <div className="flex items-center gap-2">
               <KeyRound className="h-5 w-5 text-cyan-600 dark:text-cyan-400" />
               <h2 className="text-lg font-semibold text-ink">Indian Markets BYOK Broker Routing</h2>
-              <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
+              <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
                 AES-256-GCM Vault
               </span>
             </div>
@@ -312,7 +312,7 @@ export function IndianBrokerPanel() {
               className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold transition shadow-sm ${
                 killSwitchTriggered
                   ? 'border border-red-500 bg-red-600 text-ink animate-pulse'
-                  : 'border border-red-500/40 bg-red-500/15 text-red-300 hover:bg-red-500/25'
+                  : 'border border-red-500/40 bg-red-500/15 text-red-700 dark:text-red-300 hover:bg-red-500/25'
               }`}
               title="Emergency Circuit Breaker: Cancel all orders and disarm routing"
             >
@@ -372,7 +372,7 @@ export function IndianBrokerPanel() {
             <button
               type="submit"
               disabled={connecting}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-cyan-400 disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-cyan-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-cyan-500 disabled:opacity-50"
             >
               <Lock className="h-3.5 w-3.5" />
               {connecting ? 'Encrypting & Saving...' : 'Save BYOK Credentials to Vault'}
@@ -403,9 +403,9 @@ export function IndianBrokerPanel() {
                   <div className="flex items-center justify-between">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium text-ink">{v.label}</span>
+                        <span className="whitespace-nowrap text-sm font-medium text-ink">{v.label}</span>
                         {v.info?.connected ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
                             <CheckCircle2 className="h-3 w-3" /> Connected ({v.info.masked_id})
                           </span>
                         ) : (
@@ -431,7 +431,7 @@ export function IndianBrokerPanel() {
                         <button
                           type="button"
                           onClick={() => handleDisconnect(v.id)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-[11px] text-rose-300 hover:bg-rose-500/20"
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-[11px] text-rose-700 dark:text-rose-300 hover:bg-rose-500/20"
                         >
                           <Unlink className="h-3 w-3" /> Disconnect
                         </button>
@@ -552,14 +552,14 @@ export function IndianBrokerPanel() {
                       <button
                         type="button"
                         onClick={() => void openSebiModal(row.strike, 'CE', 'buy', row.call_price)}
-                        className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300 hover:bg-emerald-500/30"
+                        className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/30"
                       >
                         B
                       </button>
                       <button
                         type="button"
                         onClick={() => void openSebiModal(row.strike, 'CE', 'sell', row.call_price)}
-                        className="rounded bg-rose-500/15 px-2 py-0.5 text-[10px] font-semibold text-rose-300 hover:bg-rose-500/30"
+                        className="rounded bg-rose-500/15 px-2 py-0.5 text-[10px] font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-500/30"
                       >
                         S
                       </button>
@@ -572,7 +572,7 @@ export function IndianBrokerPanel() {
                   <td className="bg-surface/80 px-3 py-2 text-center font-mono font-semibold text-cyan-800 dark:text-cyan-200">
                     {row.strike}
                   </td>
-                  <td className="py-2 pl-2 font-mono text-[11px] text-amber-300">{row.slippage_bps.toFixed(1)} bps</td>
+                  <td className="py-2 pl-2 font-mono text-[11px] text-amber-700 dark:text-amber-300">{row.slippage_bps.toFixed(1)} bps</td>
                   <td className="py-2 pl-2 font-mono text-[11px] text-ink/60">
                     {row.put_delta.toFixed(2)} / {row.put_theta.toFixed(1)}
                   </td>
@@ -582,14 +582,14 @@ export function IndianBrokerPanel() {
                       <button
                         type="button"
                         onClick={() => void openSebiModal(row.strike, 'PE', 'buy', row.put_price)}
-                        className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300 hover:bg-emerald-500/30"
+                        className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/30"
                       >
                         B
                       </button>
                       <button
                         type="button"
                         onClick={() => void openSebiModal(row.strike, 'PE', 'sell', row.put_price)}
-                        className="rounded bg-rose-500/15 px-2 py-0.5 text-[10px] font-semibold text-rose-300 hover:bg-rose-500/30"
+                        className="rounded bg-rose-500/15 px-2 py-0.5 text-[10px] font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-500/30"
                       >
                         S
                       </button>
@@ -723,7 +723,7 @@ export function IndianBrokerPanel() {
                     <span>Stamp Duty + 18% GST</span>
                     <span className="font-mono">₹{(previewData.taxes.stamp_duty + previewData.taxes.gst).toFixed(2)}</span>
                   </div>
-                  <div className="flex justify-between text-amber-300">
+                  <div className="flex justify-between text-amber-700 dark:text-amber-300">
                     <span>Estimated Options Slippage ({previewData.slippage_bps.toFixed(1)} bps)</span>
                     <span className="font-mono">₹{previewData.estimated_slippage_inr.toFixed(2)}</span>
                   </div>
@@ -772,7 +772,7 @@ export function IndianBrokerPanel() {
                     type="button"
                     disabled={!sebiChecked || submittingOrder}
                     onClick={() => void handleConfirmSebiOrder()}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-cyan-400 disabled:opacity-40"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-cyan-500 disabled:opacity-40"
                   >
                     <Zap className="h-3.5 w-3.5" />
                     {submittingOrder ? 'Routing Order...' : 'Confirm & Route 1-Click Order'}

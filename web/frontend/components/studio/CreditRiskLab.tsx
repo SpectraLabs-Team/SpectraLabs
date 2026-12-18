@@ -702,10 +702,10 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                 type="button"
                 onClick={() => setSection(t.id)}
                 className={cn(
-                  'whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition',
+                  'whitespace-nowrap border-b-2 px-3 py-2 text-xs transition',
                   section === t.id
-                    ? 'bg-sky-600 font-semibold text-white shadow-sm'
-                    : 'text-ink/65 hover:bg-ink/[0.05] hover:text-ink',
+                    ? 'border-ink font-semibold text-ink'
+                    : 'border-transparent text-ink/55 hover:border-ink/20 hover:text-ink',
                 )}
               >
                 {t.label}

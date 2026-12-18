@@ -409,7 +409,7 @@ export function CompanyResearch() {
               <input
                 value={peersInput}
                 onChange={(e) => setPeersInput(e.target.value)}
-                placeholder="Leave empty for same-industry peers, or list tickers"
+                placeholder="Leave empty for same-industry peers, or list tickers (e.g. MSFT, GOOGL, NVDA)"
                 className="flex-1 rounded-lg border border-ink/15 bg-surface px-3 py-2 font-mono text-sm uppercase placeholder:normal-case text-ink outline-none focus:border-accent"
                 aria-label="Peer tickers"
               />
@@ -417,6 +417,32 @@ export function CompanyResearch() {
                 {peersInput.trim() ? 'Compare' : 'Find peers'}
               </button>
             </form>
+            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] text-ink/50">Quick add:</span>
+              {['MSFT', 'GOOGL', 'NVDA', 'META', 'AMZN', 'TSLA', 'AAPL']
+                .filter((t) => t !== profile.symbol)
+                .map((t) => {
+                  const selected = parsePeerList(peersInput).includes(t);
+                  return (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => {
+                        const cur = parsePeerList(peersInput);
+                        const next = selected ? cur.filter((x) => x !== t) : [...cur, t];
+                        setPeersInput(next.join(', '));
+                      }}
+                      className={`rounded-md border px-2 py-0.5 font-mono text-[11px] transition ${
+                        selected
+                          ? 'border-accent/50 bg-accent/15 font-semibold text-ink'
+                          : 'border-ink/10 bg-surface text-ink/65 hover:border-ink/25 hover:text-ink'
+                      }`}
+                    >
+                      {selected ? `✓ ${t}` : `+ ${t}`}
+                    </button>
+                  );
+                })}
+            </div>
             <p className="mt-2 text-xs text-ink/50">
               {peers ? peerSelectionLabel(peers) : 'Empty: companies loaded in this workspace with the same SIC industry. Or list your own.'}
             </p>

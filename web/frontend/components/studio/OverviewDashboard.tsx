@@ -1119,7 +1119,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-xl font-bold tracking-tight text-ink">Workspace Overview</h1>
+            <h1 className="whitespace-nowrap text-xl font-bold tracking-tight text-ink">Workspace Overview</h1>
             {userRole && (
               <span className={cn(
                 'rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider',
@@ -1134,7 +1134,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
               </span>
             )}
             {!isSharedView && isServerDefault && (
-              <span className="rounded-full bg-ink/5 px-2 py-0.5 font-mono text-[10px] text-ink/50" title="Viewing the team workspace default layout">
+              <span className="whitespace-nowrap rounded-full bg-ink/5 px-2 py-0.5 font-mono text-[10px] text-ink/50" title="Viewing the team workspace default layout">
                 Workspace Default
               </span>
             )}

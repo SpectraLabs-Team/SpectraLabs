@@ -428,7 +428,8 @@ export function ExperimentRegistry() {
               <input required maxLength={200} value={name} onChange={(event) => setName(event.target.value)} className="input mt-1 w-full" placeholder="Momentum baseline" />
             </label>
             <label className="mt-3 block text-xs font-medium text-ink/65">Hypothesis
-              <textarea maxLength={10_000} value={hypothesis} onChange={(event) => setHypothesis(event.target.value)} className="input mt-1 min-h-20 w-full resize-y" placeholder="What do you expect to observe?" />
+              <textarea
+                spellCheck={false} maxLength={10_000} value={hypothesis} onChange={(event) => setHypothesis(event.target.value)} className="input mt-1 min-h-20 w-full resize-y" placeholder="What do you expect to observe?" />
             </label>
             <label className="mt-3 block text-xs font-medium text-ink/65">Tags <span className="font-normal text-ink/40">comma separated</span>
               <input value={tags} onChange={(event) => setTags(event.target.value)} className="input mt-1 w-full" placeholder="daily, baseline" />
@@ -527,7 +528,7 @@ export function ExperimentRegistry() {
                           </span>
                           <span>{label}</span>
                           <span className="font-mono text-[9.5px] text-accent/80">
-                            ({item?.run_count ?? 0} runs)
+                            ({item?.run_count ?? 0} {(item?.run_count ?? 0) === 1 ? 'run' : 'runs'})
                           </span>
                           <span className="rounded bg-accent/20 px-1 py-0.5 text-[9px] uppercase tracking-wider text-accent">
                             current
@@ -571,7 +572,7 @@ export function ExperimentRegistry() {
                       >
                         <span className="font-medium">{child.name}</span>
                         <span className="font-mono text-[9.5px] text-ink/40">
-                          ({child.run_count} runs)
+                          ({child.run_count} {child.run_count === 1 ? 'run' : 'runs'})
                         </span>
                       </button>
                     ))}
@@ -604,7 +605,8 @@ export function ExperimentRegistry() {
                     + Load sample CSV (SPY daily)
                   </button>
                 </div>
-                <textarea required value={csv} onChange={(event) => setCsv(event.target.value)} className="input mt-1 min-h-44 w-full resize-y font-mono text-xs" placeholder={'timestamp,symbol,open,high,low,close,volume\n2026-01-01,AAPL,100,102,99,101,100000'} />
+                <textarea
+                spellCheck={false} required value={csv} onChange={(event) => setCsv(event.target.value)} className="input mt-1 min-h-44 w-full resize-y font-mono text-xs" placeholder={'timestamp,symbol,open,high,low,close,volume\n2026-01-01,AAPL,100,102,99,101,100000'} />
               </div>
               <div>
                 <label className="block text-xs font-medium text-ink/65">Strategy
@@ -748,7 +750,7 @@ export function ExperimentRegistry() {
                 step="0.1"
                 value={minSharpe}
                 onChange={(e) => setMinSharpe(e.target.value)}
-                placeholder="Min Sharpe..."
+                placeholder="Min Sharpe"
                 className="w-24 rounded-lg border border-ink/10 bg-transparent px-2.5 py-1 text-xs text-ink placeholder:text-ink/40 focus:border-accent/50 focus:outline-none"
               />
 

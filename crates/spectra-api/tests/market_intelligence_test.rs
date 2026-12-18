@@ -24,8 +24,7 @@ async fn get_json(app: &axum::Router, uri: &str) -> (u16, Value) {
     let user = Uuid::nil().to_string();
     let ws = Uuid::nil().to_string();
     let req_id = spectra_db::new_id().to_string();
-    let path_only = uri.split('?').next().unwrap_or(uri);
-    let sig = sign(SECRET.as_bytes(), &canonical("GET", path_only, &ts, &user, &ws, &req_id, b""));
+    let sig = sign(SECRET.as_bytes(), &canonical("GET", uri, &ts, &user, &ws, &req_id, b""));
     let req = Request::builder()
         .method("GET")
         .uri(uri)

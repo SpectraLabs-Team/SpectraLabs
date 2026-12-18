@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { clientIp, hit, tooMany } from '@/lib/server/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -55,7 +56,10 @@ async function fetchYahooQuote(item: (typeof SYMBOLS)[number]): Promise<LandingQ
   }
 }
 
-export async function GET() {
+export async function GET(req: Request) {
+  const limit = await hit(`landing-quotes:${clientIp(req)}`, 60, 60_000);
+  if (!limit.ok) return tooMany(limit.retryAfter, 'landing quotes requests');
+
   const now = Date.now();
   if (cache && now - cache.at < CACHE_TTL_MS) {
     return NextResponse.json({ ok: true, live: cache.live, quotes: cache.quotes, cached: true });

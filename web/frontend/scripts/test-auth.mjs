@@ -2177,6 +2177,7 @@ test('onboarding: the API validates its input and only ever touches the caller',
 const ROUTE_RULES = {
   'auth/google/callback GET': 'public',
   'auth/google/start GET': 'public',
+  'market/landing-quotes GET': 'public',
   'admin/background-checks GET': 'admin',
   'admin/background-checks PATCH': 'admin',
   'auth/background-check GET': 'user',

@@ -51,6 +51,7 @@ export function CompanyResearch() {
   const [symbolInput, setSymbolInput] = useState('');
   const [liveResults, setLiveResults] = useState<Array<{ symbol: string; name: string; category: 'stocks' }>>([]);
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [peerDropdownOpen, setPeerDropdownOpen] = useState(false);
   const [dropdownCat, setDropdownCat] = useState<'all' | 'stocks' | 'etfs'>('all');
   const [asOfInput, setAsOfInput] = useState('');
   const [peersInput, setPeersInput] = useState('');
@@ -406,43 +407,65 @@ export function CompanyResearch() {
           <GlassCard data-tour="research-search" className="relative z-20 overflow-visible p-5">
             <SectionTitle>Peer table</SectionTitle>
             <form onSubmit={comparePeers} className="mt-3 flex flex-col gap-2 sm:flex-row">
-              <input
-                value={peersInput}
-                onChange={(e) => setPeersInput(e.target.value)}
-                placeholder="Leave empty for same-industry peers, or list tickers (e.g. MSFT, GOOGL, NVDA)"
-                className="flex-1 rounded-lg border border-ink/15 bg-surface px-3 py-2 font-mono text-sm uppercase placeholder:normal-case text-ink outline-none focus:border-accent"
-                aria-label="Peer tickers"
-              />
+              <div className="relative flex-1">
+                <input
+                  value={peersInput}
+                  onFocus={() => setPeerDropdownOpen(true)}
+                  onBlur={() => setTimeout(() => setPeerDropdownOpen(false), 150)}
+                  onChange={(e) => {
+                    setPeersInput(e.target.value);
+                    setPeerDropdownOpen(true);
+                  }}
+                  placeholder="Search or list tickers (e.g. MSFT, GOOGL, NVDA)"
+                  className="w-full rounded-lg border border-ink/15 bg-surface px-3 py-2 font-mono text-sm uppercase placeholder:normal-case text-ink outline-none focus:border-accent"
+                  aria-label="Peer tickers"
+                  autoComplete="off"
+                />
+                {peerDropdownOpen && (() => {
+                  const lastToken = (peersInput.split(',').pop() ?? '').trim().toLowerCase();
+                  const existing = new Set(parsePeerList(peersInput));
+                  const matches = CURATED_WATCHLIST_ITEMS.filter(
+                    (c) =>
+                      c.category !== 'crypto' &&
+                      c.symbol !== profile.symbol &&
+                      (!lastToken || c.symbol.toLowerCase().includes(lastToken) || c.name.toLowerCase().includes(lastToken))
+                  ).slice(0, 8);
+                  if (matches.length === 0) return null;
+                  return (
+                    <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-60 overflow-y-auto rounded-xl border border-ink/15 bg-panel p-1.5 shadow-2xl">
+                      {matches.map((item) => {
+                        const already = existing.has(item.symbol);
+                        return (
+                          <button
+                            key={item.symbol}
+                            type="button"
+                            onMouseDown={(ev) => {
+                              ev.preventDefault();
+                              const parts = peersInput.split(',').slice(0, -1).map((s) => s.trim()).filter(Boolean);
+                              const next = already
+                                ? parts.filter((s) => s !== item.symbol)
+                                : [...parts.filter((s) => s !== item.symbol), item.symbol];
+                              setPeersInput(next.length > 0 ? `${next.join(', ')}, ` : '');
+                              setPeerDropdownOpen(true);
+                            }}
+                            className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs hover:bg-ink/[0.06]"
+                          >
+                            <span className="flex items-center gap-2">
+                              <span className="font-mono font-semibold text-ink">{item.symbol}</span>
+                              <span className="truncate text-ink/60">{item.name}</span>
+                            </span>
+                            {already && <span className="text-[10px] font-medium text-accent">Added</span>}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
+              </div>
               <button type="submit" className="rounded-lg border border-ink/15 px-4 py-2 text-sm font-semibold text-ink hover:border-accent">
                 {peersInput.trim() ? 'Compare' : 'Find peers'}
               </button>
             </form>
-            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] text-ink/50">Quick add:</span>
-              {['MSFT', 'GOOGL', 'NVDA', 'META', 'AMZN', 'TSLA', 'AAPL']
-                .filter((t) => t !== profile.symbol)
-                .map((t) => {
-                  const selected = parsePeerList(peersInput).includes(t);
-                  return (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => {
-                        const cur = parsePeerList(peersInput);
-                        const next = selected ? cur.filter((x) => x !== t) : [...cur, t];
-                        setPeersInput(next.join(', '));
-                      }}
-                      className={`rounded-md border px-2 py-0.5 font-mono text-[11px] transition ${
-                        selected
-                          ? 'border-accent/50 bg-accent/15 font-semibold text-ink'
-                          : 'border-ink/10 bg-surface text-ink/65 hover:border-ink/25 hover:text-ink'
-                      }`}
-                    >
-                      {selected ? `✓ ${t}` : `+ ${t}`}
-                    </button>
-                  );
-                })}
-            </div>
             <p className="mt-2 text-xs text-ink/50">
               {peers ? peerSelectionLabel(peers) : 'Empty: companies loaded in this workspace with the same SIC industry. Or list your own.'}
             </p>

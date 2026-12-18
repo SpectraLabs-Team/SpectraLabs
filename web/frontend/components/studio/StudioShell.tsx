@@ -104,7 +104,7 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
             <div className="min-w-0">
               <p className="truncate text-sm font-medium text-ink">{user ? displayName(user) : 'Research Workspace'}</p>
               <span className="mt-0.5 inline-flex items-center rounded-full border border-ink/15 bg-ink/[0.05] px-1.5 py-px text-[10px] font-medium text-ink/75">
-                {personaLabel ?? tierMeta.label} · {user?.role === 'admin' ? 'Admin' : 'v0.7.0'}
+                {user?.role === 'admin' ? `${personaLabel ?? tierMeta.label} · Admin` : (personaLabel ?? tierMeta.label)}
               </span>
             </div>
           )}

@@ -63,6 +63,7 @@ export function IndianBrokerPanel() {
   const [dte, setDte] = useState(4);
   const [ivPct, setIvPct] = useState(14.5);
   const [strategyPreset, setStrategyPreset] = useState<'straddle' | 'strangle' | 'iron_condor'>('straddle');
+  const [hoveredPayoffIdx, setHoveredPayoffIdx] = useState<number | null>(null);
   const [chainData, setChainData] = useState<IndianOptionChainResponse | null>(null);
   const [loadingChain, setLoadingChain] = useState(false);
 
@@ -634,28 +635,188 @@ export function IndianBrokerPanel() {
               </div>
             </div>
 
-            <div className="flex h-36 items-end gap-1">
-              {chainData.payoff.map((pt, idx) => {
-                const span = Math.max(1, payoffBounds.maxPnl - payoffBounds.minPnl);
-                const heightPct = Math.max(4, ((pt.pnl - payoffBounds.minPnl) / span) * 100);
-                return (
-                  <div
-                    key={idx}
-                    title={`Spot ${pt.spot}: ₹${pt.pnl.toFixed(0)}`}
-                    className={cn(
-                      'flex-1 rounded-t transition-all',
-                      pt.pnl >= 0 ? 'bg-emerald-500/60' : 'bg-rose-500/60',
+            {(() => {
+              const pts = chainData.payoff;
+              const W = 680;
+              const H = 176;
+              const padL = 56;
+              const padR = 16;
+              const padT = 14;
+              const padB = 22;
+              const plotW = W - padL - padR;
+              const plotH = H - padT - padB;
+              const minSpot = pts[0].spot;
+              const maxSpot = pts[pts.length - 1].spot;
+              const spotSpan = Math.max(1, maxSpot - minSpot);
+              const minPnl = Math.min(0, payoffBounds.minPnl);
+              const maxPnl = Math.max(0, payoffBounds.maxPnl);
+              const pnlSpan = Math.max(1, maxPnl - minPnl);
+              const xOf = (s: number) => padL + ((s - minSpot) / spotSpan) * plotW;
+              const yOf = (p: number) => padT + ((maxPnl - p) / pnlSpan) * plotH;
+              const zeroY = yOf(0);
+              const coords = pts.map((pt) => ({ x: xOf(pt.spot), y: yOf(pt.pnl), spot: pt.spot, pnl: pt.pnl }));
+              const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+              const areaPath = `${linePath} L${coords[coords.length - 1].x.toFixed(1)},${zeroY.toFixed(1)} L${coords[0].x.toFixed(1)},${zeroY.toFixed(1)} Z`;
+
+              const breakevens: number[] = [];
+              for (let i = 1; i < pts.length; i++) {
+                const a = pts[i - 1];
+                const b = pts[i];
+                if ((a.pnl < 0 && b.pnl >= 0) || (a.pnl >= 0 && b.pnl < 0)) {
+                  const t = Math.abs(a.pnl) / Math.max(1e-6, Math.abs(a.pnl) + Math.abs(b.pnl));
+                  breakevens.push(Math.round(a.spot + t * (b.spot - a.spot)));
+                }
+              }
+
+              const activePt = hoveredPayoffIdx !== null ? coords[hoveredPayoffIdx] : null;
+              const spotX = xOf(Math.min(maxSpot, Math.max(minSpot, spot)));
+              const fmtInr = (v: number) => `${v >= 0 ? '+' : '-'}₹${Math.abs(Math.round(v)).toLocaleString('en-IN')}`;
+
+              return (
+                <>
+                  <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="text-ink/60">
+                        Max Profit:{' '}
+                        <strong className="font-mono text-emerald-700 dark:text-emerald-300">
+                          {fmtInr(payoffBounds.maxPnl)}
+                        </strong>
+                      </span>
+                      <span className="text-ink/60">
+                        Max Loss:{' '}
+                        <strong className="font-mono text-rose-700 dark:text-rose-300">
+                          {fmtInr(payoffBounds.minPnl)}
+                        </strong>
+                      </span>
+                      {breakevens.length > 0 && (
+                        <span className="text-ink/60">
+                          Breakeven{breakevens.length > 1 ? 's' : ''}:{' '}
+                          <strong className="font-mono text-ink">
+                            {breakevens.map((b) => b.toLocaleString('en-IN')).join(' / ')}
+                          </strong>
+                        </span>
+                      )}
+                    </div>
+                    {activePt && (
+                      <div className="rounded-md border border-ink/10 bg-surface px-2 py-0.5 font-mono text-[11px]">
+                        <span className="text-ink/60">Spot {activePt.spot.toLocaleString('en-IN')}: </span>
+                        <span className={activePt.pnl >= 0 ? 'font-semibold text-emerald-700 dark:text-emerald-300' : 'font-semibold text-rose-700 dark:text-rose-300'}>
+                          {fmtInr(activePt.pnl)}
+                        </span>
+                      </div>
                     )}
-                    style={{ height: `${heightPct}%` }}
-                  />
-                );
-              })}
-            </div>
-            <div className="mt-1 flex justify-between text-[10px] text-ink/60">
-              <span>{chainData.payoff[0]?.spot}</span>
-              <span>Spot: {spot}</span>
-              <span>{chainData.payoff[chainData.payoff.length - 1]?.spot}</span>
-            </div>
+                  </div>
+
+                  <svg
+                    viewBox={`0 0 ${W} ${H}`}
+                    className="h-44 w-full select-none overflow-visible"
+                    onMouseLeave={() => setHoveredPayoffIdx(null)}
+                    onMouseMove={(e) => {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const relX = ((e.clientX - rect.left) / rect.width) * W;
+                      let best = 0;
+                      let bestDist = Infinity;
+                      for (let i = 0; i < coords.length; i++) {
+                        const d = Math.abs(coords[i].x - relX);
+                        if (d < bestDist) {
+                          bestDist = d;
+                          best = i;
+                        }
+                      }
+                      setHoveredPayoffIdx(best);
+                    }}
+                  >
+                    <defs>
+                      <clipPath id="payoff-profit-clip">
+                        <rect x={padL} y={padT} width={plotW} height={Math.max(0, zeroY - padT)} />
+                      </clipPath>
+                      <clipPath id="payoff-loss-clip">
+                        <rect x={padL} y={zeroY} width={plotW} height={Math.max(0, padT + plotH - zeroY)} />
+                      </clipPath>
+                    </defs>
+
+                    {/* Y-axis labels */}
+                    <text x={padL - 6} y={padT + 4} textAnchor="end" className="fill-ink/50 font-mono text-[9px]">
+                      {fmtInr(maxPnl)}
+                    </text>
+                    <text x={padL - 6} y={zeroY + 3} textAnchor="end" className="fill-ink/60 font-mono text-[9px]">
+                      ₹0
+                    </text>
+                    <text x={padL - 6} y={padT + plotH} textAnchor="end" className="fill-ink/50 font-mono text-[9px]">
+                      {fmtInr(minPnl)}
+                    </text>
+
+                    {/* Zero breakeven baseline */}
+                    <line
+                      x1={padL}
+                      y1={zeroY}
+                      x2={padL + plotW}
+                      y2={zeroY}
+                      stroke="currentColor"
+                      strokeOpacity={0.22}
+                      strokeDasharray="4 3"
+                    />
+
+                    {/* Current Spot vertical marker */}
+                    <line
+                      x1={spotX}
+                      y1={padT}
+                      x2={spotX}
+                      y2={padT + plotH}
+                      stroke="#0891b2"
+                      strokeOpacity={0.55}
+                      strokeDasharray="3 3"
+                    />
+
+                    {/* Profit & Loss shaded areas */}
+                    <path d={areaPath} fill="#10b981" fillOpacity={0.22} clipPath="url(#payoff-profit-clip)" />
+                    <path d={areaPath} fill="#f43f5e" fillOpacity={0.2} clipPath="url(#payoff-loss-clip)" />
+
+                    {/* Profit & Loss curve */}
+                    <path d={linePath} fill="none" stroke="#10b981" strokeWidth={2} clipPath="url(#payoff-profit-clip)" />
+                    <path d={linePath} fill="none" stroke="#f43f5e" strokeWidth={2} clipPath="url(#payoff-loss-clip)" />
+
+                    {/* Breakeven dots */}
+                    {breakevens.map((be) => (
+                      <circle key={be} cx={xOf(be)} cy={zeroY} r={3.5} className="fill-surface stroke-ink/70" strokeWidth={1.5} />
+                    ))}
+
+                    {/* Hover crosshair */}
+                    {activePt && (
+                      <>
+                        <line
+                          x1={activePt.x}
+                          y1={padT}
+                          x2={activePt.x}
+                          y2={padT + plotH}
+                          stroke="currentColor"
+                          strokeOpacity={0.25}
+                        />
+                        <circle
+                          cx={activePt.x}
+                          cy={activePt.y}
+                          r={4}
+                          fill={activePt.pnl >= 0 ? '#10b981' : '#f43f5e'}
+                          stroke="#ffffff"
+                          strokeWidth={1.5}
+                        />
+                      </>
+                    )}
+
+                    {/* X-axis labels */}
+                    <text x={padL} y={H - 4} textAnchor="start" className="fill-ink/55 font-mono text-[9px]">
+                      {minSpot.toLocaleString('en-IN')}
+                    </text>
+                    <text x={spotX} y={H - 4} textAnchor="middle" className="fill-cyan-700 dark:fill-cyan-300 font-mono text-[9px] font-semibold">
+                      Spot {spot.toLocaleString('en-IN')}
+                    </text>
+                    <text x={padL + plotW} y={H - 4} textAnchor="end" className="fill-ink/55 font-mono text-[9px]">
+                      {maxSpot.toLocaleString('en-IN')}
+                    </text>
+                  </svg>
+                </>
+              );
+            })()}
           </div>
         )}
       </GlassCard>

@@ -220,10 +220,6 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
               </div>
             </dl>
           </div>
-        ) : (
-          <div className="flex justify-center" title="Alpaca Paper Trading">
-            <span className="h-2.5 w-2.5 rounded-full bg-profit" />
-          </div>
         )}
 
         {/* Grouped Workspace Navigation */}

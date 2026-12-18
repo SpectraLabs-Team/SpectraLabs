@@ -114,12 +114,12 @@ function StageVisual({ index, reduce }: { index: number; reduce: boolean | null 
           <line x1="176" y1="122" x2="310" y2="124" />
         </g>
         {[
-          { x: 56, y: 82, label: 'on_bar()' },
-          { x: 176, y: 42, label: 'sma(fast=10)' },
-          { x: 176, y: 122, label: 'vol_scale(20)' },
-          { x: 310, y: 42, label: 'v1.04 · Safe AST' },
-          { x: 310, y: 82, label: 'Gen 2 Lineage' },
-          { x: 310, y: 124, label: 'Param Preset' },
+          { x: 56, y: 82, label: 'on_bar()', lx: 56, ly: 68, anchor: 'middle' as const },
+          { x: 176, y: 42, label: 'sma(fast=10)', lx: 176, ly: 28, anchor: 'middle' as const },
+          { x: 176, y: 122, label: 'vol_scale(20)', lx: 176, ly: 142, anchor: 'middle' as const },
+          { x: 310, y: 42, label: 'v1.04 · Safe AST', lx: 322, ly: 46, anchor: 'start' as const },
+          { x: 310, y: 82, label: 'Gen 2 Lineage', lx: 322, ly: 86, anchor: 'start' as const },
+          { x: 310, y: 124, label: 'Param Preset', lx: 322, ly: 128, anchor: 'start' as const },
         ].map((n, i) => (
           <motion.g
             key={n.label}
@@ -128,7 +128,12 @@ function StageVisual({ index, reduce }: { index: number; reduce: boolean | null 
             transition={{ delay: i * 0.05, duration: 0.35 }}
           >
             <circle cx={n.x} cy={n.y} r="5.5" fill="#09090C" stroke="#C8A96E" strokeWidth="1.5" />
-            <text x={n.x + 12} y={n.y + 4} className="fill-[#F4F0E8]/80 font-mono text-[10px]">
+            <text
+              x={n.lx}
+              y={n.ly}
+              textAnchor={n.anchor}
+              className="fill-[#F4F0E8]/85 font-mono text-[10px]"
+            >
               {n.label}
             </text>
           </motion.g>

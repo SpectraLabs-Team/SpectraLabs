@@ -127,7 +127,7 @@ export function Hero() {
             priority
             unoptimized
             sizes="100vw"
-            className="object-cover object-[72%_64%] sm:object-[64%_62%]"
+            className="object-cover object-[28%_64%] sm:object-[36%_62%] scale-x-[-1]"
           />
         </motion.div>
       )}
@@ -179,10 +179,10 @@ export function Hero() {
       >
         <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
           {/* Left Editorial Headline & Actions */}
-          <div className="lg:col-span-6">
+          <div className="lg:col-span-7">
             <motion.div {...reveal(0)} className="flex items-center gap-3.5">
-              <p className="font-mono text-[10.5px] uppercase tracking-[0.26em] text-[#A1A1AA]">
-                Quantitative Research Platform
+              <p className="font-mono text-[10.5px] uppercase tracking-[0.26em] text-[#C8A96E]">
+                MathVest · Mathematically Invest
               </p>
               <span className="h-px w-10 bg-[#F4F0E8]/30" aria-hidden />
             </motion.div>
@@ -191,47 +191,25 @@ export function Hero() {
               {...reveal(0.08)}
               className="mt-5 text-[2.6rem] font-semibold leading-[1.02] tracking-[-0.03em] text-[#F4F0E8] sm:text-[3.75rem] lg:text-[4.35rem]"
             >
-              Precision{' '}
-              <span className="font-[family-name:var(--font-editorial)] font-normal italic tracking-[-0.015em] text-[#C8A96E]">
-                validation
-              </span>
+              MathVest
               <br />
-              for systematic{' '}
+              <span className="font-[family-name:var(--font-editorial)] font-normal italic tracking-[-0.015em] text-[#C8A96E]">
+                Mathematically
+              </span>{' '}
               <span className="font-[family-name:var(--font-editorial)] font-normal italic tracking-[-0.015em] text-[#F4F0E8]">
-                alpha.
+                invest.
               </span>
             </motion.h1>
 
             <motion.p
               {...reveal(0.16)}
-              className="mt-5 max-w-[480px] text-[15px] leading-6 text-[#D4D4D8]/85 sm:text-[15.5px] sm:leading-7"
+              className="mt-5 max-w-[490px] text-[15px] leading-6 text-[#D4D4D8]/85 sm:text-[15.5px] sm:leading-7"
             >
-              Research, backtest, and statistically stress-test quantitative strategies in a deterministic Rust
-              environment before capital is at risk.
+              Research, backtest, and statistically stress-test quantitative strategies across US and Indian markets
+              before capital is at risk.
             </motion.p>
 
-            {/* Quick-glance quantitative proof badges */}
-            <motion.div
-              {...reveal(0.2)}
-              className="mt-6 flex flex-wrap items-center gap-2.5"
-              aria-label="Platform highlights"
-            >
-              {[
-                { value: '0 unsafe', label: 'Rust Engine' },
-                { value: '9-Check', label: 'Survival Lab' },
-                { value: 'NSE · BSE · US', label: 'Multi-Asset' },
-              ].map((badge) => (
-                <div
-                  key={badge.label}
-                  className="inline-flex items-center gap-2 rounded-full border border-[#F4F0E8]/15 bg-[#111116]/85 px-3.5 py-1.5 backdrop-blur-sm"
-                >
-                  <span className="font-mono text-[11px] font-semibold text-[#C8A96E]">{badge.value}</span>
-                  <span className="text-[11px] text-[#D4D4D8]/80">{badge.label}</span>
-                </div>
-              ))}
-            </motion.div>
-
-            <motion.div {...reveal(0.24)} className="mt-7 flex flex-wrap items-center gap-3.5">
+            <motion.div {...reveal(0.24)} className="mt-8 flex flex-wrap items-center gap-3.5">
               <button
                 type="button"
                 onClick={launch}
@@ -245,7 +223,7 @@ export function Hero() {
                 href="#features"
                 className="inline-flex items-center gap-2 rounded-full border border-[#F4F0E8]/25 bg-[#070709]/50 px-6 py-3 text-sm font-medium text-[#F4F0E8] backdrop-blur-sm transition-all hover:border-[#C8A96E]/60 hover:text-[#C8A96E]"
               >
-                Explore Methodology
+                Explore Features
               </a>
             </motion.div>
 
@@ -257,45 +235,17 @@ export function Hero() {
               Scroll to explore <ArrowDown className="h-3 w-3" />
             </motion.a>
           </div>
-
-          {/* Upper-Right Volatility Readout + Sparkline */}
-          <motion.div
-            {...reveal(0.2)}
-            className="hidden justify-end lg:col-span-6 lg:flex"
-          >
-            <div className="flex items-center gap-5 pt-2">
-              <div className="text-right font-mono tabular-nums">
-                <p className="text-[10px] uppercase tracking-[0.22em] text-[#A1A1AA]">Volatility (30D · Sample)</p>
-                <p className="mt-1 flex items-baseline justify-end gap-2 text-xl font-semibold text-[#F4F0E8]">
-                  18.42 <span className="text-xs font-medium text-emerald-400">▲ +1.12%</span>
-                </p>
-              </div>
-              <svg viewBox="0 0 88 32" className="h-8 w-20" aria-hidden>
-                <path
-                  d="M2,24 L14,21 L24,25 L34,15 L44,18 L56,10 L68,14 L86,5"
-                  fill="none"
-                  stroke="#F4F0E8"
-                  strokeOpacity="0.75"
-                  strokeWidth="1.4"
-                />
-              </svg>
-            </div>
-          </motion.div>
         </div>
       </motion.div>
 
-      {/* Bottom MathVest Signature & Engine Strip */}
+      {/* Bottom MathVest Signature Strip */}
       <motion.div
         {...reveal(0.34)}
         className="relative mx-auto flex w-full max-w-[1380px] flex-wrap items-center justify-between gap-4 border-t border-[#F4F0E8]/10 px-6 py-4 font-mono text-[10.5px] tracking-[0.08em] text-[#A1A1AA] sm:px-10"
       >
         <div className="flex items-center gap-4">
-          <span className="font-semibold tracking-[0.2em] text-[#F4F0E8]">MathVest</span>
-          <span className="text-[#A1A1AA]/70">RESEARCH FIRST · ZERO LOOK-AHEAD</span>
-        </div>
-        <div className="hidden items-center gap-6 md:flex">
-          <span>Std-only Rust (0 unsafe)</span>
-          <span>DSR · PBO / CSCV · Holdout Vault</span>
+          <span className="font-semibold tracking-[0.2em] text-[#F4F0E8]">MATHVEST</span>
+          <span className="text-[#A1A1AA]/70">MATHEMATICALLY INVEST · RESEARCH FIRST</span>
         </div>
         <Link href="/learn" className="inline-flex items-center gap-1.5 text-[#C8A96E] transition hover:text-[#F4F0E8]">
           Learning Center <ArrowRight className="h-3 w-3" />

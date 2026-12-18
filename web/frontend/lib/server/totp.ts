@@ -9,7 +9,7 @@ export const TOTP_PERIOD_S = 30;
 export const TOTP_DIGITS = 6;
 /** Accept the previous and next step too (clock drift between phone and server). */
 export const TOTP_WINDOW = 1;
-export const ISSUER = 'Spectra Labs';
+export const ISSUER = 'MathVest';
 
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 

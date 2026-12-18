@@ -5,7 +5,7 @@ import { Terms } from '@/components/landing/Terms';
 
 export const metadata: Metadata = {
   title: 'Terms and Conditions',
-  description: 'Terms and conditions for using the Spectra Labs quantitative research platform.',
+  description: 'Terms and conditions for using the MathVest quantitative research platform.',
 };
 
 export default function TermsPage() {

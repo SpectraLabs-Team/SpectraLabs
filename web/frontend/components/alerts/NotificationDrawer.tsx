@@ -253,7 +253,7 @@ export function NotificationDrawer() {
                 <span>Alert & Channel Settings</span>
                 <ExternalLink className="h-3 w-3 opacity-60" />
               </Link>
-              <span className="text-[11px] text-ink/35 font-mono">SpectraLabs Alerts</span>
+              <span className="text-[11px] text-ink/35 font-mono">MathVest Alerts</span>
             </div>
           </motion.aside>
         </>

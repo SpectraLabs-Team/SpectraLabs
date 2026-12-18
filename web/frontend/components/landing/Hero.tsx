@@ -35,25 +35,39 @@ export function Hero() {
   const [pointer, setPointer] = useState({ x: 0, y: 0 });
   const [modelsReady, setModelsReady] = useState(true);
   const [tickerItems, setTickerItems] = useState(TOP_TICKER_ITEMS);
-  const [isLiveTicker, setIsLiveTicker] = useState(false);
+  const [liveFeed, setLiveFeed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    const loadQuotes = async () => {
+    async function loadQuotes() {
       try {
-        const res = await fetch('/api/market/ticker');
+        const res = await fetch('/api/market/landing-quotes', { cache: 'no-store' });
         if (!res.ok) return;
         const data = await res.json();
-        const valid = Array.isArray(data?.items) ? data.items : [];
-        if (cancelled || valid.length === 0) return;
-        setTickerItems((prev) =>
-          prev.map((p) => valid.find((v: { sym: string }) => v.sym === p.sym) ?? p)
-        );
-        setIsLiveTicker(true);
+        if (!cancelled && data?.ok && data.live && Array.isArray(data.quotes) && data.quotes.length > 0) {
+          const order = ['NIFTY 50', 'S&P 500', 'AAPL', 'MSFT', 'GOOGL'];
+          const mapped = order
+            .map((label) => {
+              const q = data.quotes.find((item: { label: string }) => item.label === label);
+              if (!q) return null;
+              const priceStr =
+                q.currency === 'USD'
+                  ? formatCurrency(q.price)
+                  : Number(q.price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+              const up = Number(q.changePct) >= 0;
+              const deltaStr = `${up ? '+' : ''}${Number(q.changePct).toFixed(2)}%`;
+              return { sym: q.label, price: priceStr, delta: deltaStr, up };
+            })
+            .filter((item): item is { sym: string; price: string; delta: string; up: boolean } => item !== null);
+          if (mapped.length > 0) {
+            setTickerItems(mapped);
+            setLiveFeed(true);
+          }
+        }
       } catch {
-        // keep fallback sample items
+        // Keep fallback quotes if offline
       }
-    };
+    }
     loadQuotes();
     const id = setInterval(loadQuotes, 60_000);
     return () => {
@@ -143,7 +157,7 @@ export function Hero() {
           <div className="flex flex-wrap items-center gap-x-8 gap-y-1 font-mono text-[11px] tabular-nums">
             {tickerItems.map((item) => (
               <span key={item.sym} className="inline-flex items-center gap-2">
-                <span className="h-1.5 w-1.5 rounded-full border border-[#F4F0E8]/25" aria-hidden />
+                <span className={liveFeed ? 'h-1.5 w-1.5 rounded-full bg-emerald-400' : 'h-1.5 w-1.5 rounded-full border border-[#F4F0E8]/25'} aria-hidden />
                 <span className="font-medium text-[#A1A1AA]">{item.sym}</span>
                 <span className="font-semibold text-[#F4F0E8]">{item.price}</span>
                 <span className={item.up ? 'text-emerald-400' : 'text-rose-400'}>
@@ -152,8 +166,8 @@ export function Hero() {
               </span>
             ))}
           </div>
-          <span className="hidden shrink-0 font-mono text-[10px] uppercase tracking-[0.16em] text-[#A1A1AA]/60 xl:inline">
-            {isLiveTicker ? 'Live market feed' : 'Illustrative sample reference'}
+          <span className="hidden shrink-0 font-mono text-[10px] uppercase tracking-[0.16em] text-[#A1A1AA]/75 xl:inline">
+            {liveFeed ? 'Live market feed' : 'Connecting live feed…'}
           </span>
         </div>
       </div>
@@ -270,13 +284,13 @@ export function Hero() {
         </div>
       </motion.div>
 
-      {/* Bottom SpectraLabs Signature & Engine Strip */}
+      {/* Bottom MathVest Signature & Engine Strip */}
       <motion.div
         {...reveal(0.34)}
         className="relative mx-auto flex w-full max-w-[1380px] flex-wrap items-center justify-between gap-4 border-t border-[#F4F0E8]/10 px-6 py-4 font-mono text-[10.5px] tracking-[0.08em] text-[#A1A1AA] sm:px-10"
       >
         <div className="flex items-center gap-4">
-          <span className="font-semibold tracking-[0.2em] text-[#F4F0E8]">SPECTRALABS</span>
+          <span className="font-semibold tracking-[0.2em] text-[#F4F0E8]">MathVest</span>
           <span className="text-[#A1A1AA]/70">RESEARCH FIRST · ZERO LOOK-AHEAD</span>
         </div>
         <div className="hidden items-center gap-6 md:flex">

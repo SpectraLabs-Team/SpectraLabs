@@ -72,7 +72,7 @@ describe('M47 Billing, Razorpay & Statutory GST Engine Tests', () => {
   });
 
   it('SELLER_METADATA enforces statutory Maharashtra entity details', () => {
-    assert.strictEqual(SELLER_METADATA.legalName, 'SpectraLabs Technologies Private Limited');
+    assert.strictEqual(SELLER_METADATA.legalName, 'MathVest Technologies Private Limited');
     assert.strictEqual(SELLER_METADATA.gstin, '27AAPCS1234F1Z5');
     assert.strictEqual(SELLER_METADATA.pan, 'AAPCS1234F');
     assert.strictEqual(SELLER_METADATA.state, 'Maharashtra');

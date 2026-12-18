@@ -53,7 +53,7 @@ export function SignOutConfirmModal({ isOpen, onClose, onConfirm }: SignOutConfi
               <LogOut className="h-6 w-6" />
             </div>
             <h3 id="signout-modal-title" className="mt-4 text-lg font-bold text-ink">
-              Sign out of Spectra Labs?
+              Sign out of MathVest?
             </h3>
             <p className="mt-2 text-sm text-ink/60">
               Are you sure you want to sign out? You will need to log back in to access your workspaces and trading features.

@@ -81,7 +81,7 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
       )}
     >
       <nav className="mx-auto flex h-16 max-w-[1360px] items-center gap-6 px-6 sm:px-8" aria-label="Main">
-        <Link href="/" aria-label="Spectra Labs home" className="shrink-0">
+        <Link href="/" aria-label="MathVest home" className="shrink-0">
           <Logo />
         </Link>
 

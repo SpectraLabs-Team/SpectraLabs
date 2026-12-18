@@ -53,7 +53,7 @@ function NotificationsContent() {
   const [telegramConnected, setTelegramConnected] = useState(false);
   const [telegramChatId, setTelegramChatId] = useState<string | null>(null);
   const [telegramPairingToken, setTelegramPairingToken] = useState<string | null>(null);
-  const [telegramBotUsername, setTelegramBotUsername] = useState<string>('SpectraLabsAlertsBot');
+  const [telegramBotUsername, setTelegramBotUsername] = useState<string>('MathVestAlertsBot');
   const [telegramLoading, setTelegramLoading] = useState(false);
   const [telegramMessage, setTelegramMessage] = useState<string | null>(null);
   const [telegramError, setTelegramError] = useState<string | null>(null);
@@ -786,7 +786,7 @@ function NotificationsContent() {
                     <div>
                       <div className="font-medium text-ink text-sm">Browser Web Push Notifications</div>
                       <div className="text-xs text-ink/60 mt-0.5">
-                        Receive instant browser push notifications on your desktop or mobile device even when SpectraLabs is closed.
+                        Receive instant browser push notifications on your desktop or mobile device even when MathVest is closed.
                       </div>
                     </div>
                   </div>

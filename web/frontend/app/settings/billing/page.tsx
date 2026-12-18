@@ -200,17 +200,17 @@ export default function BillingSettingsPage() {
         razorpay_key_id: checkoutData.razorpay_key_id || '',
         razorpay_order_id: checkoutData.razorpay_order_id || null,
         merchant_upi_id: checkoutData.merchant_upi_id || null,
-        merchant_name: checkoutData.merchant_name || 'SpectraLabs',
+        merchant_name: checkoutData.merchant_name || 'MathVest',
         upi_uri: checkoutData.upi_uri || null,
         plan_tier: checkoutData.plan_tier || planTier,
-        plan_name: checkoutData.plan_name || `SpectraLabs ${planTier.toUpperCase()}`,
+        plan_name: checkoutData.plan_name || `MathVest ${planTier.toUpperCase()}`,
         billing_interval: checkoutData.billing_interval || billingInterval,
         subtotal_paisa: checkoutData.subtotal_paisa || (planTier === 'plus' ? 49900 : planTier === 'pro' ? 119900 : 799900),
         estimated_gst_paisa: checkoutData.estimated_gst_paisa || 0,
         estimated_total_paisa: checkoutData.estimated_total_paisa || 0,
         currency: checkoutData.currency || 'INR',
-        customer_name: checkoutData.customer_name || gstProfile.business_name || 'SpectraLabs Trader',
-        customer_email: checkoutData.customer_email || 'trader@spectralabs.in',
+        customer_name: checkoutData.customer_name || gstProfile.business_name || 'MathVest Trader',
+        customer_email: checkoutData.customer_email || 'trader@MathVest.in',
         customer_phone: checkoutData.customer_phone || '+919876543210',
       };
 
@@ -421,7 +421,7 @@ export default function BillingSettingsPage() {
                     <span className="rounded bg-accent/15 px-2.5 py-0.5 text-[11px] font-semibold text-accent uppercase tracking-wider">
                       Current Subscription
                     </span>
-                    <h2 className="text-lg font-bold text-ink mt-1 capitalize">SpectraLabs {subscription.plan_tier} Plan</h2>
+                    <h2 className="text-lg font-bold text-ink mt-1 capitalize">MathVest {subscription.plan_tier} Plan</h2>
                     <p className="text-xs text-ink/60">
                       Billing Cycle: <span className="capitalize font-medium text-ink">{subscription.billing_interval}</span> &bull; Renewal / Period End:{' '}
                       <span className="font-medium text-ink">

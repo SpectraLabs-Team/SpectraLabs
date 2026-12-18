@@ -150,7 +150,7 @@ export function StrategyStackBuilder() {
             </h2>
           </div>
           <p className="max-w-md text-sm leading-6 text-[#A1A1AA]">
-            Click any layer below to inspect how SpectraLabs turns raw market hypotheses into statistically audited research.
+            Click any layer below to inspect how MathVest turns raw market hypotheses into statistically audited research.
           </p>
         </div>
 
@@ -288,7 +288,7 @@ export function StrategyStackBuilder() {
                   <div className="mt-3 rounded-xl border border-emerald-500/20 bg-emerald-500/[0.05] p-3.5">
                     <div className="flex items-center gap-2 text-xs font-medium text-emerald-300">
                       <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                      <span>With SpectraLabs</span>
+                      <span>With MathVest</span>
                     </div>
                     <p className="mt-1.5 text-xs leading-5 text-[#F4F0E8]/90">{item.spectraWay}</p>
                   </div>

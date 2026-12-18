@@ -190,7 +190,7 @@ export function ProvidersManager({
         csv += `${dateStr},${cleanSym},${b.o},${b.h},${b.l},${b.c},${b.v}\n`;
       }
 
-      setIngestStatus('Uploading dataset to SpectraLabs content-addressed store...');
+      setIngestStatus('Uploading dataset to MathVest content-addressed store...');
       const filename = `${cleanSym.toLowerCase()}-${timeframe.toLowerCase()}-live.csv`;
       const file = new File([csv], filename, { type: 'text/csv' });
       const upload = await uploadFile(file, () => undefined);
@@ -310,7 +310,7 @@ export function ProvidersManager({
                 </span>
               </div>
               <p className="mt-1 text-xs text-ink/70">
-                SpectraLabs natively integrates real-time market data connectors for Crypto (24/7 Spot &amp; Perpetuals),
+                MathVest natively integrates real-time market data connectors for Crypto (24/7 Spot &amp; Perpetuals),
                 Global Equities (US, Indian NSE/BSE, EU), Commodities, and FX rates. Ingest real datasets or schedule automated refreshes.
               </p>
             </div>
@@ -568,7 +568,7 @@ export function ProvidersManager({
                   </span>
                 </div>
                 <p className="mt-0.5 text-xs text-ink/65">
-                  Successfully stored <span className="font-semibold text-ink">{ingestedPreview.rows} bars</span> ({ingestedPreview.timeframe}) from {ingestedPreview.source} into SpectraLabs storage.
+                  Successfully stored <span className="font-semibold text-ink">{ingestedPreview.rows} bars</span> ({ingestedPreview.timeframe}) from {ingestedPreview.source} into MathVest storage.
                 </p>
               </div>
             </div>

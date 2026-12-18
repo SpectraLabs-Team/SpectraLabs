@@ -202,7 +202,7 @@ export function TearSheetModal({
               <div>
                 <div className="flex items-center gap-2">
                   <span className="font-mono text-[11px] font-bold tracking-widest uppercase text-cyan-400 print:text-blue-700">
-                    SPECTRA LABS QUANTITATIVE RESEARCH
+                    MathVest QUANTITATIVE RESEARCH
                   </span>
                   <Badge tone="accent">{reportType}</Badge>
                 </div>
@@ -343,7 +343,7 @@ export function TearSheetModal({
           {/* Footer & Compliance Disclaimer */}
           <div className="border-t border-ink/10 pt-4 print:border-slate-300 text-[10px] text-ink/45 print:text-slate-600 space-y-1 leading-relaxed">
             <p>
-              CONFIDENTIAL & PROPRIETARY — Produced by Spectra Labs Quantitative Risk & Execution Platform.
+              CONFIDENTIAL & PROPRIETARY — Produced by MathVest Quantitative Risk & Execution Platform.
             </p>
             <p>
               Simulated performance and risk statistics are generated under discrete mathematical models and are subject to estimation risk, model assumptions, and data limitations.

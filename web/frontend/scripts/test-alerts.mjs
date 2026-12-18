@@ -136,7 +136,7 @@ describe('formatAlertEmail', () => {
       title: 'Risk limit breached: max drawdown > 5%',
       body: 'Strategy alpha_1 exceeded max drawdown threshold with 6.2%.',
     }));
-    assert.equal(formatted.subject, '[Spectra Labs Alert] Risk limit breached: max drawdown > 5%');
+    assert.equal(formatted.subject, '[MathVest Alert] Risk limit breached: max drawdown > 5%');
     assert.ok(formatted.html.includes('Risk Breach'));
     assert.ok(formatted.html.includes('#F43F5E'));
     assert.ok(formatted.text.includes('/settings/notifications?unsubscribe=1'));
@@ -149,7 +149,7 @@ describe('formatAlertEmail', () => {
       title: 'Backtest <strategy_A & B> finished',
       body: 'Sharpe ratio: 2.1 > 1.5',
     }));
-    assert.equal(formatted.subject, '[Spectra Labs Alert] Backtest <strategy_A & B> finished');
+    assert.equal(formatted.subject, '[MathVest Alert] Backtest <strategy_A & B> finished');
     assert.ok(formatted.html.includes('Backtest Finished'));
     assert.ok(formatted.html.includes('&lt;strategy_A &amp; B&gt;'));
     assert.ok(!formatted.html.includes('<strategy_A & B>'));
@@ -172,7 +172,7 @@ describe('formatAlertEmail', () => {
       title: 'Paper order filled: buy 50 AAPL @ $150.00',
       body: 'Order filled',
     }));
-    assert.equal(fillEmail.subject, '[Spectra Labs Alert] Paper order filled: buy 50 AAPL @ $150.00');
+    assert.equal(fillEmail.subject, '[MathVest Alert] Paper order filled: buy 50 AAPL @ $150.00');
     assert.ok(fillEmail.html.includes('Paper Fill'));
 
     const rejEmail = emailAlerts.formatAlertEmail(alert('pr-1', {
@@ -180,7 +180,7 @@ describe('formatAlertEmail', () => {
       title: 'Paper order rejected: sell TSLA',
       body: 'Insufficient margin',
     }));
-    assert.equal(rejEmail.subject, '[Spectra Labs Alert] Paper order rejected: sell TSLA');
+    assert.equal(rejEmail.subject, '[MathVest Alert] Paper order rejected: sell TSLA');
     assert.ok(rejEmail.html.includes('Paper Rejection'));
     assert.ok(rejEmail.html.includes('#F59E0B'));
   });

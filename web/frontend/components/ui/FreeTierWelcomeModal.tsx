@@ -55,7 +55,7 @@ export function FreeTierWelcomeModal() {
               <span className="inline-flex items-center rounded-full border border-ink/15 bg-ink/5 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-ink/70">
                 Free Starter Plan · ₹0/mo
               </span>
-              <h2 className="mt-1 text-base font-bold text-ink">Welcome to SpectraLabs</h2>
+              <h2 className="mt-1 text-base font-bold text-ink">Welcome to MathVest</h2>
             </div>
           </div>
           <button

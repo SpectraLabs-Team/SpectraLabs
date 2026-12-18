@@ -302,7 +302,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
   }, [analysis]);
 
   return (
-    <div className="space-y-6 pb-12">
+    <div className="space-y-6 pb-12" data-metric="credit_risk_analytics">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">

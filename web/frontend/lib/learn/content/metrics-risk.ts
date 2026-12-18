@@ -491,7 +491,7 @@ export const riskMetrics = [
       'Expected Credit Loss is not a worst-case loss—it is only the probability-weighted average; capital buffers must cover Unexpected Loss.',
       'A low portfolio PD can still hide severe concentration risk if one borrower exceeds 15% of total EAD.',
     ],
-    related: ['value-at-risk', 'herfindahl-index'],
+    related: ['value-at-risk', 'leverage'],
     platformLinks: [{ label: 'Open Credit Risk Analytics', href: '/studio?tab=credit-risk' }],
   }),
 ];

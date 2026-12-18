@@ -430,7 +430,14 @@ export function CompanyResearch() {
                       c.symbol !== profile.symbol &&
                       (!lastToken || c.symbol.toLowerCase().includes(lastToken) || c.name.toLowerCase().includes(lastToken))
                   ).slice(0, 8);
-                  if (matches.length === 0) return null;
+                  if (matches.length === 0) {
+                    if (!lastToken) return null;
+                    return (
+                      <div className="absolute left-0 right-0 top-full z-50 mt-1 rounded-xl border border-ink/15 bg-panel p-2 text-xs text-ink/60 shadow-2xl">
+                        No curated match for <span className="font-mono font-semibold text-ink">{lastToken.toUpperCase()}</span> — press <strong className="text-ink">Compare</strong> to look it up.
+                      </div>
+                    );
+                  }
                   return (
                     <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-60 overflow-y-auto rounded-xl border border-ink/15 bg-panel p-1.5 shadow-2xl">
                       {matches.map((item) => {

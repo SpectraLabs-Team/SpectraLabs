@@ -71,7 +71,7 @@ function parseTradeAnalytics(csv: string) {
   };
 }
 
-function downloadScorecardPng(res: OverfitResponse) {
+function downloadScorecardPng(res: ScorecardResult) {
   const canvas = document.createElement('canvas');
   canvas.width = 960;
   canvas.height = 500;
@@ -103,8 +103,8 @@ function downloadScorecardPng(res: OverfitResponse) {
   ctx.fillText(res.grade, 836, 112);
 
   const boxes = [
-    ['Deflated Sharpe (DSR)', `${res.deflated_sharpe_pct.toFixed(1)}%`],
-    ['Overfit Risk (PBO)', `${res.pbo_overfit_prob_pct.toFixed(1)}%`],
+    ['Deflated Sharpe (DSR)', `${(res.dsr_probability * 100).toFixed(1)}%`],
+    ['Overfit Risk (PBO)', `${(res.pbo_estimate * 100).toFixed(1)}%`],
     ['Annualized Sharpe', res.annualized_sharpe.toFixed(2)],
     ['Win Rate / Max DD', `${res.win_rate_pct.toFixed(1)}% / ${res.max_drawdown_pct.toFixed(1)}%`],
   ];
@@ -487,8 +487,8 @@ export default function PublicScorecardPage() {
                     if (!stats) return null;
                     const checks = [
                       { label: `Sample Size ≥ 100 (${stats.tradeCount})`, ok: stats.tradeCount >= 100 },
-                      { label: `DSR ≥ 95% (${result.deflated_sharpe_pct.toFixed(1)}%)`, ok: result.deflated_sharpe_pct >= 95 },
-                      { label: `PBO < 25% (${result.pbo_overfit_prob_pct.toFixed(1)}%)`, ok: result.pbo_overfit_prob_pct < 25 },
+                      { label: `DSR ≥ 95% (${(result.dsr_probability * 100).toFixed(1)}%)`, ok: result.dsr_probability * 100 >= 95 },
+                      { label: `PBO < 25% (${(result.pbo_estimate * 100).toFixed(1)}%)`, ok: result.pbo_estimate * 100 < 25 },
                     ];
                     const W = 520;
                     const H = 96;

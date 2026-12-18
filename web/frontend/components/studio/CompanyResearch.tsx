@@ -404,7 +404,7 @@ export function CompanyResearch() {
           <Ratios profile={profile} />
           <Scorecard profile={profile} />
 
-          <GlassCard data-tour="research-search" className="relative z-20 overflow-visible p-5">
+          <GlassCard data-tour="research-search" className="relative z-30 overflow-visible p-5">
             <SectionTitle>Peer table</SectionTitle>
             <form onSubmit={comparePeers} className="mt-3 flex flex-col gap-2 sm:flex-row">
               <div className="relative flex-1">
@@ -473,7 +473,7 @@ export function CompanyResearch() {
             {peers && <PeerTable peers={peers} />}
           </GlassCard>
 
-          <GlassCard data-tour="research-search" className="relative z-20 overflow-visible p-5">
+          <GlassCard data-tour="research-search" className="relative z-10 overflow-visible p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <SectionTitle>Valuation history</SectionTitle>
               <Segmented

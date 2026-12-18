@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { BookOpen, Bot, Briefcase, Building2, ChevronDown, ChevronsLeft, ChevronsRight, Compass, Cpu, CreditCard, Database, Eye, EyeOff, FileCode2, FlaskConical, LayoutDashboard, LineChart, Lock, LogOut, Menu, Newspaper, PlugZap, RotateCcw, ShieldAlert, ShieldCheck, Sliders, Sparkles, TrendingUp, X } from 'lucide-react';
+import { BookOpen, Bot, Briefcase, Building2, ChevronDown, ChevronsLeft, ChevronsRight, Compass, Cpu, CreditCard, Database, Eye, EyeOff, FileCode2, FlaskConical, GitCompareArrows, LayoutDashboard, LineChart, Lock, LogOut, Menu, Network, Newspaper, PlugZap, RotateCcw, Scale, ShieldAlert, ShieldCheck, Sliders, Sparkles, TrendingUp, X } from 'lucide-react';
 import { RolePill } from '@/components/landing/Header';
 import { HelpMenu } from '@/components/onboarding/HelpMenu';
 import { useTour } from '@/components/onboarding/OnboardingTour';
@@ -55,9 +55,9 @@ export const TABS: { id: StudioTab; label: string; short: string; group: TabGrou
   { id: 'portfolio', label: 'Portfolio Studio', short: 'Portfolio', group: 'Risk & Execution', summary: 'Manage holdings, concentration (HHI), and volatility.', icon: Briefcase },
   { id: 'risk', label: 'Risk & Stress Lab', short: 'Risk', group: 'Risk & Execution', summary: 'Monte Carlo VaR/CVaR, tail risk, and stress scenarios.', icon: ShieldAlert },
   { id: 'risk-center', label: 'Risk Center & Controls', short: 'Risk Center', group: 'Risk & Execution', summary: 'Exposure limits, kill switches, and pre-trade risk audits.', icon: ShieldCheck },
-  { id: 'credit-risk', label: 'Credit Risk Analytics', short: 'Credit Risk', group: 'Risk & Execution', summary: 'PD, LGD, EAD, 12m/Lifetime ECL, rating migrations, and stress tests.', icon: ShieldAlert },
-  { id: 'counterparty-risk', label: 'Counterparty Credit Risk', short: 'Counterparty', group: 'Risk & Execution', summary: 'Current exposure, PFE, EPE, collateral, netting, and wrong-way risk.', icon: ShieldAlert },
-  { id: 'credit-spread-risk', label: 'Credit Spread Risk', short: 'Credit Spread', group: 'Risk & Execution', summary: 'Spread duration, CS01, credit spread VaR/CVaR, and shock valuation.', icon: ShieldAlert },
+  { id: 'credit-risk', label: 'Credit Risk Analytics', short: 'Credit Risk', group: 'Risk & Execution', summary: 'PD, LGD, EAD, 12m/Lifetime ECL, rating migrations, and stress tests.', icon: Scale },
+  { id: 'counterparty-risk', label: 'Counterparty Credit Risk', short: 'Counterparty', group: 'Risk & Execution', summary: 'Current exposure, PFE, EPE, collateral, netting, and wrong-way risk.', icon: Network },
+  { id: 'credit-spread-risk', label: 'Credit Spread Risk', short: 'Credit Spread', group: 'Risk & Execution', summary: 'Spread duration, CS01, credit spread VaR/CVaR, and shock valuation.', icon: GitCompareArrows },
   { id: 'paper', label: 'Paper Trading & Execution', short: 'Paper Trading', group: 'Risk & Execution', summary: 'Live market charts, simulated orders, and gap analysis.', icon: TrendingUp },
   { id: 'data', label: 'Data & Instruments', short: 'Data', group: 'System & Data', summary: 'Datasets, ingest pipelines, options, futures, and bonds.', icon: Database },
   { id: 'benchmark', label: 'Hardware Benchmarks', short: 'Benchmarks', group: 'System & Data', summary: 'Rust vs. NumPy Monte Carlo throughput and latency benchmarks.', icon: Cpu },
@@ -105,7 +105,7 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
             <div className="min-w-0">
               <p className="truncate text-sm font-medium text-ink">{user ? displayName(user) : 'Research Workspace'}</p>
               <span className="mt-0.5 inline-flex items-center rounded-full border border-ink/15 bg-ink/[0.05] px-1.5 py-px text-[10px] font-medium text-ink/75">
-                {personaLabel ?? tierMeta.label} · {user?.role === 'admin' ? 'Admin' : 'v0.7.0'}
+                {user?.role === 'admin' ? `${personaLabel ?? tierMeta.label} · Admin` : (personaLabel ?? tierMeta.label)}
               </span>
             </div>
           )}

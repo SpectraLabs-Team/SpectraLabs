@@ -1634,7 +1634,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
               onClick={() => setTradingMode('india_fo')}
               className={cn(
                 'rounded-lg px-3 py-1.5 transition',
-                tradingMode === 'india_fo' ? 'bg-cyan-500/20 text-cyan-300 shadow-sm' : 'text-ink/55 hover:text-ink'
+                tradingMode === 'india_fo' ? 'bg-cyan-500/20 text-cyan-800 dark:text-cyan-200 shadow-sm' : 'text-ink/55 hover:text-ink'
               )}
             >
               India F&O (BYOK)

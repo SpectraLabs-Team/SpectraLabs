@@ -23,7 +23,6 @@ export function Footer({ className }: { className?: string }) {
           <Link href="/terms" className="whitespace-nowrap transition hover:text-ink">Terms</Link>
           <Link href="/privacy" className="whitespace-nowrap transition hover:text-ink">Privacy</Link>
           <a href="mailto:MathVest.team@gmail.com?subject=Spectra%20Labs%20Contact" className="whitespace-nowrap transition hover:text-ink">Contact us</a>
-          <span className="whitespace-nowrap">v0.7.0</span>
           <span className="whitespace-nowrap">Proprietary · all rights reserved</span>
         </div>
       </div>

@@ -402,8 +402,8 @@ export function IndianBrokerPanel() {
                 >
                   <div className="flex items-center justify-between">
                     <div>
-                      <div className="flex items-center gap-2">
-                        <span className="whitespace-nowrap text-sm font-medium text-ink">{v.label}</span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-medium text-ink">{v.label}</span>
                         {v.info?.connected ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
                             <CheckCircle2 className="h-3 w-3" /> Connected ({v.info.masked_id})

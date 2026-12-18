@@ -98,6 +98,7 @@ const CREDIT_GLOSSARY = [
 
 export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioTab) => void }) {
   const [section, setSection] = useState<CreditSection>('overview');
+  const [activePreset, setActivePreset] = useState<string>('');
   const [facilities, setFacilities] = useState<CreditFacilityInput[]>([]);
   const [dataOrigin, setDataOrigin] = useState<'illustrative_sample' | 'user_input'>('illustrative_sample');
   const [confidence, setConfidence] = useState<number>(0.999);
@@ -356,9 +357,10 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
             </button>
             <select
               aria-label="Load portfolio preset"
-              defaultValue=""
+              value={activePreset}
               onChange={(e) => {
                 const preset = e.target.value;
+                setActivePreset(preset);
                 if (!preset) return;
                 const toFac = (
                   facility_id: string,
@@ -415,7 +417,6 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                   setDataOrigin('user_input');
                   void runAnalysis(next, confidence, horizonYears);
                 }
-                e.target.value = '';
               }}
               className="rounded-lg border border-ink/15 bg-surface px-2.5 py-1.5 text-xs text-ink"
             >

@@ -313,12 +313,19 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
             >
               Learn more →
             </Link>
+            {analysis && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/80 bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-900">
+                {dataOrigin === 'illustrative_sample' ? 'Illustrative Sample' : 'User Book'} ·{' '}
+                {(analysis.summary.completeness_ratio * 100).toFixed(0)}% Complete
+              </span>
+            )}
           </div>
           <p className="mt-1 text-sm text-ink/65">
             Institutional default modeling, 12-month &amp; lifetime ECL, Vasicek Unexpected Loss, Markov rating migration, concentration HHI, and portfolio stress testing.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center justify-between gap-2 pt-1">
+          <div className="flex flex-wrap items-center gap-2">
             <select
               aria-label="Credit VaR confidence level"
               value={confidence}
@@ -347,14 +354,8 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
               <Plus className="h-3.5 w-3.5" />
               Add Facility
             </button>
-            <button
-              type="button"
-              onClick={() => void loadSampleBook()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-accent/35 bg-accent/15 px-3 py-1.5 text-xs font-medium text-ink transition hover:bg-accent/25"
-            >
-              <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
-              Reload Sample Book
-            </button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
             <select
               aria-label="Load portfolio preset"
               value={activePreset}
@@ -499,6 +500,16 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
             >
               Export CSV
             </button>
+            <button
+              type="button"
+              onClick={() => void loadSampleBook()}
+              title="Reload Sample Book"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-2.5 py-1.5 text-xs font-medium text-ink/75 transition hover:bg-ink/5 hover:text-ink"
+            >
+              <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
+              Reset
+            </button>
+          </div>
         </div>
       </div>
 
@@ -612,13 +623,6 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
 
       {analysis && (
         <>
-          <DataOriginBanner
-            origin={dataOrigin}
-            completenessRatio={analysis.summary.completeness_ratio}
-            incompleteCount={analysis.summary.incomplete_count}
-            warnings={analysis.warnings}
-          />
-
           {/* KPI Strip (4 focused cards) */}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <RiskKpiCard
@@ -632,21 +636,18 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
               value={fmtUsd(analysis.summary.total_ecl_12m, true)}
               subtext={`Loss rate: ${fmtPct(analysis.summary.expected_loss_rate, 3)} · Lifetime: ${fmtUsd(analysis.summary.total_ecl_lifetime, true)}`}
               badge="model"
-              tone="accent"
             />
             <RiskKpiCard
               label={`Unexpected Loss (${(analysis.summary.confidence * 100).toFixed(2)}% IRB)`}
               value={fmtUsd(analysis.summary.total_ul_vasicek, true)}
               subtext={`Credit VaR: ${fmtUsd(analysis.summary.total_credit_var, true)}`}
               badge="model"
-              tone="warning"
             />
             <RiskKpiCard
               label="Borrower HHI"
               value={analysis.concentration.borrower_hhi.toFixed(3)}
               subtext={`${hhiLabel(analysis.concentration.borrower_hhi)} · Top 1: ${fmtPct(analysis.concentration.top_1_borrower_share, 1)}`}
               badge="observed"
-              tone={analysis.concentration.borrower_hhi >= 0.25 ? 'danger' : 'profit'}
             />
           </div>
 

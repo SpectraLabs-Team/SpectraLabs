@@ -1416,7 +1416,7 @@ test('totp: RFC 6238 test vectors, base32, otpauth URI, ±1 step window', () => 
   assert.throws(() => totp.base32Decode('M1'), /invalid base32/);
 
   const uri = totp.otpauthUri('a@b.com', sec);
-  assert.match(uri, /^otpauth:\/\/totp\/Spectra%20Labs%3Aa%40b\.com\?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=Spectra%20Labs&algorithm=SHA1&digits=6&period=30$/);
+  assert.match(uri, /^otpauth:\/\/totp\/MathVest%3Aa%40b\.com\?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=MathVest&algorithm=SHA1&digits=6&period=30$/);
 
   const now = 1_800_000_000_000;
   const step = totp.stepAt(now);

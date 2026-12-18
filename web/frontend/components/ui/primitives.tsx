@@ -1,8 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Loader2 } from 'lucide-react';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { type ReactNode, useRef } from 'react';
 import { cn } from '@/lib/utils';
 
@@ -136,8 +135,45 @@ export function Badge({ children, tone = 'neutral', className }: { children: Rea
   return <span className={cn('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider', tones[tone], className)}>{children}</span>;
 }
 
+const LOADER_TICKS = ['+0.42', '1.84', '-0.19', '2.15', '+0.73', '-0.08', '1.96', '+0.31'];
+
+/**
+ * Financial-data-inspired vertical numerical stream loader (no fake progress percentages).
+ */
+export function NumericMarketLoader({ className, label = 'Computing' }: { className?: string; label?: string }) {
+  const reduce = useReducedMotion();
+  return (
+    <span
+      className={cn('inline-flex items-center gap-2 font-mono text-[11px] tabular-nums leading-none', className)}
+      role="status"
+      aria-label={label}
+    >
+      <span
+        aria-hidden
+        className="relative inline-flex h-4 w-11 overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,black_22%,black_78%,transparent)]"
+      >
+        {reduce ? (
+          <span className="flex h-4 items-center text-accent">+0.42</span>
+        ) : (
+          <motion.span
+            className="flex flex-col text-accent"
+            animate={{ y: ['0%', '-50%'] }}
+            transition={{ duration: 2.8, ease: 'linear', repeat: Infinity }}
+          >
+            {[...LOADER_TICKS, ...LOADER_TICKS].map((val, idx) => (
+              <span key={idx} className="flex h-4 items-center justify-end pr-0.5 tracking-tight">
+                {val}
+              </span>
+            ))}
+          </motion.span>
+        )}
+      </span>
+    </span>
+  );
+}
+
 export function Spinner({ className }: { className?: string }) {
-  return <Loader2 className={cn('h-4 w-4 animate-spin', className)} aria-hidden />;
+  return <NumericMarketLoader className={className} />;
 }
 
 /** A number that cross-fades when it changes. */

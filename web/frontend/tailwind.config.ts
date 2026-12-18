@@ -14,11 +14,11 @@ const config: Config = {
         canvas: v('canvas'),
         panel: v('panel'),
         ink: v('ink'),
-        accent: { DEFAULT: v('accent'), ice: v('accent-ice'), electric: '#00F2FE', violet: v('violet') },
+        accent: { DEFAULT: v('accent'), ice: v('accent-ice'), electric: '#C8A96E', violet: v('violet') },
         profit: v('profit'),
         loss: v('loss'),
         caution: v('caution'),
-        onaccent: '#03131A',
+        onaccent: '#09090C',
       },
       fontFamily: {
         sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'system-ui', 'sans-serif'],
@@ -30,7 +30,7 @@ const config: Config = {
         panel: 'var(--panel-shadow)',
       },
       backgroundImage: {
-        'accent-gradient': 'linear-gradient(135deg, #00F2FE 0%, #38BDF8 55%, #4F8BFF 100%)',
+        'accent-gradient': 'linear-gradient(135deg, #E2CA99 0%, #C8A96E 55%, #9E7E43 100%)',
       },
       keyframes: {
         'pulse-dot': { '0%,100%': { opacity: '1', transform: 'scale(1)' }, '50%': { opacity: '0.45', transform: 'scale(0.85)' } },

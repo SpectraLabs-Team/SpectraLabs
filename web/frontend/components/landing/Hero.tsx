@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
@@ -16,6 +16,7 @@ export function Hero() {
   const sectionRef = useRef<HTMLElement>(null);
   const tickerRef = useRef<HTMLDivElement>(null);
   const launch = useLaunchStudio();
+  const [liveFeed, setLiveFeed] = useState(false);
 
   const rise = (delay: number) =>
     reduce
@@ -110,10 +111,10 @@ export function Hero() {
         {/* Bottom Tickers riding the wave troughs */}
         <div ref={tickerRef} className="relative mt-8 lg:mt-2">
           <div className="flex flex-wrap items-end justify-center gap-3 sm:gap-5 lg:justify-between lg:px-[6%]">
-            <TickerChips />
+            <TickerChips onFeedStatus={setLiveFeed} />
           </div>
-          <p className="mt-2 text-center font-mono text-[10px] tracking-wide text-slate-500 lg:absolute lg:-bottom-5 lg:right-[6%] lg:mt-0">
-            Illustrative quotes · no live market feed
+          <p className="mt-2 text-center font-mono text-[10px] tracking-wide text-slate-400 lg:absolute lg:-bottom-5 lg:right-[6%] lg:mt-0">
+            {liveFeed ? 'Live market feed' : 'Connecting live market feed…'}
           </p>
         </div>
       </div>

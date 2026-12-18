@@ -34,6 +34,47 @@ export function Hero() {
   const launch = useLaunchStudio();
   const [pointer, setPointer] = useState({ x: 0, y: 0 });
   const [modelsReady, setModelsReady] = useState(true);
+  const [tickerItems, setTickerItems] = useState(TOP_TICKER_ITEMS);
+  const [liveFeed, setLiveFeed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadQuotes() {
+      try {
+        const res = await fetch('/api/market/landing-quotes', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!cancelled && data?.ok && data.live && Array.isArray(data.quotes) && data.quotes.length > 0) {
+          const order = ['NIFTY 50', 'S&P 500', 'AAPL', 'MSFT', 'GOOGL'];
+          const mapped = order
+            .map((label) => {
+              const q = data.quotes.find((item: { label: string }) => item.label === label);
+              if (!q) return null;
+              const priceStr =
+                q.currency === 'USD'
+                  ? formatCurrency(q.price)
+                  : Number(q.price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+              const up = Number(q.changePct) >= 0;
+              const deltaStr = `${up ? '+' : ''}${Number(q.changePct).toFixed(2)}%`;
+              return { sym: q.label, price: priceStr, delta: deltaStr, up };
+            })
+            .filter((item): item is { sym: string; price: string; delta: string; up: boolean } => item !== null);
+          if (mapped.length > 0) {
+            setTickerItems(mapped);
+            setLiveFeed(true);
+          }
+        }
+      } catch {
+        // Keep fallback quotes if offline
+      }
+    }
+    loadQuotes();
+    const id = setInterval(loadQuotes, 60_000);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, []);
 
   useEffect(() => {
     if (reduce) return;
@@ -114,9 +155,9 @@ export function Hero() {
       <div className="relative mt-16 border-y border-[#F4F0E8]/[0.08] bg-[#070709]/75 backdrop-blur-sm">
         <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-4 px-6 py-2.5 sm:px-10">
           <div className="flex flex-wrap items-center gap-x-8 gap-y-1 font-mono text-[11px] tabular-nums">
-            {TOP_TICKER_ITEMS.map((item) => (
+            {tickerItems.map((item) => (
               <span key={item.sym} className="inline-flex items-center gap-2">
-                <span className="h-1.5 w-1.5 rounded-full border border-[#F4F0E8]/25" aria-hidden />
+                <span className={liveFeed ? 'h-1.5 w-1.5 rounded-full bg-emerald-400' : 'h-1.5 w-1.5 rounded-full border border-[#F4F0E8]/25'} aria-hidden />
                 <span className="font-medium text-[#A1A1AA]">{item.sym}</span>
                 <span className="font-semibold text-[#F4F0E8]">{item.price}</span>
                 <span className={item.up ? 'text-emerald-400' : 'text-rose-400'}>
@@ -125,8 +166,8 @@ export function Hero() {
               </span>
             ))}
           </div>
-          <span className="hidden shrink-0 font-mono text-[10px] uppercase tracking-[0.16em] text-[#A1A1AA]/60 xl:inline">
-            Illustrative sample reference
+          <span className="hidden shrink-0 font-mono text-[10px] uppercase tracking-[0.16em] text-[#A1A1AA]/75 xl:inline">
+            {liveFeed ? 'Live market feed' : 'Connecting live feed…'}
           </span>
         </div>
       </div>

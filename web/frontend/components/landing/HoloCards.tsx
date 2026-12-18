@@ -36,11 +36,13 @@ function bridgePath(seed: number, change: number, steps = 78): number[] {
 }
 
 const EMERALD = '#10B981';
+const ROSE = '#F43F5E';
 
-function Sparkline({ points }: { points: number[] }) {
+function Sparkline({ points, positive }: { points: number[]; positive: boolean }) {
   const reduce = useReducedMotion();
   const lo = Math.min(...points);
   const hi = Math.max(...points);
+  const stroke = positive ? EMERALD : ROSE;
   const d = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${((i / (points.length - 1)) * 84).toFixed(1)},${(28 - ((p - lo) / (hi - lo || 1)) * 24).toFixed(1)}`).join(' ');
   return (
     <svg viewBox="0 0 84 30" className="h-8 w-[84px] overflow-visible" aria-hidden>
@@ -48,11 +50,11 @@ function Sparkline({ points }: { points: number[] }) {
         key={d}
         d={d}
         fill="none"
-        stroke={EMERALD}
+        stroke={stroke}
         strokeWidth={1.8}
         strokeLinecap="round"
         strokeLinejoin="round"
-        style={{ filter: `drop-shadow(0 0 5px ${EMERALD})` }}
+        style={{ filter: `drop-shadow(0 0 5px ${stroke})` }}
         initial={reduce ? false : { pathLength: 0 }}
         animate={{ pathLength: 1 }}
         transition={{ duration: 1.2, ease: 'easeOut' }}
@@ -61,43 +63,89 @@ function Sparkline({ points }: { points: number[] }) {
   );
 }
 
-/** Ticker chips: symbol, sample-book price, an illustrative day move and a matching green sparkline. */
-export function TickerChips() {
+interface LiveLandingQuote {
+  symbol: string;
+  label: string;
+  price: number;
+  changePct: number;
+}
+
+/** Ticker chips: live market quotes from `/api/market/landing-quotes` with graceful sample-book fallback. */
+export function TickerChips({ onFeedStatus }: { onFeedStatus?: (live: boolean) => void }) {
   const reduce = useReducedMotion();
   const [tick, setTick] = useState(0);
+  const [liveQuotes, setLiveQuotes] = useState<LiveLandingQuote[] | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      try {
+        const res = await fetch('/api/market/landing-quotes', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!cancelled && data?.ok && data.live && Array.isArray(data.quotes) && data.quotes.length > 0) {
+          setLiveQuotes(data.quotes);
+          onFeedStatus?.(true);
+        }
+      } catch {
+        // Keep fallback quotes if offline
+      }
+    }
+    load();
+    const refreshId = setInterval(load, 60_000);
+    return () => {
+      cancelled = true;
+      clearInterval(refreshId);
+    };
+  }, [onFeedStatus]);
+
   useEffect(() => {
     if (reduce) return;
     const id = setInterval(() => setTick((t) => t + 1), 6000);
     return () => clearInterval(id);
   }, [reduce]);
+
   const chips = useMemo(
     () =>
       QUOTES.map((q, k) => {
-        const p = SAMPLE.find((x) => x.symbol === q.sym);
-        return { ...q, price: p?.price ?? 0, path: bridgePath(1000 * (k + 1) + tick * 7919, q.change) };
+        const liveMatch = liveQuotes?.find((x) => x.symbol === q.sym || x.label === q.sym);
+        const samplePos = SAMPLE.find((x) => x.symbol === q.sym);
+        const price = liveMatch ? liveMatch.price : (samplePos?.price ?? 0);
+        const changeDecimal = liveMatch ? liveMatch.changePct / 100 : q.change;
+        return {
+          ...q,
+          price,
+          change: changeDecimal,
+          path: bridgePath(1000 * (k + 1) + tick * 7919, changeDecimal),
+        };
       }),
-    [tick],
+    [liveQuotes, tick],
   );
 
   return (
     <>
-      {chips.map((c, i) => (
-        <motion.div key={c.sym} initial={reduce ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 + i * 0.12, duration: 0.6 }} className={cn(i === 1 && 'lg:-translate-y-6')}>
-          <div className="animate-float" style={{ animationDelay: `${i * 1.7}s` }}>
-            <div className="flex items-center gap-3 rounded-xl border border-cyan-300/25 bg-[#06122a]/[0.88] py-2.5 pl-3 pr-4 shadow-[0_0_28px_-8px_rgba(34,211,238,0.6),inset_0_1px_0_rgba(255,255,255,0.06)]">
-              <span className={cn('flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br font-mono text-[12px] font-bold ring-1 ring-white/10', c.tile)}>{c.sym.slice(0, 2)}</span>
-              <div>
-                <p className="text-[13px] font-semibold leading-4 text-white">{c.sym}</p>
-                <p className="num text-[15px] leading-5 text-white">{formatCurrency(c.price, 2)}</p>
-                <p className="num text-[12.5px] font-semibold leading-4 text-emerald-400 drop-shadow-[0_0_6px_rgba(16,185,129,0.6)]">+{(c.change * 100).toFixed(2)}%</p>
-              </div>
-              <div className="ml-1">
-                <Sparkline points={c.path} />
+      {chips.map((c, i) => {
+        const positive = c.change >= 0;
+        return (
+          <motion.div key={c.sym} initial={reduce ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 + i * 0.12, duration: 0.6 }} className={cn(i === 1 && 'lg:-translate-y-6')}>
+            <div className="animate-float" style={{ animationDelay: `${i * 1.7}s` }}>
+              <div className="flex items-center gap-3 rounded-xl border border-cyan-300/25 bg-[#06122a]/[0.88] py-2.5 pl-3 pr-4 shadow-[0_0_28px_-8px_rgba(34,211,238,0.6),inset_0_1px_0_rgba(255,255,255,0.06)]">
+                <span className={cn('flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br font-mono text-[12px] font-bold ring-1 ring-white/10', c.tile)}>{c.sym.slice(0, 2)}</span>
+                <div>
+                  <p className="text-[13px] font-semibold leading-4 text-white">{c.sym}</p>
+                  <p className="num text-[15px] leading-5 text-white">{formatCurrency(c.price, 2)}</p>
+                  <p className={cn('num text-[12.5px] font-semibold leading-4', positive ? 'text-emerald-400 drop-shadow-[0_0_6px_rgba(16,185,129,0.6)]' : 'text-rose-400 drop-shadow-[0_0_6px_rgba(244,63,94,0.5)]')}>
+                    {positive ? '+' : ''}{(c.change * 100).toFixed(2)}%
+                  </p>
+                </div>
+                <div className="ml-1">
+                  <Sparkline points={c.path} positive={positive} />
+                </div>
               </div>
             </div>
-          </div>
-        </motion.div>
-      ))}
+          </motion.div>
+        );
+      })}
     </>
   );
 }

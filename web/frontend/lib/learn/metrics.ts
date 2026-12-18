@@ -729,7 +729,6 @@ export const metricDefinitions = {
   credit_risk_analytics: {
     name: 'Credit Risk & Basel IRB',
     shortDescription: 'Borrower default risk: PD, LGD, EAD, 12M/Lifetime ECL (IFRS 9), and Vasicek Unexpected Loss.',
-    formula: 'ECL = EAD × PD × LGD',
     category: 'risk',
     learnPath: '/learn/metrics/credit-risk-analytics',
   },

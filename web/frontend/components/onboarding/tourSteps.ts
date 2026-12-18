@@ -31,6 +31,15 @@ export const MAIN_TOUR: TourStep[] = [
     side: 'right',
   },
   {
+    id: 'intelligence',
+    tab: 'intelligence',
+    requiresTab: 'intelligence',
+    title: 'Market Intelligence & News',
+    body: 'Track trending financial news, stocks in the news, entity-resolved company sentiment, and SEC/NSE/BSE corporate events from verified market feeds.',
+    targets: ['nav-intelligence', 'studio-main'],
+    side: 'right',
+  },
+  {
     id: 'alpha',
     tab: 'alpha',
     requiresTab: 'alpha',

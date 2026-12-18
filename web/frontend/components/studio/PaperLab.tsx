@@ -2463,8 +2463,8 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
               </span>
             </div>
             <div className="flex justify-between border-t border-ink/10 pt-1.5 font-semibold">
-              <span className="text-ink/70">Estimated Total:</span>
-              <span className="text-accent font-bold">
+              <span className="text-ink/80">Estimated Total:</span>
+              <span className="text-ink font-bold">
                 ${estimatedOrderTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
             </div>
@@ -2529,7 +2529,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
             ) : killSwitchActive && (orderSide === 'buy' ? currentHeldQty >= 0 : currentHeldQty <= 0) ? (
               'Orders Halted by Kill Switch'
             ) : (
-              `${orderSide.toUpperCase()} ${effectiveShares} ${selectedSymbol} · ${formatCurrency(estimatedOrderTotal)}`
+              `${orderSide.toUpperCase()} ${effectiveShares} ${selectedSymbol} · $${estimatedOrderTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
             )}
           </button>
         </div>
@@ -2580,7 +2580,9 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
               )}
               <div className="flex justify-between border-t border-ink/10 pt-2 font-semibold text-sm">
                 <span className="text-ink/70">Estimated Total:</span>
-                <span className="text-accent">{formatCurrency(estimatedOrderTotal)}</span>
+                <span className="text-ink font-semibold">
+                  ${estimatedOrderTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
               </div>
             </div>
 

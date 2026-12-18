@@ -44,6 +44,10 @@ pub static WEB_MIGRATIONS: &[(&str, &str)] = &[
         include_str!("../../../web/frontend/db/migrations/017_profile_completion.sql"),
     ),
     ("018_audit_retention.sql", include_str!("../../../web/frontend/db/migrations/018_audit_retention.sql")),
+    (
+        "019_default_two_factor_off.sql",
+        include_str!("../../../web/frontend/db/migrations/019_default_two_factor_off.sql"),
+    ),
 ];
 
 fn sha256_hex(text: &str) -> String {

@@ -2338,13 +2338,15 @@ export function TradingChart({
       if (b.l < minP) minP = b.l;
       if (b.h > maxP) maxP = b.h;
     }
-    const pad = (maxP - minP) * 0.08 || 1;
+    const priceRange = maxP - minP || 1;
     const center = (maxP + minP) / 2;
-    const halfSpan = ((maxP - minP) / 2 + pad) / yScaleFactor;
-    minP = center - halfSpan;
+    const halfSpan = (priceRange * 0.55) / Math.max(0.25, Math.min(4, yScaleFactor));
+    minP = Math.max(0.01, center - halfSpan);
     maxP = center + halfSpan;
-    const priceToY = (p: number) => 20 + ((maxP - p) / (maxP - minP || 1)) * (chartHeight - 40);
-    const yToPrice = (py: number) => maxP - ((py - 20) / (chartHeight - 40)) * (maxP - minP || 1);
+    const span = maxP - minP || 1;
+    const candleChartHeight = chartHeight - 20;
+    const priceToY = (p: number) => candleChartHeight - ((p - minP) / span) * candleChartHeight + 10;
+    const yToPrice = (py: number) => minP + ((candleChartHeight + 10 - py) / candleChartHeight) * span;
     const count = end - start + 1;
     const minSlots = 30;
     const effectiveSlots = Math.max(count, minSlots);
@@ -2938,11 +2940,11 @@ export function TradingChart({
         const dynamicH = customChartHeight
           ? `${customChartHeight}px`
           : subCount > 0
-            ? `clamp(${320 + subCount * 90}px, ${48 + subCount * 12}vh, ${480 + subCount * 120}px)`
-            : 'clamp(320px, 48vh, 480px)';
+            ? `clamp(${420 + subCount * 90}px, ${52 + subCount * 12}vh, ${520 + subCount * 120}px)`
+            : 'clamp(420px, 52vh, 520px)';
         const dynamicMinH = customChartHeight
           ? `${customChartHeight}px`
-          : subCount > 0 ? `${340 + subCount * 90}px` : '340px';
+          : subCount > 0 ? `${420 + subCount * 90}px` : '420px';
         return (
           <>
           {/* Keep the plot at its calculated height. A growing flex item can

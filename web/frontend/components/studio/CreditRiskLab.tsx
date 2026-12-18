@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
@@ -303,7 +304,15 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
     <div className="space-y-6 pb-12">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold tracking-tight text-ink">Credit Risk Analytics</h2>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="text-xl font-semibold tracking-tight text-ink">Credit Risk Analytics</h2>
+            <Link
+              href="/learn/metrics/credit-risk-analytics"
+              className="inline-flex items-center gap-1 rounded-full border border-ink/15 bg-ink/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-ink/75 transition hover:bg-ink/[0.08] hover:text-ink"
+            >
+              Learn more →
+            </Link>
+          </div>
           <p className="mt-1 text-sm text-ink/65">
             Institutional default modeling, 12-month &amp; lifetime ECL, Vasicek Unexpected Loss, Markov rating migration, concentration HHI, and portfolio stress testing.
           </p>
@@ -345,6 +354,131 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
               <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
               Reload Sample Book
             </button>
+            <select
+              aria-label="Load portfolio preset"
+              defaultValue=""
+              onChange={(e) => {
+                const preset = e.target.value;
+                if (!preset) return;
+                const toFac = (
+                  facility_id: string,
+                  borrower_name: string,
+                  rating: CreditRating,
+                  sector: string,
+                  geography: string,
+                  ead: number,
+                  pd_12m: number,
+                  lgd: number,
+                ): CreditFacilityInput => ({
+                  facility_id,
+                  borrower_id: facility_id,
+                  borrower_name,
+                  rating,
+                  sector,
+                  geography,
+                  stage: 'stage1',
+                  ead,
+                  drawn_amount: ead,
+                  undrawn_commitment: 0,
+                  ccf: 0.5,
+                  pd_12m,
+                  pd_lifetime: null,
+                  lgd,
+                  maturity_years: 3,
+                  effective_interest_rate: 0.05,
+                  asset_correlation: null,
+                  collateral_value: null,
+                  data_origin: 'user_input',
+                });
+                const presets: Record<string, CreditFacilityInput[]> = {
+                  ig: [
+                    toFac('IG-1', 'Alphabet Corp', 'AA', 'Technology', 'North America', 30_000_000, 0.0008, 0.35),
+                    toFac('IG-2', 'Microsoft Corp', 'AAA', 'Technology', 'North America', 25_000_000, 0.0004, 0.30),
+                    toFac('IG-3', 'Johnson & Johnson', 'AAA', 'Healthcare', 'North America', 20_000_000, 0.0005, 0.35),
+                    toFac('IG-4', 'Siemens AG', 'A', 'Industrials', 'Europe', 15_000_000, 0.0022, 0.40),
+                    toFac('IG-5', 'Toyota Motor', 'A', 'Consumer', 'APAC', 10_000_000, 0.0025, 0.40),
+                  ],
+                  hy: [
+                    toFac('HY-1', 'Apex Energy Partners', 'B', 'Energy', 'North America', 22_000_000, 0.048, 0.55),
+                    toFac('HY-2', 'Nordic Shipping Holdings', 'BB', 'Industrials', 'Europe', 18_000_000, 0.019, 0.48),
+                    toFac('HY-3', 'Metro Retail Group', 'B', 'Consumer', 'North America', 16_000_000, 0.055, 0.60),
+                    toFac('HY-4', 'Pacific Telecom Corp', 'BB', 'Telecom', 'APAC', 14_000_000, 0.022, 0.45),
+                  ],
+                  concentrated: [
+                    toFac('CON-1', 'MegaCloud Holdings', 'BBB', 'Technology', 'North America', 45_000_000, 0.0065, 0.45),
+                    toFac('CON-2', 'Global Logistics Co', 'A', 'Industrials', 'Europe', 12_000_000, 0.0022, 0.40),
+                    toFac('CON-3', 'SolarGrid Infrastructure', 'BB', 'Utilities', 'North America', 8_000_000, 0.018, 0.45),
+                  ],
+                };
+                const next = presets[preset];
+                if (next) {
+                  setDataOrigin('user_input');
+                  void runAnalysis(next, confidence, horizonYears);
+                }
+                e.target.value = '';
+              }}
+              className="rounded-lg border border-ink/15 bg-surface px-2.5 py-1.5 text-xs text-ink"
+            >
+              <option value="">Load Preset…</option>
+              <option value="ig">Investment-Grade Book</option>
+              <option value="hy">High-Yield / Sub-IG Book</option>
+              <option value="concentrated">Concentrated Tech Book</option>
+            </select>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/5 hover:text-ink">
+              Import CSV
+              <input
+                type="file"
+                accept=".csv,text/csv"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    const text = String(reader.result ?? '');
+                    const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+                    if (lines.length < 2) return;
+                    const parsed: CreditFacilityInput[] = [];
+                    for (let i = 1; i < lines.length; i++) {
+                      const cols = lines[i].split(',').map((c) => c.replace(/^"|"$/g, '').trim());
+                      if (cols.length < 8) continue;
+                      const ead = Number(cols[5]);
+                      const pd_12m = Number(cols[6]);
+                      const lgd = Number(cols[7]);
+                      if (!Number.isFinite(ead) || !Number.isFinite(pd_12m) || !Number.isFinite(lgd)) continue;
+                      const fid = cols[0] || `FAC-${i}`;
+                      parsed.push({
+                        facility_id: fid,
+                        borrower_id: fid,
+                        borrower_name: cols[1] || `Borrower ${i}`,
+                        rating: (RATINGS.includes(cols[2] as CreditRating) ? cols[2] : 'BBB') as CreditRating,
+                        sector: cols[3] || 'Corporate',
+                        geography: cols[4] || 'Global',
+                        stage: 'stage1',
+                        ead,
+                        drawn_amount: ead,
+                        undrawn_commitment: 0,
+                        ccf: 0.5,
+                        pd_12m,
+                        pd_lifetime: null,
+                        lgd,
+                        maturity_years: 3,
+                        effective_interest_rate: 0.05,
+                        asset_correlation: null,
+                        collateral_value: null,
+                        data_origin: 'user_input',
+                      });
+                    }
+                    if (parsed.length > 0) {
+                      setDataOrigin('user_input');
+                      void runAnalysis(parsed, confidence, horizonYears);
+                    }
+                  };
+                  reader.readAsText(file);
+                  e.target.value = '';
+                }}
+              />
+            </label>
             <button
               type="button"
               onClick={() => {

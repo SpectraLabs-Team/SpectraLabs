@@ -459,4 +459,39 @@ export const riskMetrics = [
     related: ['leverage', 'exposure', 'value-at-risk'],
     platformLinks: [{ label: 'Open Portfolio Studio', href: '/studio?tab=portfolio' }, { label: 'Open Risk & Stress Lab', href: '/studio?tab=risk' }],
   }),
+  metricLesson({
+    slug: 'credit-risk-analytics',
+    title: 'Credit Risk & Basel IRB (PD, LGD, EAD, ECL & Vasicek UL)',
+    level: 'Intermediate',
+    summary:
+      'Credit Risk Analytics measures how much a loan or bond book could lose if borrowers default—both on average (Expected Credit Loss) and in a severe downturn (Unexpected Loss). Every facility is driven by PD, LGD, and EAD.',
+    what: [
+      'Probability of Default (PD), Loss Given Default (LGD = 1 − Recovery), and Exposure at Default (EAD) are the three core inputs for every credit facility.',
+      '12-Month ECL covers Stage 1 expected losses, while Lifetime ECL covers Stage 2/3 exposures.',
+    ],
+    why: [
+      'Expected Credit Loss (ECL) is the baseline reserve you expect to lose over 12 months (Stage 1) or lifetime (Stage 2/3).',
+      'Unexpected Loss (Vasicek UL at 99.9% IRB) captures tail losses when defaults cluster together in a recession, which determines economic capital.',
+    ],
+    formulas: [
+      { tex: String.raw`\text{ECL}_{12m} = \text{EAD} \times \text{PD}_{12m} \times \text{LGD}` },
+      { tex: String.raw`\text{UL}_{\text{Vasicek}} = \text{CreditVaR}(\alpha) - \text{ECL}_{12m}` },
+    ],
+    where: ['EAD combines drawn balances plus Credit Conversion Factor (CCF) × undrawn commitments; Borrower HHI tracks single-name concentration (>15% single-borrower or >20% sub-IG triggers breach flags).'],
+    engine:
+      'Computed in Credit Risk Analytics using IFRS 9 staging for 12M/Lifetime ECL, a single-factor Gaussian copula (ASRF) with Basel corporate asset correlation R(PD) ∈ [0.12, 0.24] for Vasicek UL, and discrete Markov exponentiation for multi-year rating migration.',
+    example: {
+      intro: 'A $10M BBB facility with 12M PD = 0.50% and LGD = 45%.',
+      steps: ['12M ECL = $10M × 0.005 × 0.45 = $22,500.', 'At 99.9% IRB confidence, correlated tail Credit VaR is higher than $22.5K; the excess is Unexpected Loss.'],
+      result: 'Expected loss is **$22.5K** (0.225% of EAD), while Vasicek UL sizes the capital buffer needed for correlated downturn defaults.',
+    },
+    high: 'High ECL or UL indicates heavy sub-investment-grade exposure, high LGD (low collateral recovery), or concentrated single-borrower risk.',
+    low: 'Low ECL and UL reflect an investment-grade, well-diversified book with strong collateral recovery.',
+    misconceptions: [
+      'Expected Credit Loss is not a worst-case loss—it is only the probability-weighted average; capital buffers must cover Unexpected Loss.',
+      'A low portfolio PD can still hide severe concentration risk if one borrower exceeds 15% of total EAD.',
+    ],
+    related: ['value-at-risk', 'herfindahl-index'],
+    platformLinks: [{ label: 'Open Credit Risk Analytics', href: '/studio?tab=credit-risk' }],
+  }),
 ];

@@ -295,4 +295,9 @@ export const PAGE_TOURS: Partial<Record<StudioTab, TourStep[]>> = {
     { id: 'pp-ticket', title: 'Order ticket', body: 'Choose buy or sell, market or limit, and a quantity. Every order is reviewed in a confirmation dialog before anything is sent.', targets: ['paper-ticket'], side: 'left' },
     { id: 'pp-positions', title: 'Positions and orders', body: 'Open positions with their unrealized P&L, and your orders with their status. Working orders can be cancelled.', targets: ['paper-positions'], side: 'top' },
   ],
+  'credit-risk': [
+    { id: 'cr-kpis', title: 'Credit Portfolio KPIs & Breach Flags', body: 'Track Total EAD, 12-Month ECL, Vasicek Unexpected Loss (99.9% IRB), and Borrower HHI—plus automatic flags if a single borrower exceeds 15% or sub-IG exceeds 20%.', targets: ['studio-main'], side: 'bottom' },
+    { id: 'cr-presets', title: '1-Click Presets & CSV Import', body: 'Load Investment-Grade, High-Yield, or Concentrated Tech presets, or import/export your own facility book via CSV.', targets: ['studio-main'], side: 'bottom' },
+    { id: 'cr-tabs', title: '3 Consolidated Views', body: 'Switch between Portfolio Overview (ratings & sector/geo concentration), Stress & Migration (Markov transition & macro shocks), and Facilities & Methodology.', targets: ['studio-main'], side: 'top' },
+  ],
 };

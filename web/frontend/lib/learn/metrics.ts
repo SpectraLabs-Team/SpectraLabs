@@ -726,6 +726,12 @@ export const metricDefinitions = {
     category: 'costs',
     interpretation: 'High turnover increases spread and slippage drag; compare against Quantile Spread in bps.',
   },
+  credit_risk_analytics: {
+    name: 'Credit Risk & Basel IRB',
+    shortDescription: 'Borrower default risk: PD, LGD, EAD, 12M/Lifetime ECL (IFRS 9), and Vasicek Unexpected Loss.',
+    category: 'risk',
+    learnPath: '/learn/metrics/credit-risk-analytics',
+  },
 } satisfies Record<string, MetricDefinition>;
 
 export type MetricId = keyof typeof metricDefinitions;

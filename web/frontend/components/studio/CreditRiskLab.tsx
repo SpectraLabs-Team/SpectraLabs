@@ -345,6 +345,25 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
               <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
               Reload Sample Book
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                const header = 'id,borrower,rating,sector,geography,ead,pd_12m,lgd';
+                const rows = facilities.map((f) =>
+                  [f.id, `"${(f.borrower ?? '').replace(/"/g, '""')}"`, f.rating, f.sector, f.geography, f.ead, f.pd_12m, f.lgd].join(',')
+                );
+                const blob = new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'credit-risk-facilities.csv';
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/5 hover:text-ink"
+            >
+              Export CSV
+            </button>
           </>
         }
       />
@@ -553,18 +572,19 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                     <BarChart data={ratingChartData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
                       <XAxis dataKey="rating" stroke="#94a3b8" fontSize={11} />
-                      <YAxis stroke="#94a3b8" fontSize={11} unit="M" />
+                      <YAxis yAxisId="ead" stroke="#94a3b8" fontSize={11} unit="M" />
+                      <YAxis yAxisId="ul" orientation="right" stroke="#f59e0b" fontSize={11} unit="M" />
                       <Tooltip
                         contentStyle={{ backgroundColor: '#0b0f19', borderColor: 'rgba(255,255,255,0.12)', fontSize: 12 }}
                         formatter={(value: unknown, name: unknown) => [`$${Number(value).toFixed(2)}M`, String(name)]}
                       />
                       <Legend wrapperStyle={{ fontSize: 11 }} />
-                      <Bar dataKey="eadM" name="EAD ($M)" radius={[4, 4, 0, 0]}>
+                      <Bar yAxisId="ead" dataKey="eadM" name="EAD ($M)" radius={[4, 4, 0, 0]}>
                         {ratingChartData.map((entry) => (
                           <Cell key={entry.rating} fill={RATING_COLORS[entry.rating] ?? '#60a5fa'} />
                         ))}
                       </Bar>
-                      <Bar dataKey="ulM" name="Unexpected Loss ($M)" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                      <Bar yAxisId="ul" dataKey="ulM" name="Unexpected Loss ($M)" fill="#f59e0b" radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

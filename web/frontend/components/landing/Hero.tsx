@@ -34,6 +34,33 @@ export function Hero() {
   const launch = useLaunchStudio();
   const [pointer, setPointer] = useState({ x: 0, y: 0 });
   const [modelsReady, setModelsReady] = useState(true);
+  const [tickerItems, setTickerItems] = useState(TOP_TICKER_ITEMS);
+  const [isLiveTicker, setIsLiveTicker] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadQuotes = async () => {
+      try {
+        const res = await fetch('/api/market/ticker');
+        if (!res.ok) return;
+        const data = await res.json();
+        const valid = Array.isArray(data?.items) ? data.items : [];
+        if (cancelled || valid.length === 0) return;
+        setTickerItems((prev) =>
+          prev.map((p) => valid.find((v: { sym: string }) => v.sym === p.sym) ?? p)
+        );
+        setIsLiveTicker(true);
+      } catch {
+        // keep fallback sample items
+      }
+    };
+    loadQuotes();
+    const id = setInterval(loadQuotes, 60_000);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, []);
 
   useEffect(() => {
     if (reduce) return;
@@ -114,7 +141,7 @@ export function Hero() {
       <div className="relative mt-16 border-y border-[#F4F0E8]/[0.08] bg-[#070709]/75 backdrop-blur-sm">
         <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-4 px-6 py-2.5 sm:px-10">
           <div className="flex flex-wrap items-center gap-x-8 gap-y-1 font-mono text-[11px] tabular-nums">
-            {TOP_TICKER_ITEMS.map((item) => (
+            {tickerItems.map((item) => (
               <span key={item.sym} className="inline-flex items-center gap-2">
                 <span className="h-1.5 w-1.5 rounded-full border border-[#F4F0E8]/25" aria-hidden />
                 <span className="font-medium text-[#A1A1AA]">{item.sym}</span>
@@ -126,7 +153,7 @@ export function Hero() {
             ))}
           </div>
           <span className="hidden shrink-0 font-mono text-[10px] uppercase tracking-[0.16em] text-[#A1A1AA]/60 xl:inline">
-            Illustrative sample reference
+            {isLiveTicker ? 'Live market feed' : 'Illustrative sample reference'}
           </span>
         </div>
       </div>

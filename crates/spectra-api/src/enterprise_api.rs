@@ -59,7 +59,7 @@ pub struct RolePermissionSpec {
 /// `GET /api/v1/enterprise/status`: Honest runtime configuration readiness for institutional integrations.
 pub async fn enterprise_status() -> Response {
     let env_present =
-        |keys: &[&str]| keys.iter().any(|k| std::env::var(k).map(|v| !v.trim().is_empty()).unwrap_or(false));
+        |keys: &[&str]| keys.iter().any(|k| std::env::var(k).is_ok_and(|v| !v.trim().is_empty()));
     let sso_configured = env_present(&["SSO_METADATA_URL", "OIDC_ISSUER", "SAML_IDP_URL"]);
     let kms_configured = env_present(&["AWS_KMS_KEY_ID", "VAULT_ADDR", "SECRETS_MASTER_KEY"]);
     let siem_configured = env_present(&["SIEM_WEBHOOK_URL", "SPLUNK_HEC_URL"]);
@@ -161,9 +161,8 @@ pub async fn create_approval(body: Result<Bytes, BytesRejection>) -> Response {
         return error_response(422, "Valid title and authenticated maker_email are required.");
     }
     let now = Utc::now().to_rfc3339();
-    let mut guard = match approval_store().write() {
-        Ok(g) => g,
-        Err(_) => return error_response(500, "Approval store lock poisoned."),
+    let Ok(mut guard) = approval_store().write() else {
+        return error_response(500, "Approval store lock poisoned.");
     };
     let seq = 1001 + guard.len();
     let id = format!("REQ-{seq}");
@@ -222,9 +221,8 @@ pub async fn decide_approval(Path(id): Path<String>, body: Result<Bytes, BytesRe
         _ => return error_response(422, "decision must be 'approve' or 'reject'."),
     };
 
-    let mut guard = match approval_store().write() {
-        Ok(g) => g,
-        Err(_) => return error_response(500, "Approval store lock poisoned."),
+    let Ok(mut guard) = approval_store().write() else {
+        return error_response(500, "Approval store lock poisoned.");
     };
     let Some(rec) = guard.iter_mut().find(|r| r.id == id) else {
         return error_response(404, format!("Approval request {id} not found."));
@@ -252,9 +250,8 @@ pub async fn decide_approval(Path(id): Path<String>, body: Result<Bytes, BytesRe
 
 /// `POST /api/v1/enterprise/approvals/{id}/execute`
 pub async fn execute_approval(Path(id): Path<String>) -> Response {
-    let mut guard = match approval_store().write() {
-        Ok(g) => g,
-        Err(_) => return error_response(500, "Approval store lock poisoned."),
+    let Ok(mut guard) = approval_store().write() else {
+        return error_response(500, "Approval store lock poisoned.");
     };
     let Some(rec) = guard.iter_mut().find(|r| r.id == id) else {
         return error_response(404, format!("Approval request {id} not found."));

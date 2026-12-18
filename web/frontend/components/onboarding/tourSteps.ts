@@ -31,15 +31,6 @@ export const MAIN_TOUR: TourStep[] = [
     side: 'right',
   },
   {
-    id: 'intelligence',
-    tab: 'intelligence',
-    requiresTab: 'intelligence',
-    title: 'Market Intelligence & News',
-    body: 'Track trending financial news, stocks in the news, entity-resolved company sentiment, and SEC/NSE/BSE corporate events from verified market feeds.',
-    targets: ['nav-intelligence', 'studio-main'],
-    side: 'right',
-  },
-  {
     id: 'alpha',
     tab: 'alpha',
     requiresTab: 'alpha',
@@ -215,6 +206,15 @@ export const MAIN_TOUR: TourStep[] = [
     title: 'Company Research',
     body: "Open a company to see its statements as they were known on a date, whether they tie out, its ratios with the formula behind each, a peer table, where a valuation multiple sits in its 3-year history, and which health-scorecard rules pass. It states facts and checks, not buy or sell calls.",
     targets: ['nav-research', 'studio-main'],
+    side: 'right',
+  },
+  {
+    id: 'intelligence',
+    tab: 'intelligence',
+    requiresTab: 'intelligence',
+    title: 'Market Intelligence & News',
+    body: 'Track trending financial news, stocks in the news, entity-resolved company sentiment, and SEC/NSE/BSE corporate events from verified market feeds.',
+    targets: ['nav-intelligence', 'studio-main'],
     side: 'right',
   },
   {

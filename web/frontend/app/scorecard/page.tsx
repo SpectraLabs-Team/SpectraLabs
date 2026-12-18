@@ -114,7 +114,7 @@ export default function PublicScorecardPage() {
             MathVest
           </Link>
           <div className="flex items-center gap-3">
-            <span className="hidden rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-xs font-medium text-cyan-300 sm:inline-block">
+            <span className="hidden rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-xs font-medium text-cyan-800 dark:text-cyan-300 sm:inline-block">
               Free Public Strategy X-Ray
             </span>
             <Link
@@ -129,7 +129,7 @@ export default function PublicScorecardPage() {
 
       <main className="mx-auto max-w-6xl px-6 py-10">
         <div className="mx-auto max-w-3xl text-center">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-800 dark:text-emerald-300">
             <ShieldCheck className="h-3.5 w-3.5" />
             Deflated Sharpe Ratio (DSR) · PBO · MinTRL
           </div>
@@ -172,7 +172,7 @@ export default function PublicScorecardPage() {
                 dragging ? 'border-cyan-500 bg-cyan-500/10' : 'border-ink/15 bg-surface/60 hover:border-ink/30'
               }`}
             >
-              <Upload className="h-6 w-6 text-cyan-400" />
+              <Upload className="h-6 w-6 text-cyan-700 dark:text-cyan-400" />
               <span className="mt-2 text-xs font-semibold text-ink">Drop CSV Trade Log or Click to Browse</span>
               <span className="mt-1 text-[11px] text-ink/60">Supports PineScript, AmiBroker, Kite &amp; raw returns</span>
               <input
@@ -189,7 +189,7 @@ export default function PublicScorecardPage() {
             <div>
               <div className="flex items-center justify-between text-xs">
                 <span className="font-medium text-ink/80">Parameter Trials Tested</span>
-                <span className="font-mono font-bold text-cyan-400">{trials} combinations</span>
+                <span className="font-mono font-bold text-cyan-700 dark:text-cyan-400">{trials} combinations</span>
               </div>
               <input
                 type="range"
@@ -216,7 +216,7 @@ export default function PublicScorecardPage() {
                       setTrials(3);
                       setResult(null);
                     }}
-                    className="text-[11px] font-medium text-emerald-400 hover:underline"
+                    className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400 hover:underline"
                   >
                     Load Grade A+ Sample
                   </button>
@@ -228,7 +228,7 @@ export default function PublicScorecardPage() {
                       setTrials(200);
                       setResult(null);
                     }}
-                    className="text-[11px] font-medium text-rose-400 hover:underline"
+                    className="text-[11px] font-medium text-rose-700 dark:text-rose-400 hover:underline"
                   >
                     Load Grade F Sample
                   </button>
@@ -279,7 +279,7 @@ export default function PublicScorecardPage() {
                 <div className="overflow-hidden rounded-2xl border border-slate-700 bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 p-6 shadow-2xl">
                   <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-5">
                     <div>
-                      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-cyan-400">
+                      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-cyan-700 dark:text-cyan-400">
                         <Award className="h-4 w-4" />
                         MathVest Strategy X-Ray
                       </div>
@@ -297,7 +297,7 @@ export default function PublicScorecardPage() {
                   <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
                     <div className="rounded-xl border border-ink/10 bg-surface p-3">
                       <div className="text-[11px] text-ink/60">Deflated Sharpe (DSR)</div>
-                      <div className="mt-1 font-mono text-lg font-bold text-cyan-300">
+                      <div className="mt-1 font-mono text-lg font-bold text-cyan-800 dark:text-cyan-300">
                         {(result.dsr_probability * 100).toFixed(1)}%
                       </div>
                     </div>
@@ -332,7 +332,7 @@ export default function PublicScorecardPage() {
                     </div>
                     <div className="rounded-lg bg-surface px-3 py-2">
                       <span className="text-ink/60">Max DD: </span>
-                      <strong className="text-rose-400">{result.max_drawdown_pct.toFixed(2)}%</strong>
+                      <strong className="text-rose-700 dark:text-rose-400">{result.max_drawdown_pct.toFixed(2)}%</strong>
                     </div>
                   </div>
 
@@ -372,7 +372,7 @@ export default function PublicScorecardPage() {
                       }}
                       className="inline-flex items-center gap-1.5 rounded-xl border border-ink/15 px-3.5 py-2 text-xs font-medium text-ink/80 hover:bg-ink/5"
                     >
-                      {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                      {copied ? <Check className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
                       {copied ? 'Copied' : 'Copy Summary'}
                     </button>
                   </div>

@@ -275,34 +275,34 @@ export function IndianBrokerPanel() {
     <div className="space-y-6">
       {/* BYOK Broker Connection Header */}
       <GlassCard className="p-5">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800/70 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-ink/10/70 pb-4">
           <div>
             <div className="flex items-center gap-2">
               <KeyRound className="h-5 w-5 text-cyan-400" />
-              <h2 className="text-lg font-semibold text-white">Indian Markets BYOK Broker Routing</h2>
+              <h2 className="text-lg font-semibold text-ink">Indian Markets BYOK Broker Routing</h2>
               <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
                 AES-256-GCM Vault
               </span>
             </div>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-ink/60">
               Connect your own Zerodha Kite Connect or DhanHQ v2 API keys. Zero exchange data royalties; 1-click SEBI safe-harbor execution.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="rounded-md border border-slate-700 bg-slate-900/70 px-2.5 py-1 text-slate-300">
+            <span className="rounded-md border border-ink/15 bg-surface/70 px-2.5 py-1 text-ink/75">
               Engine Mode: <strong className="text-cyan-300 uppercase">{status?.execution_mode ?? 'paper'}</strong>
             </span>
-            <div className="flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-900/70 px-2.5 py-1 text-slate-300">
+            <div className="flex items-center gap-1.5 rounded-md border border-ink/15 bg-surface/70 px-2.5 py-1 text-ink/75">
               <span>Risk Cap:</span>
               <select
                 value={maxOrderCap}
                 onChange={(e) => setMaxOrderCap(Number(e.target.value))}
                 className="bg-transparent text-cyan-300 font-semibold focus:outline-none"
               >
-                <option value={50000} className="bg-slate-900 text-white">₹50,000</option>
-                <option value={200000} className="bg-slate-900 text-white">₹2,00,000</option>
-                <option value={500000} className="bg-slate-900 text-white">₹5,00,000</option>
-                <option value={1000000} className="bg-slate-900 text-white">₹10,00,000</option>
+                <option value={50000} className="bg-surface text-ink">₹50,000</option>
+                <option value={200000} className="bg-surface text-ink">₹2,00,000</option>
+                <option value={500000} className="bg-surface text-ink">₹5,00,000</option>
+                <option value={1000000} className="bg-surface text-ink">₹10,00,000</option>
               </select>
             </div>
             <button
@@ -311,7 +311,7 @@ export function IndianBrokerPanel() {
               disabled={killSwitchBusy}
               className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold transition shadow-sm ${
                 killSwitchTriggered
-                  ? 'border border-red-500 bg-red-600 text-white animate-pulse'
+                  ? 'border border-red-500 bg-red-600 text-ink animate-pulse'
                   : 'border border-red-500/40 bg-red-500/15 text-red-300 hover:bg-red-500/25'
               }`}
               title="Emergency Circuit Breaker: Cancel all orders and disarm routing"
@@ -324,7 +324,7 @@ export function IndianBrokerPanel() {
 
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           {/* Broker Selector + Form */}
-          <form onSubmit={handleConnect} className="space-y-3 rounded-xl border border-slate-800 bg-slate-950/50 p-4">
+          <form onSubmit={handleConnect} className="space-y-3 rounded-xl border border-ink/10 bg-panel/50 p-4">
             <div className="flex gap-2">
               {(['zerodha_kite', 'dhan_hq'] as IndianBrokerId[]).map((b) => (
                 <button
@@ -335,7 +335,7 @@ export function IndianBrokerPanel() {
                     'flex-1 rounded-lg px-3 py-2 text-xs font-medium transition',
                     activeBroker === b
                       ? 'bg-cyan-500/20 text-cyan-200 ring-1 ring-cyan-400/50'
-                      : 'bg-slate-900 text-slate-400 hover:text-slate-200',
+                      : 'bg-surface text-ink/60 hover:text-ink',
                   )}
                 >
                   {b === 'zerodha_kite' ? 'Zerodha Kite Connect' : 'DhanHQ v2'}
@@ -344,7 +344,7 @@ export function IndianBrokerPanel() {
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-400">
+              <label className="block text-[11px] font-medium text-ink/60">
                 {activeBroker === 'zerodha_kite' ? 'Kite API Key' : 'Dhan Client ID'}
               </label>
               <input
@@ -352,19 +352,19 @@ export function IndianBrokerPanel() {
                 value={keyId}
                 onChange={(e) => setKeyId(e.target.value)}
                 placeholder={activeBroker === 'zerodha_kite' ? 'e.g. kite_api_key_xxxx' : 'e.g. 1100xxxx'}
-                className="mt-1 w-full rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-ink/10 bg-surface px-3 py-2 text-xs text-ink placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-400">Access Token (BYOK)</label>
+              <label className="block text-[11px] font-medium text-ink/60">Access Token (BYOK)</label>
               <input
                 type="password"
                 value={accessToken}
                 onChange={(e) => setAccessToken(e.target.value)}
                 placeholder="Paste daily session access token"
-                className="mt-1 w-full rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-ink/10 bg-surface px-3 py-2 text-xs text-ink placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
                 required
               />
             </div>
@@ -398,23 +398,23 @@ export function IndianBrokerPanel() {
               return (
                 <div
                   key={v.id}
-                  className="rounded-xl border border-slate-800 bg-slate-950/50 p-4 space-y-3"
+                  className="rounded-xl border border-ink/10 bg-panel/50 p-4 space-y-3"
                 >
                   <div className="flex items-center justify-between">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium text-white">{v.label}</span>
+                        <span className="text-sm font-medium text-ink">{v.label}</span>
                         {v.info?.connected ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
                             <CheckCircle2 className="h-3 w-3" /> Connected ({v.info.masked_id})
                           </span>
                         ) : (
-                          <span className="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] text-slate-400">
+                          <span className="rounded-full bg-ink/[0.05] px-2 py-0.5 text-[10px] text-ink/60">
                             Not Connected (Paper Ready)
                           </span>
                         )}
                       </div>
-                      <p className="mt-1 text-[11px] text-slate-400">Exchanges: {v.info?.exchange ?? 'NSE / NFO / BSE'}</p>
+                      <p className="mt-1 text-[11px] text-ink/60">Exchanges: {v.info?.exchange ?? 'NSE / NFO / BSE'}</p>
                     </div>
                     <div className="flex items-center gap-2">
                       <button
@@ -440,17 +440,17 @@ export function IndianBrokerPanel() {
                   </div>
 
                   {acc && (
-                    <div className="grid grid-cols-3 gap-2 rounded-lg border border-slate-800/80 bg-slate-900/60 p-2.5 text-xs">
+                    <div className="grid grid-cols-3 gap-2 rounded-lg border border-ink/10/80 bg-panel p-2.5 text-xs">
                       <div>
-                        <span className="text-[10px] uppercase text-slate-400 font-semibold">Total Equity</span>
+                        <span className="text-[10px] uppercase text-ink/60 font-semibold">Total Equity</span>
                         <p className="font-mono text-emerald-400 font-bold mt-0.5">₹{acc.equity.toLocaleString('en-IN')}</p>
                       </div>
                       <div>
-                        <span className="text-[10px] uppercase text-slate-400 font-semibold">Available Cash</span>
+                        <span className="text-[10px] uppercase text-ink/60 font-semibold">Available Cash</span>
                         <p className="font-mono text-cyan-300 font-bold mt-0.5">₹{acc.available_cash.toLocaleString('en-IN')}</p>
                       </div>
                       <div>
-                        <span className="text-[10px] uppercase text-slate-400 font-semibold">Margin Utilised</span>
+                        <span className="text-[10px] uppercase text-ink/60 font-semibold">Margin Utilised</span>
                         <p className="font-mono text-amber-400 font-bold mt-0.5">₹{acc.utilised_margin.toLocaleString('en-IN')}</p>
                       </div>
                     </div>
@@ -464,10 +464,10 @@ export function IndianBrokerPanel() {
 
       {/* NIFTY / BANKNIFTY Options Greeks & Realistic Slippage Chain */}
       <GlassCard className="p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/70 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10/70 pb-4">
           <div className="flex items-center gap-2">
             <Activity className="h-5 w-5 text-cyan-400" />
-            <h3 className="text-base font-semibold text-white">
+            <h3 className="text-base font-semibold text-ink">
               NSE Index Option Chain, Greeks & Realistic Slippage
             </h3>
           </div>
@@ -480,7 +480,7 @@ export function IndianBrokerPanel() {
                 const u = UNDERLYINGS.find((x) => x.id === next)!;
                 setSpot(u.defaultSpot);
               }}
-              className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white"
+              className="rounded-lg border border-ink/15 bg-surface px-2.5 py-1.5 text-xs text-ink"
             >
               {UNDERLYINGS.map((u) => (
                 <option key={u.id} value={u.id}>
@@ -488,16 +488,16 @@ export function IndianBrokerPanel() {
                 </option>
               ))}
             </select>
-            <label className="flex items-center gap-1 text-xs text-slate-300">
+            <label className="flex items-center gap-1 text-xs text-ink/75">
               Spot:
               <input
                 type="number"
                 value={spot}
                 onChange={(e) => setSpot(Number(e.target.value) || 24000)}
-                className="w-20 rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-white"
+                className="w-20 rounded border border-ink/15 bg-surface px-2 py-1 text-xs text-ink"
               />
             </label>
-            <label className="flex items-center gap-1 text-xs text-slate-300">
+            <label className="flex items-center gap-1 text-xs text-ink/75">
               DTE:
               <input
                 type="number"
@@ -505,10 +505,10 @@ export function IndianBrokerPanel() {
                 min={0.1}
                 step={1}
                 onChange={(e) => setDte(Math.max(0.1, Number(e.target.value) || 1))}
-                className="w-14 rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-white"
+                className="w-14 rounded border border-ink/15 bg-surface px-2 py-1 text-xs text-ink"
               />
             </label>
-            <label className="flex items-center gap-1 text-xs text-slate-300">
+            <label className="flex items-center gap-1 text-xs text-ink/75">
               IV%:
               <input
                 type="number"
@@ -516,14 +516,14 @@ export function IndianBrokerPanel() {
                 min={5}
                 step={0.5}
                 onChange={(e) => setIvPct(Math.max(5, Number(e.target.value) || 14.5))}
-                className="w-16 rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-white"
+                className="w-16 rounded border border-ink/15 bg-surface px-2 py-1 text-xs text-ink"
               />
             </label>
             <button
               type="button"
               onClick={() => void loadOptionChain()}
               disabled={loadingChain}
-              className="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-3 py-1.5 text-xs text-cyan-300 hover:bg-slate-700"
+              className="inline-flex items-center gap-1 rounded-lg bg-ink/[0.05] px-3 py-1.5 text-xs text-cyan-300 hover:bg-slate-700"
             >
               <RefreshCw className={cn('h-3.5 w-3.5', loadingChain && 'animate-spin')} /> Refresh
             </button>
@@ -533,11 +533,11 @@ export function IndianBrokerPanel() {
         <div className="mt-4 overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-800 text-[11px] text-slate-400">
+              <tr className="border-b border-ink/10 text-[11px] text-ink/60">
                 <th className="py-2 pr-2">CE Action</th>
                 <th className="py-2 pr-2">CE Price</th>
                 <th className="py-2 pr-2">CE Δ / Θ</th>
-                <th className="bg-slate-900/80 px-3 py-2 text-center font-semibold text-cyan-300">Strike</th>
+                <th className="bg-surface/80 px-3 py-2 text-center font-semibold text-cyan-300">Strike</th>
                 <th className="py-2 pl-2">Slippage</th>
                 <th className="py-2 pl-2">PE Δ / Θ</th>
                 <th className="py-2 pl-2">PE Price</th>
@@ -546,7 +546,7 @@ export function IndianBrokerPanel() {
             </thead>
             <tbody className="divide-y divide-slate-800/60">
               {(chainData?.chain ?? []).map((row) => (
-                <tr key={row.strike} className="hover:bg-slate-900/40">
+                <tr key={row.strike} className="hover:bg-panel">
                   <td className="py-2 pr-2">
                     <div className="flex gap-1">
                       <button
@@ -565,18 +565,18 @@ export function IndianBrokerPanel() {
                       </button>
                     </div>
                   </td>
-                  <td className="py-2 pr-2 font-mono text-white">₹{row.call_price.toFixed(2)}</td>
-                  <td className="py-2 pr-2 font-mono text-[11px] text-slate-400">
+                  <td className="py-2 pr-2 font-mono text-ink">₹{row.call_price.toFixed(2)}</td>
+                  <td className="py-2 pr-2 font-mono text-[11px] text-ink/60">
                     {row.call_delta.toFixed(2)} / {row.call_theta.toFixed(1)}
                   </td>
-                  <td className="bg-slate-900/80 px-3 py-2 text-center font-mono font-semibold text-cyan-200">
+                  <td className="bg-surface/80 px-3 py-2 text-center font-mono font-semibold text-cyan-200">
                     {row.strike}
                   </td>
                   <td className="py-2 pl-2 font-mono text-[11px] text-amber-300">{row.slippage_bps.toFixed(1)} bps</td>
-                  <td className="py-2 pl-2 font-mono text-[11px] text-slate-400">
+                  <td className="py-2 pl-2 font-mono text-[11px] text-ink/60">
                     {row.put_delta.toFixed(2)} / {row.put_theta.toFixed(1)}
                   </td>
-                  <td className="py-2 pl-2 font-mono text-white">₹{row.put_price.toFixed(2)}</td>
+                  <td className="py-2 pl-2 font-mono text-ink">₹{row.put_price.toFixed(2)}</td>
                   <td className="py-2 pl-2 text-right">
                     <div className="inline-flex gap-1">
                       <button
@@ -603,11 +603,11 @@ export function IndianBrokerPanel() {
 
         {/* Multi-leg Payoff Visualizer */}
         {chainData?.payoff && chainData.payoff.length > 0 && (
-          <div className="mt-6 rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+          <div className="mt-6 rounded-xl border border-ink/10 bg-panel p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Layers className="h-4 w-4 text-cyan-400" />
-                <span className="text-xs font-semibold text-white">Multi-Leg Payoff at Expiry</span>
+                <span className="text-xs font-semibold text-ink">Multi-Leg Payoff at Expiry</span>
               </div>
               <div className="flex gap-1.5">
                 {(
@@ -625,7 +625,7 @@ export function IndianBrokerPanel() {
                       'rounded-md px-2.5 py-1 text-[11px] font-medium',
                       strategyPreset === id
                         ? 'bg-cyan-500/20 text-cyan-200 ring-1 ring-cyan-500/40'
-                        : 'bg-slate-900 text-slate-400 hover:text-slate-200',
+                        : 'bg-surface text-ink/60 hover:text-ink',
                     )}
                   >
                     {label}
@@ -651,7 +651,7 @@ export function IndianBrokerPanel() {
                 );
               })}
             </div>
-            <div className="mt-1 flex justify-between text-[10px] text-slate-400">
+            <div className="mt-1 flex justify-between text-[10px] text-ink/60">
               <span>{chainData.payoff[0]?.spot}</span>
               <span>Spot: {spot}</span>
               <span>{chainData.payoff[chainData.payoff.length - 1]?.spot}</span>
@@ -662,14 +662,14 @@ export function IndianBrokerPanel() {
 
       {/* 1-Click SEBI Safe-Harbor Execution Modal */}
       {sebiModalOpen && (
-        <div role="dialog" aria-modal="true" aria-label="SEBI Safe-Harbor Execution Confirmation" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl">
-            <div className="flex items-start justify-between border-b border-slate-800 pb-3">
+        <div role="dialog" aria-modal="true" aria-label="SEBI Safe-Harbor Execution Confirmation" className="fixed inset-0 z-50 flex items-center justify-center bg-panel/80 p-4 ">
+          <div className="w-full max-w-lg rounded-2xl border border-ink/15 bg-surface p-6 shadow-2xl">
+            <div className="flex items-start justify-between border-b border-ink/10 pb-3">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="h-5 w-5 text-cyan-400" />
                 <div>
-                  <h3 className="text-base font-semibold text-white">1-Click SEBI Safe-Harbor Order Confirmation</h3>
-                  <p className="text-[11px] text-slate-400">
+                  <h3 className="text-base font-semibold text-ink">1-Click SEBI Safe-Harbor Order Confirmation</h3>
+                  <p className="text-[11px] text-ink/60">
                     Manual order confirmation required under SEBI algorithmic trading guidelines
                   </p>
                 </div>
@@ -677,49 +677,49 @@ export function IndianBrokerPanel() {
               <button
                 type="button"
                 onClick={() => setSebiModalOpen(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+                className="rounded-lg p-1 text-ink/60 hover:bg-ink/[0.05] hover:text-ink"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             {previewLoading || !previewData ? (
-              <div className="py-10 text-center text-xs text-slate-400">Calculating Indian statutory taxes & slippage...</div>
+              <div className="py-10 text-center text-xs text-ink/60">Calculating Indian statutory taxes & slippage...</div>
             ) : (
               <div className="mt-4 space-y-4">
-                <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-3 text-xs">
+                <div className="grid grid-cols-2 gap-3 rounded-xl border border-ink/10 bg-panel p-3 text-xs">
                   <div>
-                    <span className="text-slate-400">Contract</span>
-                    <div className="font-mono font-semibold text-white">{previewData.symbol}</div>
+                    <span className="text-ink/60">Contract</span>
+                    <div className="font-mono font-semibold text-ink">{previewData.symbol}</div>
                   </div>
                   <div>
-                    <span className="text-slate-400">Broker Route</span>
+                    <span className="text-ink/60">Broker Route</span>
                     <div className="font-semibold text-cyan-300">{previewData.broker}</div>
                   </div>
                   <div>
-                    <span className="text-slate-400">Side & Qty</span>
-                    <div className="font-semibold uppercase text-white">
+                    <span className="text-ink/60">Side & Qty</span>
+                    <div className="font-semibold uppercase text-ink">
                       {previewData.side} × {previewData.qty}
                     </div>
                   </div>
                   <div>
-                    <span className="text-slate-400">Limit Price</span>
-                    <div className="font-mono font-semibold text-white">₹{previewData.limit_price.toFixed(2)}</div>
+                    <span className="text-ink/60">Limit Price</span>
+                    <div className="font-mono font-semibold text-ink">₹{previewData.limit_price.toFixed(2)}</div>
                   </div>
                 </div>
 
-                <div className="space-y-1.5 rounded-xl border border-slate-800 bg-slate-950/40 p-3 text-xs">
-                  <div className="flex justify-between text-slate-300">
+                <div className="space-y-1.5 rounded-xl border border-ink/10 bg-panel/40 p-3 text-xs">
+                  <div className="flex justify-between text-ink/75">
                     <span>STT (Securities Transaction Tax)</span>
                     <span className="font-mono">₹{previewData.taxes.stt.toFixed(2)}</span>
                   </div>
-                  <div className="flex justify-between text-slate-300">
+                  <div className="flex justify-between text-ink/75">
                     <span>Exchange Turnover + SEBI Fee</span>
                     <span className="font-mono">
                       ₹{(previewData.taxes.exchange_turnover_charge + previewData.taxes.sebi_turnover_charge).toFixed(2)}
                     </span>
                   </div>
-                  <div className="flex justify-between text-slate-300">
+                  <div className="flex justify-between text-ink/75">
                     <span>Stamp Duty + 18% GST</span>
                     <span className="font-mono">₹{(previewData.taxes.stamp_duty + previewData.taxes.gst).toFixed(2)}</span>
                   </div>
@@ -727,18 +727,18 @@ export function IndianBrokerPanel() {
                     <span>Estimated Options Slippage ({previewData.slippage_bps.toFixed(1)} bps)</span>
                     <span className="font-mono">₹{previewData.estimated_slippage_inr.toFixed(2)}</span>
                   </div>
-                  <div className="flex justify-between border-t border-slate-800 pt-1.5 font-semibold text-white">
+                  <div className="flex justify-between border-t border-ink/10 pt-1.5 font-semibold text-ink">
                     <span>Total Friction & Statutory Cost</span>
                     <span className="font-mono text-cyan-300">₹{previewData.total_estimated_cost_inr.toFixed(2)}</span>
                   </div>
                 </div>
 
-                <label className="flex items-center gap-2 text-xs text-slate-300">
+                <label className="flex items-center gap-2 text-xs text-ink/75">
                   <input
                     type="checkbox"
                     checked={routeLive}
                     onChange={(e) => setRouteLive(e.target.checked)}
-                    className="rounded border-slate-700 bg-slate-900"
+                    className="rounded border-ink/15 bg-surface"
                   />
                   Route to Live BYOK Broker (requires <code className="text-cyan-300">SPECTRA_EXECUTION_MODE=live</code>; unchecked = Paper)
                 </label>
@@ -750,12 +750,12 @@ export function IndianBrokerPanel() {
                   </div>
                 </div>
 
-                <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-700 bg-slate-800/50 p-3 text-xs text-white">
+                <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-ink/15 bg-ink/[0.03] p-3 text-xs text-ink">
                   <input
                     type="checkbox"
                     checked={sebiChecked}
                     onChange={(e) => setSebiChecked(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-600 bg-slate-900 text-cyan-500"
+                    className="h-4 w-4 rounded border-slate-600 bg-surface text-cyan-500"
                   />
                   I confirm this order parameters, statutory taxes, and realistic slippage estimate (1-Click SEBI Safe Harbor).
                 </label>
@@ -764,7 +764,7 @@ export function IndianBrokerPanel() {
                   <button
                     type="button"
                     onClick={() => setSebiModalOpen(false)}
-                    className="rounded-lg border border-slate-700 px-4 py-2 text-xs text-slate-300 hover:bg-slate-800"
+                    className="rounded-lg border border-ink/15 px-4 py-2 text-xs text-ink/75 hover:bg-ink/[0.05]"
                   >
                     Cancel
                   </button>

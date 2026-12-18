@@ -704,7 +704,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                 className={cn(
                   'whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition',
                   section === t.id
-                    ? 'bg-accent text-onaccent shadow-glow'
+                    ? 'border border-ink/15 bg-ink/[0.08] font-semibold text-ink'
                     : 'text-ink/60 hover:bg-ink/[0.05] hover:text-ink',
                 )}
               >
@@ -821,7 +821,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                           </div>
                           <div className="h-1.5 w-full overflow-hidden rounded-full bg-ink/[0.08]">
                             <div
-                              className="h-full rounded-full bg-accent"
+                              className="h-full rounded-full bg-sky-600/75"
                               style={{ width: `${Math.min(100, row.ead_share * 100)}%` }}
                             />
                           </div>

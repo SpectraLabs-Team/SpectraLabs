@@ -676,17 +676,17 @@ export function getFallbackCompanyProfile(symbol: string, asOf?: string): Profil
   const de = Number((data.totDebt / data.equity).toFixed(2));
 
   const ratios: RatioView[] = [
-    { key: 'pe_ratio', label: 'P/E', group: 'valuation', formula: 'Share Price / (Net Income / Diluted Shares)', inputs: [{ name: 'share_price', value: data.sharePrice }, { name: 'net_income', value: data.netInc }, { name: 'diluted_shares_outstanding', value: data.shares }], value: pe, period: '2024-Q1' },
-    { key: 'pb_ratio', label: 'P/B', group: 'valuation', formula: "Share Price / (Stockholders' Equity / Diluted Shares)", inputs: [{ name: 'share_price', value: data.sharePrice }, { name: 'stockholders_equity', value: data.equity }, { name: 'diluted_shares_outstanding', value: data.shares }], value: pb, period: '2024-Q1' },
-    { key: 'ps_ratio', label: 'P/S', group: 'valuation', formula: 'Share Price / (Revenue / Diluted Shares)', inputs: [{ name: 'share_price', value: data.sharePrice }, { name: 'revenue', value: data.rev }, { name: 'diluted_shares_outstanding', value: data.shares }], value: ps, period: '2024-Q1' },
-    { key: 'gross_margin', label: 'Gross Margin', group: 'profitability', formula: 'Gross Profit / Revenue', inputs: [{ name: 'gross_profit', value: grossProfit }, { name: 'revenue', value: data.rev }], value: gm, period: '2024-Q1' },
-    { key: 'operating_margin', label: 'Operating Margin', group: 'profitability', formula: 'Operating Income / Revenue', inputs: [{ name: 'operating_income', value: operatingIncome }, { name: 'revenue', value: data.rev }], value: om, period: '2024-Q1' },
-    { key: 'net_margin', label: 'Net Margin', group: 'profitability', formula: 'Net Income / Revenue', inputs: [{ name: 'net_income', value: data.netInc }, { name: 'revenue', value: data.rev }], value: nm, period: '2024-Q1' },
-    { key: 'return_on_equity', label: 'Return on Equity (ROE)', group: 'profitability', formula: "Net Income / Stockholders' Equity", inputs: [{ name: 'net_income', value: data.netInc }, { name: 'stockholders_equity', value: data.equity }], value: roe, period: '2024-Q1' },
-    { key: 'return_on_assets', label: 'Return on Assets (ROA)', group: 'profitability', formula: 'Net Income / Total Assets', inputs: [{ name: 'net_income', value: data.netInc }, { name: 'total_assets', value: data.totAssets }], value: roa, period: '2024-Q1' },
-    { key: 'current_ratio', label: 'Current Ratio', group: 'liquidity', formula: 'Current Assets / Current Liabilities', inputs: [{ name: 'current_assets', value: data.curAssets }, { name: 'current_liabilities', value: data.curLiab }], value: cr, period: '2024-Q1' },
-    { key: 'quick_ratio', label: 'Quick Ratio', group: 'liquidity', formula: '(Cash + Liquid Assets) / Current Liabilities', inputs: [{ name: 'cash_and_equivalents', value: data.cash }, { name: 'current_liabilities', value: data.curLiab }], value: qr, period: '2024-Q1' },
-    { key: 'debt_to_equity', label: 'Debt to Equity', group: 'leverage', formula: "Total Debt / Stockholders' Equity", inputs: [{ name: 'total_debt', value: data.totDebt }, { name: 'stockholders_equity', value: data.equity }], value: de, period: '2024-Q1' },
+    { key: 'pe_ratio', label: 'P/E', group: 'valuation', formula: 'Share Price / (Net Income / Diluted Shares)', inputs: [{ name: 'share_price', value: data.sharePrice }, { name: 'net_income', value: data.netInc }, { name: 'diluted_shares_outstanding', value: data.shares }], value: pe, period: '2026-Q3' },
+    { key: 'pb_ratio', label: 'P/B', group: 'valuation', formula: "Share Price / (Stockholders' Equity / Diluted Shares)", inputs: [{ name: 'share_price', value: data.sharePrice }, { name: 'stockholders_equity', value: data.equity }, { name: 'diluted_shares_outstanding', value: data.shares }], value: pb, period: '2026-Q3' },
+    { key: 'ps_ratio', label: 'P/S', group: 'valuation', formula: 'Share Price / (Revenue / Diluted Shares)', inputs: [{ name: 'share_price', value: data.sharePrice }, { name: 'revenue', value: data.rev }, { name: 'diluted_shares_outstanding', value: data.shares }], value: ps, period: '2026-Q3' },
+    { key: 'gross_margin', label: 'Gross Margin', group: 'profitability', formula: 'Gross Profit / Revenue', inputs: [{ name: 'gross_profit', value: grossProfit }, { name: 'revenue', value: data.rev }], value: gm, period: '2026-Q3' },
+    { key: 'operating_margin', label: 'Operating Margin', group: 'profitability', formula: 'Operating Income / Revenue', inputs: [{ name: 'operating_income', value: operatingIncome }, { name: 'revenue', value: data.rev }], value: om, period: '2026-Q3' },
+    { key: 'net_margin', label: 'Net Margin', group: 'profitability', formula: 'Net Income / Revenue', inputs: [{ name: 'net_income', value: data.netInc }, { name: 'revenue', value: data.rev }], value: nm, period: '2026-Q3' },
+    { key: 'return_on_equity', label: 'Return on Equity (ROE)', group: 'profitability', formula: "Net Income / Stockholders' Equity", inputs: [{ name: 'net_income', value: data.netInc }, { name: 'stockholders_equity', value: data.equity }], value: roe, period: '2026-Q3' },
+    { key: 'return_on_assets', label: 'Return on Assets (ROA)', group: 'profitability', formula: 'Net Income / Total Assets', inputs: [{ name: 'net_income', value: data.netInc }, { name: 'total_assets', value: data.totAssets }], value: roa, period: '2026-Q3' },
+    { key: 'current_ratio', label: 'Current Ratio', group: 'liquidity', formula: 'Current Assets / Current Liabilities', inputs: [{ name: 'current_assets', value: data.curAssets }, { name: 'current_liabilities', value: data.curLiab }], value: cr, period: '2026-Q3' },
+    { key: 'quick_ratio', label: 'Quick Ratio', group: 'liquidity', formula: '(Cash + Liquid Assets) / Current Liabilities', inputs: [{ name: 'cash_and_equivalents', value: data.cash }, { name: 'current_liabilities', value: data.curLiab }], value: qr, period: '2026-Q3' },
+    { key: 'debt_to_equity', label: 'Debt to Equity', group: 'leverage', formula: "Total Debt / Stockholders' Equity", inputs: [{ name: 'total_debt', value: data.totDebt }, { name: 'stockholders_equity', value: data.equity }], value: de, period: '2026-Q3' },
   ];
 
   const scorecardChecks: RuleView[] = [
@@ -710,7 +710,7 @@ export function getFallbackCompanyProfile(symbol: string, asOf?: string): Profil
       listing_status: 'listed',
       checked_at: knownAt,
     },
-    period: '2024-Q1',
+    period: '2026-Q3',
     fiscal_year: 2024,
     as_of: `${asOfDate}T23:59:59Z`,
     known_at: knownAt,

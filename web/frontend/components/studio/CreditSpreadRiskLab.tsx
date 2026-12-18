@@ -334,7 +334,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 type="button"
                 onClick={() => setSection(t.id)}
                 className={cn(
-                  'rounded-lg px-3 py-1.5 text-xs font-medium transition',
+                  'whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition',
                   section === t.id
                     ? 'bg-accent text-onaccent shadow-glow'
                     : 'text-ink/60 hover:bg-ink/[0.05] hover:text-ink',

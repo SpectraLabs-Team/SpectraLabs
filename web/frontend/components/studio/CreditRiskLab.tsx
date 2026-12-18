@@ -704,8 +704,8 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                 className={cn(
                   'whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition',
                   section === t.id
-                    ? 'border border-ink/15 bg-ink/[0.08] font-semibold text-ink'
-                    : 'text-ink/60 hover:bg-ink/[0.05] hover:text-ink',
+                    ? 'bg-sky-600 font-semibold text-white shadow-sm'
+                    : 'text-ink/65 hover:bg-ink/[0.05] hover:text-ink',
                 )}
               >
                 {t.label}

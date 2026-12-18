@@ -650,10 +650,22 @@ export function IndianBrokerPanel() {
               const spotSpan = Math.max(1, maxSpot - minSpot);
               const minPnl = Math.min(0, payoffBounds.minPnl);
               const maxPnl = Math.max(0, payoffBounds.maxPnl);
-              const pnlSpan = Math.max(1, maxPnl - minPnl);
+              const hasBoth = maxPnl > 0 && minPnl < 0;
+              const zeroY = hasBoth
+                ? padT + plotH * 0.45
+                : maxPnl > 0
+                  ? padT + plotH
+                  : padT;
               const xOf = (s: number) => padL + ((s - minSpot) / spotSpan) * plotW;
-              const yOf = (p: number) => padT + ((maxPnl - p) / pnlSpan) * plotH;
-              const zeroY = yOf(0);
+              const yOf = (p: number) => {
+                if (hasBoth) {
+                  return p >= 0
+                    ? zeroY - (p / maxPnl) * (zeroY - padT)
+                    : zeroY + (Math.abs(p) / Math.abs(minPnl)) * (padT + plotH - zeroY);
+                }
+                const span = Math.max(1, maxPnl - minPnl);
+                return padT + ((maxPnl - p) / span) * plotH;
+              };
               const coords = pts.map((pt) => ({ x: xOf(pt.spot), y: yOf(pt.pnl), spot: pt.spot, pnl: pt.pnl }));
               const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
               const areaPath = `${linePath} L${coords[coords.length - 1].x.toFixed(1)},${zeroY.toFixed(1)} L${coords[0].x.toFixed(1)},${zeroY.toFixed(1)} Z`;

@@ -389,7 +389,7 @@ export function ExperimentRegistry() {
       setActiveJob(finished);
       setMessage(finished.status === 'succeeded' ? `Backtest finished · run ${queued.run_id}` : finished.error ?? `Backtest ${finished.status}.`);
       await loadExperiments();
-      if (selected || myRunsOnly) await loadRuns(selected, undefined, myRunsOnly);
+      await loadRuns(selected, undefined, myRunsOnly);
       if (finished.status === 'succeeded') setOpenRun(queued.run_id);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'The backtest could not be completed.');

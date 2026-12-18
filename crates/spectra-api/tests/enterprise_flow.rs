@@ -123,3 +123,70 @@ async fn enterprise_phases_1_to_4_end_to_end() {
     assert_eq!(st, 200);
     assert_eq!(rec_res["break_count"], 1);
 }
+
+#[tokio::test]
+async fn enterprise_status_and_stateful_maker_checker_dual_control() {
+    let app = test_app();
+
+    // 1. Honest status endpoint
+    let (st, status) = call(&app, "GET", "/api/v1/enterprise/status", "").await;
+    assert_eq!(st, 200);
+    assert!(status["integrations"]["fix_gateway"]["status"].is_string());
+
+    // 2. Create a stateful approval request
+    let create_req = json!({
+        "category": "reconciliation_resolution",
+        "title": "Resolve $5k USD Cash Break",
+        "resource_id": "CUST-1:USD",
+        "summary": "Pending wire confirmed by custodian.",
+        "maker_email": "alice@mathvest.dev",
+        "maker_role": "compliance_auditor",
+        "submit_immediately": true
+    });
+    let (st, created) = call(&app, "POST", "/api/v1/enterprise/approvals", &create_req.to_string()).await;
+    assert_eq!(st, 200);
+    let req_id = created["request"]["id"].as_str().unwrap().to_string();
+    assert_eq!(created["request"]["status"], "pending_approval");
+
+    // 3. Cannot execute before approval
+    let (st, _) = call(&app, "POST", &format!("/api/v1/enterprise/approvals/{req_id}/execute"), "").await;
+    assert_eq!(st, 422);
+
+    // 4. Same user cannot approve (separation of duties)
+    let self_approve = json!({
+        "checker_email": "alice@mathvest.dev",
+        "checker_role": "portfolio_manager",
+        "decision": "approve",
+        "note": "self-approval attempt"
+    });
+    let (st, _) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/enterprise/approvals/{req_id}/decision"),
+        &self_approve.to_string(),
+    )
+    .await;
+    assert_eq!(st, 403);
+
+    // 5. Independent reviewer approves, then executes
+    let peer_approve = json!({
+        "checker_email": "bob@mathvest.dev",
+        "checker_role": "portfolio_manager",
+        "decision": "approve",
+        "note": "Verified against wire advice."
+    });
+    let (st, approved) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/enterprise/approvals/{req_id}/decision"),
+        &peer_approve.to_string(),
+    )
+    .await;
+    assert_eq!(st, 200);
+    assert_eq!(approved["request"]["status"], "approved");
+
+    let (st, executed) =
+        call(&app, "POST", &format!("/api/v1/enterprise/approvals/{req_id}/execute"), "").await;
+    assert_eq!(st, 200);
+    assert_eq!(executed["request"]["status"], "executed");
+}

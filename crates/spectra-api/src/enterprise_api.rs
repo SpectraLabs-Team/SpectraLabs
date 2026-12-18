@@ -6,9 +6,10 @@
 //! - Phase 4: Read-only Custody Reconciliation (ISO 20022 / MT940) & Basel VaR Regulatory Pack
 
 use std::collections::{HashMap, HashSet};
+use std::sync::{OnceLock, RwLock};
 
 use axum::body::Bytes;
-use axum::extract::rejection::BytesRejection;
+use axum::extract::{rejection::BytesRejection, Path};
 use axum::response::Response;
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
@@ -53,6 +54,220 @@ pub struct RolePermissionSpec {
     pub role: EnterpriseRole,
     pub display_name: &'static str,
     pub permissions: Vec<&'static str>,
+}
+
+/// `GET /api/v1/enterprise/status`: Honest runtime configuration readiness for institutional integrations.
+pub async fn enterprise_status() -> Response {
+    let env_present =
+        |keys: &[&str]| keys.iter().any(|k| std::env::var(k).is_ok_and(|v| !v.trim().is_empty()));
+    let sso_configured = env_present(&["SSO_METADATA_URL", "OIDC_ISSUER", "SAML_IDP_URL"]);
+    let kms_configured = env_present(&["AWS_KMS_KEY_ID", "VAULT_ADDR", "SECRETS_MASTER_KEY"]);
+    let siem_configured = env_present(&["SIEM_WEBHOOK_URL", "SPLUNK_HEC_URL"]);
+    let fix_configured = env_present(&["FIX_GATEWAY_URL", "FIX_SENDER_COMP_ID"]);
+    let db_configured = env_present(&["DATABASE_URL"]);
+
+    ok_json(&json!({
+        "evaluated_at": Utc::now().to_rfc3339(),
+        "integrations": {
+            "database": {
+                "status": if db_configured { "configured" } else { "not_configured" },
+                "detail": if db_configured { "PostgreSQL connection string configured" } else { "Running without persistent DATABASE_URL" }
+            },
+            "sso": {
+                "status": if sso_configured { "configured" } else { "not_configured" },
+                "detail": if sso_configured { "SAML/OIDC Identity Provider configured" } else { "No SAML 2.0 or OIDC Identity Provider configured; using workspace session auth" }
+            },
+            "kms": {
+                "status": if kms_configured { "configured" } else { "not_configured" },
+                "detail": if kms_configured { "Encryption master key configured" } else { "No external KMS/Vault configured" }
+            },
+            "siem": {
+                "status": if siem_configured { "configured" } else { "export_only" },
+                "detail": if siem_configured { "Live SIEM sink configured" } else { "Manual CEF/JSON export available; no automated SIEM sink configured" }
+            },
+            "fix_gateway": {
+                "status": if fix_configured { "configured" } else { "staging_only" },
+                "detail": if fix_configured { "FIX gateway configured" } else { "Order staging only; no live FIX counterparty session connected" }
+            },
+            "custody_feed": {
+                "status": "manual_import",
+                "detail": "Read-only statement import and break reconciliation; no automated custodian SFTP/API feed connected"
+            }
+        }
+    }))
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ApprovalStatus {
+    Draft,
+    PendingApproval,
+    Approved,
+    Rejected,
+    Executed,
+    Failed,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ApprovalRequestRecord {
+    pub id: String,
+    pub category: String,
+    pub title: String,
+    pub resource_id: String,
+    pub summary: String,
+    pub maker_email: String,
+    pub maker_role: EnterpriseRole,
+    pub status: ApprovalStatus,
+    pub created_at: String,
+    pub checker_email: Option<String>,
+    pub checker_role: Option<EnterpriseRole>,
+    pub decision_note: Option<String>,
+    pub decided_at: Option<String>,
+    pub executed_at: Option<String>,
+    pub attestation_sha256: String,
+}
+
+static APPROVAL_STORE: OnceLock<RwLock<Vec<ApprovalRequestRecord>>> = OnceLock::new();
+
+fn approval_store() -> &'static RwLock<Vec<ApprovalRequestRecord>> {
+    APPROVAL_STORE.get_or_init(|| RwLock::new(Vec::new()))
+}
+
+/// `GET /api/v1/enterprise/approvals`
+pub async fn list_approvals() -> Response {
+    let store = approval_store().read().map(|g| g.clone()).unwrap_or_default();
+    ok_json(&json!({ "requests": store }))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CreateApprovalPayload {
+    pub category: String,
+    pub title: String,
+    pub resource_id: String,
+    pub summary: String,
+    pub maker_email: String,
+    pub maker_role: EnterpriseRole,
+    #[serde(default)]
+    pub submit_immediately: bool,
+}
+
+/// `POST /api/v1/enterprise/approvals`
+pub async fn create_approval(body: Result<Bytes, BytesRejection>) -> Response {
+    let req: CreateApprovalPayload = match parse_body(body) {
+        Ok(r) => r,
+        Err(resp) => return resp,
+    };
+    if req.title.trim().is_empty() || req.maker_email.trim().is_empty() || !req.maker_email.contains('@') {
+        return error_response(422, "Valid title and authenticated maker_email are required.");
+    }
+    let now = Utc::now().to_rfc3339();
+    let Ok(mut guard) = approval_store().write() else {
+        return error_response(500, "Approval store lock poisoned.");
+    };
+    let seq = 1001 + guard.len();
+    let id = format!("REQ-{seq}");
+    let status = if req.submit_immediately { ApprovalStatus::PendingApproval } else { ApprovalStatus::Draft };
+    let hash_input =
+        format!("{id}|{}|{}|{}|{now}", req.category, req.resource_id, req.maker_email.trim().to_lowercase());
+    let rec = ApprovalRequestRecord {
+        id,
+        category: req.category,
+        title: req.title.trim().to_string(),
+        resource_id: req.resource_id.trim().to_string(),
+        summary: req.summary.trim().to_string(),
+        maker_email: req.maker_email.trim().to_lowercase(),
+        maker_role: req.maker_role,
+        status,
+        created_at: now,
+        checker_email: None,
+        checker_role: None,
+        decision_note: None,
+        decided_at: None,
+        executed_at: None,
+        attestation_sha256: sha256_hex(hash_input.as_bytes()),
+    };
+    guard.insert(0, rec.clone());
+    ok_json(&json!({ "request": rec }))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ApprovalDecisionPayload {
+    pub checker_email: String,
+    pub checker_role: EnterpriseRole,
+    pub decision: String,
+    #[serde(default)]
+    pub note: String,
+}
+
+/// `POST /api/v1/enterprise/approvals/{id}/decision`
+pub async fn decide_approval(Path(id): Path<String>, body: Result<Bytes, BytesRejection>) -> Response {
+    let req: ApprovalDecisionPayload = match parse_body(body) {
+        Ok(r) => r,
+        Err(resp) => return resp,
+    };
+    let checker = req.checker_email.trim().to_lowercase();
+    if checker.is_empty() || !checker.contains('@') {
+        return error_response(422, "Valid checker_email is required.");
+    }
+    if !matches!(req.checker_role, EnterpriseRole::PortfolioManager | EnterpriseRole::RiskOfficer) {
+        return error_response(
+            403,
+            "Only PortfolioManager or RiskOfficer roles may approve or reject requests.",
+        );
+    }
+    let approve = match req.decision.trim().to_lowercase().as_str() {
+        "approve" | "approved" => true,
+        "reject" | "rejected" => false,
+        _ => return error_response(422, "decision must be 'approve' or 'reject'."),
+    };
+
+    let Ok(mut guard) = approval_store().write() else {
+        return error_response(500, "Approval store lock poisoned.");
+    };
+    let Some(rec) = guard.iter_mut().find(|r| r.id == id) else {
+        return error_response(404, format!("Approval request {id} not found."));
+    };
+    if rec.maker_email.eq_ignore_ascii_case(&checker) {
+        return error_response(
+            403,
+            "Separation of duties violation: requester cannot approve or reject their own request.",
+        );
+    }
+    if !matches!(rec.status, ApprovalStatus::PendingApproval | ApprovalStatus::Draft) {
+        return error_response(422, format!("Request {id} is already in {:?} state.", rec.status));
+    }
+
+    let now = Utc::now().to_rfc3339();
+    rec.status = if approve { ApprovalStatus::Approved } else { ApprovalStatus::Rejected };
+    rec.checker_email = Some(checker.clone());
+    rec.checker_role = Some(req.checker_role);
+    rec.decision_note = if req.note.trim().is_empty() { None } else { Some(req.note.trim().to_string()) };
+    rec.decided_at = Some(now.clone());
+    let chain = format!("{}|{}|{}|{:?}|{now}", rec.attestation_sha256, rec.id, checker, rec.status);
+    rec.attestation_sha256 = sha256_hex(chain.as_bytes());
+    ok_json(&json!({ "request": rec.clone() }))
+}
+
+/// `POST /api/v1/enterprise/approvals/{id}/execute`
+pub async fn execute_approval(Path(id): Path<String>) -> Response {
+    let Ok(mut guard) = approval_store().write() else {
+        return error_response(500, "Approval store lock poisoned.");
+    };
+    let Some(rec) = guard.iter_mut().find(|r| r.id == id) else {
+        return error_response(404, format!("Approval request {id} not found."));
+    };
+    if rec.status != ApprovalStatus::Approved {
+        return error_response(
+            422,
+            format!("Cannot execute {id}: status must be Approved (currently {:?}).", rec.status),
+        );
+    }
+    let now = Utc::now().to_rfc3339();
+    rec.status = ApprovalStatus::Executed;
+    rec.executed_at = Some(now.clone());
+    let chain = format!("{}|EXECUTED|{now}", rec.attestation_sha256);
+    rec.attestation_sha256 = sha256_hex(chain.as_bytes());
+    ok_json(&json!({ "request": rec.clone() }))
 }
 
 /// `GET /api/v1/enterprise/rbac/roles`

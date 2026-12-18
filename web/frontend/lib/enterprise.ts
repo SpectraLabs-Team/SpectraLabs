@@ -120,6 +120,93 @@ export interface BaselPackResult {
   christoffersen_p_value: number;
 }
 
+export interface EnterpriseIntegrationStatus {
+  status: 'configured' | 'not_configured' | 'export_only' | 'staging_only' | 'manual_import';
+  detail: string;
+}
+
+export interface EnterpriseStatusResponse {
+  evaluated_at: string;
+  integrations: {
+    database: EnterpriseIntegrationStatus;
+    sso: EnterpriseIntegrationStatus;
+    kms: EnterpriseIntegrationStatus;
+    siem: EnterpriseIntegrationStatus;
+    fix_gateway: EnterpriseIntegrationStatus;
+    custody_feed: EnterpriseIntegrationStatus;
+  };
+}
+
+export type ApprovalStatus =
+  | 'draft'
+  | 'pending_approval'
+  | 'approved'
+  | 'rejected'
+  | 'executed'
+  | 'failed';
+
+export interface ApprovalRequestRecord {
+  id: string;
+  category: string;
+  title: string;
+  resource_id: string;
+  summary: string;
+  maker_email: string;
+  maker_role: EnterpriseRole;
+  status: ApprovalStatus;
+  created_at: string;
+  checker_email: string | null;
+  checker_role: EnterpriseRole | null;
+  decision_note: string | null;
+  decided_at: string | null;
+  executed_at: string | null;
+  attestation_sha256: string;
+}
+
+export async function fetchEnterpriseStatus(): Promise<EnterpriseStatusResponse> {
+  return request<EnterpriseStatusResponse>('/api/v1/enterprise/status');
+}
+
+export async function fetchEnterpriseApprovals(): Promise<{ requests: ApprovalRequestRecord[] }> {
+  return request<{ requests: ApprovalRequestRecord[] }>('/api/v1/enterprise/approvals');
+}
+
+export async function createEnterpriseApproval(payload: {
+  category: string;
+  title: string;
+  resource_id: string;
+  summary: string;
+  maker_email: string;
+  maker_role: EnterpriseRole;
+  submit_immediately: boolean;
+}): Promise<{ request: ApprovalRequestRecord }> {
+  return request<{ request: ApprovalRequestRecord }>('/api/v1/enterprise/approvals', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function decideEnterpriseApproval(
+  id: string,
+  payload: {
+    checker_email: string;
+    checker_role: EnterpriseRole;
+    decision: 'approve' | 'reject';
+    note?: string;
+  },
+): Promise<{ request: ApprovalRequestRecord }> {
+  return request<{ request: ApprovalRequestRecord }>(`/api/v1/enterprise/approvals/${id}/decision`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function executeEnterpriseApproval(id: string): Promise<{ request: ApprovalRequestRecord }> {
+  return request<{ request: ApprovalRequestRecord }>(`/api/v1/enterprise/approvals/${id}/execute`, {
+    method: 'POST',
+  });
+}
+
 export async function fetchEnterpriseRbac(): Promise<RbacRolesResponse> {
   return request<RbacRolesResponse>('/api/v1/enterprise/rbac/roles');
 }

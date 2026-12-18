@@ -1111,7 +1111,14 @@ fn risk_center_routes() -> Router<AppState> {
         .route("/api/v1/risk/alerts", only(get(risk_center_api::get_alerts)))
         .route("/api/v1/risk/alerts/dispatch", only(post(risk_center_api::dispatch_alerts)))
         .route("/api/v1/risk/replay/{decision_id}", only(post(risk_center_api::replay_decision)))
+        .route("/api/v1/enterprise/status", only(get(enterprise_api::enterprise_status)))
         .route("/api/v1/enterprise/rbac/roles", only(get(enterprise_api::rbac_roles)))
+        .route(
+            "/api/v1/enterprise/approvals",
+            only(get(enterprise_api::list_approvals).post(enterprise_api::create_approval)),
+        )
+        .route("/api/v1/enterprise/approvals/{id}/decision", only(post(enterprise_api::decide_approval)))
+        .route("/api/v1/enterprise/approvals/{id}/execute", only(post(enterprise_api::execute_approval)))
         .route("/api/v1/enterprise/approvals/check", only(post(enterprise_api::maker_checker_approve)))
         .route("/api/v1/enterprise/audit/siem", only(post(enterprise_api::export_siem)))
         .route("/api/v1/enterprise/model-cards/validate", only(post(enterprise_api::validate_model_card)))

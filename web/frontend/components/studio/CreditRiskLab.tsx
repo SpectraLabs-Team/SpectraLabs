@@ -467,7 +467,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
           />
 
           {/* KPI Strip */}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-3">
             <RiskKpiCard
               label="Total Exposure at Default (EAD)"
               value={fmtUsd(analysis.summary.total_ead, true)}

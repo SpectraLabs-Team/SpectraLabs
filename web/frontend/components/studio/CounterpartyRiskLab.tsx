@@ -287,7 +287,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
           />
 
           {/* KPI Strip */}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-3">
             <RiskKpiCard
               label="Net Replacement Cost (RC)"
               value={fmtUsd(analysis.summary.total_replacement_cost, true)}
@@ -570,9 +570,9 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                             <td className="px-3 py-3 font-mono">{cp.rating}</td>
                             <td className="px-3 py-3 text-right font-mono">{fmtUsd(cp.total_notional, true)}</td>
                             <td className="px-3 py-3 text-right font-mono">{fmtUsd(cp.replacement_cost, true)}</td>
-                            <td className="px-3 py-3 text-right font-mono text-sky-300">{fmtUsd(cp.epe, true)}</td>
-                            <td className="px-3 py-3 text-right font-mono text-rose-300">{fmtUsd(cp.peak_pfe, true)}</td>
-                            <td className="px-4 py-3 text-right font-mono text-amber-300">{fmtUsd(cp.wwr_adjusted_epe, true)}</td>
+                            <td className="px-3 py-3 text-right font-mono text-sky-700 dark:text-sky-300">{fmtUsd(cp.epe, true)}</td>
+                            <td className="px-3 py-3 text-right font-mono text-rose-700 dark:text-rose-300">{fmtUsd(cp.peak_pfe, true)}</td>
+                            <td className="px-4 py-3 text-right font-mono text-amber-700 dark:text-amber-300">{fmtUsd(cp.wwr_adjusted_epe, true)}</td>
                           </tr>
                           {open && (
                             <tr className="border-b border-ink/[0.06] bg-ink/[0.025]">
@@ -678,7 +678,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                   <div key={s.scenario.id} className="rounded-xl border border-ink/[0.08] bg-ink/[0.02] p-4">
                     <div className="flex items-start justify-between gap-2">
                       <h4 className="text-xs font-semibold text-ink">{s.scenario.name}</h4>
-                      <span className="rounded border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 font-mono text-[10px] text-rose-300">
+                      <span className="rounded border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 font-mono text-[10px] text-rose-700 dark:text-rose-300">
                         +{fmtPct(s.epe_pct_change, 1)} EPE
                       </span>
                     </div>
@@ -690,15 +690,15 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                       </div>
                       <div>
                         <span className="block text-[10px] text-ink/45">Stressed Peak PFE</span>
-                        <span className="font-semibold text-rose-300">{fmtUsd(s.stressed_peak_pfe, true)}</span>
+                        <span className="font-semibold text-rose-700 dark:text-rose-300">{fmtUsd(s.stressed_peak_pfe, true)}</span>
                       </div>
                       <div>
                         <span className="block text-[10px] text-ink/45">Stressed EPE</span>
-                        <span className="font-semibold text-sky-300">{fmtUsd(s.stressed_epe, true)}</span>
+                        <span className="font-semibold text-sky-700 dark:text-sky-300">{fmtUsd(s.stressed_epe, true)}</span>
                       </div>
                       <div>
                         <span className="block text-[10px] text-ink/45">WWR-Adj. EPE</span>
-                        <span className="font-semibold text-amber-300">{fmtUsd(s.stressed_wwr_epe, true)}</span>
+                        <span className="font-semibold text-amber-700 dark:text-amber-300">{fmtUsd(s.stressed_wwr_epe, true)}</span>
                       </div>
                     </div>
                   </div>

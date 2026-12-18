@@ -274,7 +274,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
           />
 
           {/* KPI Strip */}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3">
             <RiskKpiCard
               label="Fixed Income Market Value"
               value={fmtUsd(analysis.summary.total_market_value, true)}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
   ArrowDownRight,
@@ -160,6 +161,15 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
       document.body.style.overflow = prev;
     };
   }, [isOpen, embedded]);
+
+  useEffect(() => {
+    if (embedded || !onClose) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [embedded, onClose]);
 
   const allRows = useMemo(() => {
     const base = data?.sensitivities ?? [];
@@ -504,7 +514,7 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
                 className="h-8 w-52 rounded-lg border border-ink/10 bg-canvas/60 pl-8 pr-2.5 text-[11.5px] text-ink placeholder:text-ink-muted focus:border-accent/40 focus:outline-none"
               />
             </div>
-            <span className="font-mono text-[11px] text-ink-muted">{simulatedImpactRows.length} stocks</span>
+            <span className="font-mono text-[11px] text-ink-muted">{simulatedImpactRows.length === 1 ? '1 stock' : `${simulatedImpactRows.length} stocks`}</span>
           </div>
       </div>
 
@@ -650,7 +660,7 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
     return <GlassCard className="p-4">{content}</GlassCard>;
   }
 
-  return (
+  const modal = (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 animate-in fade-in duration-200 dark:bg-black/65">
       <div className="relative flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-ink/15 bg-panel shadow-2xl ring-1 ring-white/10">
         <div className="flex shrink-0 items-center justify-between border-b border-ink/10 bg-panel px-5 py-4 sm:px-6">
@@ -675,4 +685,6 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modal, document.body) : modal;
 }

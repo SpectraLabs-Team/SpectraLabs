@@ -1,0 +1,6 @@
+apiVersion: v2
+name: spectra-enterprise
+description: Private VPC / On-Premises Helm chart for SpectraLabs Enterprise (spectra-api, spectra-worker, Next.js Studio)
+type: application
+version: 0.7.0
+appVersion: "0.7.0"

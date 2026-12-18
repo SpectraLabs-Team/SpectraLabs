@@ -409,24 +409,24 @@ function NotificationsContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#040711] text-white p-6 md:p-12">
+    <div className="min-h-screen bg-canvas text-ink p-6 md:p-12">
       <div className="max-w-3xl mx-auto">
         <div className="mb-6">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
             <span className="text-xs uppercase tracking-wider text-[#00F2FE] font-mono">Settings</span>
-            <span className="text-xs text-[#64748B]">/</span>
-            <Link href="/studio" className="text-xs text-[#94A3B8] hover:text-white underline">
+            <span className="text-xs text-ink/50">/</span>
+            <Link href="/studio" className="text-xs text-ink/60 hover:text-ink underline">
               Back to Studio
             </Link>
             </div>
-            <div className="flex items-center gap-2 text-xs text-[#94A3B8]">
+            <div className="flex items-center gap-2 text-xs text-ink/60">
               <span>Appearance</span>
               <ThemeToggle />
             </div>
           </div>
-          <h1 className="text-2xl font-bold mt-2 text-white">Alerts & Notifications</h1>
-          <p className="text-sm text-[#94A3B8] mt-1">
+          <h1 className="text-2xl font-bold mt-2 text-ink">Alerts & Notifications</h1>
+          <p className="text-sm text-ink/60 mt-1">
             Manage your delivery preferences, configure webhooks, and inspect delivery outcomes.
           </p>
 
@@ -436,8 +436,8 @@ function NotificationsContent() {
               onClick={() => setActiveTab('preferences')}
               className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                 activeTab === 'preferences'
-                  ? 'bg-white/10 text-white border border-white/15'
-                  : 'text-[#94A3B8] hover:text-white'
+                  ? 'bg-ink/10 text-ink border border-ink/15'
+                  : 'text-ink/60 hover:text-ink'
               }`}
             >
               Preferences
@@ -447,8 +447,8 @@ function NotificationsContent() {
               onClick={() => setActiveTab('rules')}
               className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                 activeTab === 'rules'
-                  ? 'bg-white/10 text-white border border-white/15'
-                  : 'text-[#94A3B8] hover:text-white'
+                  ? 'bg-ink/10 text-ink border border-ink/15'
+                  : 'text-ink/60 hover:text-ink'
               }`}
             >
               Alert Rules
@@ -458,8 +458,8 @@ function NotificationsContent() {
               onClick={() => setActiveTab('webhooks')}
               className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                 activeTab === 'webhooks'
-                  ? 'bg-white/10 text-white border border-white/15'
-                  : 'text-[#94A3B8] hover:text-white'
+                  ? 'bg-ink/10 text-ink border border-ink/15'
+                  : 'text-ink/60 hover:text-ink'
               }`}
             >
               Webhooks ({webhooks.length})
@@ -469,8 +469,8 @@ function NotificationsContent() {
               onClick={() => setActiveTab('history')}
               className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                 activeTab === 'history'
-                  ? 'bg-white/10 text-white border border-white/15'
-                  : 'text-[#94A3B8] hover:text-white'
+                  ? 'bg-ink/10 text-ink border border-ink/15'
+                  : 'text-ink/60 hover:text-ink'
               }`}
             >
               Alert History
@@ -497,7 +497,7 @@ function NotificationsContent() {
         )}
 
         {loading ? (
-          <div className="p-8 text-center text-[#94A3B8] text-sm">Loading notification settings...</div>
+          <div className="p-8 text-center text-ink/60 text-sm">Loading notification settings...</div>
         ) : activeTab === 'rules' ? (
           <AlertRulesTable />
         ) : activeTab === 'history' ? (
@@ -518,7 +518,7 @@ function NotificationsContent() {
               <div className="p-4 rounded-xl bg-[#00F2FE]/10 border border-[#00F2FE]/30 space-y-2">
                 <div className="text-xs font-semibold text-[#00F2FE]">New Webhook Signing Secret:</div>
                 <div className="flex items-center gap-2">
-                  <code className="text-xs font-mono bg-black/60 px-3 py-1.5 rounded-lg border border-white/10 text-white select-all break-all">
+                  <code className="text-xs font-mono bg-ink/[0.06] px-3 py-1.5 rounded-lg border border-ink/10 text-ink select-all break-all">
                     {newlyCreatedSecret}
                   </code>
                   <button
@@ -527,42 +527,42 @@ function NotificationsContent() {
                       navigator.clipboard.writeText(newlyCreatedSecret);
                       alert('Secret copied to clipboard.');
                     }}
-                    className="px-3 py-1.5 rounded-lg bg-white/10 text-xs font-medium hover:bg-white/20 transition-all text-white shrink-0"
+                    className="px-3 py-1.5 rounded-lg bg-ink/10 text-xs font-medium hover:bg-white/20 transition-all text-ink shrink-0"
                   >
                     Copy
                   </button>
                 </div>
-                <div className="text-[11px] text-[#94A3B8]">
-                  Save this secret now. It is used to verify the <code className="text-white">X-Spectra-Signature</code> header on incoming payloads.
+                <div className="text-[11px] text-ink/60">
+                  Save this secret now. It is used to verify the <code className="text-ink">X-Spectra-Signature</code> header on incoming payloads.
                 </div>
               </div>
             )}
 
-            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 space-y-4">
-              <h2 className="text-base font-semibold text-white">Add Webhook Endpoint</h2>
-              <p className="text-xs text-[#94A3B8]">
+            <div className="rounded-2xl border border-ink/10 bg-ink/[0.03] p-6 space-y-4">
+              <h2 className="text-base font-semibold text-ink">Add Webhook Endpoint</h2>
+              <p className="text-xs text-ink/60">
                 Endpoints receive signed POST payloads for risk breaches, backtest completions, and paper fills. All requests route through the secure SSRF guard (HTTPS required; private and internal IPs are refused).
               </p>
               <form onSubmit={handleCreateWebhook} className="space-y-3">
                 <div>
-                  <label className="text-[11px] text-[#64748B] block mb-1">Destination URL (HTTPS only)</label>
+                  <label className="text-[11px] text-ink/50 block mb-1">Destination URL (HTTPS only)</label>
                   <input
                     type="url"
                     required
                     value={newUrl}
                     onChange={(e) => setNewUrl(e.target.value)}
                     placeholder="https://api.example.com/webhooks/spectra"
-                    className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-xs font-mono text-white focus:outline-none focus:border-[#00F2FE]"
+                    className="w-full px-3 py-2 rounded-xl bg-ink/[0.04] border border-ink/10 text-xs font-mono text-ink focus:outline-none focus:border-[#00F2FE]"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] text-[#64748B] block mb-1">Description (Optional)</label>
+                  <label className="text-[11px] text-ink/50 block mb-1">Description (Optional)</label>
                   <input
                     type="text"
                     value={newDesc}
                     onChange={(e) => setNewDesc(e.target.value)}
                     placeholder="Production alert handler, Slack integration, etc."
-                    className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-xs text-white focus:outline-none focus:border-[#00F2FE]"
+                    className="w-full px-3 py-2 rounded-xl bg-ink/[0.04] border border-ink/10 text-xs text-ink focus:outline-none focus:border-[#00F2FE]"
                   />
                 </div>
                 <div className="flex justify-end pt-1">
@@ -577,25 +577,25 @@ function NotificationsContent() {
               </form>
             </div>
 
-            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 space-y-4">
-              <h2 className="text-base font-semibold text-white">Configured Endpoints</h2>
+            <div className="rounded-2xl border border-ink/10 bg-ink/[0.03] p-6 space-y-4">
+              <h2 className="text-base font-semibold text-ink">Configured Endpoints</h2>
               {webhooks.length === 0 ? (
-                <div className="text-xs text-[#64748B] py-4 text-center">No webhook endpoints configured yet.</div>
+                <div className="text-xs text-ink/50 py-4 text-center">No webhook endpoints configured yet.</div>
               ) : (
                 <div className="space-y-3">
                   {webhooks.map((wh) => (
                     <div
                       key={wh.id}
-                      className="p-4 rounded-xl bg-white/[0.02] border border-white/5 space-y-3"
+                      className="p-4 rounded-xl bg-ink/[0.02] border border-white/5 space-y-3"
                     >
                       <div className="flex items-start justify-between gap-4">
                         <div>
-                          <div className="font-mono text-xs text-white break-all">{wh.url}</div>
+                          <div className="font-mono text-xs text-ink break-all">{wh.url}</div>
                           {wh.description && (
-                            <div className="text-xs text-[#94A3B8] mt-0.5">{wh.description}</div>
+                            <div className="text-xs text-ink/60 mt-0.5">{wh.description}</div>
                           )}
-                          <div className="text-[11px] font-mono text-[#64748B] mt-1">
-                            Signing Secret: <span className="text-[#94A3B8]">{wh.masked_secret}</span>
+                          <div className="text-[11px] font-mono text-ink/50 mt-1">
+                            Signing Secret: <span className="text-ink/60">{wh.masked_secret}</span>
                           </div>
                         </div>
                         <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 uppercase font-mono">
@@ -620,21 +620,21 @@ function NotificationsContent() {
                           type="button"
                           disabled={testingId === wh.id}
                           onClick={() => handleTestWebhook(wh.id)}
-                          className="px-3 py-1 rounded-lg bg-white/5 text-xs text-[#00F2FE] border border-[#00F2FE]/20 hover:bg-[#00F2FE]/10 transition-all disabled:opacity-50"
+                          className="px-3 py-1 rounded-lg bg-ink/5 text-xs text-[#00F2FE] border border-[#00F2FE]/20 hover:bg-[#00F2FE]/10 transition-all disabled:opacity-50"
                         >
                           {testingId === wh.id ? 'Testing...' : 'Test Delivery'}
                         </button>
                         <button
                           type="button"
                           onClick={() => handleRotateSecret(wh.id)}
-                          className="px-3 py-1 rounded-lg bg-white/5 text-xs text-amber-400 border border-amber-500/20 hover:bg-amber-500/10 transition-all"
+                          className="px-3 py-1 rounded-lg bg-ink/5 text-xs text-amber-400 border border-amber-500/20 hover:bg-amber-500/10 transition-all"
                         >
                           Rotate Secret
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDeleteWebhook(wh.id)}
-                          className="px-3 py-1 rounded-lg bg-white/5 text-xs text-rose-400 border border-rose-500/20 hover:bg-rose-500/10 transition-all"
+                          className="px-3 py-1 rounded-lg bg-ink/5 text-xs text-rose-400 border border-rose-500/20 hover:bg-rose-500/10 transition-all"
                         >
                           Delete
                         </button>
@@ -646,17 +646,17 @@ function NotificationsContent() {
             </div>
           </div>
         ) : (
-          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+          <div className="rounded-2xl border border-ink/10 bg-ink/[0.03] p-6">
             <form onSubmit={handleSavePreferences} className="space-y-6">
               {/* In-App Notifications Channel */}
-              <div className="flex items-start justify-between gap-4 p-4 rounded-xl bg-white/[0.02] border border-white/5">
+              <div className="flex items-start justify-between gap-4 p-4 rounded-xl bg-ink/[0.02] border border-white/5">
                 <div className="flex items-start gap-3">
                   <div className="mt-0.5 rounded-lg bg-[#00F2FE]/10 p-2 text-[#00F2FE] border border-[#00F2FE]/20">
                     <Bell className="h-4 w-4" />
                   </div>
                   <div>
-                    <div className="font-medium text-white text-sm">In-App Notification Drawer & Toasts</div>
-                    <div className="text-xs text-[#94A3B8] mt-0.5">
+                    <div className="font-medium text-ink text-sm">In-App Notification Drawer & Toasts</div>
+                    <div className="text-xs text-ink/60 mt-0.5">
                       Receive real-time floating toast alerts while active in Studio, and store all historical alerts in your navbar notification bell drawer.
                     </div>
                   </div>
@@ -665,20 +665,20 @@ function NotificationsContent() {
                   type="checkbox"
                   checked={inAppEnabled}
                   onChange={(e) => setInAppEnabled(e.target.checked)}
-                  className="h-5 w-5 rounded border-white/20 bg-white/5 text-[#00F2FE] focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
+                  className="h-5 w-5 rounded border-white/20 bg-ink/5 text-[#00F2FE] focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
                 />
               </div>
 
               {/* Telegram Channel */}
-              <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5 space-y-3">
+              <div className="p-4 rounded-xl bg-ink/[0.02] border border-white/5 space-y-3">
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex items-start gap-3">
                     <div className="mt-0.5 rounded-lg bg-[#0088cc]/10 p-2 text-[#0088cc] border border-[#0088cc]/20">
                       <Send className="h-4 w-4" />
                     </div>
                     <div>
-                      <div className="font-medium text-white text-sm">Telegram Bot Alerts</div>
-                      <div className="text-xs text-[#94A3B8] mt-0.5">
+                      <div className="font-medium text-ink text-sm">Telegram Bot Alerts</div>
+                      <div className="text-xs text-ink/60 mt-0.5">
                         Deliver critical execution alerts, margin triggers, and risk breaches directly to your private Telegram chat via @{telegramBotUsername}.
                       </div>
                     </div>
@@ -687,7 +687,7 @@ function NotificationsContent() {
                     type="checkbox"
                     checked={telegramEnabled}
                     onChange={(e) => setTelegramEnabled(e.target.checked)}
-                    className="h-5 w-5 rounded border-white/20 bg-white/5 text-[#00F2FE] focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
+                    className="h-5 w-5 rounded border-white/20 bg-ink/5 text-[#00F2FE] focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
                   />
                 </div>
 
@@ -704,7 +704,7 @@ function NotificationsContent() {
 
                 <div className="pt-2 border-t border-white/5 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-[#94A3B8]">Status:</span>
+                    <span className="text-xs text-ink/60">Status:</span>
                     {telegramConnected ? (
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                         <CheckCircle2 className="h-3 w-3" /> Connected {telegramChatId ? `(${telegramChatId})` : ''}
@@ -723,7 +723,7 @@ function NotificationsContent() {
                           type="button"
                           disabled={telegramLoading}
                           onClick={handleTestTelegram}
-                          className="px-3 py-1.5 rounded-lg bg-white/5 text-xs text-[#00F2FE] border border-[#00F2FE]/20 hover:bg-[#00F2FE]/10 transition-all disabled:opacity-50"
+                          className="px-3 py-1.5 rounded-lg bg-ink/5 text-xs text-[#00F2FE] border border-[#00F2FE]/20 hover:bg-[#00F2FE]/10 transition-all disabled:opacity-50"
                         >
                           {telegramLoading ? 'Sending...' : 'Test Delivery'}
                         </button>
@@ -731,7 +731,7 @@ function NotificationsContent() {
                           type="button"
                           disabled={telegramLoading}
                           onClick={handleDisconnectTelegram}
-                          className="px-3 py-1.5 rounded-lg bg-white/5 text-xs text-rose-400 border border-rose-500/20 hover:bg-rose-500/10 transition-all disabled:opacity-50"
+                          className="px-3 py-1.5 rounded-lg bg-ink/5 text-xs text-rose-400 border border-rose-500/20 hover:bg-rose-500/10 transition-all disabled:opacity-50"
                         >
                           Disconnect
                         </button>
@@ -751,21 +751,21 @@ function NotificationsContent() {
 
                 {telegramPairingToken && (
                   <div className="mt-3 p-3.5 rounded-xl bg-[#0088cc]/10 border border-[#0088cc]/25 space-y-2.5">
-                    <div className="text-xs font-semibold text-white flex items-center justify-between">
+                    <div className="text-xs font-semibold text-ink flex items-center justify-between">
                       <span>Complete Telegram Pairing:</span>
                       <span className="flex items-center gap-1.5 text-[11px] text-[#0088cc] font-mono">
                         <RefreshCw className="h-3 w-3 animate-spin" /> Waiting for bot activation...
                       </span>
                     </div>
-                    <p className="text-[11px] text-[#94A3B8]">
-                      Click the link below or send <code className="text-white font-mono bg-black/40 px-1 py-0.5 rounded">/start {telegramPairingToken}</code> to @{telegramBotUsername}.
+                    <p className="text-[11px] text-ink/60">
+                      Click the link below or send <code className="text-ink font-mono bg-ink/[0.04] px-1 py-0.5 rounded">/start {telegramPairingToken}</code> to @{telegramBotUsername}.
                     </p>
                     <div className="flex items-center gap-2">
                       <a
                         href={`https://t.me/${telegramBotUsername}?start=${telegramPairingToken}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0088cc] text-white text-xs font-medium hover:brightness-110 transition"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0088cc] text-ink text-xs font-medium hover:brightness-110 transition"
                       >
                         <Send className="h-3.5 w-3.5" />
                         <span>Open in Telegram</span>
@@ -777,15 +777,15 @@ function NotificationsContent() {
               </div>
 
               {/* Web Push Channel */}
-              <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5 space-y-3">
+              <div className="p-4 rounded-xl bg-ink/[0.02] border border-white/5 space-y-3">
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex items-start gap-3">
                     <div className="mt-0.5 rounded-lg bg-purple-500/10 p-2 text-purple-400 border border-purple-500/20">
                       <Smartphone className="h-4 w-4" />
                     </div>
                     <div>
-                      <div className="font-medium text-white text-sm">Browser Web Push Notifications</div>
-                      <div className="text-xs text-[#94A3B8] mt-0.5">
+                      <div className="font-medium text-ink text-sm">Browser Web Push Notifications</div>
+                      <div className="text-xs text-ink/60 mt-0.5">
                         Receive instant browser push notifications on your desktop or mobile device even when SpectraLabs is closed.
                       </div>
                     </div>
@@ -794,7 +794,7 @@ function NotificationsContent() {
                     type="checkbox"
                     checked={webPushEnabled}
                     onChange={(e) => setWebPushEnabled(e.target.checked)}
-                    className="h-5 w-5 rounded border-white/20 bg-white/5 text-[#00F2FE] focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
+                    className="h-5 w-5 rounded border-white/20 bg-ink/5 text-[#00F2FE] focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
                   />
                 </div>
 
@@ -811,7 +811,7 @@ function NotificationsContent() {
 
                 <div className="pt-2 border-t border-white/5 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-[#94A3B8]">Browser Support:</span>
+                    <span className="text-xs text-ink/60">Browser Support:</span>
                     {webPushSupported ? (
                       <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                         Supported ({webPushPermission})
@@ -829,7 +829,7 @@ function NotificationsContent() {
                         type="button"
                         disabled={webPushLoading || !webPushSupported}
                         onClick={handleDisableWebPush}
-                        className="px-3 py-1.5 rounded-lg bg-white/5 text-xs text-rose-400 border border-rose-500/20 hover:bg-rose-500/10 transition-all disabled:opacity-50"
+                        className="px-3 py-1.5 rounded-lg bg-ink/5 text-xs text-rose-400 border border-rose-500/20 hover:bg-rose-500/10 transition-all disabled:opacity-50"
                       >
                         {webPushLoading ? 'Updating...' : 'Disable on this device'}
                       </button>
@@ -848,10 +848,10 @@ function NotificationsContent() {
               </div>
 
               {/* Email Channel */}
-              <div className="flex items-start justify-between gap-4 p-4 rounded-xl bg-white/[0.02] border border-white/5">
+              <div className="flex items-start justify-between gap-4 p-4 rounded-xl bg-ink/[0.02] border border-white/5">
                 <div>
-                  <div className="font-medium text-white text-sm">Email Channel</div>
-                  <div className="text-xs text-[#94A3B8] mt-0.5">
+                  <div className="font-medium text-ink text-sm">Email Channel</div>
+                  <div className="text-xs text-ink/60 mt-0.5">
                     Receive alert notifications at your verified account email address. Every alert includes a one-click unsubscribe link.
                   </div>
                 </div>
@@ -859,15 +859,15 @@ function NotificationsContent() {
                   type="checkbox"
                   checked={emailEnabled}
                   onChange={(e) => setEmailEnabled(e.target.checked)}
-                  className="h-5 w-5 rounded border-white/20 bg-white/5 text-[#00F2FE] focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
+                  className="h-5 w-5 rounded border-white/20 bg-ink/5 text-[#00F2FE] focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
                 />
               </div>
 
               {/* Webhook Channel */}
-              <div className="flex items-start justify-between gap-4 p-4 rounded-xl bg-white/[0.02] border border-white/5">
+              <div className="flex items-start justify-between gap-4 p-4 rounded-xl bg-ink/[0.02] border border-white/5">
                 <div>
-                  <div className="font-medium text-white text-sm">Webhook Channel</div>
-                  <div className="text-xs text-[#94A3B8] mt-0.5">
+                  <div className="font-medium text-ink text-sm">Webhook Channel</div>
+                  <div className="text-xs text-ink/60 mt-0.5">
                     Deliver alerts to your configured webhook endpoints with signed HMAC-SHA256 headers through the SSRF guard.
                   </div>
                 </div>
@@ -875,14 +875,14 @@ function NotificationsContent() {
                   type="checkbox"
                   checked={webhookEnabled}
                   onChange={(e) => setWebhookEnabled(e.target.checked)}
-                  className="h-5 w-5 rounded border-white/20 bg-white/5 text-[#00F2FE] focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
+                  className="h-5 w-5 rounded border-white/20 bg-ink/5 text-[#00F2FE] focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
                 />
               </div>
 
-              <div className="flex items-start justify-between gap-4 p-4 rounded-xl bg-white/[0.02] border border-white/5">
+              <div className="flex items-start justify-between gap-4 p-4 rounded-xl bg-ink/[0.02] border border-white/5">
                 <div>
-                  <div className="font-medium text-white text-sm">Hourly Digest (Decision 4)</div>
-                  <div className="text-xs text-[#94A3B8] mt-0.5">
+                  <div className="font-medium text-ink text-sm">Hourly Digest (Decision 4)</div>
+                  <div className="text-xs text-ink/60 mt-0.5">
                     Batch finished backtest and paper trading events into an hourly digest email to prevent floods. Risk breaches always deliver at once.
                   </div>
                 </div>
@@ -890,15 +890,15 @@ function NotificationsContent() {
                   type="checkbox"
                   checked={digestEnabled}
                   onChange={(e) => setDigestEnabled(e.target.checked)}
-                  className="h-5 w-5 rounded border-white/20 bg-white/5 text-[#00F2FE] focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
+                  className="h-5 w-5 rounded border-white/20 bg-ink/5 text-[#00F2FE] focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
                 />
               </div>
 
-              <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5 space-y-3">
+              <div className="p-4 rounded-xl bg-ink/[0.02] border border-white/5 space-y-3">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <div className="font-medium text-white text-sm">Quiet Hours (Decision 7)</div>
-                    <div className="text-xs text-[#94A3B8] mt-0.5">
+                    <div className="font-medium text-ink text-sm">Quiet Hours (Decision 7)</div>
+                    <div className="text-xs text-ink/60 mt-0.5">
                       Hold non-urgent emails during your night hours in your local time zone. Risk breaches are never delayed.
                     </div>
                   </div>
@@ -906,38 +906,38 @@ function NotificationsContent() {
                     type="checkbox"
                     checked={quietHoursEnabled}
                     onChange={(e) => setQuietHoursEnabled(e.target.checked)}
-                    className="h-5 w-5 rounded border-white/20 bg-white/5 text-[#00F2FE] focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
+                    className="h-5 w-5 rounded border-white/20 bg-ink/5 text-[#00F2FE] focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
                   />
                 </div>
                 {quietHoursEnabled && (
                   <div className="grid grid-cols-3 gap-3 pt-2 border-t border-white/5">
                     <div>
-                      <label className="text-[11px] text-[#64748B] block mb-1">Start (HH:MM)</label>
+                      <label className="text-[11px] text-ink/50 block mb-1">Start (HH:MM)</label>
                       <input
                         type="text"
                         value={quietHoursStart}
                         onChange={(e) => setQuietHoursStart(e.target.value)}
-                        className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs font-mono text-white focus:outline-none focus:border-[#00F2FE]"
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-ink/[0.04] border border-ink/10 text-xs font-mono text-ink focus:outline-none focus:border-[#00F2FE]"
                         placeholder="22:00"
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] text-[#64748B] block mb-1">End (HH:MM)</label>
+                      <label className="text-[11px] text-ink/50 block mb-1">End (HH:MM)</label>
                       <input
                         type="text"
                         value={quietHoursEnd}
                         onChange={(e) => setQuietHoursEnd(e.target.value)}
-                        className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs font-mono text-white focus:outline-none focus:border-[#00F2FE]"
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-ink/[0.04] border border-ink/10 text-xs font-mono text-ink focus:outline-none focus:border-[#00F2FE]"
                         placeholder="08:00"
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] text-[#64748B] block mb-1">Timezone</label>
+                      <label className="text-[11px] text-ink/50 block mb-1">Timezone</label>
                       <input
                         type="text"
                         value={timezone}
                         onChange={(e) => setTimezone(e.target.value)}
-                        className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs font-mono text-white focus:outline-none focus:border-[#00F2FE]"
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-ink/[0.04] border border-ink/10 text-xs font-mono text-ink focus:outline-none focus:border-[#00F2FE]"
                         placeholder="IST, UTC, EST"
                       />
                     </div>
@@ -965,7 +965,7 @@ function NotificationsContent() {
 
 export default function NotificationsPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#040711] text-white p-8">Loading...</div>}>
+    <Suspense fallback={<div className="min-h-screen bg-[#040711] text-ink p-8">Loading...</div>}>
       <NotificationsContent />
     </Suspense>
   );

@@ -16,6 +16,8 @@ import { BrokerKeys } from './BrokerKeys';
 import { TierGate } from '@/components/ui/TierGate';
 import { WorkspaceMembers } from './WorkspaceMembers';
 import { usePortfolio } from './PortfolioContext';
+import { brokerDisplayName, useLiveAccountConnection } from '@/lib/liveAccount';
+import { LiveAccountConnectModal } from './LiveAccountConnectModal';
 
 type Probe = { status: 'idle' | 'checking' } | { status: 'done'; code: number; detail: string } | { status: 'error'; detail: string };
 
@@ -54,8 +56,11 @@ function useAlpacaProbe() {
 export function MarketSettings() {
   const { paper, setPaper, account, engine } = usePortfolio();
   const { probe, run } = useAlpacaProbe();
+  const { live, connectLiveAccount, disconnectLiveAccount } = useLiveAccountConnection();
+  const [liveModalOpen, setLiveModalOpen] = useState(false);
   const [capital, setCapital] = useState(String(paper.startingCapital));
   const [limit, setLimit] = useState(String(paper.leverageLimit));
+  const [paperNotice, setPaperNotice] = useState<string>('');
   useEffect(() => {
     setCapital(String(paper.startingCapital));
     setLimit(String(paper.leverageLimit));
@@ -76,6 +81,47 @@ export function MarketSettings() {
         </span>
         <span className="shrink-0 font-semibold text-accent">Open Account →</span>
       </Link>
+      <GlassCard as="section" className="p-5 xl:col-span-2">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
+              <PlugZap className="h-4 w-4 text-rose-400" /> Live Brokerage Account Integration
+            </h2>
+            <p className="mt-1 text-xs text-ink/55">
+              Connect your live Groww account (included in Pro, Institutional &amp; Customized Paid Plans; additional brokers coming in future updates). Requires signing the Non-Advisory &amp; Loss Liability Agreement.
+            </p>
+            {live.connected && live.acceptedAt && (
+              <p className="mt-1.5 font-mono text-[11px] text-emerald-400">
+                Connected: {live.accountLabel || brokerDisplayName(live.broker)} · Agreement accepted {new Date(live.acceptedAt).toLocaleString()}
+              </p>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            {live.connected ? (
+              <button
+                type="button"
+                onClick={disconnectLiveAccount}
+                className="rounded-lg border border-rose-500/35 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/20"
+              >
+                Disconnect Live Account
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setLiveModalOpen(true)}
+                className="btn-primary px-3.5 py-1.5 text-xs"
+              >
+                Connect Live Account
+              </button>
+            )}
+          </div>
+        </div>
+        <LiveAccountConnectModal
+          open={liveModalOpen}
+          onClose={() => setLiveModalOpen(false)}
+          onConnect={connectLiveAccount}
+        />
+      </GlassCard>
       <GlassCard as="section" data-tour="settings-ledger" className="p-5">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
           <Wallet className="h-4 w-4 text-profit" /> Paper trading ledger
@@ -93,13 +139,29 @@ export function MarketSettings() {
             <input className="input num" inputMode="decimal" value={limit} onChange={(e) => setLimit(e.target.value)} />
           </label>
         </div>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button type="button" className="btn-primary px-3 py-1.5 text-xs" disabled={!valid} onClick={() => setPaper({ startingCapital: capitalN, leverageLimit: limitN })}>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            className="btn-primary px-3 py-1.5 text-xs"
+            disabled={!valid}
+            onClick={() => {
+              setPaper({ startingCapital: capitalN, leverageLimit: limitN });
+              setPaperNotice('Saved');
+            }}
+          >
             Save
           </button>
-          <button type="button" className="btn-secondary px-3 py-1.5 text-xs" onClick={() => setPaper(DEFAULT_PAPER)}>
+          <button
+            type="button"
+            className="btn-secondary px-3 py-1.5 text-xs"
+            onClick={() => {
+              setPaper(DEFAULT_PAPER);
+              setPaperNotice('Reset to defaults');
+            }}
+          >
             Reset to defaults
           </button>
+          {paperNotice && <span className="text-xs text-profit">{paperNotice}</span>}
         </div>
         <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-ink/[0.06] pt-4 text-sm sm:grid-cols-4">
           {([
@@ -109,7 +171,7 @@ export function MarketSettings() {
             { k: 'Gross leverage', v: `${account.grossLeverage.toFixed(2)}×`, m: 'gross_leverage' },
           ] as { k: string; v: string; m: MetricId }[]).map(({ k, v, m }) => (
             <div key={k}>
-              <dt className="text-[10.5px] uppercase tracking-wider text-ink/45"><MetricLabel metric={m}>{k}</MetricLabel></dt>
+              <dt className="whitespace-nowrap text-[10.5px] uppercase tracking-wider text-ink/45"><MetricLabel metric={m}>{k}</MetricLabel></dt>
               <dd className="num mt-1 text-ink">{v}</dd>
             </div>
           ))}

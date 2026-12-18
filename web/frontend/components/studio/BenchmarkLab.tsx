@@ -257,8 +257,8 @@ export function BenchmarkLab() {
               {[
                 ['Logical threads', host.cpu_threads],
                 ['Physical cores', host.cpu_cores],
-                ['Memory', host.memory_total_gb > 0 ? `${host.memory_used_gb.toFixed(1)} / ${host.memory_total_gb.toFixed(1)} GB` : 'Available (Host Managed)'],
-                ['CPU load', host.cpu_utilization > 0 ? `${host.cpu_utilization.toFixed(1)}%` : 'Active (Ready)'],
+                ['Memory', host.memory_total_gb > 0 ? `${host.memory_used_gb.toFixed(1)} / ${host.memory_total_gb.toFixed(1)} GB` : host.source === 'unavailable' ? 'Unavailable' : 'Available (Host Managed)'],
+                ['CPU load', host.cpu_utilization > 0 ? `${host.cpu_utilization.toFixed(1)}%` : host.source === 'unavailable' ? 'Unavailable' : 'Active (Ready)'],
               ].map(([k, v]) => (
                 <div key={String(k)} className="flex justify-between gap-3">
                   <dt className="text-ink/50">{k}</dt>

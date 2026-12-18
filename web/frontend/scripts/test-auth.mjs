@@ -141,7 +141,7 @@ test('password rules', () => {
 
 test('migrations: tables exist, re-running is a no-op', async () => {
   const tables = (await sql.query(`SELECT table_name FROM information_schema.tables WHERE table_schema = $1 ORDER BY 1`, [schema])).rows.map((r) => r.table_name);
-  assert.deepEqual(tables, ['api_tokens', 'audit_events', 'auth_identities', 'background_checks', 'email_codes', 'known_devices', 'rate_limits', 'recovery_codes', 'schema_migrations', 'secrets', 'sessions', 'terms_acceptances', 'user_activity_daily', 'user_onboarding', 'user_profiles', 'user_totp', 'users', 'workspace_invites', 'workspace_keys', 'workspace_layouts', 'workspace_members', 'workspaces']);
+  assert.deepEqual(tables, ['api_tokens', 'audit_events', 'audit_events_archive', 'audit_retention_policies', 'auth_identities', 'background_checks', 'email_codes', 'known_devices', 'rate_limits', 'recovery_codes', 'schema_migrations', 'secrets', 'sessions', 'terms_acceptances', 'user_activity_daily', 'user_onboarding', 'user_profiles', 'user_totp', 'users', 'workspace_invites', 'workspace_keys', 'workspace_layouts', 'workspace_members', 'workspaces']);
   assert.deepEqual(await migrate(sql), [], 'nothing left to apply');
 });
 
@@ -2237,6 +2237,7 @@ const ROUTE_RULES = {
   'paper/market/connectivity GET': 'viewer',
   'paper/market/quote GET': 'viewer',
   'paper/market/search GET': 'viewer',
+  'research/sec GET': 'viewer',
   'scorecard POST': 'public',
   'secrets GET': 'viewer',
   'secrets/[kind] PUT': 'owner',

@@ -327,7 +327,7 @@ async fn test_gap_breach_and_digest_reach_the_alert_queue_once() {
     let (status, body) = response_json(app.clone().oneshot(req).await.unwrap()).await;
     assert_eq!(status, 200, "{body}");
     assert_eq!(body["status"], "queued", "{body}");
-    assert_eq!(body["channels"], json!(["email"]), "{body}");
+    assert_eq!(body["channels"], json!(["email", "in_app"]), "{body}");
     assert_eq!(events_of(&pool, user_id, "gap_digest").await.len(), 1);
 
     // The daily sweep sends today's reports tomorrow, once per member and day.

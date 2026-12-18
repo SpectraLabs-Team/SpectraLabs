@@ -256,6 +256,57 @@ export function getMarketSession(now = new Date(), symbol?: string): MarketSessi
     };
   }
 
+  // Indian Equities (NSE/BSE) — Asia/Kolkata (IST)
+  const upperSym = (symbol || '').toUpperCase();
+  if (upperSym.endsWith('.NS') || upperSym.endsWith('.BO') || upperSym === '^NSEI') {
+    const istFmt = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Kolkata',
+      weekday: 'short',
+      hour: 'numeric',
+      minute: 'numeric',
+      second: 'numeric',
+      hour12: false,
+    });
+    const istParts = istFmt.formatToParts(now);
+    const getIst = (type: string) => istParts.find((p) => p.type === type)?.value || '';
+    const wd = getIst('weekday');
+    const hr = parseInt(getIst('hour'), 10);
+    const min = parseInt(getIst('minute'), 10);
+    const sec = getIst('second').padStart(2, '0');
+    const formattedIst = `${String(hr).padStart(2, '0')}:${String(min).padStart(2, '0')}:${sec} IST`;
+    const isWeekend = wd === 'Sat' || wd === 'Sun';
+    const mins = hr * 60 + min;
+
+    if (!isWeekend && mins >= 9 * 60 + 15 && mins < 15 * 60 + 30) {
+      return {
+        session: 'open',
+        label: 'NSE/BSE Open',
+        badgeTone: 'profit',
+        description: 'Indian Equities Regular Trading Hours (09:15 - 15:30 IST)',
+        isRegularHours: true,
+        formattedTimeEt: formattedIst,
+      };
+    }
+    if (!isWeekend && mins >= 9 * 60 && mins < 9 * 60 + 15) {
+      return {
+        session: 'pre-market',
+        label: 'NSE Pre-Open',
+        badgeTone: 'caution',
+        description: 'Indian Equities Pre-Open Session (09:00 - 09:15 IST)',
+        isRegularHours: false,
+        formattedTimeEt: formattedIst,
+      };
+    }
+    return {
+      session: 'closed',
+      label: 'NSE/BSE Closed',
+      badgeTone: 'neutral',
+      description: 'Indian Equities Market Closed (09:15 - 15:30 IST)',
+      isRegularHours: false,
+      formattedTimeEt: formattedIst,
+    };
+  }
+
   // Extract ET components
   const formatter = new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/New_York',

@@ -1,0 +1,56 @@
+global:
+  environment: production
+  vpcIsolated: true
+  kmsProvider: aws-kms # aws-kms | hashicorp-vault | azure-keyvault
+
+api:
+  replicaCount: 2
+  image:
+    repository: spectralabs/spectra-api
+    tag: "0.7.0"
+    pullPolicy: IfNotPresent
+  port: 8001
+  resources:
+    requests:
+      cpu: "1000m"
+      memory: "2Gi"
+    limits:
+      cpu: "4000m"
+      memory: "8Gi"
+
+worker:
+  replicaCount: 2
+  image:
+    repository: spectralabs/spectra-worker
+    tag: "0.7.0"
+    pullPolicy: IfNotPresent
+  concurrency: 4
+  resources:
+    requests:
+      cpu: "2000m"
+      memory: "4Gi"
+    limits:
+      cpu: "8000m"
+      memory: "16Gi"
+
+web:
+  replicaCount: 2
+  image:
+    repository: spectralabs/spectra-web
+    tag: "0.7.0"
+    pullPolicy: IfNotPresent
+  port: 3000
+
+sso:
+  enabled: true
+  protocol: oidc # oidc | saml2
+  provider: okta # okta | azure_ad | google_workspace
+  issuerUrl: ""
+
+siem:
+  enabled: true
+  format: cef # cef | json | ndjson
+  destination: splunk
+
+secrets:
+  existingSecretName: spectra-enterprise-kms-secrets

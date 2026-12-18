@@ -104,8 +104,14 @@ export function ExperimentRegistry() {
   const [tags, setTags] = useState('');
   const [parentId, setParentId] = useState('');
   const [csv, setCsv] = useState('');
+  const [strategy, setStrategy] = useState<'sma_cross' | 'zscore_reversion' | 'buy_and_hold' | 'equal_weight'>('sma_cross');
   const [fast, setFast] = useState(5);
   const [slow, setSlow] = useState(20);
+  const [lookback, setLookback] = useState(20);
+  const [entryZ, setEntryZ] = useState(2.0);
+  const [allocation, setAllocation] = useState(0.95);
+  const [rebalanceEvery, setRebalanceEvery] = useState(21);
+  const [drift, setDrift] = useState(0.05);
   const [activeJob, setActiveJob] = useState<Job<BacktestReport> | null>(null);
   const [runId, setRunId] = useState('');
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -140,8 +146,21 @@ export function ExperimentRegistry() {
 
   const reproduceRun = useCallback(
     (r: Run) => {
+      if (
+        r.strategy === 'sma_cross' ||
+        r.strategy === 'zscore_reversion' ||
+        r.strategy === 'buy_and_hold' ||
+        r.strategy === 'equal_weight'
+      ) {
+        setStrategy(r.strategy);
+      }
       if (r.params?.fast !== undefined) setFast(r.params.fast);
       if (r.params?.slow !== undefined) setSlow(r.params.slow);
+      if (r.params?.lookback !== undefined) setLookback(r.params.lookback);
+      if (r.params?.entry_z !== undefined) setEntryZ(r.params.entry_z);
+      if (r.params?.allocation !== undefined) setAllocation(r.params.allocation);
+      if (r.params?.rebalance_every !== undefined) setRebalanceEvery(r.params.rebalance_every);
+      if (r.params?.drift !== undefined) setDrift(r.params.drift);
       if (!csv) setCsv(SAMPLE_CSV);
       if (r.experiment_id && items.some((i) => i.id === r.experiment_id)) {
         setSelected(r.experiment_id);
@@ -343,10 +362,26 @@ export function ExperimentRegistry() {
     event.preventDefault();
     setBusy(true); setError(''); setMessage(''); setActiveJob(null); setRunId('');
     try {
+      const params =
+        strategy === 'sma_cross'
+          ? { fast, slow }
+          : strategy === 'zscore_reversion'
+            ? { lookback, entry_z: entryZ }
+            : strategy === 'buy_and_hold'
+              ? { allocation }
+              : { rebalance_every: rebalanceEvery, drift };
       // Without a chosen experiment the run is recorded under the workspace's "Unsorted" one.
       const queued = await request<{ job: Job<BacktestReport>; run_id: string }>(
         selected ? `/api/v1/experiments/${encodeURIComponent(selected)}/runs` : '/api/v1/runs',
-        { method: 'POST', body: JSON.stringify({ csv, fast, slow }), timeoutMs: 60_000 },
+        {
+          method: 'POST',
+          body: JSON.stringify(
+            strategy === 'sma_cross'
+              ? { csv, strategy, fast, slow }
+              : { csv, strategy, params }
+          ),
+          timeoutMs: 60_000,
+        },
       );
       if (!selected) await loadExperiments();
       setActiveJob(queued.job); setRunId(queued.run_id);
@@ -547,7 +582,7 @@ export function ExperimentRegistry() {
           )}
 
           <div data-tour="registry-runs" className="rounded-2xl border border-ink/10 bg-ink/[0.025] p-5">
-            <h2 className="flex items-center gap-2 text-base font-semibold text-ink"><Beaker className="h-4 w-4 text-accent" />Run SMA crossover backtest</h2>
+            <h2 className="flex items-center gap-2 text-base font-semibold text-ink"><Beaker className="h-4 w-4 text-accent" />Run strategy backtest</h2>
             <p className="mt-1 text-xs text-ink/50">{selectedExperiment ? `Recorded under ${selectedExperiment.name}.` : 'No experiment selected: the run goes to Unsorted.'} Load live market bars by year range or paste OHLCV CSV, up to 10 MB.</p>
             <form onSubmit={startBacktest} className="mt-4 space-y-3">
               <LiveMarketRangePicker
@@ -571,14 +606,57 @@ export function ExperimentRegistry() {
                 </div>
                 <textarea required value={csv} onChange={(event) => setCsv(event.target.value)} className="input mt-1 min-h-44 w-full resize-y font-mono text-xs" placeholder={'timestamp,symbol,open,high,low,close,volume\n2026-01-01,AAPL,100,102,99,101,100000'} />
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <label className="text-xs font-medium text-ink/65">Fast SMA
-                  <input type="number" min={1} max={999} value={fast} onChange={(event) => setFast(Number(event.target.value))} className="input mt-1 w-full" />
-                </label>
-                <label className="text-xs font-medium text-ink/65">Slow SMA
-                  <input type="number" min={2} max={1000} value={slow} onChange={(event) => setSlow(Number(event.target.value))} className="input mt-1 w-full" />
+              <div>
+                <label className="block text-xs font-medium text-ink/65">Strategy
+                  <select
+                    value={strategy}
+                    onChange={(event) => setStrategy(event.target.value as typeof strategy)}
+                    className="input mt-1 w-full"
+                  >
+                    <option value="sma_cross">SMA Crossover (sma_cross)</option>
+                    <option value="zscore_reversion">Z-Score Mean Reversion (zscore_reversion)</option>
+                    <option value="buy_and_hold">Buy &amp; Hold Benchmark (buy_and_hold)</option>
+                    <option value="equal_weight">Equal Weight Rebalance (equal_weight)</option>
+                  </select>
                 </label>
               </div>
+              {strategy === 'sma_cross' && (
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="text-xs font-medium text-ink/65">Fast SMA
+                    <input type="number" min={1} max={999} value={fast} onChange={(event) => setFast(Number(event.target.value))} className="input mt-1 w-full" />
+                  </label>
+                  <label className="text-xs font-medium text-ink/65">Slow SMA
+                    <input type="number" min={2} max={1000} value={slow} onChange={(event) => setSlow(Number(event.target.value))} className="input mt-1 w-full" />
+                  </label>
+                </div>
+              )}
+              {strategy === 'zscore_reversion' && (
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="text-xs font-medium text-ink/65">Lookback Bars
+                    <input type="number" min={3} max={5000} value={lookback} onChange={(event) => setLookback(Number(event.target.value))} className="input mt-1 w-full" />
+                  </label>
+                  <label className="text-xs font-medium text-ink/65">Entry Z-Score
+                    <input type="number" step="0.1" min={0.1} max={10} value={entryZ} onChange={(event) => setEntryZ(Number(event.target.value))} className="input mt-1 w-full" />
+                  </label>
+                </div>
+              )}
+              {strategy === 'buy_and_hold' && (
+                <div className="grid grid-cols-1 gap-3">
+                  <label className="text-xs font-medium text-ink/65">Cash Allocation (0.01–1.0)
+                    <input type="number" step="0.05" min={0.01} max={1} value={allocation} onChange={(event) => setAllocation(Number(event.target.value))} className="input mt-1 w-full" />
+                  </label>
+                </div>
+              )}
+              {strategy === 'equal_weight' && (
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="text-xs font-medium text-ink/65">Rebalance Every (Bars)
+                    <input type="number" min={0} max={10000} value={rebalanceEvery} onChange={(event) => setRebalanceEvery(Number(event.target.value))} className="input mt-1 w-full" />
+                  </label>
+                  <label className="text-xs font-medium text-ink/65">Drift Threshold
+                    <input type="number" step="0.01" min={0} max={1} value={drift} onChange={(event) => setDrift(Number(event.target.value))} className="input mt-1 w-full" />
+                  </label>
+                </div>
+              )}
               <div className="flex flex-wrap items-center gap-3">
                 <button disabled={busy} className="btn-primary inline-flex items-center gap-2">
                   {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Activity className="h-4 w-4" />}
@@ -761,22 +839,22 @@ export function ExperimentRegistry() {
                   })}
                 </tbody>
               </table>
-              {!filteredRuns.length && (
-                <p className="py-6 text-center text-sm text-ink/45">
-                  {runs.length > 0
-                    ? 'No runs match the current search / filter criteria.'
-                    : myRunsOnly
-                    ? 'No runs recorded by you yet.'
-                    : selected
-                    ? 'No backtest runs recorded for this experiment yet.'
-                    : 'No runs recorded in this workspace yet. Select an experiment to view its runs.'}
-                </p>
-              )}
-              {nextCursor && (
-                <button type="button" onClick={() => void loadRuns(selected, nextCursor, myRunsOnly).catch((cause) => setError(cause instanceof Error ? cause.message : 'Could not load more runs.'))}
-                  className="btn-secondary mt-3 w-full text-xs">Load more runs</button>
-              )}
             </div>
+            {!filteredRuns.length && (
+              <p className="py-6 text-center text-sm text-ink/45">
+                {runs.length > 0
+                  ? 'No runs match the current search / filter criteria.'
+                  : myRunsOnly
+                  ? 'No runs recorded by you yet.'
+                  : selected
+                  ? 'No backtest runs recorded for this experiment yet.'
+                  : 'No runs recorded in this workspace yet. Select an experiment to view its runs.'}
+              </p>
+            )}
+            {nextCursor && (
+              <button type="button" onClick={() => void loadRuns(selected, nextCursor, myRunsOnly).catch((cause) => setError(cause instanceof Error ? cause.message : 'Could not load more runs.'))}
+                className="btn-secondary mt-3 w-full text-xs">Load more runs</button>
+            )}
           </div>
 
           {openRun && (

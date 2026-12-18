@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useId } from 'react';
+import { RiskDisclaimerBanner } from '@/components/ui/RiskDisclaimerBanner';
 import {
   Sliders,
   Play,
@@ -335,6 +336,7 @@ export function OptimizationLab() {
 
   return (
     <div className="space-y-6">
+      <RiskDisclaimerBanner id="backtest_hypothetical" />
       {/* Top Header */}
       <div className="flex flex-col gap-4 border-b border-ink/[0.08] pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -435,9 +437,19 @@ export function OptimizationLab() {
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 rounded-xl border border-rose-500/20 bg-rose-500/10 p-3 text-xs text-rose-600 dark:text-rose-400">
-          <AlertTriangle className="h-4 w-4 shrink-0" />
-          <span>{error}</span>
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-rose-500/20 bg-rose-500/10 p-3 text-xs text-rose-600 dark:text-rose-400">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+          <button
+            type="button"
+            aria-label="Dismiss error"
+            onClick={() => setError('')}
+            className="shrink-0 rounded p-0.5 hover:bg-rose-500/20"
+          >
+            ×
+          </button>
         </div>
       )}
 
@@ -577,7 +589,7 @@ export function OptimizationLab() {
             <div className="rounded-2xl border border-ink/[0.08] bg-surface p-4 shadow-xs">
               <div className="flex items-center justify-between pb-2">
                 <span className="text-xs font-semibold text-ink">Sweep History</span>
-                <button type="button" onClick={refreshSweeps} className="text-ink/40 hover:text-ink">
+                <button type="button" aria-label="Refresh sweep history" onClick={refreshSweeps} className="text-ink/40 hover:text-ink">
                   <RotateCcw className="h-3.5 w-3.5" />
                 </button>
               </div>
@@ -1302,6 +1314,9 @@ export function OptimizationLab() {
                     onChange={(e) => setSweepDatasetId(e.target.value)}
                     className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-surface px-2.5 py-1.5 text-xs text-ink"
                   >
+                    {datasets.length === 0 && (
+                      <option value="" disabled>No datasets available — upload one in Data</option>
+                    )}
                     {datasets.map((d) => (
                       <option key={d.id} value={d.id}>{d.dataset_name} (v{d.version})</option>
                     ))}

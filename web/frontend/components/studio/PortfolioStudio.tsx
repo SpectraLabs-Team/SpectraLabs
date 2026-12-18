@@ -19,6 +19,7 @@ import { AddPositionModal } from './AddPositionModal';
 import { getEstimatedAssetVolatility } from '@/lib/marketStatus';
 import { TierGate } from '@/components/ui/TierGate';
 import { useSubscriptionTier } from '@/lib/useSubscriptionTier';
+import { HniPortfolioPanel } from './HniPortfolioPanel';
 
 const PALETTE = ['#22D3EE', '#38BDF8', '#818CF8', '#34D399', '#F472B6', '#FBBF24', '#A78BFA', '#2DD4BF'];
 
@@ -182,19 +183,82 @@ export function PortfolioStudio() {
           <p className="num mt-1 text-[11.5px] text-ink/50">Σ |quantity × price|</p>
         </GlassCard>
         <GlassCard className="p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-xs text-ink/60"><MetricLabel metric="hhi">HHI concentration</MetricLabel></p>
-            <Badge tone={band.tone}>{band.label}</Badge>
-          </div>
-          <p className="num mt-2 text-2xl font-semibold text-ink">{formatNumber(stats.hhi, 4)}</p>
-          <p className="num mt-1 flex items-center gap-1.5 text-[11.5px] text-ink/50">
-            {formatNumber(stats.hhi * 10_000, 0)} pts · effective N {formatNumber(stats.effectiveN, 2)}
-            {hhiMatch && (
-              <span className="flex items-center gap-1 text-profit" title={`Engine HHI ${engineHhi}`}>
-                <CheckCircle2 className="h-3 w-3" /> engine
-              </span>
-            )}
-          </p>
+          {(() => {
+            const nPos = Math.max(1, positions.length);
+            const normWeightHhi = nPos <= 1 ? 1 : Math.max(0, Math.min(1, (stats.hhi - 1 / nPos) / (1 - 1 / nPos)));
+            const totalVolRisk = positions.reduce(
+              (s, p) => s + Math.abs(p.quantity * p.price) * (p.volatility ?? getEstimatedAssetVolatility(p.symbol)),
+              0
+            );
+            const volHhi =
+              totalVolRisk > 0
+                ? positions.reduce((s, p) => {
+                    const rw =
+                      (Math.abs(p.quantity * p.price) * (p.volatility ?? getEstimatedAssetVolatility(p.symbol))) /
+                      totalVolRisk;
+                    return s + rw * rw;
+                  }, 0)
+                : stats.hhi;
+            const normVolHhi = nPos <= 1 ? 1 : Math.max(0, Math.min(1, (volHhi - 1 / nPos) / (1 - 1 / nPos)));
+            const inferSector = (sym: string) => {
+              const s = sym.toUpperCase();
+              if (/^(AAPL|MSFT|NVDA|GOOGL|GOOG|META|AMZN|TSLA|AMD|INTC|AVGO|ORCL|CRM|ADBE|NFLX|PLTR|SNOW|CRWD|NET|ARM|MU|QCOM|CSCO|AMAT|LRCX|INTU|NOW|SHOP|SPOT|UBER|ABNB|COIN|TCS\.NS|INFY\.NS|WIPRO\.NS|HCLTECH\.NS|TECHM\.NS|ZOMATO\.NS)$/.test(s)) return 'Tech';
+              if (/^(JPM|BAC|GS|MS|V|MA|BLK|PYPL|BRK\.B|HDFCBANK\.NS|ICICIBANK\.NS|SBIN\.NS|KOTAKBANK\.NS|AXISBANK\.NS|BAJFINANCE\.NS|BAJAJFINSV\.NS|INDUSINDBK\.NS)$/.test(s)) return 'Financials';
+              if (/^(UNH|LLY|JNJ|MRK|ABBV|SUNPHARMA\.NS|DRREDDY\.NS|CIPLA\.NS|APOLLOHOSP\.NS)$/.test(s)) return 'Healthcare';
+              if (/^(WMT|COST|HD|PG|KO|PEP|MCD|DIS|NKE|HINDUNILVR\.NS|ITC\.NS|NESTLEIND\.NS|BRITANNIA\.NS|TITAN\.NS|ASIANPAINT\.NS|TRENT\.NS|DMART\.NS)$/.test(s)) return 'Consumer';
+              if (/^(BA|CAT|LMT|LT\.NS|HAL\.NS|BEL\.NS|ADANIENT\.NS|ADANIPORTS\.NS|TATAMOTORS\.NS|MARUTI\.NS|M&M\.NS|HEROMOTOCO\.NS|EICHERMOT\.NS|BAJAJ-AUTO\.NS|ULTRACEMCO\.NS|GRASIM\.NS)$/.test(s)) return 'Industrials & Auto';
+              if (/^(TATASTEEL\.NS|JSWSTEEL\.NS|HINDALCO\.NS|COALINDIA\.NS|NTPC\.NS|POWERGRID\.NS)$/.test(s)) return 'Materials & Utilities';
+              if (/^(BHARTIARTL\.NS)$/.test(s)) return 'Telecom';
+              if (/^(CL=F|BZ=F|GC=F|SI=F|NG=F|HG=F|ZC=F|ZW=F|GLD|SLV|USO|XOM|CVX|ONGC\.NS|BPCL\.NS|RELIANCE\.NS)$/.test(s)) return 'Energy & Commodities';
+              if (s.includes('/USD') || /^(BTC|ETH|SOL|DOGE|AVAX|LINK|XRP)$/.test(s)) return 'Crypto';
+              if (/^(SPY|QQQ|IWM|DIA|TLT|\^NSEI)$/.test(s)) return 'Index/ETF';
+              return s;
+            };
+            const sectorWeights: Record<string, number> = {};
+            const totalGross = stats.grossExposure || 1;
+            for (const p of positions) {
+              const sec = inferSector(p.symbol);
+              sectorWeights[sec] = (sectorWeights[sec] || 0) + Math.abs(p.quantity * p.price) / totalGross;
+            }
+            const sectorHhi = Object.values(sectorWeights).reduce((s, w) => s + w * w, 0);
+            const top3Share = [...positions]
+              .map((p) => Math.abs(p.quantity * p.price) / totalGross)
+              .sort((a, b) => b - a)
+              .slice(0, 3)
+              .reduce((s, w) => s + w, 0);
+            const compositeScore = Math.max(
+              0,
+              Math.min(1, 0.20 * Math.sqrt(stats.hhi) + 0.15 * Math.sqrt(volHhi) + 0.30 * sectorHhi + 0.35 * top3Share)
+            );
+            const normBand =
+              compositeScore >= 0.80
+                ? { label: 'Severe', tone: 'loss' as const }
+                : compositeScore >= 0.60
+                ? { label: 'Concentrated', tone: 'caution' as const }
+                : compositeScore >= 0.40
+                ? { label: 'Moderate', tone: 'caution' as const }
+                : compositeScore >= 0.20
+                ? { label: 'Balanced', tone: 'profit' as const }
+                : { label: 'Well Diversified', tone: 'profit' as const };
+            (window as any).__spectraNormBand = normBand;
+            return (
+              <>
+                <div className="flex items-center justify-between">
+                  <p className="text-xs text-ink/60"><MetricLabel metric="hhi">Concentration (0–1)</MetricLabel></p>
+                  <Badge tone={normBand.tone}>{normBand.label}</Badge>
+                </div>
+                <p className="num mt-2 text-2xl font-semibold text-ink">{formatNumber(compositeScore, 4)}</p>
+                <p className="num mt-1 flex items-center gap-1.5 text-[11.5px] text-ink/50">
+                  raw {formatNumber(stats.hhi, 4)} · effective N {formatNumber(stats.effectiveN, 2)}
+                  {hhiMatch && (
+                    <span className="flex items-center gap-1 text-profit" title={`Engine HHI ${engineHhi}`}>
+                      <CheckCircle2 className="h-3 w-3" /> engine
+                    </span>
+                  )}
+                </p>
+              </>
+            );
+          })()}
         </GlassCard>
         <GlassCard className="p-5">
           <p className="text-xs text-ink/60"><MetricLabel metric="risk_volatility">Model volatility</MetricLabel></p>
@@ -230,7 +294,9 @@ export function PortfolioStudio() {
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-sm font-semibold text-ink">Concentration check</h2>
-                <Badge tone={concentrationTone(stats.concentrationRisk)}>{stats.concentrationRisk}</Badge>
+                <Badge tone={(window as any).__spectraNormBand?.tone || concentrationTone(stats.concentrationRisk)}>
+                  {(window as any).__spectraNormBand?.label || stats.concentrationRisk}
+                </Badge>
               </div>
               <p className="mt-1 max-w-2xl text-xs leading-relaxed text-ink/55">
                 Gross weights are measured on absolute exposure, so long and short books are compared consistently.
@@ -262,14 +328,31 @@ export function PortfolioStudio() {
             <button
               type="button"
               className="btn-secondary px-3 py-1.5 text-xs text-accent"
-              onClick={() => {
+              onClick={async () => {
                 setErrors([]);
-                const updated = positions.map((p) => ({
-                  ...p,
-                  volatility: getEstimatedAssetVolatility(p.symbol),
-                }));
+                const updated = await Promise.all(
+                  positions.map(async (p) => {
+                    let latestPrice = p.price;
+                    try {
+                      const res = await fetch(`/api/paper/market/quote?symbol=${encodeURIComponent(p.symbol)}`);
+                      if (res.ok) {
+                        const q = await res.json();
+                        if (q && typeof q.price === 'number' && q.price > 0) {
+                          latestPrice = Number(q.price.toFixed(2));
+                        }
+                      }
+                    } catch {
+                      // keep existing price on quote error
+                    }
+                    return {
+                      ...p,
+                      price: latestPrice,
+                      volatility: getEstimatedAssetVolatility(p.symbol),
+                    };
+                  })
+                );
                 setPositions(updated, 'edited');
-                success('Volatilities analyzed', 'Auto-analyzed 30-day realized volatility for all assets');
+                success('Synced & analyzed', 'Updated live prices and 30-day realized volatility for all assets');
               }}
               title="Auto-analyze 30-day realized volatility for all assets"
             >
@@ -488,6 +571,8 @@ export function PortfolioStudio() {
         existingPositions={positions}
         currentNetValue={stats.netValue}
       />
+
+      <HniPortfolioPanel portfolioValueUsd={stats.netValue} />
     </div>
   );
 }

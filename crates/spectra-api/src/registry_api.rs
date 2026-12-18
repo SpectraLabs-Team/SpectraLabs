@@ -33,6 +33,13 @@ pub struct CreateExperiment {
 pub struct CreateRegistryRun {
     /// OHLCV CSV with timestamp, symbol, open, high, low, close and volume columns.
     pub csv: String,
+    /// Built-in strategy name (e.g. `sma_cross`, `zscore_reversion`, `buy_and_hold`, `equal_weight`).
+    #[serde(default = "default_strategy")]
+    pub strategy: String,
+    /// Optional strategy parameters; when omitted for `sma_cross`, `fast` and `slow` are used.
+    #[serde(default)]
+    #[schema(value_type = Option<Object>)]
+    pub params: Option<Value>,
     /// Short SMA period; 1 through 999 and less than `slow`.
     #[serde(default = "default_fast")]
     pub fast: u16,
@@ -58,6 +65,9 @@ pub struct CreateNote {
     pub text: String,
 }
 
+fn default_strategy() -> String {
+    "sma_cross".to_string()
+}
 fn default_fast() -> u16 {
     5
 }
@@ -339,9 +349,26 @@ async fn queue_backtest(
             "Note must be at most 2,000 characters and priority must be between -10 and 10.",
         );
     }
+    let strategy_name = if request.strategy.trim().is_empty() {
+        "sma_cross".to_string()
+    } else {
+        request.strategy.trim().to_string()
+    };
+    let Ok(builtin) = spectra_backtest::builtin(&strategy_name) else {
+        return error_response(422, format!("Unknown strategy '{strategy_name}'."));
+    };
+    let params_value = request.params.clone().unwrap_or_else(|| {
+        if strategy_name == "sma_cross" {
+            json!({ "fast": request.fast, "slow": request.slow })
+        } else {
+            json!({})
+        }
+    });
     let payload = json!({
         "csv": request.csv,
         "experiment_id": experiment_id.clone(),
+        "strategy": strategy_name.clone(),
+        "params": params_value.clone(),
         "fast": request.fast,
         "slow": request.slow,
         "note": request.note.clone(),
@@ -366,14 +393,24 @@ async fn queue_backtest(
     let config = BacktestConfig::default();
     let fast = f64::from(request.fast);
     let slow = f64::from(request.slow);
-    let strategy_sha256 = spectra_core::sha256_hex(b"spectra:builtin:sma-cross:v1");
+    let params_core = spectra_core::Json::parse(&params_value.to_string()).ok();
+    let resolved_params = match builtin.resolve_params_json(params_core.as_ref()) {
+        Ok(p) => p,
+        Err(e) => return error_response(422, format!("Invalid parameters for {strategy_name}: {e}")),
+    };
+    let params = if strategy_name == "sma_cross" && request.params.is_none() {
+        ParamSet::from_pairs([("fast", fast), ("slow", slow)])
+    } else {
+        resolved_params
+    };
+    let strategy_sha256 = spectra_core::sha256_hex(format!("spectra:builtin:{strategy_name}:v1").as_bytes());
     let input = RunInput {
         experiment_id: experiment_id.clone(),
         kind: "backtest".into(),
         dataset_id,
-        strategy: "sma_cross".into(),
+        strategy: strategy_name,
         strategy_sha256,
-        params: ParamSet::from_pairs([("fast", fast), ("slow", slow)]),
+        params,
         config,
         run: RunRecord {
             engine_version: spectra_core::ENGINE_VERSION.to_owned(),

@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { isPennyStock } from '@/lib/pennyStock';
+import { RiskDisclaimerBanner } from '@/components/ui/RiskDisclaimerBanner';
 import {
   Activity,
   AlertCircle,
@@ -319,10 +321,23 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
       const current = conflictCurrent<SandboxValue>(e);
       if (current) {
         sandboxVersionRef.current = current.version;
-        setSandboxCash(current.value.cash);
-        setSandboxPositions(current.value.positions as AlpacaPosition[]);
-        writeCache(who, 'sandbox', current.value);
-        toastError('Trade not placed', 'Your sandbox changed on another device and has been reloaded. Try the order again.');
+        try {
+          const retried = await transactSandbox({
+            expected_version: current.version,
+            cash: nextCash,
+            positions: nextPositions,
+            order,
+          });
+          sandboxVersionRef.current = retried.version;
+          serverOrderIds.current[order.id] = retried.order.id;
+          showTrade();
+          return true;
+        } catch {
+          setSandboxCash(current.value.cash);
+          setSandboxPositions(current.value.positions as AlpacaPosition[]);
+          writeCache(who, 'sandbox', current.value);
+          toastError('Trade not placed', 'Your sandbox changed on another device and has been reloaded. Try the order again.');
+        }
       } else {
         toastError('Trade not placed', e instanceof Error ? e.message : 'The trade could not be saved. Try again.');
       }
@@ -1121,7 +1136,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
 
   // 6. Effective States (Sandbox vs Alpaca Live)
   const isSandbox = tradingMode === 'sandbox';
-  const effectivePositions = isSandbox ? sandboxPositions : positions;
+  const effectivePositions = (isSandbox ? sandboxPositions : positions).filter((p) => Number(p.qty) !== 0);
   const effectiveOrders = isSandbox ? sandboxOrders : orders;
   const effectiveCash = isSandbox ? sandboxCash : (account ? parseFloat(account.cash) : 0);
   const effectiveEquity = isSandbox
@@ -1724,7 +1739,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
           <p className="mt-2 font-mono text-2xl font-bold text-ink">
             {maskValue(formatCurrency(effectiveCash), hidePnl)}
           </p>
-          <p className="mt-1 text-[11px] text-ink/55">Available settle funds</p>
+          <p className="mt-1 text-[11px] text-ink/55">Available settled funds</p>
         </GlassCard>
 
         <GlassCard className="p-4 border border-ink/10 bg-panel">
@@ -1859,7 +1874,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
               <span className="font-mono text-accent">{selectedSymbol}</span>
             </button>
           ) : (
-          <div data-tour="paper-search" className="flex w-full flex-col rounded-2xl border border-ink/10 bg-panel p-3 text-ink">
+          <div data-tour="paper-search" className="flex h-full w-full flex-col rounded-2xl border border-ink/10 bg-panel p-3 text-ink">
           <div className="mb-2 flex items-center justify-between font-mono text-[11px] uppercase tracking-wider text-ink/55">
             <span>Symbol Search</span>
             <div className="flex items-center gap-1">
@@ -1954,7 +1969,8 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
           </div>
 
           {/* Watchlist Items */}
-          <div className="mt-1 space-y-1 overflow-y-auto max-h-[380px]">
+          <div className="relative mt-1 flex-1 min-h-[380px]">
+          <div className="absolute inset-0 space-y-1 overflow-y-auto">
             {watchlistCategory === 'my' ? (
               watchlist.length === 0 ? (
                 <div className="p-4 text-center text-xs text-ink/45">
@@ -1966,7 +1982,12 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
                   const pos = effectivePositions.find((p) => p.symbol === sym);
                   const curated = CURATED_WATCHLIST_ITEMS.find((c) => c.symbol === sym);
                   const isSelected = selectedSymbol === sym;
-                  const price = pos ? parseFloat(pos.current_price) : curated?.defaultPrice ?? getBaselineTickerPrice(sym);
+                  const price =
+                    sym === selectedSymbol && currentSymbolPrice > 0
+                      ? currentSymbolPrice
+                      : pos
+                        ? parseFloat(pos.current_price)
+                        : curated?.defaultPrice ?? getBaselineTickerPrice(sym);
                   const chg = curated?.changePct ?? 0;
 
                   return (
@@ -2029,7 +2050,12 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
                 const isSelected = selectedSymbol === item.symbol;
                 const isStarred = watchlist.includes(item.symbol);
                 const pos = effectivePositions.find((p) => p.symbol === item.symbol);
-                const price = pos ? parseFloat(pos.current_price) : item.defaultPrice;
+                const price =
+                  item.symbol === selectedSymbol && currentSymbolPrice > 0
+                    ? currentSymbolPrice
+                    : pos
+                      ? parseFloat(pos.current_price)
+                      : item.defaultPrice;
 
                 return (
                   <div
@@ -2089,6 +2115,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
                 );
               })
             )}
+          </div>
           </div>
         </div>
         )}
@@ -2403,7 +2430,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
             <div className="flex justify-between text-ink/55">
               <span>Est. Execution Price:</span>
               <span className="text-ink">
-                {formatCurrency(orderPrice)}
+                ${orderPrice.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 {orderType === 'market' && <span className="ml-1 text-[10px] text-ink/45">(+{slippageBps} bps slip)</span>}
               </span>
             </div>
@@ -2437,13 +2464,28 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
             </div>
             <div className="flex justify-between border-t border-ink/10 pt-1.5 font-semibold">
               <span className="text-ink/70">Estimated Total:</span>
-              <span className="text-accent font-bold">{formatCurrency(estimatedOrderTotal)}</span>
+              <span className="text-accent font-bold">
+                ${estimatedOrderTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </span>
             </div>
             <div className="flex justify-between text-[11px] text-ink/45">
               <span>Post-Trade Buying Power:</span>
               <span className="text-ink/55">{formatCurrency(postTradeBuyingPower)}</span>
             </div>
           </div>
+
+          {/* Penny Stock / Illiquidity Warning */}
+          {(() => {
+            const penny = orderPrice > 0 ? isPennyStock({ symbol: selectedSymbol, price: orderPrice }) : { isPenny: false, reason: null };
+            return penny.isPenny ? (
+              <div
+                role="alert"
+                className="mb-3 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200"
+              >
+                <strong className="font-semibold">Penny Stock Warning:</strong> {penny.reason}
+              </div>
+            ) : null;
+          })()}
 
           {/* Quick-Execute Checkbox */}
           <label className="mb-3 flex cursor-pointer items-center gap-2 text-[11px] text-ink/55">
@@ -2457,6 +2499,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
           </label>
 
           {/* Place Order Button */}
+          <RiskDisclaimerBanner id="paper_trading" className="mb-3" />
           <button
             type="button"
             onClick={() => {
@@ -2495,7 +2538,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
 
       {/* Confirmation Modal */}
       {confirmModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+        <div role="dialog" aria-modal="true" aria-label="Confirm Paper Order" className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl border border-ink/10 bg-panel p-6 text-ink shadow-2xl">
             <h3 className="text-lg font-bold">Confirm Paper Order</h3>
             <p className="mt-1 text-xs text-ink/55">
@@ -2567,7 +2610,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
 
       {/* Connect Alpaca Modal */}
       {connectModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+        <div role="dialog" aria-modal="true" aria-label="Connect Alpaca Paper Account" className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
           <div className="relative w-full max-w-lg rounded-2xl border border-ink/10 bg-panel p-6 text-ink shadow-2xl">
             <button
               type="button"
@@ -2817,22 +2860,43 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
                         <td className="py-2.5 text-right text-ink/80">
                           {formatCurrency(parseFloat(pos.avg_entry_price))}
                         </td>
-                        <td className="py-2.5 text-right font-bold text-ink">
-                          {formatCurrency(parseFloat(pos.current_price))}
-                        </td>
-                        <td className="py-2.5 text-right text-ink/80">
-                          {formatCurrency(parseFloat(pos.market_value))}
-                        </td>
-                        <td
-                          className={cn(
-                            'py-2.5 text-right font-semibold',
-                            pl >= 0 ? 'text-profit' : 'text-loss'
-                          )}
-                        >
-                          {pl >= 0 ? '+' : ''}
-                          {formatCurrency(pl)} ({plPct >= 0 ? '+' : ''}
-                          {plPct.toFixed(2)}%)
-                        </td>
+                        {(() => {
+                          const livePx =
+                            pos.symbol === selectedSymbol && currentSymbolPrice > 0
+                              ? currentSymbolPrice
+                              : parseFloat(pos.current_price);
+                          const shares = parseFloat(pos.qty);
+                          const avgEntry = parseFloat(pos.avg_entry_price);
+                          const isLive = pos.symbol === selectedSymbol && currentSymbolPrice > 0;
+                          const mv = isLive ? livePx * shares : parseFloat(pos.market_value);
+                          const livePl = isLive
+                            ? (livePx - avgEntry) * shares * (pos.side === 'short' ? -1 : 1)
+                            : pl;
+                          const livePlPct =
+                            isLive && avgEntry > 0
+                              ? ((livePx - avgEntry) / avgEntry) * 100 * (pos.side === 'short' ? -1 : 1)
+                              : plPct;
+                          return (
+                            <>
+                              <td className="py-2.5 text-right font-bold text-ink">
+                                ${livePx.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              </td>
+                              <td className="py-2.5 text-right text-ink/80">
+                                ${mv.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              </td>
+                              <td
+                                className={cn(
+                                  'py-2.5 text-right font-semibold',
+                                  livePl >= 0 ? 'text-profit' : 'text-loss'
+                                )}
+                              >
+                                {livePl >= 0 ? '+$' : '-$'}
+                                {Math.abs(livePl).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ({livePlPct >= 0 ? '+' : ''}
+                                {livePlPct.toFixed(2)}%)
+                              </td>
+                            </>
+                          );
+                        })()}
                         <td className="py-2.5 text-center">
                           <button
                             type="button"
@@ -2943,8 +3007,8 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
                     <th className="py-2">Side</th>
                     <th className="py-2">Type</th>
                     <th className="py-2 text-right">Qty</th>
-                    <th className="py-2 text-right">Avg Fill Price</th>
-                    <th className="py-2">
+                    <th className="py-2 pr-4 text-right">Avg Fill Price</th>
+                    <th className="py-2 pl-6">
                       <span className="inline-flex items-center gap-1">
                         Status <InfoTip metric="order_status" className="text-ink/45" />
                       </span>

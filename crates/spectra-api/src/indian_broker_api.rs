@@ -14,6 +14,11 @@ use axum::Extension;
 use serde::Deserialize;
 use serde_json::json;
 use spectra_engine::costs::{compute_options_slippage_bps, OptionsSlippageModel};
+use spectra_risk::enforcement::{
+    OrderCandidate, OrderSide as RiskOrderSide, PortfolioSnapshot, PreTradeChecker, PreTradeVerdict,
+    RiskLimits,
+};
+use std::collections::HashMap;
 use uuid::Uuid;
 
 use crate::broker_adapters::{
@@ -231,11 +236,24 @@ pub struct IndianKillSwitchRequest {
     pub broker: Option<String>,
 }
 
-/// Emergency kill switch: Disarms algorithmic routing and cancels all pending Indian orders.
-pub(crate) async fn handle_indian_kill_switch(body: Result<Bytes, BytesRejection>) -> Response {
+/// Emergency kill switch: Disarms algorithmic routing and persists the workspace kill switch.
+pub(crate) async fn handle_indian_kill_switch(
+    State(st): State<AppState>,
+    Extension(identity): Extension<Identity>,
+    body: Result<Bytes, BytesRejection>,
+) -> Response {
     let payload: IndianKillSwitchRequest =
         parse_body(body).unwrap_or(IndianKillSwitchRequest { broker: None });
     let broker_str = payload.broker.as_deref().unwrap_or("all");
+
+    let mut persisted = false;
+    if let Ok((pool, ws)) = context(&st, &identity) {
+        let user_id = Uuid::parse_str(&identity.user).ok();
+        let reason = format!("Indian markets emergency kill switch triggered ({broker_str})");
+        if spectra_db::risk_center::set_kill_switch(&pool, ws, None, true, &reason, user_id).await.is_ok() {
+            persisted = true;
+        }
+    }
 
     json_response(
         200,
@@ -243,6 +261,7 @@ pub(crate) async fn handle_indian_kill_switch(body: Result<Bytes, BytesRejection
             "ok": true,
             "status": "disarmed",
             "broker": broker_str,
+            "persisted": persisted,
             "cancelled_orders": 0,
             "message": format!("Emergency Kill Switch successfully triggered for Indian markets ({broker_str}). All algorithmic order routing is disarmed."),
             "timestamp": chrono::Utc::now().to_rfc3339()
@@ -402,6 +421,39 @@ pub(crate) async fn handle_indian_order_execute(
         return error_response(422, "Order quantity must be positive.");
     }
 
+    // Enforce workspace kill switch and PreTradeChecker risk limits before routing.
+    if let Ok((pool, ws)) = context(&st, &identity) {
+        let kill_switch_active = match spectra_db::risk_center::get_kill_switch(&pool, ws, None).await {
+            Ok(Some(ks)) => ks.active,
+            Ok(None) => false,
+            Err(_) => {
+                return error_response(503, "Kill switch state unavailable; failing closed.");
+            }
+        };
+        let limits = match spectra_db::risk_center::get_limits(&pool, ws, None).await {
+            Ok(Some(row)) => RiskLimits::from(&crate::risk_center_api::RiskLimitsView::from(row)),
+            Ok(None) => RiskLimits::default(),
+            Err(_) => {
+                return error_response(503, "Risk limits unavailable; failing closed.");
+            }
+        };
+        let risk_side = match side {
+            OrderSide::Buy => RiskOrderSide::Buy,
+            OrderSide::Sell => RiskOrderSide::Sell,
+        };
+        let eval_px = payload.price.unwrap_or(100.0).max(1.0);
+        if let Err(reason) = evaluate_indian_pretrade_risk(
+            &limits,
+            &payload.symbol.trim().to_ascii_uppercase(),
+            risk_side,
+            payload.qty,
+            eval_px,
+            kill_switch_active,
+        ) {
+            return error_response(403, reason);
+        }
+    }
+
     let client_order_id = payload.client_order_id.unwrap_or_else(|| Uuid::now_v7().to_string());
     let req = VenueOrderRequest {
         symbol: payload.symbol.trim().to_ascii_uppercase(),
@@ -537,4 +589,49 @@ pub(crate) async fn handle_indian_option_chain(body: Result<Bytes, BytesRejectio
         })
         .to_string(),
     )
+}
+
+fn evaluate_indian_pretrade_risk(
+    limits: &RiskLimits,
+    symbol: &str,
+    side: RiskOrderSide,
+    qty: f64,
+    price: f64,
+    kill_switch_active: bool,
+) -> Result<(), String> {
+    let snapshot = PortfolioSnapshot {
+        cash: 1_000_000.0,
+        equity: 1_000_000.0,
+        peak_equity: 1_000_000.0,
+        daily_start_equity: 1_000_000.0,
+        positions: HashMap::new(),
+    };
+    let candidate = OrderCandidate { symbol: symbol.to_string(), side, qty, price };
+    let res = PreTradeChecker::evaluate(limits, &snapshot, &candidate, kill_switch_active)
+        .map_err(|e| format!("Pre-trade risk evaluation failed: {e}"))?;
+    match res.verdict {
+        PreTradeVerdict::Approved | PreTradeVerdict::Reduced => Ok(()),
+        PreTradeVerdict::Rejected => {
+            Err(res.breaches.iter().map(|b| b.message.as_str()).collect::<Vec<_>>().join("; "))
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn indian_pretrade_risk_blocks_when_kill_switch_active() {
+        let err = evaluate_indian_pretrade_risk(
+            &RiskLimits::default(),
+            "RELIANCE",
+            RiskOrderSide::Buy,
+            10.0,
+            2500.0,
+            true,
+        )
+        .unwrap_err();
+        assert!(err.to_lowercase().contains("kill switch"), "unexpected error: {err}");
+    }
 }

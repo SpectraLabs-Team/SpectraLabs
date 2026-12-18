@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Search, Plus, X, TrendingUp, Sparkles, Check } from 'lucide-react';
 import { CURATED_WATCHLIST_ITEMS, getEstimatedAssetVolatility, type CuratedAsset } from '@/lib/marketStatus';
@@ -28,23 +28,67 @@ export function AddPositionModal({
   const [price, setPrice] = useState(String(CURATED_WATCHLIST_ITEMS[0]?.defaultPrice ?? 100));
   const [volatility, setVolatility] = useState(() => String(getEstimatedAssetVolatility(CURATED_WATCHLIST_ITEMS[0]?.symbol ?? 'AAPL')));
   const [search, setSearch] = useState('');
-  const [category, setCategory] = useState<'all' | 'tech' | 'etfs' | 'volatility'>('all');
+  const [liveResults, setLiveResults] = useState<CuratedAsset[]>([]);
+  const [category, setCategory] = useState<'all' | 'stocks' | 'india' | 'crypto' | 'etfs' | 'commodities'>('all');
+
+  useEffect(() => {
+    const q = search.trim();
+    if (q.length < 2) {
+      setLiveResults([]);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/paper/market/search?q=${encodeURIComponent(q)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        setLiveResults(
+          (data?.results || []).map((r: { symbol: string; name: string; type?: string }) => ({
+            symbol: r.symbol,
+            name: r.name,
+            category: r.type === 'CRYPTOCURRENCY' ? 'crypto' : r.symbol.endsWith('.NS') || r.symbol.endsWith('.BO') || r.symbol === '^NSEI' ? 'india' : 'stocks',
+            defaultPrice: 100,
+            changePct: 0,
+          }))
+        );
+      } catch {
+        // ignore search errors
+      }
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   const filteredAssets = useMemo(() => {
-    return CURATED_WATCHLIST_ITEMS.filter((item) => {
+    const local = CURATED_WATCHLIST_ITEMS.filter((item) => {
       const matchCat = category === 'all' || item.category === category;
       const q = search.trim().toLowerCase();
       const matchSearch =
         !q || item.symbol.toLowerCase().includes(q) || item.name.toLowerCase().includes(q);
       return matchCat && matchSearch;
     });
-  }, [category, search]);
+    if (search.trim().length < 2) return local;
+    const merged = [...local];
+    for (const r of liveResults) {
+      if (!merged.some((m) => m.symbol === r.symbol)) merged.push(r);
+    }
+    return merged;
+  }, [category, search, liveResults]);
 
   const selectAsset = (asset: CuratedAsset) => {
     setSelectedAsset(asset);
     setCustomSymbol(asset.symbol);
     setPrice(String(asset.defaultPrice));
     setVolatility(String(getEstimatedAssetVolatility(asset.symbol)));
+    if (asset.defaultPrice === 100 && asset.changePct === 0) {
+      fetch(`/api/paper/market/quote?symbol=${encodeURIComponent(asset.symbol)}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((q) => {
+          if (q && typeof q.price === 'number' && q.price > 0) {
+            setPrice(String(Number(q.price.toFixed(2))));
+          }
+        })
+        .catch(() => {});
+    }
   };
 
   const parsedQty = Math.max(1, parseFloat(quantity) || 100);
@@ -69,6 +113,15 @@ export function AddPositionModal({
     onAdd(newPos);
     onClose();
   };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -125,7 +178,6 @@ export function AddPositionModal({
                   <label className="text-xs font-semibold uppercase tracking-wider text-ink/60">
                     Stock / Asset Selector
                   </label>
-                  <span className="text-[11px] text-ink/40">{filteredAssets.length} options</span>
                 </div>
 
                 {/* Search */}
@@ -141,13 +193,13 @@ export function AddPositionModal({
                 </div>
 
                 {/* Categories */}
-                <div className="flex gap-1.5">
-                  {(['all', 'tech', 'etfs', 'volatility'] as const).map((cat) => (
+                <div className="flex flex-wrap gap-1.5">
+                  {(['all', 'stocks', 'india', 'crypto', 'etfs', 'commodities'] as const).map((cat) => (
                     <button
                       key={cat}
                       type="button"
                       onClick={() => setCategory(cat)}
-                      className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
+                      className={`rounded-lg px-2 py-1 text-[11px] font-medium transition ${
                         category === cat
                           ? 'bg-accent/15 text-accent'
                           : 'bg-ink/[0.04] text-ink/60 hover:text-ink'
@@ -155,11 +207,15 @@ export function AddPositionModal({
                     >
                       {cat === 'all'
                         ? 'All'
-                        : cat === 'tech'
-                        ? 'Tech'
+                        : cat === 'stocks'
+                        ? 'US Stocks'
+                        : cat === 'india'
+                        ? 'Indian Stocks'
+                        : cat === 'crypto'
+                        ? 'Crypto'
                         : cat === 'etfs'
                         ? 'ETFs'
-                        : 'High Beta'}
+                        : 'Commodities'}
                     </button>
                   ))}
                 </div>
@@ -271,14 +327,14 @@ export function AddPositionModal({
                 </div>
 
                 <div>
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <label className="text-xs font-semibold uppercase tracking-wider text-ink/60">
                       Annualized Volatility (analyzed)
                     </label>
                     <button
                       type="button"
                       onClick={() => setVolatility(String(getEstimatedAssetVolatility(activeSymbol)))}
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-accent hover:underline"
+                      className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[11px] font-medium text-accent hover:underline"
                     >
                       <Sparkles className="h-3 w-3" /> Auto-analyze ({Math.round(getEstimatedAssetVolatility(activeSymbol) * 100)}%)
                     </button>
@@ -307,7 +363,12 @@ export function AddPositionModal({
                     <div className="flex justify-between">
                       <dt className="text-ink/60">Position Market Value:</dt>
                       <dd className="font-mono font-medium text-ink">
-                        {formatCurrency(positionValue)}
+                        {positionValue.toLocaleString('en-US', {
+                          style: 'currency',
+                          currency: 'USD',
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}
                       </dd>
                     </div>
                     <div className="flex justify-between">
@@ -319,7 +380,7 @@ export function AddPositionModal({
                     <div className="flex justify-between">
                       <dt className="text-ink/60">Projected Portfolio Weight:</dt>
                       <dd className="font-mono text-accent">
-                        {formatPercent(projectedWeight, 1)}
+                        {formatPercent(projectedWeight, 2)}
                       </dd>
                     </div>
                   </dl>

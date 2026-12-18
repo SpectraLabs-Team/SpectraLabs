@@ -44,6 +44,61 @@ pub fn commission_fee(
     Ok(model.min_fee.max(unit_fee.checked_add(bps_fee)?))
 }
 
+/// Venue / statutory exchange fee schedule applied per fill in addition to broker commission.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ExchangeFeeSchedule {
+    /// No venue or statutory fees (default; preserves zero-fee parity baselines).
+    #[default]
+    None,
+    /// US equities sell-side SEC + FINRA TAF fee approximation (~0.28 bps on sells).
+    UsSecFinra,
+    /// NSE cash delivery (STT 10 bps both sides, NSE txn 0.322 bps, SEBI 0.1 bps, stamp 1.5 bps buy, 18% GST on exchange+SEBI).
+    NseEquityDelivery,
+    /// NSE F&O (STT 6.25 bps sell, NSE txn 5 bps, SEBI 0.1 bps, stamp 0.3 bps buy, 18% GST on exchange+SEBI).
+    NseFno,
+}
+
+/// Computes venue, regulatory, stamp duty, and GST fees for a fill.
+///
+/// # Errors
+/// Arithmetic overflow.
+pub fn exchange_fee(
+    schedule: &ExchangeFeeSchedule,
+    side: Side,
+    notional_value: Money,
+) -> Result<Money, ArithmeticError> {
+    let bps_total: i64 = match schedule {
+        ExchangeFeeSchedule::None => return Ok(Money::ZERO),
+        ExchangeFeeSchedule::UsSecFinra => {
+            if side == Side::Sell {
+                2_800 // 0.28 bps (Bps scale = 10_000)
+            } else {
+                0
+            }
+        }
+        ExchangeFeeSchedule::NseEquityDelivery => {
+            // 10 bps STT + 0.322 bps txn + 0.1 bps SEBI + ~0.076 bps GST + (1.5 bps stamp on buy)
+            let base = 104_980;
+            if side == Side::Buy {
+                base + 15_000
+            } else {
+                base
+            }
+        }
+        ExchangeFeeSchedule::NseFno => {
+            // 5 bps txn + 0.1 bps SEBI + 0.918 bps GST + (6.25 bps STT on sell) + (0.3 bps stamp on buy)
+            let base = 60_180;
+            if side == Side::Sell {
+                base + 62_500
+            } else {
+                base + 3_000
+            }
+        }
+    };
+    let raw = i128::from(notional_value.raw()) * i128::from(bps_total);
+    Ok(Money::from_raw(narrow(div_round_half_away(raw, BPS_DIVISOR))?))
+}
+
 /// Buys pay more, sells receive less. The result is always at least one raw unit.
 ///
 /// # Errors
@@ -199,6 +254,22 @@ mod tests {
         assert_eq!(commission_fee(&c, q(1.0), m(100.0)).unwrap(), m(2.0));
         assert_eq!(commission_fee(&c, q(100.0), m(10_000.0)).unwrap(), m(6.0));
         assert!(commission_fee(&CommissionModel::default(), q(100.0), m(10_000.0)).unwrap().is_zero());
+    }
+
+    #[test]
+    fn exchange_fee_schedules_compute_side_aware_venue_and_statutory_costs() {
+        let notional = m(100_000.0);
+        assert_eq!(exchange_fee(&ExchangeFeeSchedule::None, Side::Buy, notional).unwrap(), Money::ZERO);
+        assert_eq!(exchange_fee(&ExchangeFeeSchedule::UsSecFinra, Side::Buy, notional).unwrap(), Money::ZERO);
+        assert!(exchange_fee(&ExchangeFeeSchedule::UsSecFinra, Side::Sell, notional).unwrap() > Money::ZERO);
+        assert!(
+            exchange_fee(&ExchangeFeeSchedule::NseEquityDelivery, Side::Buy, notional).unwrap()
+                > exchange_fee(&ExchangeFeeSchedule::NseEquityDelivery, Side::Sell, notional).unwrap()
+        );
+        assert!(
+            exchange_fee(&ExchangeFeeSchedule::NseFno, Side::Sell, notional).unwrap()
+                > exchange_fee(&ExchangeFeeSchedule::NseFno, Side::Buy, notional).unwrap()
+        );
     }
 
     #[test]

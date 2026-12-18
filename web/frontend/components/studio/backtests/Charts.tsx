@@ -20,8 +20,12 @@ export function EquityChart({ series, start, height = 260 }: { series: Series | 
   const rows = useRows(series);
   const s = span(rows);
   if (!rows.length) return <div style={{ height }} className="flex items-center justify-center text-xs text-ink/45">No equity series.</div>;
+  const firstVal = rows[0].v;
+  const lastVal = rows[rows.length - 1].v;
+  const summaryText = `Equity curve across ${rows.length} points from ${compactCash(firstVal)} to ${compactCash(lastVal)}.`;
   return (
-    <div style={{ height }}>
+    <div style={{ height }} role="img" aria-label={summaryText}>
+      <p className="sr-only">{summaryText}</p>
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={rows} margin={{ top: 6, right: 8, bottom: 0, left: 0 }}>
           <defs>
@@ -48,8 +52,11 @@ export function DrawdownChart({ series, height = 150 }: { series: Series | null;
   const rows = useRows(series).map((r) => ({ t: r.t, v: -r.v }));
   const s = span(rows);
   if (!rows.length) return <div style={{ height }} className="flex items-center justify-center text-xs text-ink/45">No drawdown series.</div>;
+  const minDd = Math.min(...rows.map((r) => r.v));
+  const ddText = `Drawdown chart across ${rows.length} points; maximum drawdown ${pct(minDd)}.`;
   return (
-    <div style={{ height }}>
+    <div style={{ height }} role="img" aria-label={ddText}>
+      <p className="sr-only">{ddText}</p>
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={rows} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
           <defs>
@@ -91,8 +98,10 @@ export function StrategyCurvesChart({ curves, names, height = 240 }: { curves: S
     return { rows: out, s: out.length > 1 ? out[out.length - 1].t - out[0].t : 0 };
   }, [curves]);
   if (!rows.length) return null;
+  const curvesText = `Strategy comparison chart for ${curves.length} strategies across ${rows.length} points.`;
   return (
-    <div style={{ height }}>
+    <div style={{ height }} role="img" aria-label={curvesText}>
+      <p className="sr-only">{curvesText}</p>
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={rows} margin={{ top: 6, right: 8, bottom: 0, left: 0 }}>
           <CartesianGrid stroke={cc.grid} vertical={false} />

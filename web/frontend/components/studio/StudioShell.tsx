@@ -27,6 +27,8 @@ import { AskSpectraWidget } from './AskSpectraWidget';
 import { FreeTierWelcomeModal } from '@/components/ui/FreeTierWelcomeModal';
 import { TIER_META, useSubscriptionTier } from '@/lib/useSubscriptionTier';
 import { maskValue, usePrivacyMask } from '@/lib/usePrivacyMask';
+import { brokerDisplayName, useLiveAccountConnection } from '@/lib/liveAccount';
+import { LiveAccountConnectModal } from './LiveAccountConnectModal';
 import {
   PERSONA_PRESETS,
   loadWorkspacePrefs,
@@ -36,7 +38,7 @@ import {
   type WorkspacePrefs,
 } from '@/lib/workspacePersona';
 
-export type StudioTab = 'overview' | 'alpha' | 'risk' | 'risk-center' | 'paper' | 'screener' | 'research' | 'portfolio' | 'data' | 'strategies' | 'backtests' | 'optimization' | 'benchmark' | 'registry' | 'settings';
+export type StudioTab = 'overview' | 'alpha' | 'risk' | 'risk-center' | 'credit-risk' | 'counterparty-risk' | 'credit-spread-risk' | 'paper' | 'screener' | 'research' | 'portfolio' | 'data' | 'strategies' | 'backtests' | 'optimization' | 'benchmark' | 'registry' | 'enterprise' | 'settings';
 
 export type TabGroup = 'Overview' | 'Research & Strategy' | 'Risk & Execution' | 'System & Data';
 
@@ -52,9 +54,13 @@ export const TABS: { id: StudioTab; label: string; short: string; group: TabGrou
   { id: 'portfolio', label: 'Portfolio Studio', short: 'Portfolio', group: 'Risk & Execution', summary: 'Manage holdings, concentration (HHI), and volatility.', icon: Briefcase },
   { id: 'risk', label: 'Risk & Stress Lab', short: 'Risk', group: 'Risk & Execution', summary: 'Monte Carlo VaR/CVaR, tail risk, and stress scenarios.', icon: ShieldAlert },
   { id: 'risk-center', label: 'Risk Center & Controls', short: 'Risk Center', group: 'Risk & Execution', summary: 'Exposure limits, kill switches, and pre-trade risk audits.', icon: ShieldCheck },
+  { id: 'credit-risk', label: 'Credit Risk Analytics', short: 'Credit Risk', group: 'Risk & Execution', summary: 'PD, LGD, EAD, 12m/Lifetime ECL, rating migrations, and stress tests.', icon: ShieldAlert },
+  { id: 'counterparty-risk', label: 'Counterparty Credit Risk', short: 'Counterparty', group: 'Risk & Execution', summary: 'Current exposure, PFE, EPE, collateral, netting, and wrong-way risk.', icon: ShieldAlert },
+  { id: 'credit-spread-risk', label: 'Credit Spread Risk', short: 'Credit Spread', group: 'Risk & Execution', summary: 'Spread duration, CS01, credit spread VaR/CVaR, and shock valuation.', icon: ShieldAlert },
   { id: 'paper', label: 'Paper Trading & Execution', short: 'Paper Trading', group: 'Risk & Execution', summary: 'Live market charts, simulated orders, and gap analysis.', icon: TrendingUp },
   { id: 'data', label: 'Data & Instruments', short: 'Data', group: 'System & Data', summary: 'Datasets, ingest pipelines, options, futures, and bonds.', icon: Database },
   { id: 'benchmark', label: 'Hardware Benchmarks', short: 'Benchmarks', group: 'System & Data', summary: 'Rust vs. NumPy Monte Carlo throughput and latency benchmarks.', icon: Cpu },
+  { id: 'enterprise', label: 'Enterprise Suite (VPC / FIX / Basel)', short: 'Enterprise', group: 'System & Data', summary: 'VPC Helm, RBAC, Maker-Checker, SR 11-7, FIX, Custody, and Basel.', icon: Building2 },
   { id: 'settings', label: 'Market Data & Alpaca Settings', short: 'Settings', group: 'System & Data', summary: 'Broker keys, market data feeds, and workspace preferences.', icon: PlugZap },
 ];
 
@@ -68,6 +74,8 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
   const { startTour } = useTour();
   const { tier, isTierAllowed, loading: tierLoading, trialEligible } = useSubscriptionTier();
   const { hidden: hidePnl, toggle: toggleHidePnl } = usePrivacyMask();
+  const { live, connectLiveAccount, setTradingMode } = useLiveAccountConnection();
+  const [liveModalOpen, setLiveModalOpen] = useState(false);
   const tierMeta = TIER_META[tier];
   const levPct = Math.min(1, account.grossLeverage / Math.max(paper.leverageLimit, 1e-9));
   const online = engine.status === 'online';
@@ -104,6 +112,74 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
 
         {/* Compact Portfolio Account & Execution Mode Summary */}
         {!collapsed ? (
+          <div>
+            <p className="mb-2 px-1 font-mono text-[10px] uppercase tracking-[0.16em] text-ink/40">Trading mode</p>
+            <div className="space-y-1.5" role="radiogroup" aria-label="Trading mode">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={live.tradingMode === 'paper'}
+                onClick={() => setTradingMode('paper')}
+                className={cn(
+                  'flex w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left transition',
+                  live.tradingMode === 'paper'
+                    ? 'border-profit/40 bg-profit/10'
+                    : 'border-ink/[0.07] opacity-75 hover:border-ink/20 hover:opacity-100',
+                )}
+              >
+                <span className={cn('h-2 w-2 rounded-full', live.tradingMode === 'paper' ? 'bg-profit shadow-[0_0_8px_rgb(var(--profit))]' : 'bg-ink/35')} />
+                <span className="min-w-0">
+                  <span className="block text-[13px] font-medium text-ink">Alpaca Paper Trading</span>
+                  <span className="block text-[10.5px] text-ink/50">Broker execution & real market data</span>
+                </span>
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={live.tradingMode === 'live'}
+                onClick={() => {
+                  if (live.connected && live.agreementAccepted) {
+                    setTradingMode('live');
+                  } else {
+                    setLiveModalOpen(true);
+                  }
+                }}
+                title={
+                  live.connected
+                    ? `Live Trading connected via ${brokerDisplayName(live.broker)}`
+                    : 'Connect your live brokerage account (requires signed non-advisory & loss-liability agreement)'
+                }
+                className={cn(
+                  'flex w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left transition',
+                  live.tradingMode === 'live'
+                    ? 'border-rose-500/50 bg-rose-500/15'
+                    : 'border-ink/[0.07] hover:border-rose-500/30 hover:bg-rose-500/[0.05]',
+                )}
+              >
+                <span className={cn('h-2 w-2 rounded-full', live.tradingMode === 'live' ? 'bg-rose-500 shadow-[0_0_8px_#f43f5e]' : 'bg-loss/60')} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13px] font-medium text-ink">Live Trading</span>
+                  <span className="block truncate text-[10.5px] text-ink/50">
+                    {live.connected ? `${live.accountLabel || brokerDisplayName(live.broker)} · Agreed` : 'Connect live account'}
+                  </span>
+                </span>
+                {!live.connected && <Lock className="h-3.5 w-3.5 text-ink/40" />}
+              </button>
+            </div>
+            <LiveAccountConnectModal
+              open={liveModalOpen}
+              onClose={() => setLiveModalOpen(false)}
+              onConnect={connectLiveAccount}
+            />
+          </div>
+        ) : (
+          <div className="flex justify-center" title="Paper trading (simulated)">
+            <span className="h-2.5 w-2.5 rounded-full bg-profit shadow-[0_0_8px_rgb(var(--profit))]" />
+          </div>
+        )}
+
+        {/* Account health */}
+        {!collapsed && (
           <div className="rounded-xl border border-ink/[0.07] bg-ink/[0.02] p-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
@@ -422,7 +498,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
         )}
       </AnimatePresence>
 
-      <div className={cn('relative min-w-0 transition-[padding] duration-300', collapsed ? 'lg:pl-[68px]' : 'lg:pl-[264px]')}>
+      <div className={cn('relative min-w-0 overflow-x-hidden transition-[padding] duration-300', collapsed ? 'lg:pl-[68px]' : 'lg:pl-[264px]')}>
         <header className="sticky top-0 z-20 flex h-14 items-center gap-2.5 border-b border-ink/[0.06] bg-canvas px-4 sm:px-6">
           <button type="button" data-tour="mobile-menu" onClick={() => setMobileOpen(true)} className="-ml-1 shrink-0 rounded-md p-1.5 text-ink/60 lg:hidden" aria-label="Open menu">
             <Menu className="h-5 w-5" />
@@ -670,7 +746,13 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
           </div>
         )}
 
-        <main data-tour="studio-main" className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 sm:py-8">
+        <a
+          href="#studio-main"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-canvas"
+        >
+          Skip to main content
+        </a>
+        <main id="studio-main" data-tour="studio-main" className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 sm:py-8">
           <WorkspaceGuide tab={tab} />
           {children}
         </main>

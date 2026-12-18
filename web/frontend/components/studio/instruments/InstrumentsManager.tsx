@@ -107,6 +107,18 @@ export function InstrumentsManager() {
     timestamp: number;
   } | null>(null);
 
+  useEffect(() => {
+    if (!modalOpen && !quoteResult) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (modalOpen) setModalOpen(false);
+        if (quoteResult) setQuoteResult(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [modalOpen, quoteResult]);
+
   const handleTestQuote = async (sym: string) => {
     setTestingQuoteSymbol(sym);
     try {
@@ -659,7 +671,14 @@ export function InstrumentsManager() {
 
       {/* Live Quote Probe Modal */}
       {quoteResult && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+        <div
+          role="dialog"
+          aria-modal="true"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setQuoteResult(null);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+        >
           <GlassCard className="w-full max-w-md overflow-hidden border border-ink/20 shadow-2xl p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-ink/10 pb-3">
               <div className="flex items-center gap-2">
@@ -670,6 +689,7 @@ export function InstrumentsManager() {
               </div>
               <button
                 type="button"
+                aria-label="Close modal"
                 onClick={() => setQuoteResult(null)}
                 className="rounded-lg p-1 text-ink/50 hover:bg-panel hover:text-ink"
               >
@@ -708,7 +728,14 @@ export function InstrumentsManager() {
 
       {/* Add Contract Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+        <div
+          role="dialog"
+          aria-modal="true"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setModalOpen(false);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+        >
           <GlassCard className="max-h-[90vh] w-full max-w-lg overflow-y-auto border border-ink/20 shadow-2xl">
             <div className="flex items-center justify-between border-b border-ink/10 px-6 py-4">
               <div>
@@ -717,6 +744,7 @@ export function InstrumentsManager() {
               </div>
               <button
                 type="button"
+                aria-label="Close modal"
                 onClick={() => setModalOpen(false)}
                 className="rounded-lg p-1 text-ink/50 hover:bg-panel hover:text-ink"
               >
@@ -1220,7 +1248,7 @@ function CommodityAnalysesSection({
                 </div>
 
                 <div className="rounded bg-panel/50 p-2">
-                  <span className="text-[10px] text-ink/50 uppercase tracking-wider block">Realized Vol (σ)</span>
+                  <span className="text-[10px] text-ink/50 tracking-wider block">Realized Vol (σ)</span>
                   <div className="flex items-center justify-between mt-0.5">
                     <span className="font-semibold text-ink">{(c.annualizedVolatility * 100).toFixed(1)}%</span>
                     <span className="text-[10px] text-ink/50">{c.liquidity}</span>

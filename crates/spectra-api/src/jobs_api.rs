@@ -165,6 +165,21 @@ pub(crate) async fn create_job(
 ///
 /// # Errors
 /// The finished error response (400, 422, 503).
+pub(crate) fn parse_max_queue_depth(raw: Option<&str>) -> Option<i64> {
+    match raw.map(str::trim) {
+        None | Some("") => Some(10_000),
+        Some(v) => match v.parse::<i64>() {
+            Ok(n) if n > 0 => Some(n),
+            Ok(_) => None, // 0 or negative disables backpressure cap
+            Err(_) => Some(10_000),
+        },
+    }
+}
+
+fn max_queue_depth() -> Option<i64> {
+    parse_max_queue_depth(std::env::var("SPECTRA_MAX_QUEUE_DEPTH").ok().as_deref())
+}
+
 #[allow(clippy::result_large_err)] // the error is the finished response
 pub(crate) async fn submit(
     st: &AppState,
@@ -176,6 +191,12 @@ pub(crate) async fn submit(
     let (pool, ws) = context(st, id)?;
     if !(-10..=10).contains(&priority) {
         return Err(error_response(422, "priority must be between -10 and 10."));
+    }
+    if let Some(cap) = max_queue_depth() {
+        let pending = jobs::pending_count(&pool).await.map_err(|e| db_error(&e))?;
+        if pending >= cap {
+            return Err(error_response(503, "job queue is at capacity; retry later."));
+        }
     }
     // A saved strategy version stands for a built-in and its parameters (M2a task 4).
     if kind == spectra_backtest::JOB_KIND {
@@ -319,5 +340,20 @@ pub(crate) async fn cancel_job(
         Ok(Some(job)) => to_json(200, &JobView::from(job)),
         Ok(None) => error_response(404, "No such job."),
         Err(e) => db_error(&e),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_max_queue_depth;
+
+    #[test]
+    fn queue_depth_env_parsing_handles_defaults_and_disable() {
+        assert_eq!(parse_max_queue_depth(None), Some(10_000));
+        assert_eq!(parse_max_queue_depth(Some("")), Some(10_000));
+        assert_eq!(parse_max_queue_depth(Some("2500")), Some(2_500));
+        assert_eq!(parse_max_queue_depth(Some("0")), None);
+        assert_eq!(parse_max_queue_depth(Some("-5")), None);
+        assert_eq!(parse_max_queue_depth(Some("invalid")), Some(10_000));
     }
 }

@@ -278,7 +278,7 @@ export function IndianBrokerPanel() {
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-ink/10/70 pb-4">
           <div>
             <div className="flex items-center gap-2">
-              <KeyRound className="h-5 w-5 text-cyan-400" />
+              <KeyRound className="h-5 w-5 text-cyan-600 dark:text-cyan-400" />
               <h2 className="text-lg font-semibold text-ink">Indian Markets BYOK Broker Routing</h2>
               <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
                 AES-256-GCM Vault
@@ -290,14 +290,14 @@ export function IndianBrokerPanel() {
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="rounded-md border border-ink/15 bg-surface/70 px-2.5 py-1 text-ink/75">
-              Engine Mode: <strong className="text-cyan-300 uppercase">{status?.execution_mode ?? 'paper'}</strong>
+              Engine Mode: <strong className="text-cyan-700 dark:text-cyan-300 uppercase">{status?.execution_mode ?? 'paper'}</strong>
             </span>
             <div className="flex items-center gap-1.5 rounded-md border border-ink/15 bg-surface/70 px-2.5 py-1 text-ink/75">
               <span>Risk Cap:</span>
               <select
                 value={maxOrderCap}
                 onChange={(e) => setMaxOrderCap(Number(e.target.value))}
-                className="bg-transparent text-cyan-300 font-semibold focus:outline-none"
+                className="bg-transparent text-cyan-700 dark:text-cyan-300 font-semibold focus:outline-none"
               >
                 <option value={50000} className="bg-surface text-ink">₹50,000</option>
                 <option value={200000} className="bg-surface text-ink">₹2,00,000</option>
@@ -334,7 +334,7 @@ export function IndianBrokerPanel() {
                   className={cn(
                     'flex-1 rounded-lg px-3 py-2 text-xs font-medium transition',
                     activeBroker === b
-                      ? 'bg-cyan-500/20 text-cyan-200 ring-1 ring-cyan-400/50'
+                      ? 'bg-cyan-500/20 text-cyan-800 dark:text-cyan-200 ring-1 ring-cyan-400/50'
                       : 'bg-surface text-ink/60 hover:text-ink',
                   )}
                 >
@@ -409,7 +409,7 @@ export function IndianBrokerPanel() {
                             <CheckCircle2 className="h-3 w-3" /> Connected ({v.info.masked_id})
                           </span>
                         ) : (
-                          <span className="rounded-full bg-ink/[0.05] px-2 py-0.5 text-[10px] text-ink/60">
+                          <span className="whitespace-nowrap rounded-full bg-ink/[0.05] px-2 py-0.5 text-[10px] text-ink/60">
                             Not Connected (Paper Ready)
                           </span>
                         )}
@@ -421,7 +421,7 @@ export function IndianBrokerPanel() {
                         type="button"
                         onClick={() => handleFetchAccount(v.id)}
                         disabled={isFetching}
-                        className="inline-flex items-center gap-1 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1.5 text-[11px] font-medium text-cyan-300 hover:bg-cyan-500/20 transition disabled:opacity-50"
+                        className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1.5 text-[11px] font-medium text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/20 transition disabled:opacity-50"
                         title="Fetch real-time margin balances from broker session"
                       >
                         <RefreshCw className={`h-3 w-3 ${isFetching ? 'animate-spin' : ''}`} />
@@ -447,7 +447,7 @@ export function IndianBrokerPanel() {
                       </div>
                       <div>
                         <span className="text-[10px] uppercase text-ink/60 font-semibold">Available Cash</span>
-                        <p className="font-mono text-cyan-300 font-bold mt-0.5">₹{acc.available_cash.toLocaleString('en-IN')}</p>
+                        <p className="font-mono text-cyan-700 dark:text-cyan-300 font-bold mt-0.5">₹{acc.available_cash.toLocaleString('en-IN')}</p>
                       </div>
                       <div>
                         <span className="text-[10px] uppercase text-ink/60 font-semibold">Margin Utilised</span>
@@ -466,7 +466,7 @@ export function IndianBrokerPanel() {
       <GlassCard className="p-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10/70 pb-4">
           <div className="flex items-center gap-2">
-            <Activity className="h-5 w-5 text-cyan-400" />
+            <Activity className="h-5 w-5 text-cyan-600 dark:text-cyan-400" />
             <h3 className="text-base font-semibold text-ink">
               NSE Index Option Chain, Greeks & Realistic Slippage
             </h3>
@@ -523,7 +523,7 @@ export function IndianBrokerPanel() {
               type="button"
               onClick={() => void loadOptionChain()}
               disabled={loadingChain}
-              className="inline-flex items-center gap-1 rounded-lg bg-ink/[0.05] px-3 py-1.5 text-xs text-cyan-300 hover:bg-slate-700"
+              className="inline-flex items-center gap-1 rounded-lg bg-ink/[0.05] px-3 py-1.5 text-xs text-cyan-700 dark:text-cyan-300 hover:bg-ink/10"
             >
               <RefreshCw className={cn('h-3.5 w-3.5', loadingChain && 'animate-spin')} /> Refresh
             </button>
@@ -537,7 +537,7 @@ export function IndianBrokerPanel() {
                 <th className="py-2 pr-2">CE Action</th>
                 <th className="py-2 pr-2">CE Price</th>
                 <th className="py-2 pr-2">CE Δ / Θ</th>
-                <th className="bg-surface/80 px-3 py-2 text-center font-semibold text-cyan-300">Strike</th>
+                <th className="bg-surface/80 px-3 py-2 text-center font-semibold text-cyan-700 dark:text-cyan-300">Strike</th>
                 <th className="py-2 pl-2">Slippage</th>
                 <th className="py-2 pl-2">PE Δ / Θ</th>
                 <th className="py-2 pl-2">PE Price</th>
@@ -569,7 +569,7 @@ export function IndianBrokerPanel() {
                   <td className="py-2 pr-2 font-mono text-[11px] text-ink/60">
                     {row.call_delta.toFixed(2)} / {row.call_theta.toFixed(1)}
                   </td>
-                  <td className="bg-surface/80 px-3 py-2 text-center font-mono font-semibold text-cyan-200">
+                  <td className="bg-surface/80 px-3 py-2 text-center font-mono font-semibold text-cyan-800 dark:text-cyan-200">
                     {row.strike}
                   </td>
                   <td className="py-2 pl-2 font-mono text-[11px] text-amber-300">{row.slippage_bps.toFixed(1)} bps</td>
@@ -606,7 +606,7 @@ export function IndianBrokerPanel() {
           <div className="mt-6 rounded-xl border border-ink/10 bg-panel p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Layers className="h-4 w-4 text-cyan-400" />
+                <Layers className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
                 <span className="text-xs font-semibold text-ink">Multi-Leg Payoff at Expiry</span>
               </div>
               <div className="flex gap-1.5">
@@ -624,7 +624,7 @@ export function IndianBrokerPanel() {
                     className={cn(
                       'rounded-md px-2.5 py-1 text-[11px] font-medium',
                       strategyPreset === id
-                        ? 'bg-cyan-500/20 text-cyan-200 ring-1 ring-cyan-500/40'
+                        ? 'bg-cyan-500/20 text-cyan-800 dark:text-cyan-200 ring-1 ring-cyan-500/40'
                         : 'bg-surface text-ink/60 hover:text-ink',
                     )}
                   >
@@ -666,7 +666,7 @@ export function IndianBrokerPanel() {
           <div className="w-full max-w-lg rounded-2xl border border-ink/15 bg-surface p-6 shadow-2xl">
             <div className="flex items-start justify-between border-b border-ink/10 pb-3">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="h-5 w-5 text-cyan-400" />
+                <ShieldCheck className="h-5 w-5 text-cyan-600 dark:text-cyan-400" />
                 <div>
                   <h3 className="text-base font-semibold text-ink">1-Click SEBI Safe-Harbor Order Confirmation</h3>
                   <p className="text-[11px] text-ink/60">
@@ -694,7 +694,7 @@ export function IndianBrokerPanel() {
                   </div>
                   <div>
                     <span className="text-ink/60">Broker Route</span>
-                    <div className="font-semibold text-cyan-300">{previewData.broker}</div>
+                    <div className="font-semibold text-cyan-700 dark:text-cyan-300">{previewData.broker}</div>
                   </div>
                   <div>
                     <span className="text-ink/60">Side & Qty</span>
@@ -729,7 +729,7 @@ export function IndianBrokerPanel() {
                   </div>
                   <div className="flex justify-between border-t border-ink/10 pt-1.5 font-semibold text-ink">
                     <span>Total Friction & Statutory Cost</span>
-                    <span className="font-mono text-cyan-300">₹{previewData.total_estimated_cost_inr.toFixed(2)}</span>
+                    <span className="font-mono text-cyan-700 dark:text-cyan-300">₹{previewData.total_estimated_cost_inr.toFixed(2)}</span>
                   </div>
                 </div>
 
@@ -740,7 +740,7 @@ export function IndianBrokerPanel() {
                     onChange={(e) => setRouteLive(e.target.checked)}
                     className="rounded border-ink/15 bg-surface"
                   />
-                  Route to Live BYOK Broker (requires <code className="text-cyan-300">SPECTRA_EXECUTION_MODE=live</code>; unchecked = Paper)
+                  Route to Live BYOK Broker (requires <code className="text-cyan-700 dark:text-cyan-300">SPECTRA_EXECUTION_MODE=live</code>; unchecked = Paper)
                 </label>
 
                 <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-[11px] text-amber-200">

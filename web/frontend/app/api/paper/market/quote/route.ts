@@ -43,11 +43,11 @@ export async function GET(req: Request) {
     try {
       const [tickerResp, statsResp] = await Promise.allSettled([
         fetch(`https://api.exchange.coinbase.com/products/${pair}/ticker`, {
-          headers: { 'User-Agent': 'SpectraLabs-Market/1.0' },
+          headers: { 'User-Agent': 'MathVest-Market/1.0' },
           cache: 'no-store',
         }),
         fetch(`https://api.exchange.coinbase.com/products/${pair}/stats`, {
-          headers: { 'User-Agent': 'SpectraLabs-Market/1.0' },
+          headers: { 'User-Agent': 'MathVest-Market/1.0' },
           cache: 'no-store',
         }),
       ]);

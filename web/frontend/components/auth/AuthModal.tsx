@@ -535,7 +535,7 @@ export function AuthModal() {
       </button>
       {termsOpen && (
         <div className="mt-2 max-h-44 space-y-2 overflow-y-auto border-t border-cyan-500/15 pt-2">
-          <p><strong>Agreement.</strong> By creating an account or using Spectra Labs, you agree to these Terms and our Privacy Policy.</p>
+          <p><strong>Agreement.</strong> By creating an account or using MathVest, you agree to these Terms and our Privacy Policy.</p>
           <p><strong>Acceptable use.</strong> Use the service lawfully, protect your credentials, and do not bypass access controls or upload malicious content.</p>
           <p><strong>Research only.</strong> Backtests, signals, analytics, and other outputs are informational research tools—not financial, legal, tax, or investment advice.</p>
           <p><strong>Your content.</strong> You retain your content and grant us only the permissions needed to host, process, secure, and display it.</p>
@@ -662,7 +662,7 @@ export function AuthModal() {
               {view === 'login' && (
                 <motion.form key="login" onSubmit={submitLogin} noValidate initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 12 }} transition={{ duration: 0.16 }}>
                   <h2 id="auth-title" className="mt-4 text-xl font-bold tracking-tight text-ink">Welcome Back</h2>
-                  <p className="mt-1.5 text-sm text-ink/60">Log in to Spectra Labs.</p>
+                  <p className="mt-1.5 text-sm text-ink/60">Log in to MathVest.</p>
                   {emailField}
                   <Field id="auth-password" label="Password" icon={<Lock className="h-4 w-4" />} error={touched.password && !passOk && `At least ${MIN_PASSWORD} characters.`}>
                     <PasswordInput id="auth-password" value={password} onChange={setPassword} onBlur={() => touch('password')} invalid={!!touched.password && !passOk} autoComplete="current-password" placeholder="••••••••" />
@@ -811,7 +811,7 @@ export function AuthModal() {
                       useRecovery ? (
                         <>Enter one of your recovery codes for <span className="font-medium text-ink/90">{email.trim()}</span></>
                       ) : (
-                        <>Open your authenticator app and enter the 6-digit code for <span className="font-medium text-ink/90">Spectra Labs</span></>
+                        <>Open your authenticator app and enter the 6-digit code for <span className="font-medium text-ink/90">MathVest</span></>
                       )
                     ) : (
                       <>Two-factor login is on. Enter the code sent to <span className="font-medium text-ink/90">{email.trim()}</span></>

@@ -5,7 +5,7 @@ import { Privacy } from '@/components/landing/Privacy';
 
 export const metadata: Metadata = {
   title: 'Privacy & Data Retention Policy',
-  description: 'Data retention schedules, privacy policies, and security commitments for the Spectra Labs quantitative platform.',
+  description: 'Data retention schedules, privacy policies, and security commitments for the MathVest quantitative platform.',
 };
 
 export default function PrivacyPage() {

@@ -25,11 +25,11 @@ export const LIVE_AGREEMENT_VERSION = '2026-12-15-v1';
 export const LIVE_AGREEMENT_CLAUSES = [
   {
     title: '1. No Trading or Investment Advice',
-    body: 'MathVest / SpectraLabs is a quantitative research and self-directed execution-routing software platform. Nothing in this platform—including backtests, signals, risk metrics, or AI summaries—constitutes investment, financial, legal, or tax advice, nor a recommendation to buy or sell any security.',
+    body: 'MathVest / MathVest is a quantitative research and self-directed execution-routing software platform. Nothing in this platform—including backtests, signals, risk metrics, or AI summaries—constitutes investment, financial, legal, or tax advice, nor a recommendation to buy or sell any security.',
   },
   {
     title: '2. No Responsibility or Liability for Any Loss',
-    body: 'SpectraLabs Technologies Private Limited and MathVest are NOT responsible or liable for any trading losses, lost profits, slippage, partial fills, margin calls, broker API outages, network latency, or adverse market movements resulting from live account integration or order execution.',
+    body: 'MathVest Technologies Private Limited and MathVest are NOT responsible or liable for any trading losses, lost profits, slippage, partial fills, margin calls, broker API outages, network latency, or adverse market movements resulting from live account integration or order execution.',
   },
   {
     title: '3. Sole User Responsibility',

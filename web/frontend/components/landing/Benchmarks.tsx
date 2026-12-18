@@ -75,7 +75,7 @@ export function Benchmarks() {
   const log = metric === 'time';
   const minV = Math.min(...data.flatMap((d) => [d.rust, d.numpy]));
   const logFloor = 10 ** Math.floor(Math.log10(minV));
-  const rustLabel = live ? 'Spectra Labs (Rust) · your engine, live' : 'Spectra Labs (Rust)';
+  const rustLabel = live ? 'MathVest (Rust) · your engine, live' : 'MathVest (Rust)';
 
   return (
     <section id="benchmarks" className="py-16">

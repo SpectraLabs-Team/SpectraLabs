@@ -24,7 +24,7 @@ export default function BackgroundCheckPage() {
     {check && <p className="mt-5 rounded-lg bg-emerald-500/10 p-3 text-sm">Current status: <strong>{check.status.replace('_', ' ')}</strong></p>}
     <form onSubmit={submit} className="mt-8 space-y-4">
       {([['legalName', 'Legal name'], ['dateOfBirth', 'Date of birth'], ['address', 'Current address'], ['governmentId', 'Government ID number']] as const).map(([key, label]) => <label key={key} className="block text-sm font-medium">{label}<input required value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} type={key === 'dateOfBirth' ? 'date' : 'text'} className="mt-1 w-full rounded-lg border border-ink/15 bg-transparent px-3 py-2" /></label>)}
-      <label className="flex gap-2 text-sm"><input type="checkbox" checked={form.consent} onChange={(e) => setForm({ ...form, consent: e.target.checked })} /> I consent to Spectra Labs collecting these details for the background-check process.</label>
+      <label className="flex gap-2 text-sm"><input type="checkbox" checked={form.consent} onChange={(e) => setForm({ ...form, consent: e.target.checked })} /> I consent to MathVest collecting these details for the background-check process.</label>
       <button disabled={busy} className="rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{busy ? 'Saving…' : 'Save details'}</button>
       {message && <p className="text-sm">{message}</p>}
     </form></main>;

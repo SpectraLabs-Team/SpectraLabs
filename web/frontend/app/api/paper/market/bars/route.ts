@@ -105,7 +105,7 @@ export async function GET(req: Request) {
     try {
       const gran = coinbaseGranularity(timeframe);
       const cbResp = await fetch(`https://api.exchange.coinbase.com/products/${pair}/candles?granularity=${gran}`, {
-        headers: { 'User-Agent': 'SpectraLabs-Market/1.0' },
+        headers: { 'User-Agent': 'MathVest-Market/1.0' },
         cache: 'no-store',
       });
 

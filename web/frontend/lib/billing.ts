@@ -105,14 +105,14 @@ export const PLANS_CATALOG: PlanItem[] = [
 ];
 
 export const SELLER_METADATA = {
-  legalName: 'SpectraLabs Technologies Private Limited',
+  legalName: 'MathVest Technologies Private Limited',
   gstin: '27AAPCS1234F1Z5',
   pan: 'AAPCS1234F',
   state: 'Maharashtra',
   stateCode: '27',
   hsnSac: '998314',
   address: 'Level 14, Platina Tower, Bandra Kurla Complex, Bandra East, Mumbai, Maharashtra 400051',
-  supportEmail: 'billing@spectralabs.in',
+  supportEmail: 'billing@MathVest.in',
 };
 
 export const GST_STATE_MAP: Record<string, string> = {

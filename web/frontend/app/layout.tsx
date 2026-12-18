@@ -8,7 +8,7 @@ import { ToastProvider } from '@/components/ui/StudioToast';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: { default: 'Spectra Labs: Institutional quant research & real-time portfolio risk', template: '%s · Spectra Labs' },
+  title: { default: 'MathVest: Institutional quant research & real-time portfolio risk', template: '%s · MathVest' },
   description:
     'A pure-Rust Monte Carlo risk engine, an event-driven backtester without look-ahead bias, overfitting validation (DSR, PBO) and a SHA-256 hash-chained experiment registry.',
 };

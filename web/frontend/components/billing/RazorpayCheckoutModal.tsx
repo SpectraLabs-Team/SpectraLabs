@@ -139,7 +139,7 @@ export function RazorpayCheckoutModal({
       key: order.razorpay_key_id,
       amount: order.estimated_total_paisa,
       currency: order.currency || 'INR',
-      name: order.merchant_name || 'SpectraLabs',
+      name: order.merchant_name || 'MathVest',
       description: `${order.plan_name} (${billingInterval})`,
       order_id: order.razorpay_order_id,
       prefill: {
@@ -293,7 +293,7 @@ export function RazorpayCheckoutModal({
                     UPI ID: {order.merchant_upi_id}
                   </p>
                   <p className="text-[11px] text-ink/60">
-                    Amount: <strong className="text-ink">₹{tax.totalInr.toFixed(2)}</strong> · Funds settle directly to {order.merchant_name || 'SpectraLabs'}&apos;s bank account
+                    Amount: <strong className="text-ink">₹{tax.totalInr.toFixed(2)}</strong> · Funds settle directly to {order.merchant_name || 'MathVest'}&apos;s bank account
                   </p>
                 </div>
                 {order.upi_uri && (

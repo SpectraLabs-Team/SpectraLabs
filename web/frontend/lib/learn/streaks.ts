@@ -130,9 +130,9 @@ export function getStreakMotivation(streak: number): {
   };
 }
 
-export function buildStreakShareLinks(streak: number, longest: number, siteUrl = 'https://spectralabs.in/learn') {
+export function buildStreakShareLinks(streak: number, longest: number, siteUrl = 'https://MathVest.in/learn') {
   const days = Math.max(1, streak);
-  const text = `I just hit a ${days}-day learning streak (best: ${Math.max(days, longest)} days) on Spectra Labs Learning Center! Compounding quant & trading discipline every day. #QuantFinance #TradingStreak #SpectraLabs`;
+  const text = `I just hit a ${days}-day learning streak (best: ${Math.max(days, longest)} days) on MathVest Learning Center! Compounding quant & trading discipline every day. #QuantFinance #TradingStreak #MathVest`;
   const encodedText = encodeURIComponent(text);
   const encodedUrl = encodeURIComponent(siteUrl);
   return {

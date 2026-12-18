@@ -1,4 +1,4 @@
-// SpectraLabs Web Push Service Worker (M27 Task 5)
+// MathVest Web Push Service Worker (M27 Task 5)
 self.addEventListener('push', (event) => {
   let data = {};
   try {
@@ -7,7 +7,7 @@ self.addEventListener('push', (event) => {
     data = { body: event.data ? event.data.text() : 'You have a new alert notification.' };
   }
 
-  const title = data.title || 'SpectraLabs Notification';
+  const title = data.title || 'MathVest Notification';
   const options = {
     body: data.body || '',
     icon: data.icon || '/images/logo-icon.png',
@@ -16,7 +16,7 @@ self.addEventListener('push', (event) => {
       url: data.url || '/studio',
       id: data.id,
     },
-    tag: data.id || 'spectralabs-alert',
+    tag: data.id || 'MathVest-alert',
     renotify: true,
   };
 

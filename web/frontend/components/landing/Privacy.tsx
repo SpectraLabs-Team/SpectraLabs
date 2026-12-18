@@ -19,7 +19,7 @@ export function Privacy() {
             Privacy &amp; Data Retention Policy
           </h1>
           <p className="mt-3 text-base text-ink/70">
-            Spectra Labs is built on evidence-first quantitative principles and respect for your research privacy. This document outlines exactly what personal and workspace data we store, retention timelines, and how data is permanently deleted.
+            MathVest is built on evidence-first quantitative principles and respect for your research privacy. This document outlines exactly what personal and workspace data we store, retention timelines, and how data is permanently deleted.
           </p>
         </div>
       </div>

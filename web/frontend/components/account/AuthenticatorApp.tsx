@@ -72,7 +72,7 @@ export function AuthenticatorApp() {
       setCodes(null);
     });
 
-  const codesText = codes ? `Spectra Labs recovery codes (each works once)\n\n${codes.join('\n')}\n` : '';
+  const codesText = codes ? `MathVest recovery codes (each works once)\n\n${codes.join('\n')}\n` : '';
 
   return (
     <GlassCard as="section" className="p-5 sm:p-6">

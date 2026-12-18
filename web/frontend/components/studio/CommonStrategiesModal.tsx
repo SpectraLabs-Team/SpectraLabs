@@ -318,7 +318,7 @@ export function CommonStrategiesModal({
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
                 <span>
                   Strategy templates are open academic and research baselines provided for quantitative modeling
-                  purposes only. SpectraLabs does not provide investment advice.
+                  purposes only. MathVest does not provide investment advice.
                 </span>
               </div>
 

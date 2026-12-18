@@ -66,7 +66,7 @@ export function StreakWidget({ compact = false }: { compact?: boolean }) {
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-amber-500/35 bg-amber-500/15 text-amber-400">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-amber-500/35 bg-amber-500/15 text-amber-800 dark:text-amber-400">
             {celebrating || state.currentStreak >= 2 ? (
               <TrendingUp className="h-5 w-5" />
             ) : (
@@ -76,7 +76,7 @@ export function StreakWidget({ compact = false }: { compact?: boolean }) {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-sm font-semibold text-ink">{info.headline}</h2>
-              <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-amber-400">
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-amber-800 dark:text-amber-400">
                 <Flame className="h-3 w-3" /> {state.currentStreak}d · {info.tier}
               </span>
               {celebrating && (

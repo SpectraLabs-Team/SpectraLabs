@@ -348,9 +348,9 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
             <button
               type="button"
               onClick={() => {
-                const header = 'id,borrower,rating,sector,geography,ead,pd_12m,lgd';
+                const header = 'facility_id,borrower_name,rating,sector,geography,ead,pd_12m,lgd';
                 const rows = facilities.map((f) =>
-                  [f.id, `"${(f.borrower ?? '').replace(/"/g, '""')}"`, f.rating, f.sector, f.geography, f.ead, f.pd_12m, f.lgd].join(',')
+                  [f.facility_id, `"${(f.borrower_name ?? '').replace(/"/g, '""')}"`, f.rating, f.sector, f.geography, f.ead, f.pd_12m, f.lgd].join(',')
                 );
                 const blob = new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
                 const url = URL.createObjectURL(blob);

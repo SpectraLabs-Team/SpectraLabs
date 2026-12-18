@@ -78,19 +78,19 @@ const APPROVAL_STATUS_META: Record<
   { label: string; badge: string }
 > = {
   draft: { label: 'Draft', badge: 'border-ink/20 bg-ink/5 text-ink/70' },
-  pending_approval: { label: 'Pending Approval', badge: 'border-amber-500/35 bg-amber-500/10 text-amber-300' },
-  approved: { label: 'Approved', badge: 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300' },
-  rejected: { label: 'Rejected', badge: 'border-rose-500/35 bg-rose-500/10 text-rose-300' },
+  pending_approval: { label: 'Pending Approval', badge: 'border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-300' },
+  approved: { label: 'Approved', badge: 'border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300' },
+  rejected: { label: 'Rejected', badge: 'border-rose-500/35 bg-rose-500/10 text-rose-800 dark:text-rose-300' },
   executed: { label: 'Executed', badge: 'border-accent/40 bg-accent/15 text-accent' },
-  failed: { label: 'Failed', badge: 'border-rose-500/40 bg-rose-500/15 text-rose-300' },
+  failed: { label: 'Failed', badge: 'border-rose-500/40 bg-rose-500/15 text-rose-800 dark:text-rose-300' },
 };
 
 function StatusPill({ status, label }: { status: 'configured' | 'not_configured' | 'export_only' | 'staging_only' | 'manual_import'; label: string }) {
   const style =
     status === 'configured'
-      ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300'
+      ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300'
       : status === 'staging_only' || status === 'export_only' || status === 'manual_import'
-        ? 'border-amber-500/30 bg-amber-500/10 text-amber-300'
+        ? 'border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300'
         : 'border-ink/20 bg-ink/[0.04] text-ink/60';
   return (
     <span className={cn('inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[10.5px]', style)}>
@@ -563,12 +563,12 @@ export function EnterpriseSuite() {
       </div>
 
       {error && (
-        <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-300">
+        <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-800 dark:text-rose-300">
           {error}
         </div>
       )}
       {statusNotice && (
-        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-300">
+        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-800 dark:text-emerald-300">
           {statusNotice}
         </div>
       )}
@@ -592,7 +592,7 @@ export function EnterpriseSuite() {
               <div className="rounded-xl border border-ink/[0.07] bg-canvas/50 p-3 text-xs space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className="text-ink/60">Email Ownership Verification</span>
-                  <span className={cn('font-mono text-[11px]', user ? 'text-emerald-400' : 'text-amber-300')}>
+                  <span className={cn('font-mono text-[11px]', user ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-800 dark:text-amber-300')}>
                     {user ? 'Verified via OTP / Session' : 'Unauthenticated — Sign in required'}
                   </span>
                 </div>
@@ -653,7 +653,7 @@ export function EnterpriseSuite() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-                  <ClipboardCheck className="h-4 w-4 text-emerald-400" />
+                  <ClipboardCheck className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
                   Maker-Checker Dual-Control Approvals
                 </div>
                 <p className="mt-0.5 text-xs text-ink/60">
@@ -761,10 +761,10 @@ export function EnterpriseSuite() {
                         <div className="flex items-center gap-2">
                           {(req.status === 'pending_approval' || req.status === 'draft') && (
                             <>
-                              <button type="button" onClick={() => void handleDecideApproval(req.id, 'approve')} className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-300 hover:bg-emerald-500/20">
+                              <button type="button" onClick={() => void handleDecideApproval(req.id, 'approve')} className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/20">
                                 Approve
                               </button>
-                              <button type="button" onClick={() => void handleDecideApproval(req.id, 'reject')} className="rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 py-1 text-[11px] font-medium text-rose-300 hover:bg-rose-500/20">
+                              <button type="button" onClick={() => void handleDecideApproval(req.id, 'reject')} className="rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 py-1 text-[11px] font-medium text-rose-800 dark:text-rose-300 hover:bg-rose-500/20">
                                 Reject
                               </button>
                             </>
@@ -805,7 +805,7 @@ export function EnterpriseSuite() {
                 Select a book, valuation date, and positions to compute 1-Day 99% VaR and CVaR in the Rust risk engine.
               </p>
             </div>
-            <button type="button" onClick={loadDemoEodBook} className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-300 hover:bg-amber-500/20">
+            <button type="button" onClick={loadDemoEodBook} className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-800 dark:text-amber-300 hover:bg-amber-500/20">
               Load Illustrative Demo Book
             </button>
           </div>
@@ -861,7 +861,7 @@ export function EnterpriseSuite() {
                     <input value={pos.symbol} onChange={(e) => setEodPositions((prev) => prev.map((r, i) => (i === idx ? { ...r, symbol: e.target.value.toUpperCase() } : r)))} className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" placeholder="Symbol" />
                     <input type="number" value={pos.quantity} onChange={(e) => setEodPositions((prev) => prev.map((r, i) => (i === idx ? { ...r, quantity: Number(e.target.value) } : r)))} className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" placeholder="Quantity" />
                     <input type="number" value={pos.price} onChange={(e) => setEodPositions((prev) => prev.map((r, i) => (i === idx ? { ...r, price: Number(e.target.value) } : r)))} className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" placeholder="Price" />
-                    <button type="button" onClick={() => setEodPositions((prev) => prev.filter((_, i) => i !== idx))} aria-label="Remove position" className="rounded p-1.5 text-ink/45 hover:text-rose-400">
+                    <button type="button" onClick={() => setEodPositions((prev) => prev.filter((_, i) => i !== idx))} aria-label="Remove position" className="rounded p-1.5 text-ink/45 hover:text-rose-700 dark:text-rose-400">
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
@@ -884,7 +884,7 @@ export function EnterpriseSuite() {
                 <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Portfolio NAV</div><div className="font-mono font-semibold text-ink">{formatCurrency(eodResult.nav_usd)}</div></div>
                 <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">1D 99% VaR</div><div className="font-mono font-semibold text-ink">{formatCurrency(eodResult.var_99_1d_usd)}</div></div>
                 <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">1D 99% CVaR</div><div className="font-mono font-semibold text-ink">{formatCurrency(eodResult.cvar_99_1d_usd)}</div></div>
-                <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Limit Check</div><div className={cn('font-mono font-semibold', eodResult.breached ? 'text-rose-400' : 'text-emerald-400')}>{eodResult.breached ? 'LIMIT BREACHED' : 'WITHIN LIMIT'}</div></div>
+                <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Limit Check</div><div className={cn('font-mono font-semibold', eodResult.breached ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400')}>{eodResult.breached ? 'LIMIT BREACHED' : 'WITHIN LIMIT'}</div></div>
               </div>
             </div>
           )}
@@ -945,7 +945,7 @@ export function EnterpriseSuite() {
           {modelCardRes && (
             <div className={cn('rounded-xl border p-4 text-xs', modelCardRes.compliant_sr11_7 ? 'border-emerald-500/30 bg-emerald-500/10' : 'border-rose-500/30 bg-rose-500/10')}>
               <div className="flex items-center gap-1.5 font-semibold text-ink">
-                {modelCardRes.compliant_sr11_7 ? <CheckCircle2 className="h-4 w-4 text-emerald-400" /> : <XCircle className="h-4 w-4 text-rose-400" />}
+                {modelCardRes.compliant_sr11_7 ? <CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-400" /> : <XCircle className="h-4 w-4 text-rose-700 dark:text-rose-400" />}
                 {modelCardRes.compliant_sr11_7 ? 'Model Card Complete & Independent' : 'Validation Findings Raised'}
               </div>
               {modelCardRes.findings.length > 0 && (
@@ -1014,7 +1014,7 @@ export function EnterpriseSuite() {
 
           <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5 space-y-3">
             <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-              <ShieldAlert className="h-4 w-4 text-amber-400" />
+              <ShieldAlert className="h-4 w-4 text-amber-700 dark:text-amber-400" />
               Pre-Trade Mandate Check
             </div>
             <p className="text-xs text-ink/60">
@@ -1050,7 +1050,7 @@ export function EnterpriseSuite() {
 
           <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5 space-y-3">
             <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-              <Scale className="h-4 w-4 text-emerald-400" />
+              <Scale className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
               Multi-Sleeve Allocation
             </div>
             <p className="text-xs text-ink/60">
@@ -1090,7 +1090,7 @@ export function EnterpriseSuite() {
                 Compare internal ledger positions and cash against custodian statements (ISO 20022 camt.053, SWIFT MT940, or CSV). Custody access is strictly read-only; break resolutions require dual-control approval.
               </p>
             </div>
-            <button type="button" onClick={loadDemoCustodyStatement} className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-300 hover:bg-amber-500/20">
+            <button type="button" onClick={loadDemoCustodyStatement} className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-800 dark:text-amber-300 hover:bg-amber-500/20">
               Load Illustrative Demo Statement
             </button>
           </div>
@@ -1138,7 +1138,7 @@ export function EnterpriseSuite() {
                     <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
                       <span className="font-semibold text-ink">{r.account} · {r.symbol_or_ccy}</span>
                       <span>Internal: {r.internal_value.toLocaleString()} | Custody: {r.custody_value.toLocaleString()}</span>
-                      <span className={r.status === 'BREAK' ? 'font-semibold text-rose-400' : 'text-emerald-400'}>
+                      <span className={r.status === 'BREAK' ? 'font-semibold text-rose-700 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'}>
                         {r.status} ({r.variance.toLocaleString()})
                       </span>
                     </div>
@@ -1180,7 +1180,7 @@ export function EnterpriseSuite() {
                 Evaluate realized daily losses against predicted VaR using the Basel Traffic Light framework, Kupiec proportion-of-failures test, and Christoffersen independence test.
               </p>
             </div>
-            <button type="button" onClick={loadDemoBaselSeries} className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-300 hover:bg-amber-500/20">
+            <button type="button" onClick={loadDemoBaselSeries} className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-800 dark:text-amber-300 hover:bg-amber-500/20">
               Load Illustrative 252-Day Series
             </button>
           </div>
@@ -1232,13 +1232,13 @@ export function EnterpriseSuite() {
                 <span>Generated: {new Date(baselRes.generated_at).toLocaleString()}</span>
               </div>
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Basel Traffic Light</div><div className="font-mono font-semibold text-emerald-400">{baselRes.basel_zone}</div></div>
+                <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Basel Traffic Light</div><div className="font-mono font-semibold text-emerald-700 dark:text-emerald-400">{baselRes.basel_zone}</div></div>
                 <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Exceptions</div><div className="font-mono font-semibold text-ink">{baselRes.exceptions} / {baselRes.observations}</div></div>
                 <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Kupiec POF p-val</div><div className="font-mono font-semibold text-ink">{baselRes.kupiec_p_value.toFixed(4)}</div></div>
                 <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Christoffersen p-val</div><div className="font-mono font-semibold text-ink">{baselRes.christoffersen_p_value.toFixed(4)}</div></div>
               </div>
               <div className="flex items-start gap-2 rounded-lg border border-ink/10 bg-ink/[0.03] px-3 py-2 text-[11px] text-ink/60">
-                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700 dark:text-amber-400" />
                 <span>Generating a backtest report does not by itself constitute regulatory compliance certification or supervisory sign-off.</span>
               </div>
             </div>

@@ -745,7 +745,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                                 className={cn(
                                   'px-1.5 py-1.5',
                                   isDiag && 'bg-accent/15 font-semibold text-ink',
-                                  isDefault && !isDiag && 'bg-rose-500/15 text-rose-300',
+                                  isDefault && !isDiag && 'bg-rose-500/15 text-rose-700 dark:text-rose-300',
                                   !isDiag && !isDefault && 'text-ink/65',
                                 )}
                               >
@@ -868,7 +868,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                           <h4 className="text-xs font-semibold text-ink">{s.scenario.name}</h4>
                           <p className="mt-0.5 text-[11px] text-ink/55">{s.scenario.description}</p>
                         </div>
-                        <span className="rounded border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 font-mono text-[10px] text-rose-300">
+                        <span className="rounded border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 font-mono text-[10px] text-rose-700 dark:text-rose-300">
                           +{fmtPct(s.ecl_12m_pct_change, 1)} ECL
                         </span>
                       </div>
@@ -883,7 +883,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                         </div>
                         <div>
                           <span className="block text-[10px] text-ink/45">Stressed Credit VaR</span>
-                          <span className="font-semibold text-amber-300">{fmtUsd(s.stressed_credit_var, true)}</span>
+                          <span className="font-semibold text-amber-700 dark:text-amber-300">{fmtUsd(s.stressed_credit_var, true)}</span>
                         </div>
                       </div>
                     </div>
@@ -998,9 +998,9 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                             <td className="px-3 py-3 text-right font-mono">{fmtUsd(f.ead, true)}</td>
                             <td className="px-3 py-3 text-right font-mono">{fmtPct(f.pd_12m, 2)}</td>
                             <td className="px-3 py-3 text-right font-mono">{fmtPct(f.lgd, 1)}</td>
-                            <td className="px-3 py-3 text-right font-mono text-sky-300">{fmtUsd(f.ecl_12m)}</td>
+                            <td className="px-3 py-3 text-right font-mono text-sky-700 dark:text-sky-300">{fmtUsd(f.ecl_12m)}</td>
                             <td className="px-3 py-3 text-right font-mono">{fmtUsd(f.ecl_lifetime)}</td>
-                            <td className="px-4 py-3 text-right font-mono text-amber-300">{fmtUsd(f.ul_vasicek, true)}</td>
+                            <td className="px-4 py-3 text-right font-mono text-amber-700 dark:text-amber-300">{fmtUsd(f.ul_vasicek, true)}</td>
                           </tr>
                           {isExpanded && (
                             <tr className="border-b border-ink/[0.06] bg-ink/[0.025]">

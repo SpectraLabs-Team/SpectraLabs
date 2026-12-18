@@ -265,12 +265,12 @@ export function NetworkBullBear3D({
         stage.position.set(0.85, -0.35, 0);
         scene.add(stage);
 
-        bullNet.group.position.set(-2.0, 0, 0.15);
-        bullNet.group.rotation.y = 0.22;
+        bullNet.group.position.set(2.05, 0, 0.15);
+        bullNet.group.rotation.y = -0.22;
         stage.add(bullNet.group);
 
-        bearNet.group.position.set(2.05, 0, -0.15);
-        bearNet.group.rotation.y = -0.22;
+        bearNet.group.position.set(-2.0, 0, -0.15);
+        bearNet.group.rotation.y = 0.22;
         stage.add(bearNet.group);
 
         // Glossy floor plane with subtle warm gold & cool silver under-glows
@@ -285,11 +285,11 @@ export function NetworkBullBear3D({
         stage.add(floor);
 
         const bullFloorLight = new THREE.PointLight(0xc8a96e, 2.2, 6);
-        bullFloorLight.position.set(-2.0, 0.6, 0.4);
+        bullFloorLight.position.set(2.05, 0.6, 0.4);
         stage.add(bullFloorLight);
 
         const bearFloorLight = new THREE.PointLight(0x94a3b8, 1.8, 6);
-        bearFloorLight.position.set(2.05, 0.6, 0.4);
+        bearFloorLight.position.set(-2.0, 0.6, 0.4);
         stage.add(bearFloorLight);
 
         const resize = () => {

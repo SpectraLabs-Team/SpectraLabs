@@ -73,6 +73,7 @@ pub mod kill_switch;
 pub mod lifecycle_api;
 pub mod macro_api;
 pub mod macro_cues_api;
+pub mod market_intelligence_api;
 pub mod notify;
 pub mod observability;
 pub mod openapi;
@@ -1128,6 +1129,11 @@ fn risk_center_routes() -> Router<AppState> {
         .route("/api/v1/enterprise/allocations/split", only(post(enterprise_api::split_allocations)))
         .route("/api/v1/enterprise/reconcile/custody", only(post(enterprise_api::reconcile_custody)))
         .route("/api/v1/enterprise/regulatory/basel-pack", only(post(enterprise_api::basel_regulatory_pack)))
+        .route("/api/v1/intelligence/providers", only(get(market_intelligence_api::providers_status)))
+        .route("/api/v1/intelligence/trending", only(get(market_intelligence_api::trending_news)))
+        .route("/api/v1/intelligence/stocks-in-news", only(get(market_intelligence_api::stocks_in_news)))
+        .route("/api/v1/intelligence/company", only(get(market_intelligence_api::company_intelligence)))
+        .route("/api/v1/intelligence/events", only(get(market_intelligence_api::corporate_events)))
         .route("/api/v1/risk/credit/analyze", only(post(credit_risk_api::analyze)))
         .route("/api/v1/risk/credit/stress", only(post(credit_risk_api::stress)))
         .route("/api/v1/risk/credit/sample", only(get(credit_risk_api::sample)))

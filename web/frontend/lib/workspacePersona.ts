@@ -1,5 +1,6 @@
 export type StudioTabId =
   | 'overview'
+  | 'intelligence'
   | 'alpha'
   | 'risk'
   | 'risk-center'
@@ -31,6 +32,7 @@ export interface PersonaPreset {
 
 export const ALL_STUDIO_TABS: StudioTabId[] = [
   'overview',
+  'intelligence',
   'alpha',
   'risk',
   'risk-center',
@@ -57,7 +59,7 @@ export const PERSONA_PRESETS: Record<PersonaId, PersonaPreset> = {
     label: 'Beginner',
     badgeClass: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400',
     description: 'Clean essentials: Paper Trading, Screener, Company Research, and Overview.',
-    defaultTabs: ['overview', 'paper', 'screener', 'research', 'settings'],
+    defaultTabs: ['overview', 'intelligence', 'paper', 'screener', 'research', 'settings'],
   },
   intermediate: {
     id: 'intermediate',

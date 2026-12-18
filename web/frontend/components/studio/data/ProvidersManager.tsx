@@ -109,7 +109,7 @@ export function ProvidersManager({
   // Restore previous ingestion on mount
   useEffect(() => {
     try {
-      const saved = sessionStorage.getItem('MathVest_last_ingested_preview');
+      const saved = sessionStorage.getItem('spectralabs_last_ingested_preview');
       if (saved) {
         setIngestedPreview(JSON.parse(saved));
       }
@@ -265,7 +265,7 @@ export function ProvidersManager({
 
       setIngestedPreview(preview);
       try {
-        sessionStorage.setItem('MathVest_last_ingested_preview', JSON.stringify(preview));
+        sessionStorage.setItem('spectralabs_last_ingested_preview', JSON.stringify(preview));
       } catch {}
 
       success(

@@ -364,7 +364,7 @@ export function CompanyResearch() {
         </p>
       </GlassCard>
 
-      {isFallback && profile && (
+      {isFallback && profile && !profile.symbol.endsWith('.NS') && !profile.symbol.endsWith('.BO') && (
         <Banner tone="warn" icon={<Building2 className="h-4 w-4" aria-hidden />} title="Estimated Baseline Profile (SEC EDGAR not ingested)">
           Showing estimated baseline statements and valuation metrics for {profile.symbol} because live SEC EDGAR filings have not been loaded yet.
         </Banner>

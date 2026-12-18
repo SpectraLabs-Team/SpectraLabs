@@ -740,7 +740,11 @@ export function getFallbackCompanyProfile(symbol: string, asOf?: string): Profil
  */
 export function getFallbackPeers(symbol: string, peerList: string[], asOf?: string): PeersView {
   const sym = symbol.toUpperCase().trim() || 'AAPL';
-  const defaultPeers = ['MSFT', 'NVDA', 'GOOGL', 'AMZN', 'META'].filter((p) => p !== sym);
+  const isIndia = sym.endsWith('.NS') || sym.endsWith('.BO');
+  const defaultPeers = (isIndia
+    ? ['TITAN.NS', 'TRENT.NS', 'DMART.NS', 'NYKAA.NS', 'RELIANCE.NS']
+    : ['MSFT', 'NVDA', 'GOOGL', 'AMZN', 'META']
+  ).filter((p) => p !== sym);
   const tickers = peerList.length > 0 ? peerList : defaultPeers.slice(0, 4);
 
   const rows: PeerRowView[] = [sym, ...tickers].map((t) => {

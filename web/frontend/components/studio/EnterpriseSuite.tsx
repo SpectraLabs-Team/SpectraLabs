@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { QuickTipBanner } from './risk/InstitutionalRiskShared';
 import {
   Activity,
@@ -105,6 +106,19 @@ export function EnterpriseSuite() {
   const [area, setArea] = useState<EnterpriseArea>('security');
   const [executiveView, setExecutiveView] = useState(true);
   const [moduleSearch, setModuleSearch] = useState('');
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (!executiveView) {
+        setExecutiveView(true);
+      } else if (moduleSearch) {
+        setModuleSearch('');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [executiveView, moduleSearch]);
   const [error, setError] = useState<string | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
@@ -502,13 +516,13 @@ export function EnterpriseSuite() {
     }
   };
 
-  const areas: { id: EnterpriseArea; label: string; desc: string }[] = [
-    { id: 'security', label: 'Security & Access', desc: 'Identity, RBAC, dual-control approvals & audit' },
-    { id: 'risk', label: 'Portfolio & Risk', desc: 'EOD VaR/CVaR batch & risk limits' },
-    { id: 'governance', label: 'Model Governance', desc: 'Model cards, validation & sign-off' },
-    { id: 'execution', label: 'Trading & Execution', desc: 'Order connectivity, mandates & sleeves' },
-    { id: 'treasury', label: 'Treasury & Reconciliation', desc: 'Statement import, breaks & resolutions' },
-    { id: 'regulatory', label: 'Regulatory Reporting', desc: 'Basel VaR backtesting & exception tests' },
+  const areas: { id: EnterpriseArea; label: string; desc: string; tag: string }[] = [
+    { id: 'security', label: 'Security & Access', desc: 'Identity, RBAC, dual-control approvals & audit', tag: 'Compliance · Role Matrix' },
+    { id: 'risk', label: 'Portfolio & Risk', desc: 'EOD VaR/CVaR batch & risk limits', tag: 'Risk Desk · Daily VaR' },
+    { id: 'governance', label: 'Model Governance', desc: 'Model cards, validation & sign-off', tag: 'Quant · Model Sign-Off' },
+    { id: 'execution', label: 'Trading & Execution', desc: 'Order connectivity, mandates & sleeves', tag: 'Desk · Order Routing' },
+    { id: 'treasury', label: 'Treasury & Reconciliation', desc: 'Statement import, breaks & resolutions', tag: 'Ops · Break Resolution' },
+    { id: 'regulatory', label: 'Regulatory Reporting', desc: 'Basel VaR backtesting & exception tests', tag: 'Regulators · Basel Backtest' },
   ];
 
   return (
@@ -518,7 +532,10 @@ export function EnterpriseSuite() {
         <span>
           <strong className="font-semibold text-ink">Bottom Line:</strong>{' '}
           Centralized institutional controls for Risk, Compliance &amp; Operations—unconfigured external feeds are flagged honestly per module.{' '}
-          <span className="text-ink/55">(Green = Active · Amber = Needs Feed Setup)</span>
+          <span className="text-ink/55">(Green = Active · Amber = Needs Feed Setup)</span>{' '}
+          <Link href="/learn/metrics" className="font-medium text-sky-700 hover:underline dark:text-sky-300">
+            Learn more →
+          </Link>
         </span>
         <div className="flex items-center gap-2">
           <span className="rounded-full border border-ink/15 bg-surface px-2.5 py-0.5 text-[11px] font-medium text-ink/70">
@@ -534,7 +551,16 @@ export function EnterpriseSuite() {
               : 'border-ink/15 text-ink/60 hover:border-ink/30 hover:text-ink',
           )}
         >
-          {executiveView ? 'Open Active Module' : '← Back to Hub'}
+          {executiveView ? (
+            'Open Active Module'
+          ) : (
+            <span className="inline-flex items-center gap-1.5">
+              ← Back to Hub
+              <kbd className="rounded border border-ink/20 bg-canvas px-1 py-0.5 font-mono text-[9px] text-ink/60">
+                Esc
+              </kbd>
+            </span>
+          )}
         </button>
         </div>
       </div>
@@ -603,12 +629,24 @@ export function EnterpriseSuite() {
 
       {executiveView ? (
         <div className="space-y-3">
-          <input
-            value={moduleSearch}
-            onChange={(e) => setModuleSearch(e.target.value)}
-            placeholder="Filter enterprise modules (e.g. audit, risk, rbac)..."
-            className="w-full max-w-sm rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs text-ink placeholder:text-ink/40 focus:border-sky-500 focus:outline-none"
-          />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <input
+              value={moduleSearch}
+              onChange={(e) => setModuleSearch(e.target.value)}
+              placeholder="Filter enterprise modules (e.g. audit, risk, rbac)..."
+              className="w-full max-w-sm rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs text-ink placeholder:text-ink/40 focus:border-sky-500 focus:outline-none"
+            />
+            <span className="text-[11px] text-ink/55">
+              Showing{' '}
+              {
+                areas.filter((t) => {
+                  const q = moduleSearch.trim().toLowerCase();
+                  return !q || t.label.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q);
+                }).length
+              }{' '}
+              of {areas.length} modules
+            </span>
+          </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {areas
               .filter((t) => {
@@ -636,6 +674,7 @@ export function EnterpriseSuite() {
                 </span>
               </div>
               <p className="mt-1.5 text-[11px] leading-relaxed text-ink/60">{t.desc}</p>
+              <div className="mt-2 font-mono text-[10px] text-ink/45">{t.tag}</div>
             </button>
           ))}
           {areas.filter((t) => {

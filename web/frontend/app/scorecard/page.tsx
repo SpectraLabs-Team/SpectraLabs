@@ -422,8 +422,8 @@ export default function PublicScorecardPage() {
             ) : (
               <div className="space-y-4">
                 {/* Branded Card */}
-                <div className="overflow-hidden rounded-2xl border border-slate-700 bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 p-6 shadow-2xl">
-                  <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-5">
+                <div className="overflow-hidden rounded-2xl border border-ink/15 bg-surface p-6 shadow-xl">
+                  <div className="flex flex-wrap items-center justify-between gap-4 border-b border-ink/10 pb-5">
                     <div>
                       <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-cyan-700 dark:text-cyan-400">
                         <Award className="h-4 w-4" />

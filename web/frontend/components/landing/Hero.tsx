@@ -132,11 +132,6 @@ export function Hero() {
         </motion.div>
       )}
 
-      {/* Real-time 3D Surface-Sampled GLB Network (activates automatically if /models/bull.glb & bear.glb exist) */}
-      <NetworkBullBear3D
-        className="pointer-events-none absolute inset-0 -z-25 h-full w-full"
-        onModelsUnavailable={() => setModelsReady(false)}
-      />
 
       {/* Live Atmospheric Embers & Subtle Mist Pulse */}
       <BullBearScene3D className="pointer-events-none absolute inset-0 -z-20 h-full w-full" />

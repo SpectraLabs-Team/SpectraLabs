@@ -580,7 +580,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                       </div>
                       <div className="h-1.5 w-full overflow-hidden rounded-full bg-ink/[0.08]">
                         <div
-                          className="h-full rounded-full bg-accent"
+                          className="h-full rounded-full bg-sky-600/75"
                           style={{ width: `${Math.min(100, s.cs01_share * 100)}%` }}
                         />
                       </div>
@@ -677,7 +677,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                   <button
                     type="button"
                     onClick={handleCustomStress}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-onaccent shadow-glow"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-sky-700"
                   >
                     <Flame className="h-3.5 w-3.5" />
                     Run Custom Spread Shock
@@ -1021,7 +1021,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
           {/* Section 5: Unified Portfolio Risk Overview (No Double Counting) */}
           {section === 'overview' && unified && (
             <div className="space-y-4">
-              <div className="rounded-xl border border-accent/30 bg-accent/[0.05] p-4 text-xs text-ink/85">
+              <div className="rounded-xl border border-ink/10 bg-ink/[0.02] p-4 text-xs text-ink/85">
                 <div className="flex items-center gap-2 font-semibold text-ink">
                   <Layers className="h-4 w-4 text-accent" />
                   Non-Double-Counting Institutional Risk Architecture

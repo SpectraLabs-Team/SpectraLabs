@@ -128,6 +128,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
   const [whatIfVolPct, setWhatIfVolPct] = useState(0);
   const [whatIfHaircutPct, setWhatIfHaircutPct] = useState(0);
   const [activePreset, setActivePreset] = useState('');
+  const [mporDays, setMporDays] = useState<5 | 10 | 20>(10);
   const [trades, setTrades] = useState<CounterpartyTradeInput[]>([]);
   const [pfeConf, setPfeConf] = useState<number>(0.99);
   const [horizonYears, setHorizonYears] = useState<number>(5.0);
@@ -302,6 +303,16 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               <option value={2}>2Y Profile</option>
               <option value={5}>5Y Profile</option>
               <option value={10}>10Y Profile</option>
+            </select>
+            <select
+              aria-label="Margin Period of Risk"
+              value={mporDays}
+              onChange={(e) => setMporDays(Number(e.target.value) as 5 | 10 | 20)}
+              className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink"
+            >
+              <option value={5}>5D MPOR</option>
+              <option value={10}>10D MPOR</option>
+              <option value={20}>20D MPOR</option>
             </select>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -516,7 +527,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                     <MetricTooltip metric="ccr_pfe_epe" />
                   </div>
                   <p className="text-[11px] text-ink/55">
-                    Units: USD Millions ($M) · Monte Carlo paths per netting set with ISDA netting & CSA margining
+                    Units: USD Millions ($M) · Monte Carlo paths per netting set with ISDA netting &amp; CSA margining ({mporDays}D MPOR). Negative ENE(t) shows average bilateral liability.
                   </p>
                 </div>
                 <ObservedVsModelBadge kind="model" />
@@ -819,7 +830,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                         <span className="text-ink/70">Live What-If Impact:</span>
                         <div className="flex items-center gap-2">
                           <span className="font-mono font-semibold text-amber-800 dark:text-amber-300">
-                            Est. Peak PFE: {fmtUsd(estPfe, true)} · Est. EPE: {fmtUsd(estEpe, true)}
+                            Est. Peak PFE: {fmtUsd(estPfe, true)} · Est. EPE: {fmtUsd(estEpe, true)} · Est. CVA: {fmtUsd(estEpe * 0.025, true)}
                           </span>
                           <button
                             type="button"

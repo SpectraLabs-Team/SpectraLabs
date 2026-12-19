@@ -72,6 +72,7 @@ function MetricTooltip({ metric }: { metric: MetricId }) {
 import {
   EmptyUnavailableState,
   MethodologyPanel,
+  QuickTipBanner,
   ObservedVsModelBadge,
   RiskKpiCard,
   fmtPct,
@@ -124,6 +125,7 @@ const CCR_GLOSSARY = [
 
 export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioTab) => void }) {
   const [section, setSection] = useState<CcrSection>('profile');
+  const [executiveView, setExecutiveView] = useState(false);
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [whatIfVolPct, setWhatIfVolPct] = useState(0);
   const [whatIfHaircutPct, setWhatIfHaircutPct] = useState(0);
@@ -539,7 +541,8 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
           </div>
 
           {/* Plain-English CCR Summary & Breach Flags */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 border-l-4 border-l-sky-500 bg-sky-500/[0.04] px-4 py-2.5 text-xs text-ink/80">
+          <QuickTipBanner tip="Pick an OTC book preset above, move What-If sliders in Stress Scenarios, or toggle Executive View for a 1-screen summary." />
+          <div className="sticky top-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 border-l-4 border-l-sky-500 bg-sky-500/[0.06] px-4 py-2.5 text-xs text-ink/80 backdrop-blur-md">
             <span>
               <strong className="font-semibold text-ink">Bottom Line:</strong>{' '}
               Worst-case OTC exposure is{' '}
@@ -554,13 +557,19 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 </span>
               )}
               {analysis.summary.top_1_counterparty_share > 0.25 && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 font-medium text-amber-900">
+                <span
+                  title="Action: Diversify OTC trades across more counterparties or post CSA collateral"
+                  className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 font-medium text-amber-900"
+                >
                   <AlertTriangle className="h-3 w-3" />
                   Top-1 Counterparty &gt; 25% ({fmtPct(analysis.summary.top_1_counterparty_share, 1)})
                 </span>
               )}
               {analysis.summary.wwr_uplift_pct > 0.2 && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-100 px-2.5 py-0.5 font-medium text-rose-900">
+                <span
+                  title="Action: Tighten CSA haircuts or reduce correlated wrong-way exposure"
+                  className="inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-100 px-2.5 py-0.5 font-medium text-rose-900"
+                >
                   <ShieldAlert className="h-3 w-3" />
                   Wrong-Way Risk (WWR) Uplift &gt; 20% (+{fmtPct(analysis.summary.wwr_uplift_pct, 1)})
                 </span>
@@ -580,10 +589,13 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               <button
                 key={t.id}
                 type="button"
-                onClick={() => setSection(t.id)}
+                onClick={() => {
+                  setExecutiveView(false);
+                  setSection(t.id);
+                }}
                 className={cn(
                   'whitespace-nowrap border-b-2 px-3 py-2 text-xs transition',
-                  section === t.id
+                  section === t.id && !executiveView
                     ? 'border-ink font-semibold text-ink'
                     : 'border-transparent text-ink/55 hover:border-ink/20 hover:text-ink',
                 )}
@@ -591,6 +603,21 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 {t.label}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => {
+                setExecutiveView((v) => !v);
+                setSection('profile');
+              }}
+              className={cn(
+                'ml-auto mb-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition',
+                executiveView
+                  ? 'border-sky-500/40 bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                  : 'border-ink/15 text-ink/60 hover:border-ink/30 hover:text-ink',
+              )}
+            >
+              {executiveView ? 'Exit Executive View' : 'Executive View'}
+            </button>
           </div>
 
           {/* Section 1: Exposure Profile */}
@@ -740,12 +767,31 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
           {/* Section 3: Counterparty Drill-Down */}
           {section === 'counterparties' && (
             <div className="space-y-4">
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Filter counterparty name, ID, or sector..."
-                className="w-full max-w-md rounded-lg border border-ink/15 bg-canvas px-3 py-1.5 text-xs text-ink"
-              />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Filter counterparty name, ID, or sector..."
+                  className="w-full max-w-md rounded-lg border border-ink/15 bg-canvas px-3 py-1.5 text-xs text-ink focus:border-sky-500 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setTrades((prev) => [
+                      ...prev,
+                      {
+                        ...(prev[0] ?? {}),
+                        trade_id: `TRD-${prev.length + 1}`,
+                        counterparty_id: `CP-${prev.length + 1}`,
+                        counterparty_name: `New Counterparty ${prev.length + 1}`,
+                      },
+                    ])
+                  }
+                  className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-1.5 text-xs font-medium text-sky-700 transition hover:bg-sky-500/20 dark:text-sky-300"
+                >
+                  + Add Trade
+                </button>
+              </div>
               <div className="overflow-x-auto rounded-2xl border border-ink/[0.08] bg-ink/[0.02]">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>

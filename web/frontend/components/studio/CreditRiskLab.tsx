@@ -79,6 +79,7 @@ import {
   DataOriginBanner,
   EmptyUnavailableState,
   MethodologyPanel,
+  QuickTipBanner,
   ObservedVsModelBadge,
   RATING_COLORS,
   RiskKpiCard,
@@ -134,6 +135,7 @@ const CREDIT_GLOSSARY = [
 
 export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioTab) => void }) {
   const [section, setSection] = useState<CreditSection>('overview');
+  const [executiveView, setExecutiveView] = useState(false);
   const [activePreset, setActivePreset] = useState<string>('');
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [whatIfPdBps, setWhatIfPdBps] = useState(0);
@@ -759,7 +761,9 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
             const top1Breach = analysis.concentration.top_1_borrower_share > 0.15;
             const subIgBreach = subIgShare > 0.20;
             return (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 border-l-4 border-l-sky-500 bg-sky-500/[0.04] px-4 py-2.5 text-xs text-ink/80">
+              <>
+              <QuickTipBanner tip="Pick a preset above, use + Add Facility to test a new loan, or toggle Executive View for a 1-screen summary." />
+              <div className="sticky top-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 border-l-4 border-l-sky-500 bg-sky-500/[0.06] px-4 py-2.5 text-xs text-ink/80 backdrop-blur-md">
                 <span>
                   <strong className="font-semibold text-ink">Bottom Line:</strong>{' '}
                   If borrowers default this year, expected loss is{' '}
@@ -768,19 +772,26 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {top1Breach && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 font-medium text-amber-900">
+                    <span
+                      title="Action: Trim top borrower exposure or add collateral/guarantees"
+                      className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 font-medium text-amber-900"
+                    >
                       <AlertTriangle className="h-3 w-3" />
                       Single-Borrower &gt; 15% ({fmtPct(analysis.concentration.top_1_borrower_share, 1)})
                     </span>
                   )}
                   {subIgBreach && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-100 px-2.5 py-0.5 font-medium text-rose-900">
+                    <span
+                      title="Action: Reduce BB/B exposure or increase credit reserves"
+                      className="inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-100 px-2.5 py-0.5 font-medium text-rose-900"
+                    >
                       <ShieldAlert className="h-3 w-3" />
                       Sub-IG (BB/B) &gt; 20% ({(subIgShare * 100).toFixed(1)}%)
                     </span>
                   )}
                 </div>
               </div>
+              </>
             );
           })()}
 
@@ -796,10 +807,13 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
               <button
                 key={t.id}
                 type="button"
-                onClick={() => setSection(t.id)}
+                onClick={() => {
+                  setExecutiveView(false);
+                  setSection(t.id);
+                }}
                 className={cn(
                   'whitespace-nowrap border-b-2 px-3 py-2 text-xs transition',
-                  section === t.id
+                  section === t.id && !executiveView
                     ? 'border-ink font-semibold text-ink'
                     : 'border-transparent text-ink/55 hover:border-ink/20 hover:text-ink',
                 )}
@@ -807,6 +821,21 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                 {t.label}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => {
+                setExecutiveView((v) => !v);
+                setSection('overview');
+              }}
+              className={cn(
+                'ml-auto mb-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition',
+                executiveView
+                  ? 'border-sky-500/40 bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                  : 'border-ink/15 text-ink/60 hover:border-ink/30 hover:text-ink',
+              )}
+            >
+              {executiveView ? 'Exit Executive View' : 'Executive View'}
+            </button>
           </div>
 
           {/* Section 1: Overview & Rating Distribution */}
@@ -1253,8 +1282,24 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Filter borrower, facility ID, or sector..."
-                  className="min-w-[220px] flex-1 rounded-lg border border-ink/15 bg-canvas px-3 py-1.5 text-xs text-ink"
+                  className="min-w-[220px] flex-1 rounded-lg border border-ink/15 bg-canvas px-3 py-1.5 text-xs text-ink focus:border-sky-500 focus:outline-none"
                 />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setFacilities((prev) => [
+                      ...prev,
+                      {
+                        ...(prev[0] ?? {}),
+                        facility_id: `FAC-${prev.length + 1}`,
+                        borrower: `New Borrower ${prev.length + 1}`,
+                      },
+                    ])
+                  }
+                  className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-1.5 text-xs font-medium text-sky-700 transition hover:bg-sky-500/20 dark:text-sky-300"
+                >
+                  + Add Facility
+                </button>
                 <select
                   value={sectorFilter}
                   onChange={(e) => setSectorFilter(e.target.value)}

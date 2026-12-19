@@ -74,6 +74,7 @@ import {
   DataOriginBanner,
   EmptyUnavailableState,
   MethodologyPanel,
+  QuickTipBanner,
   ObservedVsModelBadge,
   RiskKpiCard,
   fmtBps,
@@ -113,6 +114,7 @@ const SPREAD_GLOSSARY = [
 
 export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioTab) => void }) {
   const [section, setSection] = useState<SpreadSection>('overview');
+  const [executiveView, setExecutiveView] = useState(false);
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [activePreset, setActivePreset] = useState('');
   const [whatIfSpreadBps, setWhatIfSpreadBps] = useState(0);
@@ -499,7 +501,8 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
           </div>
 
           {/* Plain-English Spread Risk Summary */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 border-l-4 border-l-sky-500 bg-sky-500/[0.04] px-4 py-2.5 text-xs text-ink/80">
+          <QuickTipBanner tip="Pick a preset above, click any sector row to filter positions, or toggle Executive View for a 1-screen summary." />
+          <div className="sticky top-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 border-l-4 border-l-sky-500 bg-sky-500/[0.06] px-4 py-2.5 text-xs text-ink/80 backdrop-blur-md">
             <span>
               <strong className="font-semibold text-ink">Bottom Line:</strong>{' '}
               Every +1 bp of spread widening costs{' '}
@@ -526,10 +529,13 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               <button
                 key={t.id}
                 type="button"
-                onClick={() => setSection(t.id)}
+                onClick={() => {
+                  setExecutiveView(false);
+                  setSection(t.id);
+                }}
                 className={cn(
                   'whitespace-nowrap border-b-2 px-3 py-2 text-xs transition',
-                  section === t.id
+                  section === t.id && !executiveView
                     ? 'border-ink font-semibold text-ink'
                     : 'border-transparent text-ink/55 hover:border-ink/20 hover:text-ink',
                 )}
@@ -537,6 +543,21 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 {t.label}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => {
+                setExecutiveView((v) => !v);
+                setSection('overview');
+              }}
+              className={cn(
+                'ml-auto mb-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition',
+                executiveView
+                  ? 'border-sky-500/40 bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                  : 'border-ink/15 text-ink/60 hover:border-ink/30 hover:text-ink',
+              )}
+            >
+              {executiveView ? 'Exit Executive View' : 'Executive View'}
+            </button>
           </div>
 
           {/* Section 1: Rating & Sector Spread Comparisons */}
@@ -855,12 +876,35 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
           {/* Section 4: Instrument Drill-Down */}
           {section === 'positions' && (
             <div className="space-y-4">
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Filter issuer, bond ID, or sector..."
-                className="w-full max-w-md rounded-lg border border-ink/15 bg-canvas px-3 py-1.5 text-xs text-ink"
-              />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Filter issuer, bond ID, or sector..."
+                  className="w-full max-w-md rounded-lg border border-ink/15 bg-canvas px-3 py-1.5 text-xs text-ink focus:border-sky-500 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPositions((prev) => [
+                      ...prev,
+                      {
+                        ...(prev[0] ?? {}),
+                        instrument_id: `BOND-${prev.length + 1}`,
+                        issuer: `New Corporate Issuer ${prev.length + 1}`,
+                        sector: 'Technology',
+                        rating: 'BBB',
+                        market_value: 2_500_000,
+                        current_oas_bps: 145,
+                        spread_duration: 4.5,
+                      },
+                    ])
+                  }
+                  className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-1.5 text-xs font-medium text-sky-700 transition hover:bg-sky-500/20 dark:text-sky-300"
+                >
+                  + Add Bond
+                </button>
+              </div>
               <div className="overflow-x-auto rounded-2xl border border-ink/[0.08] bg-ink/[0.02]">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>

@@ -253,11 +253,6 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
             >
               Learn more →
             </Link>
-            {analysis && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/80 bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/60 dark:text-amber-200">
-                Illustrative Sample · {(analysis.summary.completeness_ratio * 100).toFixed(0)}% Complete
-              </span>
-            )}
           </div>
           <p className="mt-1 text-sm text-ink/65">
             OAS monitoring, Spread Duration, CS01 sensitivity, historical spread movement &amp; VaR/CVaR, rating/sector spread comparisons, and convexity-adjusted MtM stress testing.
@@ -461,7 +456,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 subtext={`${analysis.summary.instrument_count} instruments · Avg OAS: ${fmtBps(analysis.summary.weighted_avg_oas_bps)}`}
                 badge="sample"
               />
-              <span className="absolute bottom-2.5 right-3">
+              <span className="absolute bottom-4 right-3.5">
                 <MetricTooltip metric="spread_oas_ratings" />
               </span>
             </div>
@@ -472,7 +467,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 subtext={`Avg Spread Dur: ${analysis.summary.weighted_avg_spread_duration.toFixed(2)} yrs`}
                 badge="model"
               />
-              <span className="absolute bottom-2.5 right-3">
+              <span className="absolute bottom-4 right-3.5">
                 <MetricTooltip metric="spread_cs01_duration" />
               </span>
             </div>
@@ -483,7 +478,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 subtext={`Spread CVaR: ${fmtUsd(analysis.summary.spread_cvar, true)}`}
                 badge="model"
               />
-              <span className="absolute bottom-2.5 right-3">
+              <span className="absolute bottom-4 right-3.5">
                 <MetricTooltip metric="spread_var_cvar" />
               </span>
             </div>
@@ -494,7 +489,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 subtext={`-50 bps rally: ${fmtUsd(analysis.summary.mtm_impact_minus_50bps, true)}`}
                 badge="model"
               />
-              <span className="absolute bottom-2.5 right-3">
+              <span className="absolute bottom-4 right-3.5">
                 <MetricTooltip metric="spread_cs01_duration" />
               </span>
             </div>

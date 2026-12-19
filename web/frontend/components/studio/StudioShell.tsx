@@ -530,12 +530,12 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
                   ? 'border-accent/50 bg-accent/15 text-accent'
                   : 'border-ink/15 bg-ink/[0.03] text-ink/75 hover:border-accent/40 hover:text-accent'
               )}
-              title="Ask Spectra AI Copilot"
-              aria-label="Toggle Ask Spectra AI Copilot"
+              title="Ask MathVest AI Copilot"
+              aria-label="Toggle Ask MathVest AI Copilot"
               aria-expanded={askSpectraOpen}
             >
               <Bot className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Ask Spectra</span>
+              <span className="hidden sm:inline">Ask MathVest</span>
             </button>
             <ThemeToggle className="hidden md:flex" />
             <HelpMenu tab={tab} />

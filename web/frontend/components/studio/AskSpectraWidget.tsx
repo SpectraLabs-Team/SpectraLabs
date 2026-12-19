@@ -39,7 +39,7 @@ export function AskSpectraWidget({
       id: 'welcome',
       role: 'assistant',
       text:
-        'Hi! I am Ask Spectra, your quant & trading copilot. Ask me about your portfolio exposure, VaR & loss distributions, strategy indicators, backtest costs (Alpha/Beta/Slippage), or US & Indian paper trading.',
+        'Hi! I am Ask MathVest, your quant & trading copilot. Ask me about your portfolio exposure, VaR & loss distributions, strategy indicators, backtest costs (Alpha/Beta/Slippage), or US & Indian paper trading.',
     },
   ]);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -211,7 +211,7 @@ export function AskSpectraWidget({
       style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0)` }}
       className="fixed right-5 top-16 z-50 flex h-[480px] w-[360px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-ink/15 bg-panel/95 shadow-2xl backdrop-blur-xl sm:w-[400px]"
       role="dialog"
-      aria-label="Ask Spectra AI Copilot"
+      aria-label="Ask MathVest AI Copilot"
     >
       {/* Draggable Header */}
       <div
@@ -225,7 +225,7 @@ export function AskSpectraWidget({
           };
         }}
         className="flex cursor-grab select-none items-center justify-between border-b border-ink/10 bg-gradient-to-r from-accent/15 via-panel to-panel px-4 py-3 active:cursor-grabbing"
-        title="Drag to move Ask Spectra"
+        title="Drag to move Ask MathVest"
       >
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent/20 text-accent">
@@ -233,7 +233,7 @@ export function AskSpectraWidget({
           </div>
           <div>
             <div className="flex items-center gap-1.5">
-              <h3 className="text-sm font-semibold text-ink">Ask Spectra</h3>
+              <h3 className="text-sm font-semibold text-ink">Ask MathVest</h3>
               <GripHorizontal className="h-3.5 w-3.5 text-muted" />
             </div>
             <p className="text-[11px] text-muted">Drag to move · Quant Copilot</p>
@@ -253,8 +253,8 @@ export function AskSpectraWidget({
           <button
             type="button"
             onClick={onClose}
-            title="Close Ask Spectra"
-            aria-label="Close Ask Spectra"
+            title="Close Ask MathVest"
+            aria-label="Close Ask MathVest"
             className="rounded-lg p-1.5 text-muted hover:bg-ink/[0.06] hover:text-ink transition"
           >
             <X className="h-4 w-4" />

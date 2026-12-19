@@ -7,16 +7,20 @@ import {
   AlertTriangle,
   ArrowDownUp,
   Building2,
+  Check,
   ChevronDown,
   ChevronRight,
+  Copy,
   Database,
   Flame,
   Globe2,
+  Info,
   Layers,
   Plus,
   RefreshCw,
   ShieldAlert,
   Sliders,
+  Trash2,
 } from 'lucide-react';
 import {
   Bar,
@@ -39,7 +43,38 @@ import {
   type CreditStressScenario,
 } from '@/lib/creditRisk';
 import { cn } from '@/lib/utils';
+import { metricDefinitions, type MetricId } from '@/lib/learn/metrics';
 import type { StudioTab } from './StudioShell';
+
+function MetricTooltip({ metric }: { metric: MetricId }) {
+  const [open, setOpen] = useState(false);
+  const def = metricDefinitions[metric];
+  return (
+    <span className="relative inline-flex items-center">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        aria-label={`${def.name}: ${def.shortDescription}`}
+        className="inline-flex items-center text-ink/45 transition hover:text-ink"
+      >
+        <Info className="h-3.5 w-3.5" />
+      </button>
+      {open && (
+        <span className="absolute left-0 top-5 z-30 w-64 rounded-xl border border-ink/15 bg-surface p-3 text-left shadow-lg">
+          <span className="block text-xs font-semibold text-ink">{def.name}</span>
+          <span className="mt-1 block text-[11px] leading-relaxed text-ink/75">{def.shortDescription}</span>
+          <Link
+            href={def.learnPath}
+            className="mt-2 inline-block text-[11px] font-medium text-sky-700 hover:underline"
+          >
+            Learn more →
+          </Link>
+        </span>
+      )}
+    </span>
+  );
+}
 import {
   DataOriginBanner,
   EmptyUnavailableState,
@@ -99,6 +134,9 @@ const CREDIT_GLOSSARY = [
 export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioTab) => void }) {
   const [section, setSection] = useState<CreditSection>('overview');
   const [activePreset, setActivePreset] = useState<string>('');
+  const [copiedSummary, setCopiedSummary] = useState(false);
+  const [whatIfPdBps, setWhatIfPdBps] = useState(0);
+  const [whatIfLgdPct, setWhatIfLgdPct] = useState(0);
   const [facilities, setFacilities] = useState<CreditFacilityInput[]>([]);
   const [dataOrigin, setDataOrigin] = useState<'illustrative_sample' | 'user_input'>('illustrative_sample');
   const [confidence, setConfidence] = useState<number>(0.999);
@@ -426,6 +464,27 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
               <option value="hy">High-Yield / Sub-IG Book</option>
               <option value="concentrated">Concentrated Tech Book</option>
             </select>
+            <button
+              type="button"
+              onClick={() => {
+                const tpl = [
+                  'facility_id,borrower_name,rating,sector,geography,ead,pd_12m,lgd',
+                  'FAC-1,Acme Corp,BBB,Industrials,North America,15000000,0.0065,0.45',
+                  'FAC-2,Beta Holdings,BB,Technology,Europe,10000000,0.0180,0.50',
+                ].join('\n');
+                const blob = new Blob([tpl], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'credit-risk-template.csv';
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+              title="Download 8-column CSV template"
+              className="inline-flex items-center gap-1 rounded-lg border border-ink/15 bg-surface px-2.5 py-1.5 text-xs font-medium text-ink/70 transition hover:bg-ink/5 hover:text-ink"
+            >
+              Template
+            </button>
             <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/5 hover:text-ink">
               Import CSV
               <input
@@ -481,6 +540,37 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                 }}
               />
             </label>
+            <button
+              type="button"
+              onClick={() => {
+                if (!analysis) return;
+                const summary = [
+                  `Credit Risk Summary (${analysis.summary.facility_count} facilities)`,
+                  `Total EAD: ${fmtUsd(analysis.summary.total_ead, true)} | Avg PD: ${fmtPct(analysis.summary.weighted_avg_pd_12m, 2)} | Avg LGD: ${fmtPct(analysis.summary.weighted_avg_lgd, 1)}`,
+                  `12M ECL: ${fmtUsd(analysis.summary.total_ecl_12m, true)} (${fmtPct(analysis.summary.expected_loss_rate, 3)}) | Lifetime ECL: ${fmtUsd(analysis.summary.total_ecl_lifetime, true)}`,
+                  `Unexpected Loss (${(analysis.summary.confidence * 100).toFixed(2)}% IRB): ${fmtUsd(analysis.summary.total_ul_vasicek, true)} | Borrower HHI: ${analysis.concentration.borrower_hhi.toFixed(3)}`,
+                ];
+                if (whatIfPdBps > 0 || whatIfLgdPct > 0) {
+                  const whatIfEcl = analysis.facilities.reduce((acc, f) => {
+                    const pd = Math.min(1, f.pd_12m + whatIfPdBps / 10_000);
+                    const lgd = Math.min(1, f.lgd + whatIfLgdPct / 100);
+                    return acc + f.ead * pd * lgd;
+                  }, 0);
+                  const scale = analysis.summary.total_ecl_12m > 0 ? whatIfEcl / analysis.summary.total_ecl_12m : 1;
+                  const estUl = analysis.summary.total_ul_vasicek * scale;
+                  summary.push(
+                    `What-If (+${whatIfPdBps} bps PD, +${whatIfLgdPct}% LGD): 12M ECL ${fmtUsd(whatIfEcl, true)} | Est. UL ${fmtUsd(estUl, true)}`,
+                  );
+                }
+                void navigator.clipboard?.writeText(summary.join('\n'));
+                setCopiedSummary(true);
+                setTimeout(() => setCopiedSummary(false), 1800);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/5 hover:text-ink"
+            >
+              {copiedSummary ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+              {copiedSummary ? 'Copied' : 'Copy Summary'}
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -720,7 +810,10 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
               <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="text-sm font-semibold text-ink">EAD & Vasicek Unexpected Loss by Rating</h3>
+                    <div className="flex items-center gap-1.5">
+                      <h3 className="text-sm font-semibold text-ink">EAD & Vasicek Unexpected Loss by Rating</h3>
+                      <MetricTooltip metric="vasicek_unexpected_loss" />
+                    </div>
                     <p className="text-[11px] text-ink/55">Units: USD Millions ($M) across credit quality tiers</p>
                   </div>
                   <ObservedVsModelBadge kind="model" />
@@ -751,7 +844,10 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
               <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="text-sm font-semibold text-ink">12-Month ECL & Weighted PD by Rating</h3>
+                    <div className="flex items-center gap-1.5">
+                      <h3 className="text-sm font-semibold text-ink">12-Month ECL & Weighted PD by Rating</h3>
+                      <MetricTooltip metric="ifrs9_ecl_staging" />
+                    </div>
                     <p className="text-[11px] text-ink/55">Units: 12M Expected Credit Loss ($K) and PD (%)</p>
                   </div>
                   <ObservedVsModelBadge kind="model" />
@@ -826,10 +922,6 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                               style={{ width: `${Math.min(100, row.ead_share * 100)}%` }}
                             />
                           </div>
-                          <div className="flex justify-between text-[10px] text-ink/50">
-                            <span>12M ECL: {fmtUsd(row.ecl_12m, true)}</span>
-                            <span>PD: {fmtPct(row.weighted_pd_12m, 2)} · LGD: {fmtPct(row.weighted_lgd, 0)}</span>
-                          </div>
                         </div>
                       ))}
                     </div>
@@ -894,7 +986,13 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                 <div className="overflow-x-auto rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-semibold text-ink">
-                      {analysis.migration.horizon_years}-Year Rating Transition Matrix (%)
+                      <div className="flex items-center gap-1.5">
+                        <span>{analysis.migration.horizon_years}-Year Rating Transition Matrix (%)</span>
+                        <MetricTooltip metric="markov_rating_migration" />
+                      </div>
+                      <p className="mt-0.5 text-[11px] font-normal text-ink/55">
+                        Probability (%) a borrower in each row rating moves to each column rating. Diagonal = unchanged; right = downgrade/default.
+                      </p>
                     </h3>
                     <span className="font-mono text-[10px] text-ink/50">{analysis.migration.matrix_source}</span>
                   </div>
@@ -1017,7 +1115,66 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
 
               <div className="grid gap-5 lg:grid-cols-2">
                 <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
-                  <h3 className="text-sm font-semibold text-ink">Baseline vs Stressed 12-Month ECL ($M)</h3>
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <div className="flex items-center gap-1.5">
+                        <h3 className="text-sm font-semibold text-ink">Baseline vs Stressed 12-Month ECL ($M)</h3>
+                        <MetricTooltip metric="credit_stress_testing" />
+                      </div>
+                      <p className="text-[11px] text-ink/55">
+                        Simulates recessions (PD shocks + recovery haircuts) to show how expected losses jump under stress.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-3 grid gap-3 rounded-xl border border-ink/10 bg-surface/60 p-3 sm:grid-cols-2">
+                    <label className="block text-[11px] text-ink/75">
+                      <span className="flex justify-between font-medium">
+                        <span>What-If PD Shock</span>
+                        <span className="font-mono text-ink">+{whatIfPdBps} bps</span>
+                      </span>
+                      <input
+                        type="range"
+                        min={0}
+                        max={500}
+                        step={25}
+                        value={whatIfPdBps}
+                        onChange={(e) => setWhatIfPdBps(Number(e.target.value))}
+                        className="mt-1 w-full accent-sky-600"
+                      />
+                    </label>
+                    <label className="block text-[11px] text-ink/75">
+                      <span className="flex justify-between font-medium">
+                        <span>What-If LGD Haircut</span>
+                        <span className="font-mono text-ink">+{whatIfLgdPct}%</span>
+                      </span>
+                      <input
+                        type="range"
+                        min={0}
+                        max={30}
+                        step={5}
+                        value={whatIfLgdPct}
+                        onChange={(e) => setWhatIfLgdPct(Number(e.target.value))}
+                        className="mt-1 w-full accent-sky-600"
+                      />
+                    </label>
+                    {(whatIfPdBps > 0 || whatIfLgdPct > 0) && (() => {
+                      const whatIfEcl = analysis.facilities.reduce((acc, f) => {
+                        const pd = Math.min(1, f.pd_12m + whatIfPdBps / 10_000);
+                        const lgd = Math.min(1, f.lgd + whatIfLgdPct / 100);
+                        return acc + f.ead * pd * lgd;
+                      }, 0);
+                      const scale = analysis.summary.total_ecl_12m > 0 ? whatIfEcl / analysis.summary.total_ecl_12m : 1;
+                      const estUl = analysis.summary.total_ul_vasicek * scale;
+                      return (
+                        <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 border-t border-ink/10 pt-2 text-xs">
+                          <span className="text-ink/70">Live What-If Impact:</span>
+                          <span className="font-mono font-semibold text-amber-800 dark:text-amber-300">
+                            12M ECL: {fmtUsd(whatIfEcl, true)} · Est. UL: {fmtUsd(estUl, true)}
+                          </span>
+                        </div>
+                      );
+                    })()}
+                  </div>
                   <div className="mt-4 h-72 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={stressChartData}>
@@ -1199,6 +1356,101 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                                   <div>
                                     <span className="text-ink/50">Credit VaR ({(analysis.summary.confidence * 100).toFixed(2)}%):</span>{' '}
                                     <span className="font-mono text-ink">{fmtUsd(f.credit_var, true)}</span>
+                                  </div>
+                                  <div className="flex flex-wrap items-center justify-end gap-2">
+                                    <label className="inline-flex items-center gap-1 text-[11px] text-ink/60">
+                                      EAD($M)
+                                      <input
+                                        type="number"
+                                        step="0.5"
+                                        min="0.1"
+                                        defaultValue={((f.ead ?? 0) / 1_000_000).toFixed(2)}
+                                        onBlur={(e) => {
+                                          const val = Number(e.target.value) * 1_000_000;
+                                          if (!Number.isFinite(val) || val <= 0) return;
+                                          const next = facilities.map((item) =>
+                                            item.facility_id === f.facility_id ? { ...item, ead: val, drawn_amount: val } : item,
+                                          );
+                                          setDataOrigin('user_input');
+                                          void runAnalysis(next, confidence, horizonYears);
+                                        }}
+                                        className="w-16 rounded-md border border-ink/15 bg-surface px-1.5 py-0.5 font-mono text-[11px] text-ink"
+                                      />
+                                    </label>
+                                    <label className="inline-flex items-center gap-1 text-[11px] text-ink/60">
+                                      PD(%)
+                                      <input
+                                        type="number"
+                                        step="0.1"
+                                        min="0.01"
+                                        max="100"
+                                        defaultValue={(f.pd_12m * 100).toFixed(2)}
+                                        onBlur={(e) => {
+                                          const val = Number(e.target.value) / 100;
+                                          if (!Number.isFinite(val) || val <= 0 || val > 1) return;
+                                          const next = facilities.map((item) =>
+                                            item.facility_id === f.facility_id ? { ...item, pd_12m: val } : item,
+                                          );
+                                          setDataOrigin('user_input');
+                                          void runAnalysis(next, confidence, horizonYears);
+                                        }}
+                                        className="w-14 rounded-md border border-ink/15 bg-surface px-1.5 py-0.5 font-mono text-[11px] text-ink"
+                                      />
+                                    </label>
+                                    <label className="inline-flex items-center gap-1 text-[11px] text-ink/60">
+                                      LGD(%)
+                                      <input
+                                        type="number"
+                                        step="5"
+                                        min="1"
+                                        max="100"
+                                        defaultValue={(f.lgd * 100).toFixed(0)}
+                                        onBlur={(e) => {
+                                          const val = Number(e.target.value) / 100;
+                                          if (!Number.isFinite(val) || val <= 0 || val > 1) return;
+                                          const next = facilities.map((item) =>
+                                            item.facility_id === f.facility_id ? { ...item, lgd: val } : item,
+                                          );
+                                          setDataOrigin('user_input');
+                                          void runAnalysis(next, confidence, horizonYears);
+                                        }}
+                                        className="w-12 rounded-md border border-ink/15 bg-surface px-1.5 py-0.5 font-mono text-[11px] text-ink"
+                                      />
+                                    </label>
+                                    <select
+                                      aria-label={`Edit rating for ${f.borrower_name}`}
+                                      value={f.rating}
+                                      onChange={(e) => {
+                                        const nextRating = e.target.value as CreditRating;
+                                        const next = facilities.map((item) =>
+                                          item.facility_id === f.facility_id ? { ...item, rating: nextRating } : item,
+                                        );
+                                        setDataOrigin('user_input');
+                                        void runAnalysis(next, confidence, horizonYears);
+                                      }}
+                                      className="rounded-md border border-ink/15 bg-surface px-2 py-1 text-[11px] text-ink"
+                                    >
+                                      {RATINGS.map((r) => (
+                                        <option key={r} value={r}>
+                                          {r}
+                                        </option>
+                                      ))}
+                                    </select>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const next = facilities.filter((item) => item.facility_id !== f.facility_id);
+                                        if (next.length > 0) {
+                                          setDataOrigin('user_input');
+                                          void runAnalysis(next, confidence, horizonYears);
+                                        }
+                                      }}
+                                      disabled={facilities.length <= 1}
+                                      className="inline-flex items-center gap-1 rounded-md border border-rose-300 bg-rose-50 px-2 py-1 text-[11px] font-medium text-rose-800 transition hover:bg-rose-100 disabled:opacity-40"
+                                    >
+                                      <Trash2 className="h-3 w-3" />
+                                      Remove
+                                    </button>
                                   </div>
                                 </div>
                               </td>

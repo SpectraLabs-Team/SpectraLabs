@@ -732,6 +732,30 @@ export const metricDefinitions = {
     category: 'risk',
     learnPath: '/learn/metrics/credit-risk-analytics',
   },
+  ifrs9_ecl_staging: {
+    name: 'IFRS 9 Staging & ECL',
+    shortDescription: 'How Stage 1, Stage 2, and Stage 3 determine 12-month vs. Lifetime Expected Credit Loss.',
+    category: 'risk',
+    learnPath: '/learn/metrics/ifrs9-ecl-staging',
+  },
+  vasicek_unexpected_loss: {
+    name: 'Vasicek Unexpected Loss',
+    shortDescription: 'Tail-risk capital buffer above Expected Loss at 99.9% Basel IRB confidence.',
+    category: 'risk',
+    learnPath: '/learn/metrics/vasicek-unexpected-loss',
+  },
+  markov_rating_migration: {
+    name: 'Markov Rating Migration',
+    shortDescription: 'Transition matrix projecting upgrades, downgrades, and defaults over 1Y–5Y horizons.',
+    category: 'risk',
+    learnPath: '/learn/metrics/markov-rating-migration',
+  },
+  credit_stress_testing: {
+    name: 'Credit Stress Testing',
+    shortDescription: 'How macro PD shocks and collateral recovery haircuts amplify portfolio credit losses.',
+    category: 'risk',
+    learnPath: '/learn/metrics/credit-stress-testing',
+  },
 } satisfies Record<string, MetricDefinition>;
 
 export type MetricId = keyof typeof metricDefinitions;

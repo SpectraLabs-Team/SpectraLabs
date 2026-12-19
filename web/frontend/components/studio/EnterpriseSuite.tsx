@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { QuickTipBanner } from './risk/InstitutionalRiskShared';
 import {
@@ -106,9 +106,15 @@ export function EnterpriseSuite() {
   const [area, setArea] = useState<EnterpriseArea>('security');
   const [executiveView, setExecutiveView] = useState(true);
   const [moduleSearch, setModuleSearch] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === '/' && executiveView && document.activeElement !== searchRef.current) {
+        e.preventDefault();
+        searchRef.current?.focus();
+        return;
+      }
       if (e.key !== 'Escape') return;
       if (!executiveView) {
         setExecutiveView(true);
@@ -630,12 +636,18 @@ export function EnterpriseSuite() {
       {executiveView ? (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <input
-              value={moduleSearch}
-              onChange={(e) => setModuleSearch(e.target.value)}
-              placeholder="Filter enterprise modules (e.g. audit, risk, rbac)..."
-              className="w-full max-w-sm rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs text-ink placeholder:text-ink/40 focus:border-sky-500 focus:outline-none"
-            />
+            <div className="flex w-full max-w-sm items-center gap-2">
+              <input
+                ref={searchRef}
+                value={moduleSearch}
+                onChange={(e) => setModuleSearch(e.target.value)}
+                placeholder="Filter enterprise modules (e.g. audit, risk, rbac)..."
+                className="w-full rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs text-ink placeholder:text-ink/40 focus:border-sky-500 focus:outline-none"
+              />
+              <kbd className="rounded border border-ink/15 bg-surface px-1.5 py-0.5 font-mono text-[10px] text-ink/50">
+                /
+              </kbd>
+            </div>
             <span className="text-[11px] text-ink/55">
               Showing{' '}
               {
@@ -699,8 +711,11 @@ export function EnterpriseSuite() {
           {(() => {
             const activeArea = areas.find((a) => a.id === area);
             return activeArea ? (
-              <div className="rounded-xl border border-ink/[0.08] bg-ink/[0.02] px-4 py-2 text-xs text-ink/75">
-                <strong className="font-semibold text-ink">{activeArea.label}:</strong> {activeArea.desc}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/[0.08] bg-ink/[0.02] px-4 py-2 text-xs text-ink/75">
+                <span>
+                  <strong className="font-semibold text-ink">{activeArea.label}:</strong> {activeArea.desc}
+                </span>
+                <span className="font-mono text-[10px] text-ink/50">{activeArea.tag}</span>
               </div>
             ) : null;
           })()}

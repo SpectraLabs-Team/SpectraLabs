@@ -158,6 +158,27 @@ const PLATFORM_FEATURES = [
     summary:
       'Dual-control Maker-Checker approvals, RBAC, EOD VaR batch, Order Connectivity staging, Statement Reconciliation, and Basel Traffic Light backtesting.',
   },
+  {
+    name: 'Company Research & Screeners',
+    tag: 'Fundamental & Screening',
+    href: '/studio?tab=company-research',
+    summary:
+      'Inspect SEC EDGAR filings, financial statements, valuation multiples, and custom watchlists & stock screeners.',
+  },
+  {
+    name: 'Portfolio & Benchmark Lab',
+    tag: 'Attribution',
+    href: '/studio?tab=portfolio',
+    summary:
+      'Construct multi-asset portfolios, run factor & sector attribution, and benchmark performance against custom indices.',
+  },
+  {
+    name: 'Quant Learn & Ask MathVest',
+    tag: 'Education & Copilot',
+    href: '/learn',
+    summary:
+      'Master quantitative metrics, formulas, and risk concepts in /learn or query your workspace with the Ask MathVest AI copilot.',
+  },
 ];
 
 export function StrategyStackBuilder() {

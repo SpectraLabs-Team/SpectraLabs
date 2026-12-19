@@ -775,7 +775,9 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                         <XAxis dataKey="label" stroke="#94a3b8" fontSize={10} />
                         <YAxis stroke="#94a3b8" fontSize={11} unit="M" />
                         <Tooltip
-                          contentStyle={{ backgroundColor: '#0b0f19', borderColor: 'rgba(255,255,255,0.12)', fontSize: 12 }}
+                          contentStyle={{ backgroundColor: '#0b0f19', borderColor: 'rgba(255,255,255,0.12)', borderRadius: 8, fontSize: 12 }}
+                          labelStyle={{ color: '#f8fafc', fontWeight: 600, marginBottom: 4 }}
+                          itemStyle={{ color: '#e2e8f0' }}
                         />
                         <Legend wrapperStyle={{ fontSize: 11 }} />
                         <Bar dataKey="linearM" name="Linear CS01 Impact ($M)" fill="#64748b" radius={[4, 4, 0, 0]} />

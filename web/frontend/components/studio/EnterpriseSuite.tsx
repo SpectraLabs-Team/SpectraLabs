@@ -104,6 +104,7 @@ export function EnterpriseSuite() {
   const { user } = useAuth();
   const [area, setArea] = useState<EnterpriseArea>('security');
   const [executiveView, setExecutiveView] = useState(true);
+  const [moduleSearch, setModuleSearch] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
@@ -513,7 +514,7 @@ export function EnterpriseSuite() {
   return (
     <div className="space-y-6 pb-12">
       <QuickTipBanner tip="Switch operational tabs below to inspect Governance, End-of-Day Risk, Order Connectivity, Reconciliation, or Regulatory Backtesting." />
-      <div className="sticky top-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 border-l-4 border-l-sky-500 bg-sky-500/[0.06] px-4 py-2.5 text-xs text-ink/80 backdrop-blur-md">
+      <div className="sticky top-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 border-l-4 border-l-sky-500 bg-surface px-4 py-2.5 text-xs text-ink/80 shadow-sm">
         <span>
           <strong className="font-semibold text-ink">Bottom Line:</strong>{' '}
           Centralized institutional controls for Risk, Compliance &amp; Operations—unconfigured external feeds are flagged honestly per module.{' '}
@@ -601,8 +602,20 @@ export function EnterpriseSuite() {
       )}
 
       {executiveView ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {areas.map((t) => (
+        <div className="space-y-3">
+          <input
+            value={moduleSearch}
+            onChange={(e) => setModuleSearch(e.target.value)}
+            placeholder="Filter enterprise modules (e.g. audit, risk, rbac)..."
+            className="w-full max-w-sm rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs text-ink placeholder:text-ink/40 focus:border-sky-500 focus:outline-none"
+          />
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {areas
+              .filter((t) => {
+                const q = moduleSearch.trim().toLowerCase();
+                return !q || t.label.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q);
+              })
+              .map((t) => (
             <button
               key={t.id}
               type="button"
@@ -610,23 +623,33 @@ export function EnterpriseSuite() {
                 setExecutiveView(false);
                 setArea(t.id);
               }}
-              className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-4 text-left transition hover:border-sky-500/40 hover:bg-sky-500/[0.03] hover:shadow-sm"
+              title={`${t.label}: ${t.desc}`}
+              className="rounded-2xl border border-ink/[0.08] bg-surface/80 p-4 text-left transition hover:border-ink/25 hover:bg-surface hover:shadow-sm"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-2 text-xs font-semibold text-ink">
                   <span className="h-2 w-2 rounded-full bg-emerald-500" />
                   {t.label}
                 </span>
-                <span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-medium text-sky-700 dark:text-sky-300">
-                  Open →
+                <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-medium text-sky-700 dark:text-sky-300">
+                  ⓘ Open →
                 </span>
               </div>
               <p className="mt-1.5 text-[11px] leading-relaxed text-ink/60">{t.desc}</p>
             </button>
           ))}
+          </div>
         </div>
       ) : (
         <>
+          {(() => {
+            const activeArea = areas.find((a) => a.id === area);
+            return activeArea ? (
+              <div className="rounded-xl border border-ink/[0.08] bg-ink/[0.02] px-4 py-2 text-xs text-ink/75">
+                <strong className="font-semibold text-ink">{activeArea.label}:</strong> {activeArea.desc}
+              </div>
+            ) : null;
+          })()}
 
       {/* AREA 1: SECURITY & ACCESS MANAGEMENT */}
       {area === 'security' && (

@@ -9,7 +9,7 @@ import { createPersonalWorkspace, releaseWorkspacesOf } from './workspaces';
  * no admin exists yet. After that the role lives in the database (users.platform_role) and is
  * changed with `npm run admin -- grant|revoke <email>`. Unset = no automatic admin.
  */
-export const adminSeedEmail = () => (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+export const adminSeedEmail = () => (process.env.ADMIN_EMAIL || 'admin@mathvest.in').trim().toLowerCase();
 
 // ── AUTH_SECRET: required, no fallback ──
 // Keep these rules in step with lib/sessionEdge.ts (Edge middleware) and next.config.js (startup check).

@@ -355,8 +355,8 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
           <div className="flex flex-wrap gap-1.5 border-b border-ink/[0.08]">
             {(
               [
-                { id: 'overview', label: 'Spreads & Dynamics' },
-                { id: 'stress', label: 'Shock Ladder & Stress' },
+                { id: 'overview', label: 'Overview & Trends' },
+                { id: 'stress', label: 'Stress Scenarios' },
                 { id: 'positions', label: `Instruments & Methodology (${analysis.positions.length})` },
               ] as { id: SpreadSection; label: string }[]
             ).map((t) => (
@@ -569,7 +569,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               <div className="grid gap-5 lg:grid-cols-2">
                 <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
                   <h3 className="text-sm font-semibold text-ink">Parallel Spread Shock Ladder ($M MtM Impact)</h3>
-                  <p className="text-[11px] text-ink/55">Linear CS01 vs Convexity-Adjusted Valuation Change</p>
+                  <p className="text-[11px] text-ink/55">Linear CS01 vs Convexity-Adjusted Valuation Change (Green = Gain, Red = Loss)</p>
                   <div className="mt-4 h-72 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={shockChartData}>

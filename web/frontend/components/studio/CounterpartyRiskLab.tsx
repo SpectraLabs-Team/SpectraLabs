@@ -557,7 +557,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               {analysis.summary.wwr_uplift_pct > 0.2 && (
                 <span className="inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-100 px-2.5 py-0.5 font-medium text-rose-900">
                   <ShieldAlert className="h-3 w-3" />
-                  WWR Uplift &gt; 20% (+{fmtPct(analysis.summary.wwr_uplift_pct, 1)})
+                  Wrong-Way Risk (WWR) Uplift &gt; 20% (+{fmtPct(analysis.summary.wwr_uplift_pct, 1)})
                 </span>
               )}
             </div>
@@ -568,7 +568,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
             {(
               [
                 { id: 'profile', label: 'Exposure & Collateral' },
-                { id: 'stress', label: 'CCR Stress Testing' },
+                { id: 'stress', label: 'Stress Scenarios' },
                 { id: 'counterparties', label: `Counterparties & Methodology (${analysis.counterparties.length})` },
               ] as { id: CcrSection; label: string }[]
             ).map((t) => (

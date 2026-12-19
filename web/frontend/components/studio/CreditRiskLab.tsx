@@ -789,7 +789,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
             {(
               [
                 { id: 'overview', label: 'Portfolio Overview' },
-                { id: 'stress', label: 'Stress & Migration' },
+                { id: 'stress', label: 'Stress & Rating Migration' },
                 { id: 'facilities', label: `Facilities & Methodology (${analysis.facilities.length})` },
               ] as { id: CreditSection; label: string }[]
             ).map((t) => (

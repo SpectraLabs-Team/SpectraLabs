@@ -77,6 +77,7 @@ import {
   fmtPct,
   fmtUsd,
   hhiLabel,
+  ratingPillClass,
 } from './risk/InstitutionalRiskShared';
 
 type CcrSection = 'profile' | 'stress' | 'counterparties';
@@ -723,7 +724,16 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                                 </div>
                               </div>
                             </td>
-                            <td className="px-3 py-3 font-mono">{cp.rating}</td>
+                            <td className="px-3 py-3 font-mono">
+                              <span
+                                className={cn(
+                                  'inline-flex rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold',
+                                  ratingPillClass(cp.rating),
+                                )}
+                              >
+                                {cp.rating}
+                              </span>
+                            </td>
                             <td className="px-3 py-3 text-right font-mono">{fmtUsd(cp.total_notional, true)}</td>
                             <td className="px-3 py-3 text-right font-mono">{fmtUsd(cp.replacement_cost, true)}</td>
                             <td className="px-3 py-3 text-right font-mono text-sky-700 dark:text-sky-300">{fmtUsd(cp.epe, true)}</td>

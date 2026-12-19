@@ -85,6 +85,7 @@ import {
   fmtPct,
   fmtUsd,
   hhiLabel,
+  ratingPillClass,
 } from './risk/InstitutionalRiskShared';
 
 type CreditSection = 'overview' | 'stress' | 'facilities';
@@ -1341,7 +1342,14 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                             </td>
                             <td className="px-3 py-3">
                               <span className="rounded bg-ink/[0.07] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-ink">
-                                {f.rating}
+                                <span
+                                  className={cn(
+                                    'inline-flex rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold',
+                                    ratingPillClass(f.rating),
+                                  )}
+                                >
+                                  {f.rating}
+                                </span>
                               </span>
                               <span className="ml-1.5 text-[10px] uppercase text-ink/50">{f.stage}</span>
                             </td>

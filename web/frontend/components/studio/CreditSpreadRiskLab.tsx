@@ -507,6 +507,11 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               in MtM; a +100 bps shock impacts the book by{' '}
               <strong className="font-semibold text-ink">{fmtUsd(analysis.summary.mtm_impact_plus_100bps, true)}</strong>.
             </span>
+            {whatIfSpreadBps !== 0 && (
+              <span className="rounded-full border border-sky-300 bg-sky-100 px-2.5 py-0.5 font-mono text-[11px] font-medium text-sky-900 dark:border-sky-700/60 dark:bg-sky-950/60 dark:text-sky-200">
+                What-If ({whatIfSpreadBps >= 0 ? `+${whatIfSpreadBps}` : whatIfSpreadBps} bps): {fmtUsd(-analysis.summary.total_cs01 * whatIfSpreadBps, true)} vs Baseline
+              </span>
+            )}
           </div>
 
           {/* Consolidated 3-View Underline Tabs */}
@@ -576,7 +581,16 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 </div>
                 <div className="mt-4 space-y-3">
                   {analysis.by_sector.map((s) => (
-                    <div key={s.key} className="space-y-1">
+                    <button
+                      key={s.key}
+                      type="button"
+                      onClick={() => {
+                        setSearch(s.key);
+                        setSection('positions');
+                      }}
+                      title={`Filter positions by ${s.key}`}
+                      className="block w-full space-y-1 rounded-lg p-1 text-left transition hover:bg-ink/[0.03]"
+                    >
                       <div className="flex items-center justify-between text-xs">
                         <span className="font-medium text-ink">{s.key}</span>
                         <span className="font-mono text-ink/75">
@@ -593,7 +607,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                         <span>Avg OAS: {fmtBps(s.weighted_oas_bps)} · Dur: {s.weighted_spread_duration.toFixed(2)}y</span>
                         <span>Spread VaR: {fmtUsd(s.spread_var, true)}</span>
                       </div>
-                    </div>
+                    </button>
                   ))}
                 </div>
               </div>

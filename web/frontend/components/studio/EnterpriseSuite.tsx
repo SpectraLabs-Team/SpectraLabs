@@ -599,7 +599,29 @@ export function EnterpriseSuite() {
         </div>
       )}
 
-      {!executiveView && (
+      {executiveView ? (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {areas.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => {
+                setExecutiveView(false);
+                setArea(t.id);
+              }}
+              className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-4 text-left transition hover:border-sky-500/40 hover:bg-sky-500/[0.03]"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-ink">{t.label}</span>
+                <span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-medium text-sky-700 dark:text-sky-300">
+                  Open →
+                </span>
+              </div>
+              <p className="mt-1.5 text-[11px] leading-relaxed text-ink/60">{t.desc}</p>
+            </button>
+          ))}
+        </div>
+      ) : (
         <>
 
       {/* AREA 1: SECURITY & ACCESS MANAGEMENT */}

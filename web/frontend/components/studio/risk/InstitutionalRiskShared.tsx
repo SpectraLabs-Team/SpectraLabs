@@ -151,15 +151,15 @@ export function ObservedVsModelBadge({
   const meta = {
     observed: {
       label: 'Observed',
-      cls: 'border-emerald-300 bg-emerald-100 text-emerald-900',
+      cls: 'border-emerald-300 bg-emerald-100 text-emerald-900 dark:border-emerald-700/60 dark:bg-emerald-950/60 dark:text-emerald-200',
     },
     model: {
       label: 'Model Est.',
-      cls: 'border-sky-300 bg-sky-100 text-sky-900',
+      cls: 'border-sky-300 bg-sky-100 text-sky-900 dark:border-sky-700/60 dark:bg-sky-950/60 dark:text-sky-200',
     },
     sample: {
       label: 'Illustrative',
-      cls: 'border-amber-300 bg-amber-100 text-amber-900',
+      cls: 'border-amber-300 bg-amber-100 text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/60 dark:text-amber-200',
     },
     user: {
       label: 'User Input',

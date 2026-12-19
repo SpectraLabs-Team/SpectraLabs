@@ -575,4 +575,112 @@ export const riskMetrics = [
     related: ['value-at-risk'],
     platformLinks: [{ label: 'Open Counterparty Credit Risk', href: '/studio?tab=counterparty-risk' }],
   }),
+  metricLesson({
+    slug: 'ifrs9-ecl-staging',
+    title: 'IFRS 9 Staging & 12M vs. Lifetime ECL',
+    level: 'Intermediate',
+    summary:
+      'IFRS 9 splits credit facilities into three stages based on credit deterioration since origination. Performing loans (Stage 1) hold a 12-month ECL reserve, while deteriorated or defaulted loans (Stage 2/3) hold a full Lifetime ECL reserve.',
+    what: [
+      'Stage 1 (Performing): 12-Month ECL = EAD × PD_12m × LGD.',
+      'Stage 2 (Underperforming / SICR) & Stage 3 (Defaulted): Discounted Lifetime ECL across remaining maturity.',
+    ],
+    why: ['Moving a borrower from Stage 1 to Stage 2 can multiply the required loss reserve several-fold because multi-year cumulative PD replaces 12-month PD.'],
+    formulas: [
+      { tex: String.raw`\text{ECL}_{12m} = \text{EAD} \times \text{PD}_{12m} \times \text{LGD}` },
+    ],
+    where: ['Used in Credit Risk Analytics KPIs and the Facility Drill-Down table.'],
+    engine: 'Computed per facility in Credit Risk Analytics using constant hazard-rate cumulative PD when observed lifetime PD is not supplied.',
+    example: {
+      intro: 'A $10M 3-year facility with 1% annual PD and 45% LGD.',
+      steps: ['Stage 1 (12M ECL): $10M × 1% × 45% = $45,000.', 'Stage 2 (3Y Lifetime ECL): cumulative PD ≈ 2.97%, so Lifetime ECL ≈ $133,650 (discounted).'],
+      result: 'Stage 2 requires nearly **3×** the reserve of Stage 1.',
+    },
+    high: 'High Lifetime ECL relative to 12M ECL signals long-dated maturities or Stage 2/3 deterioration.',
+    low: 'Close 12M and Lifetime ECLs indicate short maturities or predominantly Stage 1 performing loans.',
+    misconceptions: ['Stage 2 does not mean the borrower has defaulted—it means credit risk has increased significantly since origination.'],
+    related: ['credit-risk-analytics'],
+    platformLinks: [{ label: 'Open Credit Risk Analytics', href: '/studio?tab=credit-risk' }],
+  }),
+  metricLesson({
+    slug: 'vasicek-unexpected-loss',
+    title: 'Vasicek Unexpected Loss & Credit VaR (Basel IRB)',
+    level: 'Advanced',
+    summary:
+      'Expected Credit Loss is the average loss in normal times. Unexpected Loss (Vasicek UL at 99.9% Basel IRB) measures how much worse losses can get in a severe downturn when borrowers default together.',
+    what: [
+      'Credit VaR(α) is the α-quantile (e.g. 99.9%) of the portfolio loss distribution.',
+      'Unexpected Loss = Credit VaR(α) − 12M ECL.',
+    ],
+    why: ['Banks and institutional credit desks hold economic capital against Unexpected Loss so they survive 1-in-1,000-year downturns.'],
+    formulas: [
+      { tex: String.raw`\text{UL}_{\text{Vasicek}} = \text{CreditVaR}(\alpha) - \text{ECL}_{12m}` },
+    ],
+    where: ['Shown in the Unexpected Loss KPI card and the EAD & Vasicek UL by Rating chart.'],
+    engine: 'Uses the Basel Asymptotic Single Risk Factor (ASRF) Gaussian copula with corporate asset correlation R(PD) ∈ [0.12, 0.24].',
+    example: {
+      intro: 'A $110M corporate book with $628.5K 12M ECL and $5.83M Credit VaR (99.9%).',
+      steps: ['Unexpected Loss = $5.83M − $0.63M = $5.20M.'],
+      result: 'The portfolio needs **$5.20M** in unexpected loss capital beyond its **$628.5K** expected loss reserve.',
+    },
+    high: 'High UL indicates concentrated sub-investment-grade exposure or high systemic correlation.',
+    low: 'Low UL reflects high-grade (AAA–A) borrowers with low default correlation.',
+    misconceptions: ['Unexpected Loss is not a prediction of next year’s loss—it is a tail-risk capital buffer.'],
+    related: ['credit-risk-analytics', 'value-at-risk'],
+    platformLinks: [{ label: 'Open Credit Risk Analytics', href: '/studio?tab=credit-risk' }],
+  }),
+  metricLesson({
+    slug: 'markov-rating-migration',
+    title: 'Markov Rating Migration Matrices',
+    level: 'Intermediate',
+    summary:
+      'A rating migration matrix shows the probability (%) that a borrower starting in a row rating (e.g. BBB) moves to any column rating (e.g. BB or Default D) over the selected horizon.',
+    what: [
+      'Rows = starting credit rating; Columns = ending credit rating.',
+      'Diagonal cells = probability of staying in the same rating; cells to the right = downgrades or default.',
+    ],
+    why: ['Credit losses don’t just come from immediate defaults—downgrades from BBB to BB/B widen spreads and increase future default risk.'],
+    formulas: [
+      { tex: String.raw`T^{(h)} = T^h` },
+    ],
+    where: ['Displayed in the Stress & Migration tab of Credit Risk Analytics.'],
+    engine: 'Computed via time-homogeneous discrete Markov matrix exponentiation over 1Y, 3Y, or 5Y horizons.',
+    example: {
+      intro: 'A BBB borrower over a 3Y horizon.',
+      steps: ['Diagonal (BBB → BBB) might be ~72%, upgrades (to A/AA) ~10%, and downgrades/default ~18%.'],
+      result: 'Longer horizons (5Y vs 1Y) spread probability away from the diagonal toward downgrades and default.',
+    },
+    high: 'High off-diagonal right-side mass means significant downgrade/default migration risk.',
+    low: 'High diagonal mass means rating stability.',
+    misconceptions: ['The Default (D) row is an absorbing state—once defaulted, a borrower stays in D (100%).'],
+    related: ['credit-risk-analytics'],
+    platformLinks: [{ label: 'Open Credit Risk Analytics', href: '/studio?tab=credit-risk' }],
+  }),
+  metricLesson({
+    slug: 'credit-stress-testing',
+    title: 'Credit Stress Testing & Recovery Haircuts',
+    level: 'Intermediate',
+    summary:
+      'In a recession, two things happen at once: more borrowers default (PD rises) and collateral values drop (LGD rises). Stress testing quantifies how much 12M ECL and Unexpected Loss jump under adverse scenarios.',
+    what: [
+      'PD Shock: multiplies or adds basis points to baseline 12M PD.',
+      'Recovery Haircut (LGD Shock): reduces collateral recovery, increasing LGD = 1 − Recovery.',
+    ],
+    why: ['A 2× PD shock combined with a 15% recovery haircut can more than triple portfolio Expected Credit Loss.'],
+    formulas: [
+      { tex: String.raw`\text{ECL}_{\text{stress}} = \text{EAD} \times \text{PD}_{\text{shocked}} \times \text{LGD}_{\text{shocked}}` },
+    ],
+    where: ['Shown in the Stress & Migration tab of Credit Risk Analytics.'],
+    engine: 'Re-evaluates every facility under baseline, adverse, and severe macro scenarios plus live What-If sliders.',
+    example: {
+      intro: 'A facility with PD = 1% and LGD = 40% (ECL = 0.40% of EAD).',
+      steps: ['Under stress: PD doubles to 2% and LGD rises to 55%.', 'Stressed ECL = 2% × 55% = 1.10% of EAD.'],
+      result: 'Expected loss jumps **2.75×** from 0.40% to 1.10% of EAD.',
+    },
+    high: 'Large stressed-to-baseline ECL ratios indicate cyclical or collateral-sensitive exposure.',
+    low: 'Small stress sensitivity indicates defensive, well-collateralized investment-grade borrowers.',
+    misconceptions: ['Stressing PD alone underestimates recession losses because collateral recoveries also fall when everyone sells at once.'],
+    related: ['credit-risk-analytics'],
+    platformLinks: [{ label: 'Open Credit Risk Analytics', href: '/studio?tab=credit-risk' }],
+  }),
 ];

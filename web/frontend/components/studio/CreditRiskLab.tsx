@@ -759,7 +759,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
             const top1Breach = analysis.concentration.top_1_borrower_share > 0.15;
             const subIgBreach = subIgShare > 0.20;
             return (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 bg-ink/[0.02] px-4 py-2.5 text-xs text-ink/80">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 border-l-4 border-l-sky-500 bg-sky-500/[0.04] px-4 py-2.5 text-xs text-ink/80">
                 <span>
                   <strong className="font-semibold text-ink">Bottom Line:</strong>{' '}
                   If borrowers default this year, expected loss is{' '}
@@ -1324,7 +1324,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                         <Fragment key={f.facility_id}>
                           <tr
                             onClick={() => setExpandedFacilityId(isExpanded ? null : f.facility_id)}
-                            className="cursor-pointer border-b border-ink/[0.05] transition hover:bg-ink/[0.03]"
+                            className="cursor-pointer border-b border-ink/[0.05] transition even:bg-ink/[0.015] hover:bg-ink/[0.03]"
                           >
                             <td className="px-4 py-3">
                               <div className="flex items-center gap-2">

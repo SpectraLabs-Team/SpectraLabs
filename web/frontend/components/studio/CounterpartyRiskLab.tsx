@@ -539,7 +539,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
           </div>
 
           {/* Plain-English CCR Summary & Breach Flags */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 bg-ink/[0.02] px-4 py-2.5 text-xs text-ink/80">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 border-l-4 border-l-sky-500 bg-sky-500/[0.04] px-4 py-2.5 text-xs text-ink/80">
             <span>
               <strong className="font-semibold text-ink">Bottom Line:</strong>{' '}
               Worst-case OTC exposure is{' '}
@@ -795,7 +795,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                         <Fragment key={cp.counterparty_id}>
                           <tr
                             onClick={() => setExpandedCp(open ? null : cp.counterparty_id)}
-                            className="cursor-pointer border-b border-ink/[0.05] hover:bg-ink/[0.03]"
+                            className="cursor-pointer border-b border-ink/[0.05] even:bg-ink/[0.015] hover:bg-ink/[0.03]"
                           >
                             <td className="px-4 py-3">
                               <div className="flex items-center gap-2">

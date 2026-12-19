@@ -711,8 +711,11 @@ export function EnterpriseSuite() {
           {(() => {
             const activeArea = areas.find((a) => a.id === area);
             return activeArea ? (
-              <div className="rounded-xl border border-ink/[0.08] bg-ink/[0.02] px-4 py-2 text-xs text-ink/75">
-                <strong className="font-semibold text-ink">{activeArea.label}:</strong> {activeArea.desc}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/[0.08] bg-ink/[0.02] px-4 py-2 text-xs text-ink/75">
+                <span>
+                  <strong className="font-semibold text-ink">{activeArea.label}:</strong> {activeArea.desc}
+                </span>
+                <span className="font-mono text-[10px] text-ink/50">{activeArea.tag}</span>
               </div>
             ) : null;
           })()}

@@ -779,7 +779,10 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                           labelStyle={{ color: '#f8fafc', fontWeight: 600, marginBottom: 4 }}
                           itemStyle={{ color: '#e2e8f0' }}
                         />
-                        <Legend wrapperStyle={{ fontSize: 11 }} />
+                        <Legend
+                          wrapperStyle={{ fontSize: 11 }}
+                          formatter={(value) => <span className="text-ink/75">{value}</span>}
+                        />
                         <Bar dataKey="linearM" name="Linear CS01 Impact ($M)" fill="#64748b" radius={[4, 4, 0, 0]} />
                         <Bar dataKey="convexityM" name="Convexity-Adjusted MtM ($M · Green = Gain, Red = Loss)" fill="#10b981" radius={[4, 4, 0, 0]}>
                           {shockChartData.map((d) => (

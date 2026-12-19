@@ -226,10 +226,10 @@ export function StrategyStackBuilder() {
             <Link
               key={feat.name}
               href={feat.href}
-              className="group flex flex-col justify-between rounded-2xl border border-[#F4F0E8]/10 bg-[#101015] p-6 transition hover:border-[#C8A96E]/45 hover:bg-[#13131A]"
+              className="group flex flex-col justify-between rounded-2xl border border-[#14141A]/10 bg-white p-6 shadow-sm transition hover:border-[#8B6F3E]/50 hover:shadow-md"
             >
               <div>
-                <span className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-[#C8A96E]">
+                <span className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-[#8B6F3E]">
                   {feat.tag}
                 </span>
                 <h3 className="mt-2.5 text-lg font-semibold text-[#14141A] group-hover:text-[#8B6F3E] transition-colors">

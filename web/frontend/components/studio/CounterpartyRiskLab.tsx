@@ -55,7 +55,7 @@ function MetricTooltip({ metric }: { metric: MetricId }) {
         <Info className="h-3.5 w-3.5" />
       </button>
       {open && (
-        <span className="absolute left-0 top-5 z-30 w-64 rounded-xl border border-ink/15 bg-surface p-3 text-left shadow-lg">
+        <span className="absolute left-0 top-6 z-50 w-64 rounded-xl border border-ink/20 bg-canvas p-3 text-left shadow-xl">
           <span className="block text-xs font-semibold text-ink">{def.name}</span>
           <span className="mt-1 block text-[11px] leading-relaxed text-ink/75">{def.shortDescription}</span>
           <Link
@@ -261,6 +261,12 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <h2 className="text-xl font-semibold tracking-tight text-ink">Counterparty Credit Risk (CCR)</h2>
+            <Link
+              href="/learn/metrics/ccr-netting-collateral"
+              className="inline-flex items-center gap-1 rounded-full border border-ink/15 bg-ink/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-ink/75 transition hover:bg-ink/[0.08] hover:text-ink"
+            >
+              Learn more →
+            </Link>
             {analysis && (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/80 bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/60 dark:text-amber-200">
                 Illustrative Sample · {(analysis.summary.completeness_ratio * 100).toFixed(0)}% Complete
@@ -552,7 +558,10 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               </div>
 
               <div className="space-y-3 rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
-                <h3 className="text-sm font-semibold text-ink">Counterparty Concentration & Wrong-Way Uplift</h3>
+                <div className="flex items-center gap-1.5">
+                  <h3 className="text-sm font-semibold text-ink">Counterparty Concentration &amp; Wrong-Way Uplift</h3>
+                  <MetricTooltip metric="ccr_wrong_way_risk" />
+                </div>
                 <div className="space-y-2.5">
                   {analysis.counterparties.map((cp) => (
                     <div key={cp.counterparty_id} className="rounded-xl border border-ink/[0.06] bg-canvas/40 p-3">

@@ -7,16 +7,20 @@ import {
   AlertTriangle,
   ArrowDownUp,
   Building2,
+  Check,
   ChevronDown,
   ChevronRight,
+  Copy,
   Database,
   Flame,
   Globe2,
+  Info,
   Layers,
   Plus,
   RefreshCw,
   ShieldAlert,
   Sliders,
+  Trash2,
 } from 'lucide-react';
 import {
   Bar,
@@ -39,7 +43,22 @@ import {
   type CreditStressScenario,
 } from '@/lib/creditRisk';
 import { cn } from '@/lib/utils';
+import { metricDefinitions, type MetricId } from '@/lib/learn/metrics';
 import type { StudioTab } from './StudioShell';
+
+function MetricTooltip({ metric }: { metric: MetricId }) {
+  const def = metricDefinitions[metric];
+  return (
+    <Link
+      href={def.learnPath}
+      title={`${def.name}: ${def.shortDescription} (Click to open Learn)`}
+      aria-label={`${def.name}: ${def.shortDescription}`}
+      className="inline-flex items-center text-ink/45 transition hover:text-ink"
+    >
+      <Info className="h-3.5 w-3.5" />
+    </Link>
+  );
+}
 import {
   DataOriginBanner,
   EmptyUnavailableState,
@@ -99,6 +118,9 @@ const CREDIT_GLOSSARY = [
 export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioTab) => void }) {
   const [section, setSection] = useState<CreditSection>('overview');
   const [activePreset, setActivePreset] = useState<string>('');
+  const [copiedSummary, setCopiedSummary] = useState(false);
+  const [whatIfPdBps, setWhatIfPdBps] = useState(0);
+  const [whatIfLgdPct, setWhatIfLgdPct] = useState(0);
   const [facilities, setFacilities] = useState<CreditFacilityInput[]>([]);
   const [dataOrigin, setDataOrigin] = useState<'illustrative_sample' | 'user_input'>('illustrative_sample');
   const [confidence, setConfidence] = useState<number>(0.999);
@@ -484,6 +506,25 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
             <button
               type="button"
               onClick={() => {
+                if (!analysis) return;
+                const summary = [
+                  `Credit Risk Summary (${analysis.summary.facility_count} facilities)`,
+                  `Total EAD: ${fmtUsd(analysis.summary.total_ead, true)} | Avg PD: ${fmtPct(analysis.summary.weighted_avg_pd_12m, 2)} | Avg LGD: ${fmtPct(analysis.summary.weighted_avg_lgd, 1)}`,
+                  `12M ECL: ${fmtUsd(analysis.summary.total_ecl_12m, true)} (${fmtPct(analysis.summary.expected_loss_rate, 3)}) | Lifetime ECL: ${fmtUsd(analysis.summary.total_ecl_lifetime, true)}`,
+                  `Unexpected Loss (${(analysis.summary.confidence * 100).toFixed(2)}% IRB): ${fmtUsd(analysis.summary.total_ul_vasicek, true)} | Borrower HHI: ${analysis.concentration.borrower_hhi.toFixed(3)}`,
+                ].join('\n');
+                void navigator.clipboard?.writeText(summary);
+                setCopiedSummary(true);
+                setTimeout(() => setCopiedSummary(false), 1800);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/5 hover:text-ink"
+            >
+              {copiedSummary ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+              {copiedSummary ? 'Copied' : 'Copy Summary'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
                 const header = 'facility_id,borrower_name,rating,sector,geography,ead,pd_12m,lgd';
                 const rows = facilities.map((f) =>
                   [f.facility_id, `"${(f.borrower_name ?? '').replace(/"/g, '""')}"`, f.rating, f.sector, f.geography, f.ead, f.pd_12m, f.lgd].join(',')
@@ -720,7 +761,10 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
               <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="text-sm font-semibold text-ink">EAD & Vasicek Unexpected Loss by Rating</h3>
+                    <div className="flex items-center gap-1.5">
+                      <h3 className="text-sm font-semibold text-ink">EAD & Vasicek Unexpected Loss by Rating</h3>
+                      <MetricTooltip metric="vasicek_unexpected_loss" />
+                    </div>
                     <p className="text-[11px] text-ink/55">Units: USD Millions ($M) across credit quality tiers</p>
                   </div>
                   <ObservedVsModelBadge kind="model" />
@@ -751,7 +795,10 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
               <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="text-sm font-semibold text-ink">12-Month ECL & Weighted PD by Rating</h3>
+                    <div className="flex items-center gap-1.5">
+                      <h3 className="text-sm font-semibold text-ink">12-Month ECL & Weighted PD by Rating</h3>
+                      <MetricTooltip metric="ifrs9_ecl_staging" />
+                    </div>
                     <p className="text-[11px] text-ink/55">Units: 12M Expected Credit Loss ($K) and PD (%)</p>
                   </div>
                   <ObservedVsModelBadge kind="model" />
@@ -894,7 +941,13 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                 <div className="overflow-x-auto rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-semibold text-ink">
-                      {analysis.migration.horizon_years}-Year Rating Transition Matrix (%)
+                      <div className="flex items-center gap-1.5">
+                        <span>{analysis.migration.horizon_years}-Year Rating Transition Matrix (%)</span>
+                        <MetricTooltip metric="markov_rating_migration" />
+                      </div>
+                      <p className="mt-0.5 text-[11px] font-normal text-ink/55">
+                        Probability (%) a borrower in each row rating moves to each column rating. Diagonal = unchanged; right = downgrade/default.
+                      </p>
                     </h3>
                     <span className="font-mono text-[10px] text-ink/50">{analysis.migration.matrix_source}</span>
                   </div>
@@ -1017,7 +1070,64 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
 
               <div className="grid gap-5 lg:grid-cols-2">
                 <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
-                  <h3 className="text-sm font-semibold text-ink">Baseline vs Stressed 12-Month ECL ($M)</h3>
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <div className="flex items-center gap-1.5">
+                        <h3 className="text-sm font-semibold text-ink">Baseline vs Stressed 12-Month ECL ($M)</h3>
+                        <MetricTooltip metric="credit_stress_testing" />
+                      </div>
+                      <p className="text-[11px] text-ink/55">
+                        Simulates recessions (PD shocks + recovery haircuts) to show how expected losses jump under stress.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-3 grid gap-3 rounded-xl border border-ink/10 bg-surface/60 p-3 sm:grid-cols-2">
+                    <label className="block text-[11px] text-ink/75">
+                      <span className="flex justify-between font-medium">
+                        <span>What-If PD Shock</span>
+                        <span className="font-mono text-ink">+{whatIfPdBps} bps</span>
+                      </span>
+                      <input
+                        type="range"
+                        min={0}
+                        max={500}
+                        step={25}
+                        value={whatIfPdBps}
+                        onChange={(e) => setWhatIfPdBps(Number(e.target.value))}
+                        className="mt-1 w-full accent-sky-600"
+                      />
+                    </label>
+                    <label className="block text-[11px] text-ink/75">
+                      <span className="flex justify-between font-medium">
+                        <span>What-If LGD Haircut</span>
+                        <span className="font-mono text-ink">+{whatIfLgdPct}%</span>
+                      </span>
+                      <input
+                        type="range"
+                        min={0}
+                        max={30}
+                        step={5}
+                        value={whatIfLgdPct}
+                        onChange={(e) => setWhatIfLgdPct(Number(e.target.value))}
+                        className="mt-1 w-full accent-sky-600"
+                      />
+                    </label>
+                    {(whatIfPdBps > 0 || whatIfLgdPct > 0) && (
+                      <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 border-t border-ink/10 pt-2 text-xs">
+                        <span className="text-ink/70">Live What-If 12M ECL:</span>
+                        <span className="font-mono font-semibold text-amber-800">
+                          {fmtUsd(
+                            analysis.facilities.reduce((acc, f) => {
+                              const pd = Math.min(1, f.pd_12m + whatIfPdBps / 10_000);
+                              const lgd = Math.min(1, f.lgd + whatIfLgdPct / 100);
+                              return acc + f.ead * pd * lgd;
+                            }, 0),
+                            true,
+                          )}
+                        </span>
+                      </div>
+                    )}
+                  </div>
                   <div className="mt-4 h-72 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={stressChartData}>

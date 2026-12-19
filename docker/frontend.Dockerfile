@@ -5,7 +5,7 @@
 FROM node:20-bookworm-slim AS deps
 WORKDIR /app
 COPY web/frontend/package.json web/frontend/package-lock.json ./
-RUN --mount=type=cache,target=/root/.npm npm ci
+RUN npm ci
 
 FROM node:20-bookworm-slim AS build
 WORKDIR /app

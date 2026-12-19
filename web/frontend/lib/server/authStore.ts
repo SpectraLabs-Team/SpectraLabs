@@ -15,7 +15,7 @@ export const DEFAULT_ADMIN_EMAILS = [
   'amoghrgowda7@gmail.com',
 ] as const;
 
-export const adminSeedEmail = () => (process.env.ADMIN_EMAIL || 'admin@mathvest.in').trim().toLowerCase();
+export const adminSeedEmail = () => (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
 
 // ── AUTH_SECRET: required, no fallback ──
 // Keep these rules in step with lib/sessionEdge.ts (Edge middleware) and next.config.js (startup check).
@@ -346,7 +346,9 @@ export async function createUser(email: string, passwordHash: string, name = '',
     // The advisory lock stops two sign-ups racing past the "no admin yet" check.
     let role: 'admin' | 'user' = 'user';
     if ((seed && key === seed) || (DEFAULT_ADMIN_EMAILS as readonly string[]).includes(key)) {
-      role = 'admin';
+      await query('SELECT pg_advisory_xact_lock(7312020)', [], c);
+      const [admin] = await query(`SELECT 1 FROM users WHERE platform_role = 'admin' LIMIT 1`, [], c);
+      if (!admin) role = 'admin';
     }
     const [row] = await query<UserRow>(
       `INSERT INTO users (email, name, password_hash, platform_role, two_factor)

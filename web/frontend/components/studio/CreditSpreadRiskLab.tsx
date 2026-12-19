@@ -424,7 +424,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                       </div>
                       <div className="h-1.5 w-full overflow-hidden rounded-full bg-ink/[0.08]">
                         <div
-                          className="h-full rounded-full bg-accent"
+                          className="h-full rounded-full bg-sky-500"
                           style={{ width: `${Math.min(100, s.cs01_share * 100)}%` }}
                         />
                       </div>

@@ -18,6 +18,8 @@ ENV AUTH_SECRET=ci-build-only-secret-value-not-for-runtime \
     GMAIL_APP_PASSWORD=build-only-placeholder-not-a-real-password
 COPY --from=deps /app/node_modules ./node_modules
 COPY web/frontend ./
+ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY=""
+ENV NEXT_PUBLIC_TURNSTILE_SITE_KEY=${NEXT_PUBLIC_TURNSTILE_SITE_KEY}
 RUN npm run build
 
 FROM node:20-bookworm-slim AS runtime

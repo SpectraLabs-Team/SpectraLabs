@@ -21,6 +21,7 @@ export type CaptchaVerificationResult = {
     | 'invalid'
     | 'replay'
     | 'action_mismatch'
+    | 'hostname_mismatch'
     | 'outage_fail_closed'
     | 'outage_fail_open'
     | 'test_mode_rejected_in_prod';
@@ -146,12 +147,26 @@ export async function verifyCaptchaToken(
       });
       clearTimeout(timeout);
 
-      const data = (await res.json()) as { success: boolean; action?: string; 'error-codes'?: string[] };
+      const data = (await res.json()) as {
+        success: boolean;
+        action?: string;
+        hostname?: string;
+        'error-codes'?: string[];
+      };
       if (!data.success) {
         return { ok: false, reason: 'invalid' };
       }
       if (data.action && data.action !== action) {
         return { ok: false, reason: 'action_mismatch' };
+      }
+      const allowedHostnames = (
+        process.env.TURNSTILE_ALLOWED_HOSTNAMES || (isProd ? 'mathvest.in,www.mathvest.in' : '')
+      )
+        .split(',')
+        .map((h) => h.trim().toLowerCase())
+        .filter(Boolean);
+      if (allowedHostnames.length > 0 && (!data.hostname || !allowedHostnames.includes(data.hostname.toLowerCase()))) {
+        return { ok: false, reason: 'hostname_mismatch' };
       }
       return { ok: true };
     } catch {

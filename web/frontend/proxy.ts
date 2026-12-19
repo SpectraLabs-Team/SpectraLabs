@@ -60,6 +60,7 @@ export function proxy(req: NextRequest) {
     https: req.nextUrl.protocol === 'https:' || req.headers.get('x-forwarded-proto') === 'https',
     tradingview: isTradingViewRoute,
     razorpay: isBillingRoute,
+    captcha: true,
   });
   // Next reads the nonce from the request's CSP header and puts it on its own <script> tags;
   // x-nonce is for our inline scripts (app/layout.tsx).

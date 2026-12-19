@@ -516,13 +516,13 @@ export function EnterpriseSuite() {
     }
   };
 
-  const areas: { id: EnterpriseArea; label: string; desc: string }[] = [
-    { id: 'security', label: 'Security & Access', desc: 'Identity, RBAC, dual-control approvals & audit' },
-    { id: 'risk', label: 'Portfolio & Risk', desc: 'EOD VaR/CVaR batch & risk limits' },
-    { id: 'governance', label: 'Model Governance', desc: 'Model cards, validation & sign-off' },
-    { id: 'execution', label: 'Trading & Execution', desc: 'Order connectivity, mandates & sleeves' },
-    { id: 'treasury', label: 'Treasury & Reconciliation', desc: 'Statement import, breaks & resolutions' },
-    { id: 'regulatory', label: 'Regulatory Reporting', desc: 'Basel VaR backtesting & exception tests' },
+  const areas: { id: EnterpriseArea; label: string; desc: string; tag: string }[] = [
+    { id: 'security', label: 'Security & Access', desc: 'Identity, RBAC, dual-control approvals & audit', tag: 'Compliance · Role Matrix' },
+    { id: 'risk', label: 'Portfolio & Risk', desc: 'EOD VaR/CVaR batch & risk limits', tag: 'Risk Desk · Daily VaR' },
+    { id: 'governance', label: 'Model Governance', desc: 'Model cards, validation & sign-off', tag: 'Quant · Model Sign-Off' },
+    { id: 'execution', label: 'Trading & Execution', desc: 'Order connectivity, mandates & sleeves', tag: 'Desk · Order Routing' },
+    { id: 'treasury', label: 'Treasury & Reconciliation', desc: 'Statement import, breaks & resolutions', tag: 'Ops · Break Resolution' },
+    { id: 'regulatory', label: 'Regulatory Reporting', desc: 'Basel VaR backtesting & exception tests', tag: 'Regulators · Basel Backtest' },
   ];
 
   return (
@@ -674,6 +674,7 @@ export function EnterpriseSuite() {
                 </span>
               </div>
               <p className="mt-1.5 text-[11px] leading-relaxed text-ink/60">{t.desc}</p>
+              <div className="mt-2 font-mono text-[10px] text-ink/45">{t.tag}</div>
             </button>
           ))}
           {areas.filter((t) => {

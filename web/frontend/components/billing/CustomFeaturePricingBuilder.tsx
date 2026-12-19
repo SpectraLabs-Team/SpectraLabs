@@ -84,6 +84,20 @@ export const CUSTOM_PRICING_MODULES: CustomFeatureModule[] = [
     monthlyInr: 99,
     minEquivalentTier: 'pro',
   },
+  {
+    id: 'institutional_risk',
+    label: 'Institutional Risk Suite (Credit, CCR & Spread)',
+    description: 'Credit Risk (PD/LGD/ECL), Counterparty PFE/WWR, and Credit Spread CS01.',
+    monthlyInr: 499,
+    minEquivalentTier: 'pro',
+  },
+  {
+    id: 'enterprise_suite',
+    label: 'Enterprise Governance & Basel Reporting',
+    description: 'RBAC, Maker-Checker approvals, EOD VaR batch, and Basel backtesting.',
+    monthlyInr: 499,
+    minEquivalentTier: 'pro',
+  },
 ];
 
 export function CustomFeaturePricingBuilder({

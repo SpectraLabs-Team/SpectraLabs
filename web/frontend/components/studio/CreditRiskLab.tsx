@@ -549,8 +549,20 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                   `Total EAD: ${fmtUsd(analysis.summary.total_ead, true)} | Avg PD: ${fmtPct(analysis.summary.weighted_avg_pd_12m, 2)} | Avg LGD: ${fmtPct(analysis.summary.weighted_avg_lgd, 1)}`,
                   `12M ECL: ${fmtUsd(analysis.summary.total_ecl_12m, true)} (${fmtPct(analysis.summary.expected_loss_rate, 3)}) | Lifetime ECL: ${fmtUsd(analysis.summary.total_ecl_lifetime, true)}`,
                   `Unexpected Loss (${(analysis.summary.confidence * 100).toFixed(2)}% IRB): ${fmtUsd(analysis.summary.total_ul_vasicek, true)} | Borrower HHI: ${analysis.concentration.borrower_hhi.toFixed(3)}`,
-                ].join('\n');
-                void navigator.clipboard?.writeText(summary);
+                ];
+                if (whatIfPdBps > 0 || whatIfLgdPct > 0) {
+                  const whatIfEcl = analysis.facilities.reduce((acc, f) => {
+                    const pd = Math.min(1, f.pd_12m + whatIfPdBps / 10_000);
+                    const lgd = Math.min(1, f.lgd + whatIfLgdPct / 100);
+                    return acc + f.ead * pd * lgd;
+                  }, 0);
+                  const scale = analysis.summary.total_ecl_12m > 0 ? whatIfEcl / analysis.summary.total_ecl_12m : 1;
+                  const estUl = analysis.summary.total_ul_vasicek * scale;
+                  summary.push(
+                    `What-If (+${whatIfPdBps} bps PD, +${whatIfLgdPct}% LGD): 12M ECL ${fmtUsd(whatIfEcl, true)} | Est. UL ${fmtUsd(estUl, true)}`,
+                  );
+                }
+                void navigator.clipboard?.writeText(summary.join('\n'));
                 setCopiedSummary(true);
                 setTimeout(() => setCopiedSummary(false), 1800);
               }}
@@ -1345,7 +1357,26 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                                     <span className="text-ink/50">Credit VaR ({(analysis.summary.confidence * 100).toFixed(2)}%):</span>{' '}
                                     <span className="font-mono text-ink">{fmtUsd(f.credit_var, true)}</span>
                                   </div>
-                                  <div className="flex items-center justify-end">
+                                  <div className="flex flex-wrap items-center justify-end gap-2">
+                                    <select
+                                      aria-label={`Edit rating for ${f.borrower_name}`}
+                                      value={f.rating}
+                                      onChange={(e) => {
+                                        const nextRating = e.target.value as CreditRating;
+                                        const next = facilities.map((item) =>
+                                          item.facility_id === f.facility_id ? { ...item, rating: nextRating } : item,
+                                        );
+                                        setDataOrigin('user_input');
+                                        void runAnalysis(next, confidence, horizonYears);
+                                      }}
+                                      className="rounded-md border border-ink/15 bg-surface px-2 py-1 text-[11px] text-ink"
+                                    >
+                                      {RATINGS.map((r) => (
+                                        <option key={r} value={r}>
+                                          {r}
+                                        </option>
+                                      ))}
+                                    </select>
                                     <button
                                       type="button"
                                       onClick={() => {

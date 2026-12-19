@@ -551,7 +551,16 @@ export function EnterpriseSuite() {
               : 'border-ink/15 text-ink/60 hover:border-ink/30 hover:text-ink',
           )}
         >
-          {executiveView ? 'Open Active Module' : '← Back to Hub'}
+          {executiveView ? (
+            'Open Active Module'
+          ) : (
+            <span className="inline-flex items-center gap-1.5">
+              ← Back to Hub
+              <kbd className="rounded border border-ink/20 bg-canvas px-1 py-0.5 font-mono text-[9px] text-ink/60">
+                Esc
+              </kbd>
+            </span>
+          )}
         </button>
         </div>
       </div>

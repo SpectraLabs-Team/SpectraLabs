@@ -17,15 +17,13 @@ export async function POST(req: Request) {
     const cleanEmail = email.trim().toLowerCase();
     const ip = clientIp(req);
 
-    // Task 5: Apply CAPTCHA verification to password reset requests
-    if (captchaToken) {
-      const captchaRes = await verifyCaptchaToken(captchaToken, 'reset', { ip });
-      if (!captchaRes.ok) {
-        return NextResponse.json(
-          { ok: false, error: 'Security verification failed. Please complete the CAPTCHA and try again.' },
-          { status: 400 },
-        );
-      }
+    // Mandatory CAPTCHA verification for password reset requests
+    const captchaRes = await verifyCaptchaToken(captchaToken, 'reset', { ip });
+    if (!captchaRes.ok) {
+      return NextResponse.json(
+        { ok: false, error: 'Security verification failed. Please complete the CAPTCHA and try again.' },
+        { status: 400 },
+      );
     }
 
     await noteSpike('code_request');

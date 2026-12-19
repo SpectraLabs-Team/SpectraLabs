@@ -70,11 +70,11 @@ async function loginWithPassword(
   return { ok: true, user: data.user, twoFactor: data.twoFactor === true, method: data.method === 'totp' ? 'totp' : 'email', challenge: data.challenge, captchaRequired: false };
 }
 
-async function requestReset(email: string): Promise<{ message: string }> {
+async function requestReset(email: string, captchaToken?: string | null): Promise<{ message: string }> {
   const res = await fetch('/api/auth/forgot', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email }),
+    body: JSON.stringify({ email, captchaToken }),
   });
   const data = await res.json();
   if (!res.ok || !data.ok) throw new Error(data.error || 'Could not send the reset code.');
@@ -435,7 +435,7 @@ export function AuthModal() {
     setBusy(true);
     setError(null);
     try {
-      const r = await requestReset(email.trim());
+      const r = await requestReset(email.trim(), captchaToken);
       setInfo(r.message);
       setDigits(empty());
       setStep(2);
@@ -887,6 +887,14 @@ export function AuthModal() {
                   <h2 id="auth-title" className="mt-4 text-xl font-bold tracking-tight text-ink">Reset your password</h2>
                   <p className="mt-1.5 text-sm text-ink/60">Enter your account email and we&apos;ll send you a 6-digit reset code.</p>
                   {emailField}
+                  <div className="mt-4">
+                    <CaptchaWidget
+                      action="reset"
+                      onVerify={setCaptchaToken}
+                      onExpire={() => setCaptchaToken('')}
+                      onError={() => setCaptchaToken('')}
+                    />
+                  </div>
                   {error && <p className="mt-3 text-[12px] text-rose-500">{error}</p>}
                   <button type="submit" disabled={busy} className={cn(primaryBtn, 'mt-6')}>
                     {busy ? <><Loader2 className="h-4 w-4 animate-spin" /> Sending code…</> : <>Send Reset Code <ArrowRight className="h-4 w-4" /></>}

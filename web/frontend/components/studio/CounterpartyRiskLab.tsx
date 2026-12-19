@@ -826,7 +826,70 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                             <tr className="border-b border-ink/[0.06] bg-ink/[0.025]">
                               <td colSpan={7} className="px-6 py-3">
                                 <div className="space-y-1.5 text-[11px]">
-                                  <div className="font-semibold text-ink/75">Underlying OTC Trades & Netting Sets</div>
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div className="font-semibold text-ink/75">Underlying OTC Trades &amp; Netting Sets</div>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <label className="inline-flex items-center gap-1 text-[11px] text-ink/60">
+                                        CSA($M)
+                                        <input
+                                          type="number"
+                                          step="0.5"
+                                          min="0"
+                                          defaultValue={(cp.posted_collateral / 1_000_000).toFixed(2)}
+                                          onBlur={(e) => {
+                                            const val = Number(e.target.value) * 1_000_000;
+                                            if (!Number.isFinite(val) || val < 0 || !analysis) return;
+                                            setAnalysis({
+                                              ...analysis,
+                                              counterparties: analysis.counterparties.map((c) =>
+                                                c.counterparty_id === cp.counterparty_id
+                                                  ? { ...c, posted_collateral: val }
+                                                  : c,
+                                              ),
+                                            });
+                                          }}
+                                          className="w-16 rounded-md border border-ink/15 bg-surface px-1.5 py-0.5 font-mono text-[11px] text-ink"
+                                        />
+                                      </label>
+                                      <select
+                                        aria-label={`Edit rating for ${cp.counterparty_name}`}
+                                        value={cp.rating}
+                                        onChange={(e) => {
+                                          if (!analysis) return;
+                                          const nextRating = e.target.value;
+                                          setAnalysis({
+                                            ...analysis,
+                                            counterparties: analysis.counterparties.map((c) =>
+                                              c.counterparty_id === cp.counterparty_id ? { ...c, rating: nextRating } : c,
+                                            ),
+                                          });
+                                        }}
+                                        className="rounded-md border border-ink/15 bg-surface px-2 py-0.5 text-[11px] text-ink"
+                                      >
+                                        {['AAA', 'AA', 'A', 'BBB', 'BB', 'B'].map((r) => (
+                                          <option key={r} value={r}>
+                                            {r}
+                                          </option>
+                                        ))}
+                                      </select>
+                                      <button
+                                        type="button"
+                                        disabled={!analysis || analysis.counterparties.length <= 1}
+                                        onClick={() => {
+                                          if (!analysis || analysis.counterparties.length <= 1) return;
+                                          setAnalysis({
+                                            ...analysis,
+                                            counterparties: analysis.counterparties.filter(
+                                              (c) => c.counterparty_id !== cp.counterparty_id,
+                                            ),
+                                          });
+                                        }}
+                                        className="inline-flex items-center gap-1 rounded-md border border-rose-300 bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-800 transition hover:bg-rose-100 disabled:opacity-40"
+                                      >
+                                        Remove
+                                      </button>
+                                    </div>
+                                  </div>
                                   {cpTrades.map((t) => (
                                     <div key={t.trade_id} className="flex flex-wrap justify-between gap-2 rounded bg-canvas/50 px-3 py-1.5 font-mono">
                                       <span>{t.trade_id} · {t.instrument_type} · {t.netting_set_id}</span>

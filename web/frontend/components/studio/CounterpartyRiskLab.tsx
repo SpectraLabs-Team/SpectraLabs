@@ -126,6 +126,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [whatIfVolPct, setWhatIfVolPct] = useState(0);
   const [whatIfHaircutPct, setWhatIfHaircutPct] = useState(0);
+  const [activePreset, setActivePreset] = useState('');
   const [trades, setTrades] = useState<CounterpartyTradeInput[]>([]);
   const [pfeConf, setPfeConf] = useState<number>(0.99);
   const [horizonYears, setHorizonYears] = useState<number>(5.0);
@@ -303,6 +304,23 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
             </select>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Load CCR preset"
+              value={activePreset}
+              onChange={(e) => {
+                const p = e.target.value;
+                setActivePreset(p);
+                if (p === 'tail') void handleParamChange(0.995, 10);
+                else if (p === 'short') void handleParamChange(0.95, 2);
+                else if (p === 'base') void handleParamChange(0.99, 5);
+              }}
+              className="rounded-lg border border-ink/15 bg-surface px-2.5 py-1.5 text-xs text-ink"
+            >
+              <option value="">Load Preset…</option>
+              <option value="base">Balanced 5Y (99% PFE)</option>
+              <option value="tail">Severe Tail 10Y (99.5% PFE)</option>
+              <option value="short">Short-Dated 2Y (95% PFE)</option>
+            </select>
             <button
               type="button"
               onClick={() => {
@@ -312,8 +330,17 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                   `Net RC: ${fmtUsd(analysis.summary.total_replacement_cost, true)} | Peak PFE (${(analysis.summary.pfe_confidence * 100).toFixed(1)}%): ${fmtUsd(analysis.summary.aggregate_peak_pfe, true)}`,
                   `Aggregate EPE: ${fmtUsd(analysis.summary.aggregate_epe, true)} | WWR-Adjusted: ${fmtUsd(analysis.summary.wwr_adjusted_epe, true)} (+${fmtPct(analysis.summary.wwr_uplift_pct, 1)})`,
                   `Netting Benefit: ${fmtPct(analysis.summary.netting_benefit_pct, 1)} | Counterparty HHI: ${analysis.summary.counterparty_hhi.toFixed(3)}`,
-                ].join('\n');
-                void navigator.clipboard?.writeText(summary);
+                ];
+                if (whatIfVolPct > 0 || whatIfHaircutPct > 0) {
+                  const volFactor = 1 + whatIfVolPct / 100;
+                  const haircutAdd = analysis.summary.total_posted_collateral * (whatIfHaircutPct / 100);
+                  const estPfe = analysis.summary.aggregate_peak_pfe * volFactor + haircutAdd;
+                  const estEpe = analysis.summary.aggregate_epe * (1 + whatIfVolPct / 200) + haircutAdd * 0.5;
+                  summary.push(
+                    `What-If (+${whatIfVolPct}% Vol, +${whatIfHaircutPct}% Haircut): Est. Peak PFE ${fmtUsd(estPfe, true)} | Est. EPE ${fmtUsd(estEpe, true)}`,
+                  );
+                }
+                void navigator.clipboard?.writeText(summary.join('\n'));
                 setCopiedSummary(true);
                 setTimeout(() => setCopiedSummary(false), 1800);
               }}

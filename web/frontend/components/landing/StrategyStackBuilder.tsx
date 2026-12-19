@@ -202,19 +202,20 @@ export function StrategyStackBuilder() {
       </div>
 
       {/* Clear Platform Features Overview */}
-      <section id="features" className="mx-auto max-w-[1380px] px-6 pt-20 pb-8 sm:px-10 sm:pt-24">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-[#C8A96E]">
-              Platform Features
-            </p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-[-0.025em] text-[#F4F0E8] sm:text-4xl">
-              Everything inside{' '}
-              <span className="font-[family-name:var(--font-editorial)] font-normal italic text-[#C8A96E]">
-                MathVest.
-              </span>
-            </h2>
-          </div>
+      <section id="features" className="bg-[#F7F4EE] text-[#14141A]">
+        <div className="mx-auto max-w-[1380px] px-6 pt-20 pb-16 sm:px-10 sm:pt-24">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-[#8B6F3E]">
+                Platform Features
+              </p>
+              <h2 className="mt-3 text-3xl font-semibold tracking-[-0.025em] text-[#14141A] sm:text-4xl">
+                Everything inside{' '}
+                <span className="font-[family-name:var(--font-editorial)] font-normal italic text-[#8B6F3E]">
+                  MathVest.
+                </span>
+              </h2>
+            </div>
           <p className="max-w-md text-sm leading-6 text-[#A1A1AA]">
             One connected workspace spanning strategy research, overfitting defense, portfolio &amp; credit risk, live financial news, and disciplined execution.
           </p>
@@ -231,16 +232,17 @@ export function StrategyStackBuilder() {
                 <span className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-[#C8A96E]">
                   {feat.tag}
                 </span>
-                <h3 className="mt-2.5 text-lg font-semibold text-[#F4F0E8] group-hover:text-[#C8A96E] transition-colors">
+                <h3 className="mt-2.5 text-lg font-semibold text-[#14141A] group-hover:text-[#8B6F3E] transition-colors">
                   {feat.name}
                 </h3>
-                <p className="mt-2 text-xs leading-5 text-[#A1A1AA]">{feat.summary}</p>
+                <p className="mt-2 text-xs leading-5 text-[#52525B]">{feat.summary}</p>
               </div>
-              <div className="mt-5 inline-flex items-center gap-1.5 font-mono text-[11px] text-[#F4F0E8]/80 group-hover:text-[#C8A96E]">
+              <div className="mt-5 inline-flex items-center gap-1.5 font-mono text-[11px] text-[#14141A]/80 group-hover:text-[#8B6F3E]">
                 Explore <ArrowUpRight className="h-3.5 w-3.5" />
               </div>
             </Link>
           ))}
+        </div>
         </div>
       </section>
 

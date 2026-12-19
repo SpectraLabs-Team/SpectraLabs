@@ -382,6 +382,57 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
             >
               Template
             </button>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/5 hover:text-ink">
+              Import CSV
+              <input
+                type="file"
+                accept=".csv,text/csv"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file || !analysis) return;
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    const text = String(reader.result ?? '');
+                    const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+                    if (lines.length < 2) return;
+                    const parsed = lines.slice(1).map((line, idx) => {
+                      const cols = line.split(',').map((c) => c.replace(/^"|"$/g, '').trim());
+                      return {
+                        counterparty_id: cols[0] || `CP-${idx + 1}`,
+                        counterparty_name: cols[1] || `Counterparty ${idx + 1}`,
+                        rating: cols[2] || 'BBB',
+                        sector: cols[3] || 'Corporate',
+                        replacement_cost: Number(cols[4]) || 0,
+                        peak_pfe: Number(cols[5]) || 0,
+                        epe: Number(cols[6]) || 0,
+                        wwr_adjusted_epe: Number(cols[7]) || 0,
+                        epe_share: 1 / Math.max(1, lines.length - 1),
+                        wwr_uplift_pct: 0.1,
+                        netting_benefit_pct: 0.25,
+                        posted_collateral: 0,
+                        estimated_cva: null,
+                        trade_count: 1,
+                        netting_set_count: 1,
+                        total_notional: Number(cols[5]) || 0,
+                        gross_mtm: Number(cols[4]) || 0,
+                        net_mtm: Number(cols[4]) || 0,
+                        effective_epe: Number(cols[6]) || 0,
+                        ene: 0,
+                        cva_source: 'unavailable',
+                        current_exposure_gross: Number(cols[4]) || 0,
+                        current_exposure_netted: Number(cols[4]) || 0,
+                      };
+                    });
+                    if (parsed.length > 0) {
+                      setAnalysis({ ...analysis, counterparties: parsed });
+                    }
+                  };
+                  reader.readAsText(file);
+                  e.target.value = '';
+                }}
+              />
+            </label>
             <button
               type="button"
               onClick={() => {
@@ -441,30 +492,50 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
         <>
           {/* KPI Strip (4 focused cards) */}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <RiskKpiCard
-              label="Net Replacement Cost (RC)"
-              value={fmtUsd(analysis.summary.total_replacement_cost, true)}
-              subtext={`Gross CE: ${fmtUsd(analysis.summary.gross_current_exposure, true)} · Netting: ${fmtPct(analysis.summary.netting_benefit_pct, 1)}`}
-              badge="sample"
-            />
-            <RiskKpiCard
-              label={`Peak PFE (${(analysis.summary.pfe_confidence * 100).toFixed(1)}%)`}
-              value={fmtUsd(analysis.summary.aggregate_peak_pfe, true)}
-              subtext={`${analysis.summary.netting_set_count} netting sets · CSA: ${fmtUsd(analysis.summary.total_posted_collateral, true)}`}
-              badge="model"
-            />
-            <RiskKpiCard
-              label="Aggregate EPE / Eff. EPE"
-              value={`${fmtUsd(analysis.summary.aggregate_epe, true)} / ${fmtUsd(analysis.summary.aggregate_effective_epe, true)}`}
-              subtext={`WWR-Adjusted: ${fmtUsd(analysis.summary.wwr_adjusted_epe, true)} (+${fmtPct(analysis.summary.wwr_uplift_pct, 1)})`}
-              badge="model"
-            />
-            <RiskKpiCard
-              label="Counterparty HHI"
-              value={analysis.summary.counterparty_hhi.toFixed(3)}
-              subtext={`${hhiLabel(analysis.summary.counterparty_hhi)} · Top 1: ${fmtPct(analysis.summary.top_1_counterparty_share, 1)}`}
-              badge="observed"
-            />
+            <div className="relative">
+              <RiskKpiCard
+                label="Net Replacement Cost (RC)"
+                value={fmtUsd(analysis.summary.total_replacement_cost, true)}
+                subtext={`Gross CE: ${fmtUsd(analysis.summary.gross_current_exposure, true)} · Netting: ${fmtPct(analysis.summary.netting_benefit_pct, 1)}`}
+                badge="sample"
+              />
+              <span className="absolute bottom-2.5 right-3">
+                <MetricTooltip metric="ccr_netting_collateral" />
+              </span>
+            </div>
+            <div className="relative">
+              <RiskKpiCard
+                label={`Peak PFE (${(analysis.summary.pfe_confidence * 100).toFixed(1)}%)`}
+                value={fmtUsd(analysis.summary.aggregate_peak_pfe, true)}
+                subtext={`${analysis.summary.netting_set_count} netting sets · CSA: ${fmtUsd(analysis.summary.total_posted_collateral, true)}`}
+                badge="model"
+              />
+              <span className="absolute bottom-2.5 right-3">
+                <MetricTooltip metric="ccr_pfe_epe" />
+              </span>
+            </div>
+            <div className="relative">
+              <RiskKpiCard
+                label="Aggregate EPE / Eff. EPE"
+                value={`${fmtUsd(analysis.summary.aggregate_epe, true)} / ${fmtUsd(analysis.summary.aggregate_effective_epe, true)}`}
+                subtext={`WWR-Adjusted: ${fmtUsd(analysis.summary.wwr_adjusted_epe, true)} (+${fmtPct(analysis.summary.wwr_uplift_pct, 1)})`}
+                badge="model"
+              />
+              <span className="absolute bottom-2.5 right-3">
+                <MetricTooltip metric="ccr_wrong_way_risk" />
+              </span>
+            </div>
+            <div className="relative">
+              <RiskKpiCard
+                label="Counterparty HHI"
+                value={analysis.summary.counterparty_hhi.toFixed(3)}
+                subtext={`${hhiLabel(analysis.summary.counterparty_hhi)} · Top 1: ${fmtPct(analysis.summary.top_1_counterparty_share, 1)}`}
+                badge="observed"
+              />
+              <span className="absolute bottom-2.5 right-3">
+                <MetricTooltip metric="hhi" />
+              </span>
+            </div>
           </div>
 
           {/* Plain-English CCR Summary & Breach Flags */}

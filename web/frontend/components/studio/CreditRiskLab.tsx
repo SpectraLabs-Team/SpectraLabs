@@ -464,6 +464,27 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
               <option value="hy">High-Yield / Sub-IG Book</option>
               <option value="concentrated">Concentrated Tech Book</option>
             </select>
+            <button
+              type="button"
+              onClick={() => {
+                const tpl = [
+                  'facility_id,borrower_name,rating,sector,geography,ead,pd_12m,lgd',
+                  'FAC-1,Acme Corp,BBB,Industrials,North America,15000000,0.0065,0.45',
+                  'FAC-2,Beta Holdings,BB,Technology,Europe,10000000,0.0180,0.50',
+                ].join('\n');
+                const blob = new Blob([tpl], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'credit-risk-template.csv';
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+              title="Download 8-column CSV template"
+              className="inline-flex items-center gap-1 rounded-lg border border-ink/15 bg-surface px-2.5 py-1.5 text-xs font-medium text-ink/70 transition hover:bg-ink/5 hover:text-ink"
+            >
+              Template
+            </button>
             <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/5 hover:text-ink">
               Import CSV
               <input
@@ -889,10 +910,6 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                               style={{ width: `${Math.min(100, row.ead_share * 100)}%` }}
                             />
                           </div>
-                          <div className="flex justify-between text-[10px] text-ink/50">
-                            <span>12M ECL: {fmtUsd(row.ecl_12m, true)}</span>
-                            <span>PD: {fmtPct(row.weighted_pd_12m, 2)} · LGD: {fmtPct(row.weighted_lgd, 0)}</span>
-                          </div>
                         </div>
                       ))}
                     </div>
@@ -1128,21 +1145,23 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                         className="mt-1 w-full accent-sky-600"
                       />
                     </label>
-                    {(whatIfPdBps > 0 || whatIfLgdPct > 0) && (
-                      <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 border-t border-ink/10 pt-2 text-xs">
-                        <span className="text-ink/70">Live What-If 12M ECL:</span>
-                        <span className="font-mono font-semibold text-amber-800">
-                          {fmtUsd(
-                            analysis.facilities.reduce((acc, f) => {
-                              const pd = Math.min(1, f.pd_12m + whatIfPdBps / 10_000);
-                              const lgd = Math.min(1, f.lgd + whatIfLgdPct / 100);
-                              return acc + f.ead * pd * lgd;
-                            }, 0),
-                            true,
-                          )}
-                        </span>
-                      </div>
-                    )}
+                    {(whatIfPdBps > 0 || whatIfLgdPct > 0) && (() => {
+                      const whatIfEcl = analysis.facilities.reduce((acc, f) => {
+                        const pd = Math.min(1, f.pd_12m + whatIfPdBps / 10_000);
+                        const lgd = Math.min(1, f.lgd + whatIfLgdPct / 100);
+                        return acc + f.ead * pd * lgd;
+                      }, 0);
+                      const scale = analysis.summary.total_ecl_12m > 0 ? whatIfEcl / analysis.summary.total_ecl_12m : 1;
+                      const estUl = analysis.summary.total_ul_vasicek * scale;
+                      return (
+                        <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 border-t border-ink/10 pt-2 text-xs">
+                          <span className="text-ink/70">Live What-If Impact:</span>
+                          <span className="font-mono font-semibold text-amber-800 dark:text-amber-300">
+                            12M ECL: {fmtUsd(whatIfEcl, true)} · Est. UL: {fmtUsd(estUl, true)}
+                          </span>
+                        </div>
+                      );
+                    })()}
                   </div>
                   <div className="mt-4 h-72 w-full">
                     <ResponsiveContainer width="100%" height="100%">
@@ -1325,6 +1344,23 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                                   <div>
                                     <span className="text-ink/50">Credit VaR ({(analysis.summary.confidence * 100).toFixed(2)}%):</span>{' '}
                                     <span className="font-mono text-ink">{fmtUsd(f.credit_var, true)}</span>
+                                  </div>
+                                  <div className="flex items-center justify-end">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const next = facilities.filter((item) => item.facility_id !== f.facility_id);
+                                        if (next.length > 0) {
+                                          setDataOrigin('user_input');
+                                          void runAnalysis(next, confidence, horizonYears);
+                                        }
+                                      }}
+                                      disabled={facilities.length <= 1}
+                                      className="inline-flex items-center gap-1 rounded-md border border-rose-300 bg-rose-50 px-2 py-1 text-[11px] font-medium text-rose-800 transition hover:bg-rose-100 disabled:opacity-40"
+                                    >
+                                      <Trash2 className="h-3 w-3" />
+                                      Remove
+                                    </button>
                                   </div>
                                 </div>
                               </td>

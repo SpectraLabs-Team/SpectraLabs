@@ -45,7 +45,7 @@ export function CompanyEventsPanel({ symbol, asOf }: { symbol: string; asOf?: st
   const [events, setEvents] = useState<CompanyEventItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [filter, setFilter] = useState<string>('all');
-  const [range, setRange] = useState<string>('1y');
+  const [range, setRange] = useState<string>('1m');
   const [page, setPage] = useState<number>(1);
 
   useEffect(() => {

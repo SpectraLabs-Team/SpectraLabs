@@ -274,7 +274,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
           />
 
           {/* KPI Strip */}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3">
             <RiskKpiCard
               label="Fixed Income Market Value"
               value={fmtUsd(analysis.summary.total_market_value, true)}
@@ -334,7 +334,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 type="button"
                 onClick={() => setSection(t.id)}
                 className={cn(
-                  'rounded-lg px-3 py-1.5 text-xs font-medium transition',
+                  'whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition',
                   section === t.id
                     ? 'bg-accent text-onaccent shadow-glow'
                     : 'text-ink/60 hover:bg-ink/[0.05] hover:text-ink',
@@ -572,8 +572,8 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                           className={cn(
                             'rounded border px-2 py-0.5 font-mono text-[10px]',
                             s.mtm_impact >= 0
-                              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                              : 'border-rose-500/30 bg-rose-500/10 text-rose-300',
+                              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                              : 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300',
                           )}
                         >
                           {fmtPct(s.pct_of_market_value, 2)} MV
@@ -582,7 +582,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                       <div className="mt-3 grid grid-cols-3 gap-2 font-mono text-[11px]">
                         <div>
                           <span className="block text-[10px] text-ink/45">MtM P&L Impact</span>
-                          <span className={cn('font-semibold', s.mtm_impact >= 0 ? 'text-emerald-300' : 'text-rose-300')}>
+                          <span className={cn('font-semibold', s.mtm_impact >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300')}>
                             {fmtUsd(s.mtm_impact, true)}
                           </span>
                         </div>
@@ -681,8 +681,8 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                             <td className="px-3 py-3 text-right font-mono">{fmtUsd(p.market_value, true)}</td>
                             <td className="px-3 py-3 text-right font-mono">{fmtBps(p.current_oas_bps)}</td>
                             <td className="px-3 py-3 text-right font-mono">{p.spread_duration.toFixed(2)}y</td>
-                            <td className="px-3 py-3 text-right font-mono text-sky-300">{fmtUsd(p.cs01)}</td>
-                            <td className="px-4 py-3 text-right font-mono text-amber-300">{fmtUsd(p.spread_var, true)}</td>
+                            <td className="px-3 py-3 text-right font-mono text-sky-700 dark:text-sky-300">{fmtUsd(p.cs01)}</td>
+                            <td className="px-4 py-3 text-right font-mono text-amber-700 dark:text-amber-300">{fmtUsd(p.spread_var, true)}</td>
                           </tr>
                           {open && (
                             <tr className="border-b border-ink/[0.06] bg-ink/[0.025]">
@@ -751,11 +751,11 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                     </div>
                     <div className="flex justify-between">
                       <dt className="text-ink/55">12M ECL</dt>
-                      <dd className="text-sky-300">{fmtUsd(unified.credit_risk.ecl_12m, true)}</dd>
+                      <dd className="text-sky-700 dark:text-sky-300">{fmtUsd(unified.credit_risk.ecl_12m, true)}</dd>
                     </div>
                     <div className="flex justify-between">
                       <dt className="text-ink/55">Vasicek UL (99.9%)</dt>
-                      <dd className="text-amber-300">{fmtUsd(unified.credit_risk.ul_vasicek, true)}</dd>
+                      <dd className="text-amber-700 dark:text-amber-300">{fmtUsd(unified.credit_risk.ul_vasicek, true)}</dd>
                     </div>
                   </dl>
                 </div>
@@ -778,11 +778,11 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                     </div>
                     <div className="flex justify-between">
                       <dt className="text-ink/55">WWR-Adjusted EPE</dt>
-                      <dd className="text-sky-300">{fmtUsd(unified.counterparty_risk.wwr_adjusted_epe, true)}</dd>
+                      <dd className="text-sky-700 dark:text-sky-300">{fmtUsd(unified.counterparty_risk.wwr_adjusted_epe, true)}</dd>
                     </div>
                     <div className="flex justify-between">
                       <dt className="text-ink/55">Peak PFE (99%)</dt>
-                      <dd className="text-rose-300">{fmtUsd(unified.counterparty_risk.peak_pfe, true)}</dd>
+                      <dd className="text-rose-700 dark:text-rose-300">{fmtUsd(unified.counterparty_risk.peak_pfe, true)}</dd>
                     </div>
                   </dl>
                 </div>
@@ -799,11 +799,11 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                     </div>
                     <div className="flex justify-between">
                       <dt className="text-ink/55">Aggregate CS01</dt>
-                      <dd className="text-sky-300">{fmtUsd(unified.credit_spread_risk.total_cs01)}</dd>
+                      <dd className="text-sky-700 dark:text-sky-300">{fmtUsd(unified.credit_spread_risk.total_cs01)}</dd>
                     </div>
                     <div className="flex justify-between">
                       <dt className="text-ink/55">Spread VaR / CVaR</dt>
-                      <dd className="text-amber-300">
+                      <dd className="text-amber-700 dark:text-amber-300">
                         {fmtUsd(unified.credit_spread_risk.spread_var, true)} / {fmtUsd(unified.credit_spread_risk.spread_cvar, true)}
                       </dd>
                     </div>

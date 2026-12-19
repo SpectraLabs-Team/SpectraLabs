@@ -1,5 +1,7 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
+
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
@@ -500,6 +502,7 @@ export function StrategyStudio() {
   };
 
   // Handle Quick Run Backtest
+  const router = useRouter();
   const handleRunBacktest = async () => {
     if (!selectedDatasetId || !selectedVersionForRun) return;
     setIsRunning(true);
@@ -518,7 +521,9 @@ export function StrategyStudio() {
         throw new Error(errJson.message || `Request failed with status ${res.status}`);
       }
       const data = await res.json();
-      setRunMessage(`Backtest Job queued successfully! Job ID: ${data.id}`);
+      setShowRunModal(false);
+      setRunMessage(null);
+      router.push(`/studio?tab=backtests&jobId=${encodeURIComponent(data.id)}`);
     } catch (e) {
       setRunMessage(`Failed to run: ${e instanceof Error ? e.message : 'Unknown error'}`);
     } finally {
@@ -1475,7 +1480,7 @@ export function StrategyStudio() {
                 className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-1.5 text-xs font-semibold text-onaccent hover:brightness-110 disabled:opacity-50"
               >
                 {isRunning ? <Spinner className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5 fill-current" />}
-                Queue Run
+                {isRunning ? 'Queueing...' : 'Queue Run'}
               </button>
             </div>
           </div>

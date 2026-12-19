@@ -115,6 +115,51 @@ const PAIN_COMPARISONS = [
   },
 ];
 
+const PLATFORM_FEATURES = [
+  {
+    name: 'Strategy Studio & Backtester',
+    tag: 'Research & Alpha',
+    href: '/studio?tab=strategies',
+    summary:
+      'Author Python Safe-AST or DSL strategies, clone 5 pre-built Indian F&O templates, and run zero-lookahead backtests with realistic STT, brokerage, and slippage.',
+  },
+  {
+    name: 'Survival Lab & /scorecard',
+    tag: 'Overfitting Defense',
+    href: '/scorecard',
+    summary:
+      'Audit any trade log or strategy with Deflated Sharpe Ratio (DSR), Combinatorial Cross-Validation (PBO/CSCV), 9 robustness checks, and a blind Holdout Vault.',
+  },
+  {
+    name: 'Risk, Stress & Credit Analytics',
+    tag: 'Portfolio Risk',
+    href: '/studio?tab=risk',
+    summary:
+      'Run Monte Carlo VaR/CVaR, Extreme Value Theory tail risk, HMM regimes, plus Credit Risk (PD/LGD/EAD/ECL), Counterparty PFE, and Credit Spread CS01.',
+  },
+  {
+    name: 'Market Intelligence & News',
+    tag: 'Real-Time Feeds',
+    href: '/studio?tab=intelligence',
+    summary:
+      'Track deduplicated US, Indian, and global financial news, Stocks in News rankings, contextual sentiment, SEC EDGAR filings, and return windows around events.',
+  },
+  {
+    name: 'Paper & BYOK Broker Execution',
+    tag: 'Indian & US Markets',
+    href: '/studio?tab=paper',
+    summary:
+      'Test live market charts in simulated paper trading or connect Zerodha Kite, DhanHQ, Groww, or Alpaca via BYOK with pre-trade risk limits and kill switches.',
+  },
+  {
+    name: 'Enterprise Governance & Reporting',
+    tag: 'Institutional',
+    href: '/studio?tab=enterprise',
+    summary:
+      'Dual-control Maker-Checker approvals, RBAC, EOD VaR batch, Order Connectivity staging, Statement Reconciliation, and Basel Traffic Light backtesting.',
+  },
+];
+
 export function StrategyStackBuilder() {
   const prefersReduced = useReducedMotion();
   const [activeIndex, setActiveIndex] = useState(0);
@@ -125,18 +170,61 @@ export function StrategyStackBuilder() {
       {/* Kinetic Marquee / Ribbon */}
       <div className="overflow-hidden border-y border-[#F4F0E8]/10 bg-[#0D0D12] py-3.5">
         <div className="mx-auto flex max-w-[1380px] flex-wrap items-center justify-center gap-x-8 gap-y-2 px-6 font-mono text-[11px] uppercase tracking-[0.22em] text-[#C8A96E]/90 sm:justify-between sm:px-10">
-          <span>01 · Deterministic Rust Core</span>
+          <span>MathVest · Mathematically Invest</span>
           <span className="hidden text-[#F4F0E8]/25 sm:inline">/</span>
-          <span>02 · 9-Check Survival Lab</span>
+          <span>Backtesting &amp; Survival Lab</span>
           <span className="hidden text-[#F4F0E8]/25 sm:inline">/</span>
-          <span>03 · Indian Parquet Data Lake</span>
+          <span>Market &amp; Credit Risk</span>
           <span className="hidden text-[#F4F0E8]/25 lg:inline">/</span>
-          <span className="hidden lg:inline">04 · BYOK Broker Gate</span>
+          <span className="hidden lg:inline">Market Intelligence &amp; BYOK Execution</span>
         </div>
       </div>
 
+      {/* Clear Platform Features Overview */}
+      <section id="features" className="mx-auto max-w-[1380px] px-6 pt-20 pb-8 sm:px-10 sm:pt-24">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-[#C8A96E]">
+              Platform Features
+            </p>
+            <h2 className="mt-3 text-3xl font-semibold tracking-[-0.025em] text-[#F4F0E8] sm:text-4xl">
+              Everything inside{' '}
+              <span className="font-[family-name:var(--font-editorial)] font-normal italic text-[#C8A96E]">
+                MathVest.
+              </span>
+            </h2>
+          </div>
+          <p className="max-w-md text-sm leading-6 text-[#A1A1AA]">
+            One connected workspace spanning strategy research, overfitting defense, portfolio &amp; credit risk, live financial news, and disciplined execution.
+          </p>
+        </div>
+
+        <div className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {PLATFORM_FEATURES.map((feat) => (
+            <Link
+              key={feat.name}
+              href={feat.href}
+              className="group flex flex-col justify-between rounded-2xl border border-[#F4F0E8]/10 bg-[#101015] p-6 transition hover:border-[#C8A96E]/45 hover:bg-[#13131A]"
+            >
+              <div>
+                <span className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-[#C8A96E]">
+                  {feat.tag}
+                </span>
+                <h3 className="mt-2.5 text-lg font-semibold text-[#F4F0E8] group-hover:text-[#C8A96E] transition-colors">
+                  {feat.name}
+                </h3>
+                <p className="mt-2 text-xs leading-5 text-[#A1A1AA]">{feat.summary}</p>
+              </div>
+              <div className="mt-5 inline-flex items-center gap-1.5 font-mono text-[11px] text-[#F4F0E8]/80 group-hover:text-[#C8A96E]">
+                Explore <ArrowUpRight className="h-3.5 w-3.5" />
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
       {/* Interactive 01 / 07 Transparent Architecture Builder (inspired by activbite.com ingredients) */}
-      <section className="mx-auto max-w-[1380px] px-6 py-20 sm:px-10 sm:py-24">
+      <section className="mx-auto max-w-[1380px] px-6 py-16 sm:px-10 sm:py-20">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-[#C8A96E]">

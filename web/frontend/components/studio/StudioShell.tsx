@@ -40,32 +40,32 @@ import {
 
 export type StudioTab = 'overview' | 'intelligence' | 'alpha' | 'risk' | 'risk-center' | 'credit-risk' | 'counterparty-risk' | 'credit-spread-risk' | 'paper' | 'screener' | 'research' | 'portfolio' | 'data' | 'strategies' | 'backtests' | 'optimization' | 'benchmark' | 'registry' | 'enterprise' | 'settings';
 
-export type TabGroup = 'Overview' | 'Research & Strategy' | 'Risk & Execution' | 'System & Data';
+export type TabGroup = 'Research & Discovery' | 'Strategy & Validation' | 'Portfolio & Risk' | 'Execution & Infrastructure';
 
 export const TABS: { id: StudioTab; label: string; short: string; group: TabGroup; summary: string; icon: typeof Cpu }[] = [
-  { id: 'overview', label: 'Workspace Overview', short: 'Overview', group: 'Overview', summary: 'Portfolio health, recent runs, and quick workspace actions.', icon: LayoutDashboard },
-  { id: 'intelligence', label: 'Market Intelligence & News', short: 'Intelligence', group: 'Research & Strategy', summary: 'Real-time financial news, Stocks in News, sentiment, and SEC events.', icon: Newspaper },
-  { id: 'research', label: 'Company Research', short: 'Research', group: 'Research & Strategy', summary: 'SEC EDGAR fundamentals, valuation history, and peer comparisons.', icon: Building2 },
-  { id: 'screener', label: 'Watchlists & Screener', short: 'Screener', group: 'Research & Strategy', summary: 'Filter stocks by technical and fundamental criteria.', icon: Compass },
-  { id: 'strategies', label: 'Strategy Studio', short: 'Strategies', group: 'Research & Strategy', summary: 'Author and validate Python Safe-AST and DSL strategies.', icon: FileCode2 },
-  { id: 'alpha', label: 'Alpha Workbench', short: 'Alpha', group: 'Research & Strategy', summary: 'Evaluate signal IC, decay curves, and quantile spreads.', icon: FlaskConical },
-  { id: 'backtests', label: 'Backtests', short: 'Backtests', group: 'Research & Strategy', summary: 'Zero-lookahead historical simulation and trade attribution.', icon: LineChart },
-  { id: 'optimization', label: 'Optimization Lab', short: 'Optimization', group: 'Research & Strategy', summary: 'Parameter sweeps, walk-forward, DSR/PBO, and Holdout Vault.', icon: Sliders },
-  { id: 'registry', label: 'Experiment Registry', short: 'Experiments', group: 'Research & Strategy', summary: 'Track hypotheses, experiment lineage, and run comparisons.', icon: Database },
-  { id: 'portfolio', label: 'Portfolio Studio', short: 'Portfolio', group: 'Risk & Execution', summary: 'Manage holdings, concentration (HHI), and volatility.', icon: Briefcase },
-  { id: 'risk', label: 'Risk & Stress Lab', short: 'Risk', group: 'Risk & Execution', summary: 'Monte Carlo VaR/CVaR, tail risk, and stress scenarios.', icon: ShieldAlert },
-  { id: 'risk-center', label: 'Risk Center & Controls', short: 'Risk Center', group: 'Risk & Execution', summary: 'Exposure limits, kill switches, and pre-trade risk audits.', icon: ShieldCheck },
-  { id: 'credit-risk', label: 'Credit Risk Analytics', short: 'Credit Risk', group: 'Risk & Execution', summary: 'PD, LGD, EAD, 12m/Lifetime ECL, rating migrations, and stress tests.', icon: Scale },
-  { id: 'counterparty-risk', label: 'Counterparty Credit Risk', short: 'Counterparty', group: 'Risk & Execution', summary: 'Current exposure, PFE, EPE, collateral, netting, and wrong-way risk.', icon: Network },
-  { id: 'credit-spread-risk', label: 'Credit Spread Risk', short: 'Credit Spread', group: 'Risk & Execution', summary: 'Spread duration, CS01, credit spread VaR/CVaR, and shock valuation.', icon: GitCompareArrows },
-  { id: 'paper', label: 'Paper Trading & Execution', short: 'Paper Trading', group: 'Risk & Execution', summary: 'Live market charts, simulated orders, and gap analysis.', icon: TrendingUp },
-  { id: 'data', label: 'Data & Instruments', short: 'Data', group: 'System & Data', summary: 'Datasets, ingest pipelines, options, futures, and bonds.', icon: Database },
-  { id: 'benchmark', label: 'Hardware Benchmarks', short: 'Benchmarks', group: 'System & Data', summary: 'Rust vs. NumPy Monte Carlo throughput and latency benchmarks.', icon: Cpu },
-  { id: 'enterprise', label: 'Enterprise Suite (VPC / FIX / Basel)', short: 'Enterprise', group: 'System & Data', summary: 'VPC Helm, RBAC, Maker-Checker, SR 11-7, FIX, Custody, and Basel.', icon: Building2 },
-  { id: 'settings', label: 'Market Data & Alpaca Settings', short: 'Settings', group: 'System & Data', summary: 'Broker keys, market data feeds, and workspace preferences.', icon: PlugZap },
+  { id: 'overview', label: 'Workspace Overview', short: 'Overview', group: 'Research & Discovery', summary: 'Portfolio health, recent runs, and quick workspace actions.', icon: LayoutDashboard },
+  { id: 'intelligence', label: 'Market Intelligence & News', short: 'Intelligence', group: 'Research & Discovery', summary: 'Real-time financial news, Stocks in News, sentiment, and SEC events.', icon: Newspaper },
+  { id: 'research', label: 'Company Research', short: 'Research', group: 'Research & Discovery', summary: 'SEC EDGAR fundamentals, valuation history, and peer comparisons.', icon: Building2 },
+  { id: 'screener', label: 'Watchlists & Screener', short: 'Screener', group: 'Research & Discovery', summary: 'Filter stocks by technical and fundamental criteria.', icon: Compass },
+  { id: 'strategies', label: 'Strategy Studio', short: 'Strategies', group: 'Strategy & Validation', summary: 'Author and validate Python Safe-AST and DSL strategies.', icon: FileCode2 },
+  { id: 'alpha', label: 'Alpha Workbench', short: 'Alpha', group: 'Research & Discovery', summary: 'Evaluate signal IC, decay curves, and quantile spreads.', icon: FlaskConical },
+  { id: 'backtests', label: 'Backtests', short: 'Backtests', group: 'Strategy & Validation', summary: 'Zero-lookahead historical simulation and trade attribution.', icon: LineChart },
+  { id: 'optimization', label: 'Optimization Lab', short: 'Optimization', group: 'Strategy & Validation', summary: 'Parameter sweeps, walk-forward, DSR/PBO, and Holdout Vault.', icon: Sliders },
+  { id: 'registry', label: 'Experiment Registry', short: 'Experiments', group: 'Strategy & Validation', summary: 'Track hypotheses, experiment lineage, and run comparisons.', icon: Database },
+  { id: 'portfolio', label: 'Portfolio Studio', short: 'Portfolio', group: 'Portfolio & Risk', summary: 'Manage holdings, concentration (HHI), and volatility.', icon: Briefcase },
+  { id: 'risk', label: 'Risk & Stress Lab', short: 'Risk', group: 'Portfolio & Risk', summary: 'Monte Carlo VaR/CVaR, tail risk, and stress scenarios.', icon: ShieldAlert },
+  { id: 'risk-center', label: 'Risk Center & Controls', short: 'Risk Center', group: 'Portfolio & Risk', summary: 'Exposure limits, kill switches, and pre-trade risk audits.', icon: ShieldCheck },
+  { id: 'credit-risk', label: 'Credit Risk Analytics', short: 'Credit Risk', group: 'Portfolio & Risk', summary: 'PD, LGD, EAD, 12m/Lifetime ECL, rating migrations, and stress tests.', icon: Scale },
+  { id: 'counterparty-risk', label: 'Counterparty Credit Risk', short: 'Counterparty', group: 'Portfolio & Risk', summary: 'Current exposure, PFE, EPE, collateral, netting, and wrong-way risk.', icon: Network },
+  { id: 'credit-spread-risk', label: 'Credit Spread Risk', short: 'Credit Spread', group: 'Portfolio & Risk', summary: 'Spread duration, CS01, credit spread VaR/CVaR, and shock valuation.', icon: GitCompareArrows },
+  { id: 'paper', label: 'Paper Trading & Execution', short: 'Paper Trading', group: 'Execution & Infrastructure', summary: 'Live market charts, simulated orders, and gap analysis.', icon: TrendingUp },
+  { id: 'data', label: 'Data & Instruments', short: 'Data', group: 'Execution & Infrastructure', summary: 'Datasets, ingest pipelines, options, futures, and bonds.', icon: Database },
+  { id: 'benchmark', label: 'Hardware Benchmarks', short: 'Benchmarks', group: 'Execution & Infrastructure', summary: 'Rust vs. NumPy Monte Carlo throughput and latency benchmarks.', icon: Cpu },
+  { id: 'enterprise', label: 'Enterprise Suite (VPC / FIX / Basel)', short: 'Enterprise', group: 'Execution & Infrastructure', summary: 'VPC Helm, RBAC, Maker-Checker, SR 11-7, FIX, Custody, and Basel.', icon: Building2 },
+  { id: 'settings', label: 'Market Data & Alpaca Settings', short: 'Settings', group: 'Execution & Infrastructure', summary: 'Broker keys, market data feeds, and workspace preferences.', icon: PlugZap },
 ];
 
-const TAB_GROUPS: TabGroup[] = ['Overview', 'Research & Strategy', 'Risk & Execution', 'System & Data'];
+const TAB_GROUPS: TabGroup[] = ['Research & Discovery', 'Strategy & Validation', 'Portfolio & Risk', 'Execution & Infrastructure'];
 
 const COLLAPSE_KEY = 'spectra-sidebar-collapsed';
 

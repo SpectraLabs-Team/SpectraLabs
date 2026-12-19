@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
@@ -42,7 +43,6 @@ import type { StudioTab } from './StudioShell';
 import {
   DataOriginBanner,
   EmptyUnavailableState,
-  InstitutionalRiskNav,
   MethodologyPanel,
   ObservedVsModelBadge,
   RATING_COLORS,
@@ -52,7 +52,7 @@ import {
   hhiLabel,
 } from './risk/InstitutionalRiskShared';
 
-type CreditSection = 'overview' | 'concentration' | 'migration' | 'stress' | 'facilities' | 'methodology';
+type CreditSection = 'overview' | 'stress' | 'facilities';
 type SortField = 'ead' | 'pd_12m' | 'lgd' | 'ecl_12m' | 'ecl_lifetime' | 'ul_vasicek';
 
 const RATINGS: CreditRating[] = ['AAA', 'AA', 'A', 'BBB', 'BB', 'B', 'CCC', 'D', 'Unrated'];
@@ -98,6 +98,7 @@ const CREDIT_GLOSSARY = [
 
 export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioTab) => void }) {
   const [section, setSection] = useState<CreditSection>('overview');
+  const [activePreset, setActivePreset] = useState<string>('');
   const [facilities, setFacilities] = useState<CreditFacilityInput[]>([]);
   const [dataOrigin, setDataOrigin] = useState<'illustrative_sample' | 'user_input'>('illustrative_sample');
   const [confidence, setConfidence] = useState<number>(0.999);
@@ -301,14 +302,30 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
   }, [analysis]);
 
   return (
-    <div className="space-y-6 pb-12">
-      <InstitutionalRiskNav
-        active="credit-risk"
-        onNavigate={onNavigateTab}
-        moduleTitle="Credit Risk Analytics"
-        subtitle="Institutional default modeling, 12-month & lifetime ECL, Vasicek Unexpected Loss, Markov rating migration, concentration HHI, and portfolio stress testing."
-        actions={
-          <>
+    <div className="space-y-6 pb-12" data-metric="credit_risk_analytics">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="text-xl font-semibold tracking-tight text-ink">Credit Risk Analytics</h2>
+            <Link
+              href="/learn/metrics/credit-risk-analytics"
+              className="inline-flex items-center gap-1 rounded-full border border-ink/15 bg-ink/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-ink/75 transition hover:bg-ink/[0.08] hover:text-ink"
+            >
+              Learn more →
+            </Link>
+            {analysis && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/80 bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-900">
+                {dataOrigin === 'illustrative_sample' ? 'Illustrative Sample' : 'User Book'} ·{' '}
+                {(analysis.summary.completeness_ratio * 100).toFixed(0)}% Complete
+              </span>
+            )}
+          </div>
+          <p className="mt-1 text-sm text-ink/65">
+            Institutional default modeling, 12-month &amp; lifetime ECL, Vasicek Unexpected Loss, Markov rating migration, concentration HHI, and portfolio stress testing.
+          </p>
+        </div>
+        <div className="flex w-full flex-wrap items-center justify-between gap-2 pt-1">
+          <div className="flex flex-wrap items-center gap-2">
             <select
               aria-label="Credit VaR confidence level"
               value={confidence}
@@ -337,17 +354,164 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
               <Plus className="h-3.5 w-3.5" />
               Add Facility
             </button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Load portfolio preset"
+              value={activePreset}
+              onChange={(e) => {
+                const preset = e.target.value;
+                setActivePreset(preset);
+                if (!preset) return;
+                const toFac = (
+                  facility_id: string,
+                  borrower_name: string,
+                  rating: CreditRating,
+                  sector: string,
+                  geography: string,
+                  ead: number,
+                  pd_12m: number,
+                  lgd: number,
+                ): CreditFacilityInput => ({
+                  facility_id,
+                  borrower_id: facility_id,
+                  borrower_name,
+                  rating,
+                  sector,
+                  geography,
+                  stage: 'stage1',
+                  ead,
+                  drawn_amount: ead,
+                  undrawn_commitment: 0,
+                  ccf: 0.5,
+                  pd_12m,
+                  pd_lifetime: null,
+                  lgd,
+                  maturity_years: 3,
+                  effective_interest_rate: 0.05,
+                  asset_correlation: null,
+                  collateral_value: null,
+                  data_origin: 'user_input',
+                });
+                const presets: Record<string, CreditFacilityInput[]> = {
+                  ig: [
+                    toFac('IG-1', 'Alphabet Corp', 'AA', 'Technology', 'North America', 30_000_000, 0.0008, 0.35),
+                    toFac('IG-2', 'Microsoft Corp', 'AAA', 'Technology', 'North America', 25_000_000, 0.0004, 0.30),
+                    toFac('IG-3', 'Johnson & Johnson', 'AAA', 'Healthcare', 'North America', 20_000_000, 0.0005, 0.35),
+                    toFac('IG-4', 'Siemens AG', 'A', 'Industrials', 'Europe', 15_000_000, 0.0022, 0.40),
+                    toFac('IG-5', 'Toyota Motor', 'A', 'Consumer', 'APAC', 10_000_000, 0.0025, 0.40),
+                  ],
+                  hy: [
+                    toFac('HY-1', 'Apex Energy Partners', 'B', 'Energy', 'North America', 22_000_000, 0.048, 0.55),
+                    toFac('HY-2', 'Nordic Shipping Holdings', 'BB', 'Industrials', 'Europe', 18_000_000, 0.019, 0.48),
+                    toFac('HY-3', 'Metro Retail Group', 'B', 'Consumer', 'North America', 16_000_000, 0.055, 0.60),
+                    toFac('HY-4', 'Pacific Telecom Corp', 'BB', 'Telecom', 'APAC', 14_000_000, 0.022, 0.45),
+                  ],
+                  concentrated: [
+                    toFac('CON-1', 'MegaCloud Holdings', 'BBB', 'Technology', 'North America', 45_000_000, 0.0065, 0.45),
+                    toFac('CON-2', 'Global Logistics Co', 'A', 'Industrials', 'Europe', 12_000_000, 0.0022, 0.40),
+                    toFac('CON-3', 'SolarGrid Infrastructure', 'BB', 'Utilities', 'North America', 8_000_000, 0.018, 0.45),
+                  ],
+                };
+                const next = presets[preset];
+                if (next) {
+                  setDataOrigin('user_input');
+                  void runAnalysis(next, confidence, horizonYears);
+                }
+              }}
+              className="rounded-lg border border-ink/15 bg-surface px-2.5 py-1.5 text-xs text-ink"
+            >
+              <option value="">Load Preset…</option>
+              <option value="ig">Investment-Grade Book</option>
+              <option value="hy">High-Yield / Sub-IG Book</option>
+              <option value="concentrated">Concentrated Tech Book</option>
+            </select>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/5 hover:text-ink">
+              Import CSV
+              <input
+                type="file"
+                accept=".csv,text/csv"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    const text = String(reader.result ?? '');
+                    const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+                    if (lines.length < 2) return;
+                    const parsed: CreditFacilityInput[] = [];
+                    for (let i = 1; i < lines.length; i++) {
+                      const cols = lines[i].split(',').map((c) => c.replace(/^"|"$/g, '').trim());
+                      if (cols.length < 8) continue;
+                      const ead = Number(cols[5]);
+                      const pd_12m = Number(cols[6]);
+                      const lgd = Number(cols[7]);
+                      if (!Number.isFinite(ead) || !Number.isFinite(pd_12m) || !Number.isFinite(lgd)) continue;
+                      const fid = cols[0] || `FAC-${i}`;
+                      parsed.push({
+                        facility_id: fid,
+                        borrower_id: fid,
+                        borrower_name: cols[1] || `Borrower ${i}`,
+                        rating: (RATINGS.includes(cols[2] as CreditRating) ? cols[2] : 'BBB') as CreditRating,
+                        sector: cols[3] || 'Corporate',
+                        geography: cols[4] || 'Global',
+                        stage: 'stage1',
+                        ead,
+                        drawn_amount: ead,
+                        undrawn_commitment: 0,
+                        ccf: 0.5,
+                        pd_12m,
+                        pd_lifetime: null,
+                        lgd,
+                        maturity_years: 3,
+                        effective_interest_rate: 0.05,
+                        asset_correlation: null,
+                        collateral_value: null,
+                        data_origin: 'user_input',
+                      });
+                    }
+                    if (parsed.length > 0) {
+                      setDataOrigin('user_input');
+                      void runAnalysis(parsed, confidence, horizonYears);
+                    }
+                  };
+                  reader.readAsText(file);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => {
+                const header = 'facility_id,borrower_name,rating,sector,geography,ead,pd_12m,lgd';
+                const rows = facilities.map((f) =>
+                  [f.facility_id, `"${(f.borrower_name ?? '').replace(/"/g, '""')}"`, f.rating, f.sector, f.geography, f.ead, f.pd_12m, f.lgd].join(',')
+                );
+                const blob = new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'credit-risk-facilities.csv';
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/5 hover:text-ink"
+            >
+              Export CSV
+            </button>
             <button
               type="button"
               onClick={() => void loadSampleBook()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-accent/35 bg-accent/15 px-3 py-1.5 text-xs font-medium text-ink transition hover:bg-accent/25"
+              title="Reload Sample Book"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-2.5 py-1.5 text-xs font-medium text-ink/75 transition hover:bg-ink/5 hover:text-ink"
             >
               <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
-              Reload Sample Book
+              Reset
             </button>
-          </>
-        }
-      />
+          </div>
+        </div>
+      </div>
 
       {showAddForm && (
         <form
@@ -459,32 +623,18 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
 
       {analysis && (
         <>
-          <DataOriginBanner
-            origin={dataOrigin}
-            completenessRatio={analysis.summary.completeness_ratio}
-            incompleteCount={analysis.summary.incomplete_count}
-            warnings={analysis.warnings}
-          />
-
-          {/* KPI Strip */}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
+          {/* KPI Strip (4 focused cards) */}
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <RiskKpiCard
               label="Total Exposure at Default (EAD)"
               value={fmtUsd(analysis.summary.total_ead, true)}
-              subtext={`${analysis.summary.facility_count} active facilities`}
+              subtext={`${analysis.summary.facility_count} facilities · Avg PD ${fmtPct(analysis.summary.weighted_avg_pd_12m, 2)} / LGD ${fmtPct(analysis.summary.weighted_avg_lgd, 1)}`}
               badge={dataOrigin === 'illustrative_sample' ? 'sample' : 'user'}
             />
             <RiskKpiCard
               label="12-Month ECL"
               value={fmtUsd(analysis.summary.total_ecl_12m, true)}
-              subtext={`Loss rate: ${fmtPct(analysis.summary.expected_loss_rate, 3)}`}
-              badge="model"
-              tone="accent"
-            />
-            <RiskKpiCard
-              label="Lifetime ECL (Discounted)"
-              value={fmtUsd(analysis.summary.total_ecl_lifetime, true)}
-              subtext={`Stage-active ECL: ${fmtUsd(analysis.summary.total_ecl_stage_active, true)}`}
+              subtext={`Loss rate: ${fmtPct(analysis.summary.expected_loss_rate, 3)} · Lifetime: ${fmtUsd(analysis.summary.total_ecl_lifetime, true)}`}
               badge="model"
             />
             <RiskKpiCard
@@ -492,33 +642,60 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
               value={fmtUsd(analysis.summary.total_ul_vasicek, true)}
               subtext={`Credit VaR: ${fmtUsd(analysis.summary.total_credit_var, true)}`}
               badge="model"
-              tone="warning"
-            />
-            <RiskKpiCard
-              label="Weighted Avg PD / LGD"
-              value={`${fmtPct(analysis.summary.weighted_avg_pd_12m, 2)} / ${fmtPct(analysis.summary.weighted_avg_lgd, 1)}`}
-              subtext={`Lifetime PD: ${fmtPct(analysis.summary.weighted_avg_pd_lifetime, 2)}`}
-              badge={dataOrigin === 'illustrative_sample' ? 'sample' : 'observed'}
             />
             <RiskKpiCard
               label="Borrower HHI"
               value={analysis.concentration.borrower_hhi.toFixed(3)}
               subtext={`${hhiLabel(analysis.concentration.borrower_hhi)} · Top 1: ${fmtPct(analysis.concentration.top_1_borrower_share, 1)}`}
               badge="observed"
-              tone={analysis.concentration.borrower_hhi >= 0.25 ? 'danger' : 'profit'}
             />
           </div>
 
-          {/* Sub-module Tabs */}
+          {/* Plain-English Risk Summary & Breach Flags */}
+          {(() => {
+            const totalEad = analysis.summary.total_ead || 1;
+            const igEad = analysis.facilities
+              .filter((f) => ['AAA', 'AA', 'A', 'BBB'].includes(f.rating))
+              .reduce((acc, f) => acc + f.ead, 0);
+            const subIgEad = analysis.facilities
+              .filter((f) => ['BB', 'B'].includes(f.rating))
+              .reduce((acc, f) => acc + f.ead, 0);
+            const igShare = (igEad / totalEad) * 100;
+            const subIgShare = subIgEad / totalEad;
+            const top1Breach = analysis.concentration.top_1_borrower_share > 0.15;
+            const subIgBreach = subIgShare > 0.20;
+            return (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 bg-ink/[0.02] px-4 py-2.5 text-xs text-ink/80">
+                <span>
+                  <strong className="font-semibold text-ink">Portfolio Summary:</strong>{' '}
+                  {igShare.toFixed(0)}% of exposure is Investment Grade (AAA–BBB); 12M expected loss is{' '}
+                  {fmtPct(analysis.summary.expected_loss_rate, 2)} of EAD.
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {top1Breach && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 font-medium text-amber-900">
+                      <AlertTriangle className="h-3 w-3" />
+                      Single-Borrower &gt; 15% ({fmtPct(analysis.concentration.top_1_borrower_share, 1)})
+                    </span>
+                  )}
+                  {subIgBreach && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-100 px-2.5 py-0.5 font-medium text-rose-900">
+                      <ShieldAlert className="h-3 w-3" />
+                      Sub-IG (BB/B) &gt; 20% ({(subIgShare * 100).toFixed(1)}%)
+                    </span>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* Consolidated 3-View Sub-module Tabs */}
           <div className="flex flex-wrap gap-1.5 border-b border-ink/[0.08] pb-2">
             {(
               [
-                { id: 'overview', label: 'Rating Distribution & ECL' },
-                { id: 'concentration', label: 'Concentration (Sector / Geo)' },
-                { id: 'migration', label: 'Rating Migration Matrix' },
-                { id: 'stress', label: 'Stress Testing' },
-                { id: 'facilities', label: `Facility Drill-Down (${analysis.facilities.length})` },
-                { id: 'methodology', label: 'Methodology & Assumptions' },
+                { id: 'overview', label: 'Portfolio Overview' },
+                { id: 'stress', label: 'Stress & Migration' },
+                { id: 'facilities', label: `Facilities & Methodology (${analysis.facilities.length})` },
               ] as { id: CreditSection; label: string }[]
             ).map((t) => (
               <button
@@ -526,10 +703,10 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                 type="button"
                 onClick={() => setSection(t.id)}
                 className={cn(
-                  'rounded-lg px-3 py-1.5 text-xs font-medium transition',
+                  'whitespace-nowrap border-b-2 px-3 py-2 text-xs transition',
                   section === t.id
-                    ? 'bg-accent text-onaccent shadow-glow'
-                    : 'text-ink/60 hover:bg-ink/[0.05] hover:text-ink',
+                    ? 'border-ink font-semibold text-ink'
+                    : 'border-transparent text-ink/55 hover:border-ink/20 hover:text-ink',
                 )}
               >
                 {t.label}
@@ -553,18 +730,19 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                     <BarChart data={ratingChartData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
                       <XAxis dataKey="rating" stroke="#94a3b8" fontSize={11} />
-                      <YAxis stroke="#94a3b8" fontSize={11} unit="M" />
+                      <YAxis yAxisId="ead" stroke="#94a3b8" fontSize={11} unit="M" />
+                      <YAxis yAxisId="ul" orientation="right" stroke="#f59e0b" fontSize={11} unit="M" />
                       <Tooltip
                         contentStyle={{ backgroundColor: '#0b0f19', borderColor: 'rgba(255,255,255,0.12)', fontSize: 12 }}
                         formatter={(value: unknown, name: unknown) => [`$${Number(value).toFixed(2)}M`, String(name)]}
                       />
                       <Legend wrapperStyle={{ fontSize: 11 }} />
-                      <Bar dataKey="eadM" name="EAD ($M)" radius={[4, 4, 0, 0]}>
+                      <Bar yAxisId="ead" dataKey="eadM" name="EAD ($M)" radius={[4, 4, 0, 0]}>
                         {ratingChartData.map((entry) => (
                           <Cell key={entry.rating} fill={RATING_COLORS[entry.rating] ?? '#60a5fa'} />
                         ))}
                       </Bar>
-                      <Bar dataKey="ulM" name="Unexpected Loss ($M)" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                      <Bar yAxisId="ul" dataKey="ulM" name="Unexpected Loss ($M)" fill="#f59e0b" radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -598,8 +776,8 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
             </div>
           )}
 
-          {/* Section 2: Concentration Analysis */}
-          {section === 'concentration' && (
+          {/* Section 2: Concentration Analysis (inside Portfolio Overview) */}
+          {section === 'overview' && (
             <div className="grid gap-5 lg:grid-cols-3">
               {[
                 {
@@ -644,7 +822,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                           </div>
                           <div className="h-1.5 w-full overflow-hidden rounded-full bg-ink/[0.08]">
                             <div
-                              className="h-full rounded-full bg-accent"
+                              className="h-full rounded-full bg-sky-600/75"
                               style={{ width: `${Math.min(100, row.ead_share * 100)}%` }}
                             />
                           </div>
@@ -661,8 +839,8 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
             </div>
           )}
 
-          {/* Section 3: Rating Migration & Transition Matrix */}
-          {section === 'migration' && (
+          {/* Section 3: Rating Migration & Transition Matrix (inside Stress & Migration) */}
+          {section === 'stress' && (
             <div className="space-y-5">
               <div className="grid gap-4 sm:grid-cols-4">
                 <RiskKpiCard
@@ -745,7 +923,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                                 className={cn(
                                   'px-1.5 py-1.5',
                                   isDiag && 'bg-accent/15 font-semibold text-ink',
-                                  isDefault && !isDiag && 'bg-rose-500/15 text-rose-300',
+                                  isDefault && !isDiag && 'bg-rose-500/15 text-rose-700 dark:text-rose-300',
                                   !isDiag && !isDefault && 'text-ink/65',
                                 )}
                               >
@@ -868,7 +1046,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                           <h4 className="text-xs font-semibold text-ink">{s.scenario.name}</h4>
                           <p className="mt-0.5 text-[11px] text-ink/55">{s.scenario.description}</p>
                         </div>
-                        <span className="rounded border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 font-mono text-[10px] text-rose-300">
+                        <span className="rounded border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 font-mono text-[10px] text-rose-700 dark:text-rose-300">
                           +{fmtPct(s.ecl_12m_pct_change, 1)} ECL
                         </span>
                       </div>
@@ -883,7 +1061,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                         </div>
                         <div>
                           <span className="block text-[10px] text-ink/45">Stressed Credit VaR</span>
-                          <span className="font-semibold text-amber-300">{fmtUsd(s.stressed_credit_var, true)}</span>
+                          <span className="font-semibold text-amber-700 dark:text-amber-300">{fmtUsd(s.stressed_credit_var, true)}</span>
                         </div>
                       </div>
                     </div>
@@ -998,9 +1176,9 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                             <td className="px-3 py-3 text-right font-mono">{fmtUsd(f.ead, true)}</td>
                             <td className="px-3 py-3 text-right font-mono">{fmtPct(f.pd_12m, 2)}</td>
                             <td className="px-3 py-3 text-right font-mono">{fmtPct(f.lgd, 1)}</td>
-                            <td className="px-3 py-3 text-right font-mono text-sky-300">{fmtUsd(f.ecl_12m)}</td>
+                            <td className="px-3 py-3 text-right font-mono text-sky-700 dark:text-sky-300">{fmtUsd(f.ecl_12m)}</td>
                             <td className="px-3 py-3 text-right font-mono">{fmtUsd(f.ecl_lifetime)}</td>
-                            <td className="px-4 py-3 text-right font-mono text-amber-300">{fmtUsd(f.ul_vasicek, true)}</td>
+                            <td className="px-4 py-3 text-right font-mono text-amber-700 dark:text-amber-300">{fmtUsd(f.ul_vasicek, true)}</td>
                           </tr>
                           {isExpanded && (
                             <tr className="border-b border-ink/[0.06] bg-ink/[0.025]">
@@ -1035,11 +1213,13 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
             </div>
           )}
 
-          {/* Section 6: Methodology & Assumptions */}
-          {section === 'methodology' && (
+          {/* Section 6: Methodology & Assumptions (inside Facilities & Methodology) */}
+          {section === 'facilities' && (
             <MethodologyPanel
               title="Credit Risk Quantitative Methodology & Assumptions"
-              assumptions={analysis.model_assumptions}
+              assumptions={analysis.model_assumptions.map((a) =>
+                a.replace(/Ã—/g, '×').replace(/âˆˆ/g, '∈'),
+              )}
               glossary={CREDIT_GLOSSARY}
             />
           )}

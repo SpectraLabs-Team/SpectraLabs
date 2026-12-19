@@ -283,6 +283,86 @@ export function RiskCenter() {
     }
   };
 
+  const [editingLimitKey, setEditingLimitKey] = useState<keyof typeof limitsForm | null>(null);
+  const [editingLimitVal, setEditingLimitVal] = useState('');
+
+  const saveSingleLimit = async (field: keyof typeof limitsForm, raw: string) => {
+    const num = Number(raw);
+    if (!Number.isFinite(num) || num <= 0) {
+      setError('Limit must be a positive number.');
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const nextForm = { ...limitsForm, [field]: num };
+      setLimitsForm(nextForm);
+      const updated = await upsertRiskLimits({ strategy_id: null, ...nextForm });
+      setLimits(updated);
+      setEditingLimitKey(null);
+      setSuccess('Risk limit updated.');
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update risk limit.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const renderLimitEditor = (field: keyof typeof limitsForm, currentVal: number, display: string) => {
+    if (editingLimitKey === field) {
+      return (
+        <span className="inline-flex items-center gap-1">
+          <input
+            type="number"
+            step="any"
+            value={editingLimitVal}
+            onChange={(e) => setEditingLimitVal(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                void saveSingleLimit(field, editingLimitVal);
+              } else if (e.key === 'Escape') {
+                setEditingLimitKey(null);
+              }
+            }}
+            className="w-24 rounded border border-accent/50 bg-panel px-1.5 py-0.5 font-mono text-xs text-ink outline-none"
+            autoFocus
+          />
+          <button
+            type="button"
+            onClick={() => void saveSingleLimit(field, editingLimitVal)}
+            className="rounded bg-accent/20 px-1.5 py-0.5 text-[10px] font-semibold text-ink hover:bg-accent/30"
+          >
+            Save
+          </button>
+          <button
+            type="button"
+            onClick={() => setEditingLimitKey(null)}
+            className="rounded px-1 py-0.5 text-[10px] text-ink/50 hover:text-ink"
+          >
+            ✕
+          </button>
+        </span>
+      );
+    }
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          setEditingLimitKey(field);
+          setEditingLimitVal(String(currentVal));
+        }}
+        title="Click to edit limit"
+        className="inline-flex items-center gap-1 rounded px-1 py-0.5 text-xs font-mono text-ink/50 transition hover:bg-ink/[0.06] hover:text-ink"
+      >
+        <span>{display}</span>
+        <span className="text-[10px]">✎</span>
+      </button>
+    );
+  };
+
   const handleRunSimulation = async (e: React.FormEvent) => {
     e.preventDefault();
     setSimEvaluating(true);
@@ -574,7 +654,7 @@ export function RiskCenter() {
                 </span>
                 <InfoTip metric="gross_exposure" label="Gross exposure" className="self-center" />
                 <span className="text-xs font-mono text-ink/40">
-                  / {formatCurrency(effectiveMetrics?.gross_exposure_limit ?? 1_000_000)}
+                  / {renderLimitEditor('max_gross_exposure', effectiveMetrics?.gross_exposure_limit ?? limitsForm.max_gross_exposure, formatCurrency(effectiveMetrics?.gross_exposure_limit ?? 1_000_000))}
                 </span>
               </div>
               <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-ink/10">

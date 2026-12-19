@@ -352,7 +352,7 @@ export function OptimizationLab() {
             type="button"
             onClick={() => setActiveTab('sweeps')}
             className={cn(
-              'flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition',
+              'flex whitespace-nowrap items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition',
               activeTab === 'sweeps' ? 'bg-accent text-onaccent shadow-sm' : 'text-ink/60 hover:text-ink'
             )}
           >
@@ -363,7 +363,7 @@ export function OptimizationLab() {
             type="button"
             onClick={() => setActiveTab('walkforward')}
             className={cn(
-              'flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition',
+              'flex whitespace-nowrap items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition',
               activeTab === 'walkforward' ? 'bg-accent text-onaccent shadow-sm' : 'text-ink/60 hover:text-ink'
             )}
           >
@@ -374,7 +374,7 @@ export function OptimizationLab() {
             type="button"
             onClick={() => setActiveTab('overfitting')}
             className={cn(
-              'flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition',
+              'flex whitespace-nowrap items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition',
               activeTab === 'overfitting' ? 'bg-accent text-onaccent shadow-sm' : 'text-ink/60 hover:text-ink'
             )}
           >
@@ -385,7 +385,7 @@ export function OptimizationLab() {
             type="button"
             onClick={() => setActiveTab('holdout')}
             className={cn(
-              'flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition',
+              'flex whitespace-nowrap items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition',
               activeTab === 'holdout' ? 'bg-accent text-onaccent shadow-sm' : 'text-ink/60 hover:text-ink'
             )}
           >

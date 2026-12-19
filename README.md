@@ -1,6 +1,6 @@
 # Spectra Labs
 
-Evidence-first quantitative research and portfolio-risk platform, written in Rust.
+Evidence- first quantitative research and portfolio-risk platform, written in Rust.
 
 This repository combines and ports the two earlier C++ codebases into one Rust workspace:
 

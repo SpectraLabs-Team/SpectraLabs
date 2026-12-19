@@ -936,6 +936,69 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                                     <span className="text-ink/50">Spread CVaR:</span>{' '}
                                     <span className="font-mono text-ink">{fmtUsd(p.spread_cvar, true)}</span>
                                   </div>
+                                  <div className="flex flex-wrap items-center justify-end gap-2">
+                                    <label className="inline-flex items-center gap-1 text-[11px] text-ink/60">
+                                      OAS(bps)
+                                      <input
+                                        type="number"
+                                        step="5"
+                                        min="0"
+                                        defaultValue={p.current_oas_bps.toFixed(0)}
+                                        onBlur={(e) => {
+                                          const val = Number(e.target.value);
+                                          if (!Number.isFinite(val) || val < 0 || !analysis) return;
+                                          setAnalysis({
+                                            ...analysis,
+                                            positions: analysis.positions.map((item) =>
+                                              item.instrument_id === p.instrument_id
+                                                ? { ...item, current_oas_bps: val }
+                                                : item,
+                                            ),
+                                          });
+                                        }}
+                                        className="w-16 rounded-md border border-ink/15 bg-surface px-1.5 py-0.5 font-mono text-[11px] text-ink"
+                                      />
+                                    </label>
+                                    <select
+                                      aria-label={`Edit rating for ${p.issuer}`}
+                                      value={p.rating}
+                                      onChange={(e) => {
+                                        if (!analysis) return;
+                                        const nextRating = e.target.value;
+                                        setAnalysis({
+                                          ...analysis,
+                                          positions: analysis.positions.map((item) =>
+                                            item.instrument_id === p.instrument_id
+                                              ? { ...item, rating: nextRating }
+                                              : item,
+                                          ),
+                                        });
+                                      }}
+                                      className="rounded-md border border-ink/15 bg-surface px-2 py-0.5 text-[11px] text-ink"
+                                    >
+                                      {['AAA', 'AA', 'A', 'BBB', 'BB', 'B'].map((r) => (
+                                        <option key={r} value={r}>
+                                          {r}
+                                        </option>
+                                      ))}
+                                    </select>
+                                    <button
+                                      type="button"
+                                      disabled={!analysis || analysis.positions.length <= 1}
+                                      onClick={() => {
+                                        if (!analysis || analysis.positions.length <= 1) return;
+                                        setAnalysis({
+                                          ...analysis,
+                                          positions: analysis.positions.filter(
+                                            (item) => item.instrument_id !== p.instrument_id,
+                                          ),
+                                        });
+                                      }}
+                                      className="inline-flex items-center gap-1 rounded-md border border-rose-300 bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-800 transition hover:bg-rose-100 disabled:opacity-40"
+                                    >
+                                      Remove
+                                    </button>
+                                  </div>
                                   <div>
                                     <span className="text-ink/50">Historical Pctile:</span>{' '}
                                     <span className="font-mono text-ink">

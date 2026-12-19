@@ -555,13 +555,19 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 </span>
               )}
               {analysis.summary.top_1_counterparty_share > 0.25 && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 font-medium text-amber-900">
+                <span
+                  title="Action: Diversify OTC trades across more counterparties or post CSA collateral"
+                  className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 font-medium text-amber-900"
+                >
                   <AlertTriangle className="h-3 w-3" />
                   Top-1 Counterparty &gt; 25% ({fmtPct(analysis.summary.top_1_counterparty_share, 1)})
                 </span>
               )}
               {analysis.summary.wwr_uplift_pct > 0.2 && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-100 px-2.5 py-0.5 font-medium text-rose-900">
+                <span
+                  title="Action: Tighten CSA haircuts or reduce correlated wrong-way exposure"
+                  className="inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-100 px-2.5 py-0.5 font-medium text-rose-900"
+                >
                   <ShieldAlert className="h-3 w-3" />
                   Wrong-Way Risk (WWR) Uplift &gt; 20% (+{fmtPct(analysis.summary.wwr_uplift_pct, 1)})
                 </span>

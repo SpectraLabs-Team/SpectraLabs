@@ -769,13 +769,19 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {top1Breach && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 font-medium text-amber-900">
+                    <span
+                      title="Action: Trim top borrower exposure or add collateral/guarantees"
+                      className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 font-medium text-amber-900"
+                    >
                       <AlertTriangle className="h-3 w-3" />
                       Single-Borrower &gt; 15% ({fmtPct(analysis.concentration.top_1_borrower_share, 1)})
                     </span>
                   )}
                   {subIgBreach && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-100 px-2.5 py-0.5 font-medium text-rose-900">
+                    <span
+                      title="Action: Reduce BB/B exposure or increase credit reserves"
+                      className="inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-100 px-2.5 py-0.5 font-medium text-rose-900"
+                    >
                       <ShieldAlert className="h-3 w-3" />
                       Sub-IG (BB/B) &gt; 20% ({(subIgShare * 100).toFixed(1)}%)
                     </span>

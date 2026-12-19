@@ -548,6 +548,11 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               {fmtPct(analysis.summary.collateral_coverage_pct, 1)}.
             </span>
             <div className="flex flex-wrap gap-1.5">
+              {(whatIfVolPct !== 0 || whatIfHaircutPct !== 0) && (
+                <span className="rounded-full border border-sky-300 bg-sky-100 px-2.5 py-0.5 font-mono text-[11px] font-medium text-sky-900 dark:border-sky-700/60 dark:bg-sky-950/60 dark:text-sky-200">
+                  What-If: Vol +{whatIfVolPct}% · Haircut +{whatIfHaircutPct}%
+                </span>
+              )}
               {analysis.summary.top_1_counterparty_share > 0.25 && (
                 <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 font-medium text-amber-900">
                   <AlertTriangle className="h-3 w-3" />

@@ -403,3 +403,23 @@ export function exportRowsToCsv(
   a.click();
   URL.revokeObjectURL(url);
 }
+
+export function QuickTipBanner({ tip }: { tip: string }) {
+  const [dismissed, setDismissed] = useState(false);
+  if (dismissed) return null;
+  return (
+    <div className="flex items-center justify-between gap-2 rounded-lg border border-ink/[0.08] bg-ink/[0.02] px-3 py-1.5 text-[11px] text-ink/65">
+      <span>
+        <strong className="font-medium text-ink/80">Tip:</strong> {tip}
+      </span>
+      <button
+        type="button"
+        onClick={() => setDismissed(true)}
+        aria-label="Dismiss tip"
+        className="rounded px-1.5 py-0.5 text-ink/45 transition hover:bg-ink/10 hover:text-ink"
+      >
+        ×
+      </button>
+    </div>
+  );
+}

@@ -513,7 +513,7 @@ export function EnterpriseSuite() {
   return (
     <div className="space-y-6 pb-12">
       <QuickTipBanner tip="Switch operational tabs below to inspect Governance, End-of-Day Risk, Order Connectivity, Reconciliation, or Regulatory Backtesting." />
-      <div className="sticky top-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 border-l-4 border-l-sky-500 bg-sky-500/[0.06] px-4 py-2.5 text-xs text-ink/80 backdrop-blur-md">
+      <div className="sticky top-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 border-l-4 border-l-sky-500 bg-surface px-4 py-2.5 text-xs text-ink/80 shadow-sm">
         <span>
           <strong className="font-semibold text-ink">Bottom Line:</strong>{' '}
           Centralized institutional controls for Risk, Compliance &amp; Operations—unconfigured external feeds are flagged honestly per module.{' '}
@@ -610,7 +610,7 @@ export function EnterpriseSuite() {
                 setExecutiveView(false);
                 setArea(t.id);
               }}
-              className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-4 text-left transition hover:border-sky-500/40 hover:bg-sky-500/[0.03] hover:shadow-sm"
+              className="rounded-2xl border border-ink/[0.08] bg-surface/80 p-4 text-left transition hover:border-ink/25 hover:bg-surface hover:shadow-sm"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-2 text-xs font-semibold text-ink">

@@ -354,12 +354,6 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
             >
               Learn more →
             </Link>
-            {analysis && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/80 bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-900">
-                {dataOrigin === 'illustrative_sample' ? 'Illustrative Sample' : 'User Book'} ·{' '}
-                {(analysis.summary.completeness_ratio * 100).toFixed(0)}% Complete
-              </span>
-            )}
           </div>
           <p className="mt-1 text-sm text-ink/65">
             Institutional default modeling, 12-month &amp; lifetime ECL, Vasicek Unexpected Loss, Markov rating migration, concentration HHI, and portfolio stress testing.

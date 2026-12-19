@@ -253,11 +253,6 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
             >
               Learn more →
             </Link>
-            {analysis && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/80 bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/60 dark:text-amber-200">
-                Illustrative Sample · {(analysis.summary.completeness_ratio * 100).toFixed(0)}% Complete
-              </span>
-            )}
           </div>
           <p className="mt-1 text-sm text-ink/65">
             OAS monitoring, Spread Duration, CS01 sensitivity, historical spread movement &amp; VaR/CVaR, rating/sector spread comparisons, and convexity-adjusted MtM stress testing.

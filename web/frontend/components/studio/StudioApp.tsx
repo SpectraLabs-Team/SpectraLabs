@@ -23,6 +23,7 @@ import { CounterpartyRiskLab } from './CounterpartyRiskLab';
 import { CreditSpreadRiskLab } from './CreditSpreadRiskLab';
 import { StrategyStudio } from './StrategyStudio';
 import { EnterpriseSuite } from './EnterpriseSuite';
+import { MarketIntelligence } from './MarketIntelligence';
 import { OnboardingProvider } from '@/components/onboarding/OnboardingTour';
 import { StudioShell, TABS, type StudioTab } from './StudioShell';
 import { ProfileCompletionGate } from '@/components/auth/ProfileCompletionGate';
@@ -50,6 +51,7 @@ export function StudioApp() {
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={tab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.18 }}>
             {tab === 'overview' && <OverviewDashboard onTab={setTab} onSelectRun={selectRun} />}
+            {tab === 'intelligence' && <MarketIntelligence onNavigateTab={setTab} />}
             {tab === 'alpha' && <AlphaWorkbench />}
             {tab === 'risk' && <RiskLab />}
             {tab === 'risk-center' && <RiskCenter />}

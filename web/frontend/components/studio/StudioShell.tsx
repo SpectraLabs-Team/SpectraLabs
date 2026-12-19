@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { BookOpen, Bot, Briefcase, Building2, ChevronDown, ChevronsLeft, ChevronsRight, Compass, Cpu, CreditCard, Database, Eye, EyeOff, FileCode2, FlaskConical, GitCompareArrows, LayoutDashboard, LineChart, Lock, LogOut, Menu, Network, PlugZap, RotateCcw, Scale, ShieldAlert, ShieldCheck, Sliders, Sparkles, TrendingUp, X } from 'lucide-react';
+import { BookOpen, Bot, Briefcase, Building2, ChevronDown, ChevronsLeft, ChevronsRight, Compass, Cpu, CreditCard, Database, Eye, EyeOff, FileCode2, FlaskConical, GitCompareArrows, LayoutDashboard, LineChart, Lock, LogOut, Menu, Network, Newspaper, PlugZap, RotateCcw, Scale, ShieldAlert, ShieldCheck, Sliders, Sparkles, TrendingUp, X } from 'lucide-react';
 import { RolePill } from '@/components/landing/Header';
 import { HelpMenu } from '@/components/onboarding/HelpMenu';
 import { useTour } from '@/components/onboarding/OnboardingTour';
@@ -38,12 +38,13 @@ import {
   type WorkspacePrefs,
 } from '@/lib/workspacePersona';
 
-export type StudioTab = 'overview' | 'alpha' | 'risk' | 'risk-center' | 'credit-risk' | 'counterparty-risk' | 'credit-spread-risk' | 'paper' | 'screener' | 'research' | 'portfolio' | 'data' | 'strategies' | 'backtests' | 'optimization' | 'benchmark' | 'registry' | 'enterprise' | 'settings';
+export type StudioTab = 'overview' | 'intelligence' | 'alpha' | 'risk' | 'risk-center' | 'credit-risk' | 'counterparty-risk' | 'credit-spread-risk' | 'paper' | 'screener' | 'research' | 'portfolio' | 'data' | 'strategies' | 'backtests' | 'optimization' | 'benchmark' | 'registry' | 'enterprise' | 'settings';
 
 export type TabGroup = 'Research & Discovery' | 'Strategy & Validation' | 'Portfolio & Risk' | 'Execution & Infrastructure';
 
 export const TABS: { id: StudioTab; label: string; short: string; group: TabGroup; summary: string; icon: typeof Cpu }[] = [
   { id: 'overview', label: 'Workspace Overview', short: 'Overview', group: 'Research & Discovery', summary: 'Portfolio health, recent runs, and quick workspace actions.', icon: LayoutDashboard },
+  { id: 'intelligence', label: 'Market Intelligence & News', short: 'Intelligence', group: 'Research & Discovery', summary: 'Real-time financial news, Stocks in News, sentiment, and SEC events.', icon: Newspaper },
   { id: 'research', label: 'Company Research', short: 'Research', group: 'Research & Discovery', summary: 'SEC EDGAR fundamentals, valuation history, and peer comparisons.', icon: Building2 },
   { id: 'screener', label: 'Watchlists & Screener', short: 'Screener', group: 'Research & Discovery', summary: 'Filter stocks by technical and fundamental criteria.', icon: Compass },
   { id: 'strategies', label: 'Strategy Studio', short: 'Strategies', group: 'Strategy & Validation', summary: 'Author and validate Python Safe-AST and DSL strategies.', icon: FileCode2 },

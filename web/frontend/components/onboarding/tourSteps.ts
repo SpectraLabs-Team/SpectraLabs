@@ -209,6 +209,15 @@ export const MAIN_TOUR: TourStep[] = [
     side: 'right',
   },
   {
+    id: 'intelligence',
+    tab: 'intelligence',
+    requiresTab: 'intelligence',
+    title: 'Market Intelligence & News',
+    body: 'Track trending financial news, stocks in the news, entity-resolved company sentiment, and SEC/NSE/BSE corporate events from verified market feeds.',
+    targets: ['nav-intelligence', 'studio-main'],
+    side: 'right',
+  },
+  {
     id: 'learn',
     title: 'The Learning Center',
     body: 'Lessons on trading concepts and how simulations work, plus the Metric library: every metric in the Studio, with its formula, example and limitations. Open it from here or from the Help menu, where you can also take this tour again.',

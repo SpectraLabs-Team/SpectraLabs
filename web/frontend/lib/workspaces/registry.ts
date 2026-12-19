@@ -289,6 +289,19 @@ export const WORKSPACES: Record<StudioTab, WorkspaceGuide> = {
       { title: 'Trading Fundamentals: Liquidity', href: '/learn/fundamentals/liquidity' },
     ],
   },
+  intelligence: {
+    purpose: 'Track real-time polling financial news, Stocks in News, contextual sentiment, SEC EDGAR corporate filings, and price/volume movement windows around news.',
+    steps: [
+      'Filter Trending News by market (US, India, Global), category, or ticker search.',
+      'Open Stocks in News to rank equities by media coverage and sentiment split.',
+      'Drill into any ticker for Company News, SEC EDGAR filings, and return windows.',
+    ],
+    inputs: ['Market filter, category, ticker symbol, or search query.'],
+    controls: ['Market & Category filters: scope headlines.', 'Rank by: sorts Stocks in News.', 'Analyze: drills into Company News and impact windows.'],
+    outputs: ['Deduplicated articles, entity mentions, sentiment scores, and price window metrics.'],
+    pitfalls: ['News mention count and sentiment reflect media attention only and never guarantee future price direction.'],
+    lessons: [{ title: 'Trading Fundamentals: Liquidity', href: '/learn/fundamentals/liquidity' }],
+  },
   research: {
     purpose: "Look up one company's statements, tie-out checks, ratios with their formulas, peers, valuation history and health scorecard, as known on a date.",
     steps: [

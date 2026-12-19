@@ -301,7 +301,16 @@ export function MethodologyPanel({
         </div>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-[11px] text-ink/65">
           {assumptions.map((a, idx) => (
-            <li key={idx}>{a}</li>
+            <li key={idx}>
+              {a
+                .replace(/Ã—/g, '×')
+                .replace(/âˆˆ/g, '∈')
+                .replace(/Î”/g, 'Δ')
+                .replace(/âˆ’/g, '−')
+                .replace(/Â·/g, '·')
+                .replace(/Â²/g, '²')
+                .replace(/âˆš/g, '√')}
+            </li>
           ))}
         </ul>
       </div>

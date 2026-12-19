@@ -461,7 +461,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 subtext={`${analysis.summary.instrument_count} instruments · Avg OAS: ${fmtBps(analysis.summary.weighted_avg_oas_bps)}`}
                 badge="sample"
               />
-              <span className="absolute bottom-2.5 right-3">
+              <span className="absolute bottom-4 right-3.5">
                 <MetricTooltip metric="spread_oas_ratings" />
               </span>
             </div>
@@ -472,7 +472,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 subtext={`Avg Spread Dur: ${analysis.summary.weighted_avg_spread_duration.toFixed(2)} yrs`}
                 badge="model"
               />
-              <span className="absolute bottom-2.5 right-3">
+              <span className="absolute bottom-4 right-3.5">
                 <MetricTooltip metric="spread_cs01_duration" />
               </span>
             </div>
@@ -483,7 +483,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 subtext={`Spread CVaR: ${fmtUsd(analysis.summary.spread_cvar, true)}`}
                 badge="model"
               />
-              <span className="absolute bottom-2.5 right-3">
+              <span className="absolute bottom-4 right-3.5">
                 <MetricTooltip metric="spread_var_cvar" />
               </span>
             </div>
@@ -494,7 +494,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 subtext={`-50 bps rally: ${fmtUsd(analysis.summary.mtm_impact_minus_50bps, true)}`}
                 badge="model"
               />
-              <span className="absolute bottom-2.5 right-3">
+              <span className="absolute bottom-4 right-3.5">
                 <MetricTooltip metric="spread_cs01_duration" />
               </span>
             </div>

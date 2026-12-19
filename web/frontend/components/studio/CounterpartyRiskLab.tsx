@@ -501,7 +501,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 subtext={`Gross CE: ${fmtUsd(analysis.summary.gross_current_exposure, true)} · Netting: ${fmtPct(analysis.summary.netting_benefit_pct, 1)}`}
                 badge="sample"
               />
-              <span className="absolute bottom-2.5 right-3">
+              <span className="absolute bottom-4 right-3.5">
                 <MetricTooltip metric="ccr_netting_collateral" />
               </span>
             </div>
@@ -512,7 +512,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 subtext={`${analysis.summary.netting_set_count} netting sets · CSA: ${fmtUsd(analysis.summary.total_posted_collateral, true)}`}
                 badge="model"
               />
-              <span className="absolute bottom-2.5 right-3">
+              <span className="absolute bottom-4 right-3.5">
                 <MetricTooltip metric="ccr_pfe_epe" />
               </span>
             </div>
@@ -523,7 +523,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 subtext={`WWR-Adjusted: ${fmtUsd(analysis.summary.wwr_adjusted_epe, true)} (+${fmtPct(analysis.summary.wwr_uplift_pct, 1)})`}
                 badge="model"
               />
-              <span className="absolute bottom-2.5 right-3">
+              <span className="absolute bottom-4 right-3.5">
                 <MetricTooltip metric="ccr_wrong_way_risk" />
               </span>
             </div>
@@ -534,7 +534,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 subtext={`${hhiLabel(analysis.summary.counterparty_hhi)} · Top 1: ${fmtPct(analysis.summary.top_1_counterparty_share, 1)}`}
                 badge="observed"
               />
-              <span className="absolute bottom-2.5 right-3">
+              <span className="absolute bottom-4 right-3.5">
                 <MetricTooltip metric="hhi" />
               </span>
             </div>

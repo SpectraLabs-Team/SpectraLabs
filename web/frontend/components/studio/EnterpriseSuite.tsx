@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { QuickTipBanner } from './risk/InstitutionalRiskShared';
 import {
   Activity,
@@ -518,7 +519,10 @@ export function EnterpriseSuite() {
         <span>
           <strong className="font-semibold text-ink">Bottom Line:</strong>{' '}
           Centralized institutional controls for Risk, Compliance &amp; Operations—unconfigured external feeds are flagged honestly per module.{' '}
-          <span className="text-ink/55">(Green = Active · Amber = Needs Feed Setup)</span>
+          <span className="text-ink/55">(Green = Active · Amber = Needs Feed Setup)</span>{' '}
+          <Link href="/learn/metrics" className="font-medium text-sky-700 hover:underline dark:text-sky-300">
+            Learn more →
+          </Link>
         </span>
         <div className="flex items-center gap-2">
           <span className="rounded-full border border-ink/15 bg-surface px-2.5 py-0.5 text-[11px] font-medium text-ink/70">

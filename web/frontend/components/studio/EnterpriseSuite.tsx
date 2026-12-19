@@ -610,6 +610,7 @@ export function EnterpriseSuite() {
                 setExecutiveView(false);
                 setArea(t.id);
               }}
+              title={`${t.label}: ${t.desc}`}
               className="rounded-2xl border border-ink/[0.08] bg-surface/80 p-4 text-left transition hover:border-ink/25 hover:bg-surface hover:shadow-sm"
             >
               <div className="flex items-center justify-between gap-2">
@@ -627,6 +628,14 @@ export function EnterpriseSuite() {
         </div>
       ) : (
         <>
+          {(() => {
+            const activeArea = areas.find((a) => a.id === area);
+            return activeArea ? (
+              <div className="rounded-xl border border-ink/[0.08] bg-ink/[0.02] px-4 py-2 text-xs text-ink/75">
+                <strong className="font-semibold text-ink">{activeArea.label}:</strong> {activeArea.desc}
+              </div>
+            ) : null;
+          })()}
 
       {/* AREA 1: SECURITY & ACCESS MANAGEMENT */}
       {area === 'security' && (

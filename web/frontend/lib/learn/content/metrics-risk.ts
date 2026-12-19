@@ -494,4 +494,85 @@ export const riskMetrics = [
     related: ['value-at-risk', 'leverage'],
     platformLinks: [{ label: 'Open Credit Risk Analytics', href: '/studio?tab=credit-risk' }],
   }),
+  metricLesson({
+    slug: 'ccr-netting-collateral',
+    title: 'ISDA Netting & CSA Collateral in Counterparty Risk',
+    level: 'Intermediate',
+    summary:
+      'Without netting, a bank with +$10M and -$8M trades against the same dealer has $10M of credit exposure. An ISDA Master Agreement nets them to $2M, and a CSA collateral agreement posts cash/treasuries against the remainder.',
+    what: [
+      'Netting Benefit (%): fraction of gross mark-to-market exposure eliminated by offsetting positive and negative trades.',
+      'Collateral Coverage (%): fraction of net exposure covered by posted CSA variation/initial margin.',
+    ],
+    why: ['ISDA netting and CSA margining routinely cut OTC derivative counterparty exposure by 60–90%.'],
+    formulas: [
+      { tex: String.raw`\text{RC}_{\text{net}} = \max(0, \sum_i \text{MtM}_i - \text{Collateral})` },
+    ],
+    where: ['Shown in the Exposure & Collateral tab of Counterparty Credit Risk (CCR).'],
+    engine: 'Computed across all netting sets in CounterpartyRiskLab using bilateral ISDA netting and CSA thresholds.',
+    example: {
+      intro: 'Gross positive MtM = $13.05M, offsetting negative MtM = -$7.75M, posted CSA = $5.05M.',
+      steps: ['Netting reduces $13.05M to $5.30M.', 'Collateral further reduces residual uncollateralized exposure.'],
+      result: 'Netting and CSA margining dramatically shrink the capital required for OTC derivatives.',
+    },
+    high: 'High netting/collateral benefit means strong legal and margin protection.',
+    low: 'Low benefit means uncollateralized or one-way exposures.',
+    misconceptions: ['Collateral does not eliminate risk completely—if a counterparty defaults during a sharp move, exposure can jump during the Margin Period of Risk (MPOR).'],
+    related: ['value-at-risk'],
+    platformLinks: [{ label: 'Open Counterparty Credit Risk', href: '/studio?tab=counterparty-risk' }],
+  }),
+  metricLesson({
+    slug: 'ccr-pfe-epe',
+    title: 'PFE vs. EPE & ENE (Counterparty Exposure Profile)',
+    level: 'Intermediate',
+    summary:
+      'Because derivative values fluctuate over time, current Replacement Cost is not enough. Monte Carlo paths simulate future MtM from Spot to 5Y/10Y to measure average (EPE) and worst-case (PFE) credit exposure.',
+    what: [
+      'PFE (95% / 99%): tail quantile of future positive exposure—analogous to VaR for counterparty credit.',
+      'EPE / Effective EPE: time-averaged expected positive exposure used for Basel EAD.',
+    ],
+    why: ['PFE sets credit limits per counterparty, while Effective EPE drives regulatory capital.'],
+    formulas: [
+      { tex: String.raw`\text{EE}(t) = \mathbb{E}[\max(0, V_t)]` },
+    ],
+    where: ['Plotted in the Simulated Counterparty Exposure Profile chart in CCR.'],
+    engine: 'Simulated via Monte Carlo paths per netting set from Spot to 2Y/5Y/10Y.',
+    example: {
+      intro: 'A 5Y interest-rate swap book with $5.30M current RC.',
+      steps: ['As rates diffuse, 99% PFE peaks at $29.71M around 2Y–3Y before amortizing toward maturity.'],
+      result: 'Peak PFE ($29.71M) is nearly **5.6×** current Replacement Cost ($5.30M).',
+    },
+    high: 'High Peak PFE relative to RC indicates long-dated, volatile, or unmargined derivatives.',
+    low: 'Low PFE indicates short-dated or tightly margined positions.',
+    misconceptions: ['ENE (Expected Negative Exposure) is not a credit asset—it represents what you owe the counterparty on average.'],
+    related: ['value-at-risk'],
+    platformLinks: [{ label: 'Open Counterparty Credit Risk', href: '/studio?tab=counterparty-risk' }],
+  }),
+  metricLesson({
+    slug: 'ccr-wrong-way-risk',
+    title: 'Wrong-Way Risk (WWR) in Counterparty Credit',
+    level: 'Advanced',
+    summary:
+      'Wrong-Way Risk occurs when exposure and counterparty credit quality are adversely correlated—for example, buying oil puts from an oil producer, or FX forwards with a local bank during a currency crisis.',
+    what: [
+      'Specific WWR: legal/structural link (e.g., buying CDS protection from an affiliate).',
+      'General WWR: macro correlation between market factors and counterparty PD.',
+    ],
+    why: ['Ignoring WWR understates Expected Positive Exposure (EPE) precisely when the counterparty is most likely to default.'],
+    formulas: [
+      { tex: String.raw`\text{EPE}_{\text{WWR}} = \text{EPE} \times (1 + \text{WWR Uplift})` },
+    ],
+    where: ['Shown in the Aggregate EPE KPI and Mitigation & WWR Waterfall in CCR.'],
+    engine: 'Applies correlation-driven WWR uplift factors per netting set in CounterpartyRiskLab.',
+    example: {
+      intro: 'Aggregate EPE = $5.66M with +22.7% WWR uplift.',
+      steps: ['WWR-Adjusted EPE = $5.66M × 1.227 = $6.94M.'],
+      result: 'Wrong-Way Risk adds **$1.28M** (+22.7%) to effective exposure.',
+    },
+    high: 'WWR uplift > 20% triggers a breach flag and requires tighter collateral or wrong-way haircuts.',
+    low: 'Near-zero WWR uplift means market exposure is independent of counterparty default.',
+    misconceptions: ['WWR is not diversification—it is adverse tail correlation that amplifies loss at default.'],
+    related: ['value-at-risk'],
+    platformLinks: [{ label: 'Open Counterparty Credit Risk', href: '/studio?tab=counterparty-risk' }],
+  }),
 ];

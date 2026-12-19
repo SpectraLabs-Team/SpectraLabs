@@ -10,10 +10,12 @@ import {
   ChevronRight,
   Copy,
   Flame,
+  Info,
   RefreshCw,
   ShieldAlert,
   ShieldCheck,
 } from 'lucide-react';
+import Link from 'next/link';
 import {
   Area,
   Bar,
@@ -35,7 +37,38 @@ import {
   type CounterpartyTradeInput,
 } from '@/lib/counterpartyRisk';
 import { cn } from '@/lib/utils';
+import { metricDefinitions, type MetricId } from '@/lib/learn/metrics';
 import type { StudioTab } from './StudioShell';
+
+function MetricTooltip({ metric }: { metric: MetricId }) {
+  const [open, setOpen] = useState(false);
+  const def = metricDefinitions[metric];
+  return (
+    <span className="relative inline-flex items-center">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        aria-label={`${def.name}: ${def.shortDescription}`}
+        className="inline-flex items-center text-ink/45 transition hover:text-ink"
+      >
+        <Info className="h-3.5 w-3.5" />
+      </button>
+      {open && (
+        <span className="absolute left-0 top-5 z-30 w-64 rounded-xl border border-ink/15 bg-surface p-3 text-left shadow-lg">
+          <span className="block text-xs font-semibold text-ink">{def.name}</span>
+          <span className="mt-1 block text-[11px] leading-relaxed text-ink/75">{def.shortDescription}</span>
+          <Link
+            href={def.learnPath}
+            className="mt-2 inline-block text-[11px] font-medium text-sky-700 hover:underline"
+          >
+            Learn more →
+          </Link>
+        </span>
+      )}
+    </span>
+  );
+}
 import {
   EmptyUnavailableState,
   MethodologyPanel,
@@ -283,6 +316,26 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
             </button>
             <button
               type="button"
+              onClick={() => {
+                if (!analysis) return;
+                const header = 'counterparty_id,counterparty_name,rating,sector,replacement_cost,peak_pfe,epe,wwr_adjusted_epe';
+                const rows = analysis.counterparties.map((c) =>
+                  [c.counterparty_id, `"${c.counterparty_name.replace(/"/g, '""')}"`, c.rating, c.sector, c.replacement_cost, c.peak_pfe, c.epe, c.wwr_adjusted_epe].join(','),
+                );
+                const blob = new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'ccr-counterparties.csv';
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/5 hover:text-ink"
+            >
+              Export CSV
+            </button>
+            <button
+              type="button"
               onClick={() => void loadSample()}
               className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-2.5 py-1.5 text-xs font-medium text-ink/75 transition hover:bg-ink/5 hover:text-ink"
             >
@@ -393,7 +446,10 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h3 className="text-sm font-semibold text-ink">
-                    Simulated Counterparty Exposure Profile (Spot to {horizonYears}Y)
+                    <div className="flex items-center gap-1.5">
+                      <span>Simulated Counterparty Exposure Profile</span>
+                      <MetricTooltip metric="ccr_pfe_epe" />
+                    </div> (Spot to {horizonYears}Y)
                   </h3>
                   <p className="text-[11px] text-ink/55">
                     Units: USD Millions ($M) · Monte Carlo paths per netting set with ISDA netting & CSA margining
@@ -469,7 +525,11 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="text-sm font-semibold text-ink">Exposure Mitigation & WWR Waterfall ($M)</h3>
+                    <div className="flex items-center gap-1.5">
+                      <h3 className="text-sm font-semibold text-ink">Exposure Mitigation & WWR Waterfall ($M)</h3>
+                      <MetricTooltip metric="ccr_netting_collateral" />
+                      <MetricTooltip metric="ccr_wrong_way_risk" />
+                    </div>
                     <p className="text-[11px] text-ink/55">
                       Gross CE → ISDA Netted CE → Post-CSA Replacement Cost → EPE → WWR-Adjusted EPE → Peak PFE
                     </p>
@@ -504,7 +564,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                       </div>
                       <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-ink/[0.08]">
                         <div
-                          className="h-full rounded-full bg-accent"
+                          className="h-full rounded-full bg-sky-600/75"
                           style={{ width: `${Math.min(100, cp.epe_share * 100)}%` }}
                         />
                       </div>
@@ -646,7 +706,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                   <button
                     type="button"
                     onClick={handleCustomStress}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-onaccent shadow-glow"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-sky-700"
                   >
                     <Flame className="h-3.5 w-3.5" />
                     Run Custom CCR Stress

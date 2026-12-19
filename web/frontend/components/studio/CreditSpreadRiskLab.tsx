@@ -564,7 +564,10 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="text-sm font-semibold text-ink">Sector-Level Spread Risk Contribution</h3>
+                    <div className="flex items-center gap-1.5">
+                      <h3 className="text-sm font-semibold text-ink">Sector-Level Spread Risk Contribution</h3>
+                      <MetricTooltip metric="spread_oas_ratings" />
+                    </div>
                     <p className="text-[11px] text-ink/55">CS01 share (%) and Spread VaR ($)</p>
                   </div>
                   <ObservedVsModelBadge kind="model" />
@@ -760,7 +763,10 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                     </div>
                   )}
                 </div>
-                  <h3 className="text-sm font-semibold text-ink">Parallel Spread Shock Ladder ($M MtM Impact)</h3>
+                  <div className="flex items-center gap-1.5">
+                    <h3 className="text-sm font-semibold text-ink">Parallel Spread Shock Ladder ($M MtM Impact)</h3>
+                    <MetricTooltip metric="spread_cs01_duration" />
+                  </div>
                   <p className="text-[11px] text-ink/55">Linear CS01 vs Convexity-Adjusted Valuation Change</p>
                   <div className="mt-4 h-72 w-full">
                     <ResponsiveContainer width="100%" height="100%">

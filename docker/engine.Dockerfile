@@ -13,8 +13,8 @@ COPY examples ./examples
 COPY web/frontend/db/migrations ./web/frontend/db/migrations
 # Optional cargo features, e.g. --build-arg CARGO_FEATURES=spectra-api/s3 for S3 artifact storage.
 ARG CARGO_FEATURES=""
-RUN --mount=type=cache,id=mathvest-cargo-registry,target=/usr/local/cargo/registry \
-    --mount=type=cache,id=mathvest-cargo-target,target=/src/target \
+RUN --mount=type=cache,id=s/bdded0b0-4e9d-4aae-8b16-c0579e09fa38-/usr/local/cargo/registry,target=/usr/local/cargo/registry \
+    --mount=type=cache,id=s/bdded0b0-4e9d-4aae-8b16-c0579e09fa38-/src/target,target=/src/target \
     cargo build --release --locked -p spectra-api -p spectra-db ${CARGO_FEATURES:+--features "$CARGO_FEATURES"} \
  && mkdir -p /out \
  && cp target/release/spectra-api target/release/spectra-worker target/release/spectra-db /out/

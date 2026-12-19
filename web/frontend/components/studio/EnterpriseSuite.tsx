@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { QuickTipBanner } from './risk/InstitutionalRiskShared';
 import {
   Activity,
   AlertTriangle,
@@ -510,6 +511,13 @@ export function EnterpriseSuite() {
 
   return (
     <div className="space-y-6 pb-12">
+      <QuickTipBanner tip="Switch operational tabs below to inspect Governance, End-of-Day Risk, Order Connectivity, Reconciliation, or Regulatory Backtesting." />
+      <div className="sticky top-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 border-l-4 border-l-sky-500 bg-sky-500/[0.06] px-4 py-2.5 text-xs text-ink/80 backdrop-blur-md">
+        <span>
+          <strong className="font-semibold text-ink">Bottom Line:</strong>{' '}
+          Centralized institutional controls—unconfigured external feeds are flagged honestly per module.
+        </span>
+      </div>
       {/* Header & Honest Readiness Strip */}
       <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">

@@ -786,9 +786,21 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                     return (
                       <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 border-t border-ink/10 pt-2 text-xs">
                         <span className="text-ink/70">Live What-If Impact:</span>
-                        <span className="font-mono font-semibold text-amber-800 dark:text-amber-300">
-                          Est. Peak PFE: {fmtUsd(estPfe, true)} · Est. EPE: {fmtUsd(estEpe, true)}
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono font-semibold text-amber-800 dark:text-amber-300">
+                            Est. Peak PFE: {fmtUsd(estPfe, true)} · Est. EPE: {fmtUsd(estEpe, true)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setWhatIfVolPct(0);
+                              setWhatIfHaircutPct(0);
+                            }}
+                            className="rounded border border-ink/15 bg-surface px-2 py-0.5 text-[11px] text-ink/70 hover:bg-ink/5 hover:text-ink"
+                          >
+                            Reset Sliders
+                          </button>
+                        </div>
                       </div>
                     );
                   })()}

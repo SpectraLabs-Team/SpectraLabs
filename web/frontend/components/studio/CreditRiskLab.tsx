@@ -1171,9 +1171,21 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                       return (
                         <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 border-t border-ink/10 pt-2 text-xs">
                           <span className="text-ink/70">Live What-If Impact:</span>
-                          <span className="font-mono font-semibold text-amber-800 dark:text-amber-300">
-                            12M ECL: {fmtUsd(whatIfEcl, true)} · Est. UL: {fmtUsd(estUl, true)}
-                          </span>
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono font-semibold text-amber-800 dark:text-amber-300">
+                              12M ECL: {fmtUsd(whatIfEcl, true)} · Est. UL: {fmtUsd(estUl, true)}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setWhatIfPdBps(0);
+                                setWhatIfLgdPct(0);
+                              }}
+                              className="rounded border border-ink/15 bg-surface px-2 py-0.5 text-[11px] text-ink/70 hover:bg-ink/5 hover:text-ink"
+                            >
+                              Reset Sliders
+                            </button>
+                          </div>
                         </div>
                       );
                     })()}

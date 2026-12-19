@@ -618,8 +618,8 @@ export function EnterpriseSuite() {
                   <span className="h-2 w-2 rounded-full bg-emerald-500" />
                   {t.label}
                 </span>
-                <span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-medium text-sky-700 dark:text-sky-300">
-                  Open →
+                <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-medium text-sky-700 dark:text-sky-300">
+                  ⓘ Open →
                 </span>
               </div>
               <p className="mt-1.5 text-[11px] leading-relaxed text-ink/60">{t.desc}</p>

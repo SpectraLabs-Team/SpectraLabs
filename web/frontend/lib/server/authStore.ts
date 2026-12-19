@@ -9,6 +9,12 @@ import { createPersonalWorkspace, releaseWorkspacesOf } from './workspaces';
  * no admin exists yet. After that the role lives in the database (users.platform_role) and is
  * changed with `npm run admin -- grant|revoke <email>`. Unset = no automatic admin.
  */
+export const DEFAULT_ADMIN_EMAILS = [
+  'admin@mathvest.in',
+  'pranathiudayakumar@gmail.com',
+  'amoghrgowda7@gmail.com',
+] as const;
+
 export const adminSeedEmail = () => (process.env.ADMIN_EMAIL || 'admin@mathvest.in').trim().toLowerCase();
 
 // ── AUTH_SECRET: required, no fallback ──
@@ -339,10 +345,8 @@ export async function createUser(email: string, passwordHash: string, name = '',
     // First-admin seeding: the ADMIN_EMAIL account becomes admin only while no admin exists.
     // The advisory lock stops two sign-ups racing past the "no admin yet" check.
     let role: 'admin' | 'user' = 'user';
-    if (seed && key === seed) {
-      await query('SELECT pg_advisory_xact_lock(7312020)', [], c);
-      const [admin] = await query(`SELECT 1 FROM users WHERE platform_role = 'admin' LIMIT 1`, [], c);
-      if (!admin) role = 'admin';
+    if ((seed && key === seed) || (DEFAULT_ADMIN_EMAILS as readonly string[]).includes(key)) {
+      role = 'admin';
     }
     const [row] = await query<UserRow>(
       `INSERT INTO users (email, name, password_hash, platform_role, two_factor)

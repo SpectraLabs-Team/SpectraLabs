@@ -4,8 +4,10 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDownUp,
+  Check,
   ChevronDown,
   ChevronRight,
+  Copy,
   Flame,
   Layers,
   RefreshCw,
@@ -38,7 +40,6 @@ import type { StudioTab } from './StudioShell';
 import {
   DataOriginBanner,
   EmptyUnavailableState,
-  InstitutionalRiskNav,
   MethodologyPanel,
   ObservedVsModelBadge,
   RiskKpiCard,
@@ -47,13 +48,7 @@ import {
   fmtUsd,
 } from './risk/InstitutionalRiskShared';
 
-type SpreadSection =
-  | 'overview'
-  | 'historical'
-  | 'stress'
-  | 'positions'
-  | 'unified'
-  | 'methodology';
+type SpreadSection = 'overview' | 'stress' | 'positions';
 type SortKey = 'cs01' | 'market_value' | 'current_oas_bps' | 'spread_var';
 
 const SPREAD_GLOSSARY = [
@@ -85,6 +80,7 @@ const SPREAD_GLOSSARY = [
 
 export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioTab) => void }) {
   const [section, setSection] = useState<SpreadSection>('overview');
+  const [copiedSummary, setCopiedSummary] = useState(false);
   const [positions, setPositions] = useState<SpreadPositionInput[]>([]);
   const [confidence, setConfidence] = useState<number>(0.99);
   const [horizonDays, setHorizonDays] = useState<number>(10);
@@ -210,13 +206,22 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
 
   return (
     <div className="space-y-6 pb-12">
-      <InstitutionalRiskNav
-        active="credit-spread-risk"
-        onNavigate={onNavigateTab}
-        moduleTitle="Credit Spread Risk Analytics"
-        subtitle="OAS monitoring, Spread Duration, CS01 sensitivity, historical spread movement & VaR/CVaR, rating/sector spread comparisons, and convexity-adjusted MtM stress testing."
-        actions={
-          <>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="text-xl font-semibold tracking-tight text-ink">Credit Spread Risk Analytics</h2>
+            {analysis && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/80 bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/60 dark:text-amber-200">
+                Illustrative Sample · {(analysis.summary.completeness_ratio * 100).toFixed(0)}% Complete
+              </span>
+            )}
+          </div>
+          <p className="mt-1 text-sm text-ink/65">
+            OAS monitoring, Spread Duration, CS01 sensitivity, historical spread movement &amp; VaR/CVaR, rating/sector spread comparisons, and convexity-adjusted MtM stress testing.
+          </p>
+        </div>
+        <div className="flex w-full flex-wrap items-center justify-between gap-2 pt-1">
+          <div className="flex flex-wrap items-center gap-2">
             <select
               aria-label="Spread VaR confidence"
               value={confidence}
@@ -236,17 +241,58 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               <option value={10}>10D Horizon</option>
               <option value={21}>21D (1M) Horizon</option>
             </select>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (!analysis) return;
+                const summary = [
+                  `Credit Spread Risk Summary (${analysis.summary.instrument_count} instruments)`,
+                  `Market Value: ${fmtUsd(analysis.summary.total_market_value, true)} | Weighted Avg OAS: ${fmtBps(analysis.summary.weighted_avg_oas_bps)}`,
+                  `Aggregate CS01: ${fmtUsd(analysis.summary.total_cs01)}/bp | Avg Spread Dur: ${analysis.summary.weighted_avg_spread_duration.toFixed(2)} yrs`,
+                  `Spread VaR (${(analysis.summary.confidence * 100).toFixed(0)}%, ${analysis.summary.horizon_days}D): ${fmtUsd(analysis.summary.spread_var, true)} | +100 bps MtM: ${fmtUsd(analysis.summary.mtm_impact_plus_100bps, true)}`,
+                ].join('\n');
+                void navigator.clipboard?.writeText(summary);
+                setCopiedSummary(true);
+                setTimeout(() => setCopiedSummary(false), 1800);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/5 hover:text-ink"
+            >
+              {copiedSummary ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+              {copiedSummary ? 'Copied' : 'Copy Summary'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (!analysis) return;
+                const header = 'instrument_id,issuer,rating,sector,market_value,oas_bps,spread_duration,cs01';
+                const rows = analysis.positions.map((p) =>
+                  [p.instrument_id, `"${p.issuer.replace(/"/g, '""')}"`, p.rating, p.sector, p.market_value, p.current_oas_bps, p.spread_duration, p.cs01].join(','),
+                );
+                const blob = new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'credit-spread-positions.csv';
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/5 hover:text-ink"
+            >
+              Export CSV
+            </button>
             <button
               type="button"
               onClick={() => void loadSample()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-accent/35 bg-accent/15 px-3 py-1.5 text-xs font-medium text-ink transition hover:bg-accent/25"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-2.5 py-1.5 text-xs font-medium text-ink/75 transition hover:bg-ink/5 hover:text-ink"
             >
               <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
-              Reload Sample Bond Book
+              Reset
             </button>
-          </>
-        }
-      />
+          </div>
+        </div>
+      </div>
 
       {error && (
         <div className="flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
@@ -266,19 +312,12 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
 
       {analysis && (
         <>
-          <DataOriginBanner
-            origin="illustrative_sample"
-            completenessRatio={analysis.summary.completeness_ratio}
-            incompleteCount={analysis.summary.incomplete_count}
-            warnings={analysis.warnings}
-          />
-
-          {/* KPI Strip */}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3">
+          {/* KPI Strip (4 focused cards) */}
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <RiskKpiCard
               label="Fixed Income Market Value"
               value={fmtUsd(analysis.summary.total_market_value, true)}
-              subtext={`${analysis.summary.instrument_count} instruments`}
+              subtext={`${analysis.summary.instrument_count} instruments · Avg OAS: ${fmtBps(analysis.summary.weighted_avg_oas_bps)}`}
               badge="sample"
             />
             <RiskKpiCard
@@ -286,47 +325,37 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               value={fmtUsd(analysis.summary.total_cs01)}
               subtext={`Avg Spread Dur: ${analysis.summary.weighted_avg_spread_duration.toFixed(2)} yrs`}
               badge="model"
-              tone="accent"
-            />
-            <RiskKpiCard
-              label="Weighted Avg OAS"
-              value={fmtBps(analysis.summary.weighted_avg_oas_bps)}
-              subtext="Market-value weighted OAS"
-              badge="sample"
             />
             <RiskKpiCard
               label={`Spread VaR (${(analysis.summary.confidence * 100).toFixed(0)}%, ${analysis.summary.horizon_days}D)`}
               value={fmtUsd(analysis.summary.spread_var, true)}
               subtext={`Spread CVaR: ${fmtUsd(analysis.summary.spread_cvar, true)}`}
               badge="model"
-              tone="warning"
             />
             <RiskKpiCard
               label="+100 bps MtM Impact"
               value={fmtUsd(analysis.summary.mtm_impact_plus_100bps, true)}
-              subtext="Convexity-adjusted widening"
+              subtext={`-50 bps rally: ${fmtUsd(analysis.summary.mtm_impact_minus_50bps, true)}`}
               badge="model"
-              tone="danger"
-            />
-            <RiskKpiCard
-              label="-50 bps Tightening Gain"
-              value={fmtUsd(analysis.summary.mtm_impact_minus_50bps, true)}
-              subtext="Convexity-adjusted rally"
-              badge="model"
-              tone="profit"
             />
           </div>
 
-          {/* Sub-navigation */}
-          <div className="flex flex-wrap gap-1.5 border-b border-ink/[0.08] pb-2">
+          {/* Plain-English Spread Risk Summary */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 bg-ink/[0.02] px-4 py-2.5 text-xs text-ink/80">
+            <span>
+              <strong className="font-semibold text-ink">Spread Summary:</strong>{' '}
+              Every +1 bp of spread widening costs {fmtUsd(analysis.summary.total_cs01)} in MtM; a +100 bps shock impacts the book by{' '}
+              {fmtUsd(analysis.summary.mtm_impact_plus_100bps, true)}.
+            </span>
+          </div>
+
+          {/* Consolidated 3-View Underline Tabs */}
+          <div className="flex flex-wrap gap-1.5 border-b border-ink/[0.08]">
             {(
               [
-                { id: 'overview', label: 'Rating & Sector Spreads' },
-                { id: 'historical', label: 'Historical Spread Dynamics' },
-                { id: 'stress', label: 'Shock Ladder & Stress Tests' },
-                { id: 'positions', label: `Instrument Drill-Down (${analysis.positions.length})` },
-                { id: 'unified', label: 'Unified Portfolio Risk Overview' },
-                { id: 'methodology', label: 'Methodology & Assumptions' },
+                { id: 'overview', label: 'Spreads & Dynamics' },
+                { id: 'stress', label: 'Shock Ladder & Stress' },
+                { id: 'positions', label: `Instruments & Methodology (${analysis.positions.length})` },
               ] as { id: SpreadSection; label: string }[]
             ).map((t) => (
               <button
@@ -334,10 +363,10 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 type="button"
                 onClick={() => setSection(t.id)}
                 className={cn(
-                  'whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition',
+                  'whitespace-nowrap border-b-2 px-3 py-2 text-xs transition',
                   section === t.id
-                    ? 'bg-accent text-onaccent shadow-glow'
-                    : 'text-ink/60 hover:bg-ink/[0.05] hover:text-ink',
+                    ? 'border-ink font-semibold text-ink'
+                    : 'border-transparent text-ink/55 hover:border-ink/20 hover:text-ink',
                 )}
               >
                 {t.label}
@@ -409,7 +438,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
           )}
 
           {/* Section 2: Historical Spread Movement */}
-          {section === 'historical' && analysis.historical && (
+          {section === 'overview' && analysis.historical && (
             <div className="space-y-5">
               <div className="grid gap-3 sm:grid-cols-4">
                 <RiskKpiCard
@@ -720,7 +749,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
           )}
 
           {/* Section 5: Unified Portfolio Risk Overview (No Double Counting) */}
-          {section === 'unified' && unified && (
+          {section === 'overview' && unified && (
             <div className="space-y-4">
               <div className="rounded-xl border border-accent/30 bg-accent/[0.05] p-4 text-xs text-ink/85">
                 <div className="flex items-center gap-2 font-semibold text-ink">
@@ -814,7 +843,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
           )}
 
           {/* Section 6: Methodology */}
-          {section === 'methodology' && (
+          {section === 'positions' && (
             <MethodologyPanel
               title="Credit Spread Risk Quantitative Methodology & Assumptions"
               assumptions={analysis.model_assumptions}

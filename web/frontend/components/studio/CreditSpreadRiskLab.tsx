@@ -343,9 +343,11 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
           {/* Plain-English Spread Risk Summary */}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 bg-ink/[0.02] px-4 py-2.5 text-xs text-ink/80">
             <span>
-              <strong className="font-semibold text-ink">Spread Summary:</strong>{' '}
-              Every +1 bp of spread widening costs {fmtUsd(analysis.summary.total_cs01)} in MtM; a +100 bps shock impacts the book by{' '}
-              {fmtUsd(analysis.summary.mtm_impact_plus_100bps, true)}.
+              <strong className="font-semibold text-ink">Bottom Line:</strong>{' '}
+              Every +1 bp of spread widening costs{' '}
+              <strong className="font-semibold text-ink">{fmtUsd(analysis.summary.total_cs01)}</strong>{' '}
+              in MtM; a +100 bps shock impacts the book by{' '}
+              <strong className="font-semibold text-ink">{fmtUsd(analysis.summary.mtm_impact_plus_100bps, true)}</strong>.
             </span>
           </div>
 

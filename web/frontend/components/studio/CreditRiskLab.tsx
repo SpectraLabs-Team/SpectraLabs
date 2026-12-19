@@ -761,9 +761,10 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
             return (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 bg-ink/[0.02] px-4 py-2.5 text-xs text-ink/80">
                 <span>
-                  <strong className="font-semibold text-ink">Portfolio Summary:</strong>{' '}
-                  {igShare.toFixed(0)}% of exposure is Investment Grade (AAA–BBB); 12M expected loss is{' '}
-                  {fmtPct(analysis.summary.expected_loss_rate, 2)} of EAD.
+                  <strong className="font-semibold text-ink">Bottom Line:</strong>{' '}
+                  If borrowers default this year, expected loss is{' '}
+                  <strong className="font-semibold text-ink">{fmtUsd(analysis.summary.expected_loss_rate * analysis.summary.total_ead, true)}</strong>{' '}
+                  ({fmtPct(analysis.summary.expected_loss_rate, 2)} of EAD); {igShare.toFixed(0)}% of exposure is Investment Grade (AAA–BBB).
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {top1Breach && (

@@ -541,9 +541,11 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
           {/* Plain-English CCR Summary & Breach Flags */}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 bg-ink/[0.02] px-4 py-2.5 text-xs text-ink/80">
             <span>
-              <strong className="font-semibold text-ink">CCR Summary:</strong>{' '}
-              ISDA netting reduces gross exposure by {fmtPct(analysis.summary.netting_benefit_pct, 1)}; collateral covers{' '}
-              {fmtPct(analysis.summary.collateral_coverage_pct, 1)} of exposure.
+              <strong className="font-semibold text-ink">Bottom Line:</strong>{' '}
+              Worst-case OTC exposure is{' '}
+              <strong className="font-semibold text-ink">{fmtUsd(analysis.summary.aggregate_peak_pfe, true)}</strong>{' '}
+              (Peak PFE); ISDA netting cuts gross exposure by {fmtPct(analysis.summary.netting_benefit_pct, 1)} and collateral covers{' '}
+              {fmtPct(analysis.summary.collateral_coverage_pct, 1)}.
             </span>
             <div className="flex flex-wrap gap-1.5">
               {analysis.summary.top_1_counterparty_share > 0.25 && (

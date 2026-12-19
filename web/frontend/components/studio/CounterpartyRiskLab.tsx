@@ -352,6 +352,27 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
             <button
               type="button"
               onClick={() => {
+                const tpl = [
+                  'counterparty_id,counterparty_name,rating,sector,replacement_cost,peak_pfe,epe,wwr_adjusted_epe',
+                  'CP-1,Apex Global Markets,A,Banking,2500000,14000000,3200000,3500000',
+                  'CP-2,Meridian Energy Corp,BBB,Energy,1800000,11500000,2800000,3400000',
+                ].join('\n');
+                const blob = new Blob([tpl], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'ccr-counterparties-template.csv';
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+              title="Download 8-column CCR CSV template"
+              className="inline-flex items-center gap-1 rounded-lg border border-ink/15 bg-surface px-2.5 py-1.5 text-xs font-medium text-ink/70 transition hover:bg-ink/5 hover:text-ink"
+            >
+              Template
+            </button>
+            <button
+              type="button"
+              onClick={() => {
                 if (!analysis) return;
                 const header = 'counterparty_id,counterparty_name,rating,sector,replacement_cost,peak_pfe,epe,wwr_adjusted_epe';
                 const rows = analysis.counterparties.map((c) =>

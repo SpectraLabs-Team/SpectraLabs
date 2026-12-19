@@ -855,12 +855,35 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
           {/* Section 4: Instrument Drill-Down */}
           {section === 'positions' && (
             <div className="space-y-4">
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Filter issuer, bond ID, or sector..."
-                className="w-full max-w-md rounded-lg border border-ink/15 bg-canvas px-3 py-1.5 text-xs text-ink"
-              />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Filter issuer, bond ID, or sector..."
+                  className="w-full max-w-md rounded-lg border border-ink/15 bg-canvas px-3 py-1.5 text-xs text-ink focus:border-sky-500 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPositions((prev) => [
+                      ...prev,
+                      {
+                        ...(prev[0] ?? {}),
+                        instrument_id: `BOND-${prev.length + 1}`,
+                        issuer: `New Corporate Issuer ${prev.length + 1}`,
+                        sector: 'Technology',
+                        rating: 'BBB',
+                        market_value: 2_500_000,
+                        current_oas_bps: 145,
+                        spread_duration: 4.5,
+                      },
+                    ])
+                  }
+                  className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-1.5 text-xs font-medium text-sky-700 transition hover:bg-sky-500/20 dark:text-sky-300"
+                >
+                  + Add Bond
+                </button>
+              </div>
               <div className="overflow-x-auto rounded-2xl border border-ink/[0.08] bg-ink/[0.02]">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>

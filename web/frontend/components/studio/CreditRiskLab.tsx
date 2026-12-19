@@ -760,7 +760,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
             const top1Breach = analysis.concentration.top_1_borrower_share > 0.15;
             const subIgBreach = subIgShare > 0.20;
             return (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 border-l-4 border-l-sky-500 bg-sky-500/[0.04] px-4 py-2.5 text-xs text-ink/80">
+              <div className="sticky top-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 border-l-4 border-l-sky-500 bg-sky-500/[0.06] px-4 py-2.5 text-xs text-ink/80 backdrop-blur-md">
                 <span>
                   <strong className="font-semibold text-ink">Bottom Line:</strong>{' '}
                   If borrowers default this year, expected loss is{' '}

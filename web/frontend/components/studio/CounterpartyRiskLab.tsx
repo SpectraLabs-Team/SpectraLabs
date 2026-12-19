@@ -540,7 +540,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
           </div>
 
           {/* Plain-English CCR Summary & Breach Flags */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 border-l-4 border-l-sky-500 bg-sky-500/[0.04] px-4 py-2.5 text-xs text-ink/80">
+          <div className="sticky top-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 border-l-4 border-l-sky-500 bg-sky-500/[0.06] px-4 py-2.5 text-xs text-ink/80 backdrop-blur-md">
             <span>
               <strong className="font-semibold text-ink">Bottom Line:</strong>{' '}
               Worst-case OTC exposure is{' '}

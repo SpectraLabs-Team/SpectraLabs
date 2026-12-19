@@ -106,6 +106,19 @@ export function EnterpriseSuite() {
   const [area, setArea] = useState<EnterpriseArea>('security');
   const [executiveView, setExecutiveView] = useState(true);
   const [moduleSearch, setModuleSearch] = useState('');
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (!executiveView) {
+        setExecutiveView(true);
+      } else if (moduleSearch) {
+        setModuleSearch('');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [executiveView, moduleSearch]);
   const [error, setError] = useState<string | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 

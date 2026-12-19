@@ -103,7 +103,7 @@ function StatusPill({ status, label }: { status: 'configured' | 'not_configured'
 export function EnterpriseSuite() {
   const { user } = useAuth();
   const [area, setArea] = useState<EnterpriseArea>('security');
-  const [executiveView, setExecutiveView] = useState(false);
+  const [executiveView, setExecutiveView] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
@@ -533,7 +533,7 @@ export function EnterpriseSuite() {
               : 'border-ink/15 text-ink/60 hover:border-ink/30 hover:text-ink',
           )}
         >
-          {executiveView ? 'Exit Executive View' : 'Executive View'}
+          {executiveView ? 'Open Active Module' : '← Back to Hub'}
         </button>
         </div>
       </div>

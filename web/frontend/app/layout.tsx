@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next';
 import { headers } from 'next/headers';
-import Script from 'next/script';
 import { AuthModal } from '@/components/auth/AuthModal';
 import { AuthProvider } from '@/lib/auth';
 import { ActivityTracker } from '@/components/activity/ActivityTracker';
@@ -32,12 +31,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     // `dark` is the default; the init script restores a stored "light" choice before paint.
     <html lang="en" className="dark font-sans" suppressHydrationWarning>
       <head>
-        <Script id="theme-init" strategy="beforeInteractive" nonce={nonce}>
-          {themeInitScript}
-        </Script>
-        <Script id="scroll-reset" strategy="beforeInteractive" nonce={nonce}>
-          {scrollResetScript}
-        </Script>
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: scrollResetScript }} />
       </head>
       <body className="min-h-screen">
         <ThemeProvider>

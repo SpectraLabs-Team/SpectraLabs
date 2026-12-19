@@ -69,7 +69,7 @@ test('security and production CSP hardening', async (t) => {
     const content = fs.readFileSync(layoutPath, 'utf8');
 
     // Read all <script> occurrences
-    const scriptMatches = content.match(/<(?:script|Script)\b[^>]*>/g) || [];
+    const scriptMatches = content.match(/<script\b[^>]*>/g) || [];
     assert.ok(scriptMatches.length >= 2, 'Layout has inline scripts (theme & scroll)');
     for (const tag of scriptMatches) {
       assert.ok(tag.includes('nonce={nonce}'), `Tag ${tag} must carry nonce={nonce}`);

@@ -732,6 +732,24 @@ export const metricDefinitions = {
     category: 'risk',
     learnPath: '/learn/metrics/credit-risk-analytics',
   },
+  ccr_netting_collateral: {
+    name: 'ISDA Netting & CSA Collateral',
+    shortDescription: 'How bilateral ISDA netting and CSA margining reduce gross OTC derivative exposure.',
+    category: 'risk',
+    learnPath: '/learn/metrics/ccr-netting-collateral',
+  },
+  ccr_pfe_epe: {
+    name: 'PFE vs. EPE & ENE',
+    shortDescription: 'Potential Future Exposure (tail) vs. Expected Positive Exposure (average) over the trade horizon.',
+    category: 'risk',
+    learnPath: '/learn/metrics/ccr-pfe-epe',
+  },
+  ccr_wrong_way_risk: {
+    name: 'Wrong-Way Risk (WWR)',
+    shortDescription: 'Adverse correlation where counterparty default risk rises at the same time exposure increases.',
+    category: 'risk',
+    learnPath: '/learn/metrics/ccr-wrong-way-risk',
+  },
   ifrs9_ecl_staging: {
     name: 'IFRS 9 Staging & ECL',
     shortDescription: 'How Stage 1, Stage 2, and Stage 3 determine 12-month vs. Lifetime Expected Credit Loss.',

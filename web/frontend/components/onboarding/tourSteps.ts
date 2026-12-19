@@ -309,4 +309,8 @@ export const PAGE_TOURS: Partial<Record<StudioTab, TourStep[]>> = {
     { id: 'cr-presets', title: '1-Click Presets & CSV Import', body: 'Load Investment-Grade, High-Yield, or Concentrated Tech presets, or import/export your own facility book via CSV.', targets: ['studio-main'], side: 'bottom' },
     { id: 'cr-tabs', title: '3 Consolidated Views', body: 'Switch between Portfolio Overview (ratings & sector/geo concentration), Stress & Migration (Markov transition & macro shocks), and Facilities & Methodology.', targets: ['studio-main'], side: 'top' },
   ],
+  'counterparty-risk': [
+    { id: 'ccr-kpis', title: 'CCR KPIs & Breach Flags', body: 'Track Net Replacement Cost, Peak PFE, Aggregate EPE (with Wrong-Way Risk uplift), and Counterparty HHI.', targets: ['studio-main'], side: 'bottom' },
+    { id: 'ccr-tabs', title: '3 Consolidated Views', body: 'Switch between Exposure & Collateral, CCR Stress Testing, and Counterparties & Methodology.', targets: ['studio-main'], side: 'top' },
+  ],
 };

@@ -5,12 +5,17 @@ import {
   Activity,
   AlertTriangle,
   ArrowDownUp,
+  Check,
   ChevronDown,
   ChevronRight,
+  Copy,
   Flame,
+  Info,
   RefreshCw,
+  ShieldAlert,
   ShieldCheck,
 } from 'lucide-react';
+import Link from 'next/link';
 import {
   Area,
   Bar,
@@ -32,11 +37,40 @@ import {
   type CounterpartyTradeInput,
 } from '@/lib/counterpartyRisk';
 import { cn } from '@/lib/utils';
+import { metricDefinitions, type MetricId } from '@/lib/learn/metrics';
 import type { StudioTab } from './StudioShell';
+
+function MetricTooltip({ metric }: { metric: MetricId }) {
+  const [open, setOpen] = useState(false);
+  const def = metricDefinitions[metric];
+  return (
+    <span className="relative inline-flex items-center">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        aria-label={`${def.name}: ${def.shortDescription}`}
+        className="inline-flex items-center text-ink/45 transition hover:text-ink"
+      >
+        <Info className="h-3.5 w-3.5" />
+      </button>
+      {open && (
+        <span className="absolute left-0 top-6 z-50 w-64 rounded-xl border border-ink/20 bg-canvas p-3 text-left shadow-xl">
+          <span className="block text-xs font-semibold text-ink">{def.name}</span>
+          <span className="mt-1 block text-[11px] leading-relaxed text-ink/75">{def.shortDescription}</span>
+          <Link
+            href={def.learnPath}
+            className="mt-2 inline-block text-[11px] font-medium text-sky-700 hover:underline"
+          >
+            Learn more →
+          </Link>
+        </span>
+      )}
+    </span>
+  );
+}
 import {
-  DataOriginBanner,
   EmptyUnavailableState,
-  InstitutionalRiskNav,
   MethodologyPanel,
   ObservedVsModelBadge,
   RiskKpiCard,
@@ -45,7 +79,7 @@ import {
   hhiLabel,
 } from './risk/InstitutionalRiskShared';
 
-type CcrSection = 'profile' | 'collateral' | 'counterparties' | 'stress' | 'methodology';
+type CcrSection = 'profile' | 'stress' | 'counterparties';
 type SortKey = 'epe' | 'peak_pfe' | 'replacement_cost' | 'wwr_adjusted_epe';
 
 const CCR_GLOSSARY = [
@@ -89,6 +123,7 @@ const CCR_GLOSSARY = [
 
 export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioTab) => void }) {
   const [section, setSection] = useState<CcrSection>('profile');
+  const [copiedSummary, setCopiedSummary] = useState(false);
   const [trades, setTrades] = useState<CounterpartyTradeInput[]>([]);
   const [pfeConf, setPfeConf] = useState<number>(0.99);
   const [horizonYears, setHorizonYears] = useState<number>(5.0);
@@ -222,13 +257,28 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
 
   return (
     <div className="space-y-6 pb-12">
-      <InstitutionalRiskNav
-        active="counterparty-risk"
-        onNavigate={onNavigateTab}
-        moduleTitle="Counterparty Credit Risk (CCR)"
-        subtitle="Replacement Cost, Monte Carlo Expected Exposure (EE/EPE/ENE), Potential Future Exposure (PFE), ISDA netting & CSA collateral analysis, Wrong-Way Risk, and CCR stress testing."
-        actions={
-          <>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="text-xl font-semibold tracking-tight text-ink">Counterparty Credit Risk (CCR)</h2>
+            <Link
+              href="/learn/metrics/ccr-netting-collateral"
+              className="inline-flex items-center gap-1 rounded-full border border-ink/15 bg-ink/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-ink/75 transition hover:bg-ink/[0.08] hover:text-ink"
+            >
+              Learn more →
+            </Link>
+            {analysis && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/80 bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/60 dark:text-amber-200">
+                Illustrative Sample · {(analysis.summary.completeness_ratio * 100).toFixed(0)}% Complete
+              </span>
+            )}
+          </div>
+          <p className="mt-1 text-sm text-ink/65">
+            Replacement Cost, Monte Carlo Expected Exposure (EE/EPE/ENE), Potential Future Exposure (PFE), ISDA netting &amp; CSA collateral analysis, Wrong-Way Risk, and CCR stress testing.
+          </p>
+        </div>
+        <div className="flex w-full flex-wrap items-center justify-between gap-2 pt-1">
+          <div className="flex flex-wrap items-center gap-2">
             <select
               aria-label="PFE confidence level"
               value={pfeConf}
@@ -249,17 +299,58 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               <option value={5}>5Y Profile</option>
               <option value={10}>10Y Profile</option>
             </select>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (!analysis) return;
+                const summary = [
+                  `Counterparty Credit Risk Summary (${analysis.summary.netting_set_count} netting sets)`,
+                  `Net RC: ${fmtUsd(analysis.summary.total_replacement_cost, true)} | Peak PFE (${(analysis.summary.pfe_confidence * 100).toFixed(1)}%): ${fmtUsd(analysis.summary.aggregate_peak_pfe, true)}`,
+                  `Aggregate EPE: ${fmtUsd(analysis.summary.aggregate_epe, true)} | WWR-Adjusted: ${fmtUsd(analysis.summary.wwr_adjusted_epe, true)} (+${fmtPct(analysis.summary.wwr_uplift_pct, 1)})`,
+                  `Netting Benefit: ${fmtPct(analysis.summary.netting_benefit_pct, 1)} | Counterparty HHI: ${analysis.summary.counterparty_hhi.toFixed(3)}`,
+                ].join('\n');
+                void navigator.clipboard?.writeText(summary);
+                setCopiedSummary(true);
+                setTimeout(() => setCopiedSummary(false), 1800);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/5 hover:text-ink"
+            >
+              {copiedSummary ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+              {copiedSummary ? 'Copied' : 'Copy Summary'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (!analysis) return;
+                const header = 'counterparty_id,counterparty_name,rating,sector,replacement_cost,peak_pfe,epe,wwr_adjusted_epe';
+                const rows = analysis.counterparties.map((c) =>
+                  [c.counterparty_id, `"${c.counterparty_name.replace(/"/g, '""')}"`, c.rating, c.sector, c.replacement_cost, c.peak_pfe, c.epe, c.wwr_adjusted_epe].join(','),
+                );
+                const blob = new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'ccr-counterparties.csv';
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/5 hover:text-ink"
+            >
+              Export CSV
+            </button>
             <button
               type="button"
               onClick={() => void loadSample()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-accent/35 bg-accent/15 px-3 py-1.5 text-xs font-medium text-ink transition hover:bg-accent/25"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-2.5 py-1.5 text-xs font-medium text-ink/75 transition hover:bg-ink/5 hover:text-ink"
             >
               <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
-              Reload Sample OTC Book
+              Reset
             </button>
-          </>
-        }
-      />
+          </div>
+        </div>
+      </div>
 
       {error && (
         <div className="flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
@@ -279,47 +370,25 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
 
       {analysis && (
         <>
-          <DataOriginBanner
-            origin="illustrative_sample"
-            completenessRatio={analysis.summary.completeness_ratio}
-            incompleteCount={analysis.summary.incomplete_count}
-            warnings={analysis.warnings}
-          />
-
-          {/* KPI Strip */}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-3">
+          {/* KPI Strip (4 focused cards) */}
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <RiskKpiCard
               label="Net Replacement Cost (RC)"
               value={fmtUsd(analysis.summary.total_replacement_cost, true)}
-              subtext={`Gross CE: ${fmtUsd(analysis.summary.gross_current_exposure, true)}`}
+              subtext={`Gross CE: ${fmtUsd(analysis.summary.gross_current_exposure, true)} · Netting: ${fmtPct(analysis.summary.netting_benefit_pct, 1)}`}
               badge="observed"
             />
             <RiskKpiCard
               label={`Peak PFE (${(analysis.summary.pfe_confidence * 100).toFixed(1)}%)`}
               value={fmtUsd(analysis.summary.aggregate_peak_pfe, true)}
-              subtext={`${analysis.summary.netting_set_count} netting sets`}
+              subtext={`${analysis.summary.netting_set_count} netting sets · CSA: ${fmtUsd(analysis.summary.total_posted_collateral, true)}`}
               badge="model"
-              tone="warning"
             />
             <RiskKpiCard
               label="Aggregate EPE / Eff. EPE"
               value={`${fmtUsd(analysis.summary.aggregate_epe, true)} / ${fmtUsd(analysis.summary.aggregate_effective_epe, true)}`}
               subtext={`WWR-Adjusted: ${fmtUsd(analysis.summary.wwr_adjusted_epe, true)} (+${fmtPct(analysis.summary.wwr_uplift_pct, 1)})`}
               badge="model"
-              tone="accent"
-            />
-            <RiskKpiCard
-              label="Expected Negative Exposure"
-              value={fmtUsd(analysis.summary.aggregate_ene, true)}
-              subtext="Bilateral liability profile"
-              badge="model"
-            />
-            <RiskKpiCard
-              label="Netting & Collateral Benefit"
-              value={`${fmtPct(analysis.summary.netting_benefit_pct, 1)} / ${fmtPct(analysis.summary.collateral_coverage_pct, 1)}`}
-              subtext={`Posted CSA: ${fmtUsd(analysis.summary.total_posted_collateral, true)}`}
-              badge="observed"
-              tone="profit"
             />
             <RiskKpiCard
               label="Counterparty HHI"
@@ -329,15 +398,36 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
             />
           </div>
 
-          {/* Sub-navigation */}
-          <div className="flex flex-wrap gap-1.5 border-b border-ink/[0.08] pb-2">
+          {/* Plain-English CCR Summary & Breach Flags */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 bg-ink/[0.02] px-4 py-2.5 text-xs text-ink/80">
+            <span>
+              <strong className="font-semibold text-ink">CCR Summary:</strong>{' '}
+              ISDA netting reduces gross exposure by {fmtPct(analysis.summary.netting_benefit_pct, 1)}; collateral covers{' '}
+              {fmtPct(analysis.summary.collateral_coverage_pct, 1)} of exposure.
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {analysis.summary.top_1_counterparty_share > 0.25 && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 font-medium text-amber-900">
+                  <AlertTriangle className="h-3 w-3" />
+                  Top-1 Counterparty &gt; 25% ({fmtPct(analysis.summary.top_1_counterparty_share, 1)})
+                </span>
+              )}
+              {analysis.summary.wwr_uplift_pct > 0.2 && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-100 px-2.5 py-0.5 font-medium text-rose-900">
+                  <ShieldAlert className="h-3 w-3" />
+                  WWR Uplift &gt; 20% (+{fmtPct(analysis.summary.wwr_uplift_pct, 1)})
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Consolidated 3-View Underline Tabs */}
+          <div className="flex flex-wrap gap-1.5 border-b border-ink/[0.08]">
             {(
               [
-                { id: 'profile', label: 'Exposure Profile (PFE / EE / ENE)' },
-                { id: 'collateral', label: 'Netting, Collateral & WWR' },
-                { id: 'counterparties', label: `Counterparty Drill-Down (${analysis.counterparties.length})` },
+                { id: 'profile', label: 'Exposure & Collateral' },
                 { id: 'stress', label: 'CCR Stress Testing' },
-                { id: 'methodology', label: 'Methodology & Assumptions' },
+                { id: 'counterparties', label: `Counterparties & Methodology (${analysis.counterparties.length})` },
               ] as { id: CcrSection; label: string }[]
             ).map((t) => (
               <button
@@ -345,10 +435,10 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 type="button"
                 onClick={() => setSection(t.id)}
                 className={cn(
-                  'whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition',
+                  'whitespace-nowrap border-b-2 px-3 py-2 text-xs transition',
                   section === t.id
-                    ? 'bg-accent text-onaccent shadow-glow'
-                    : 'text-ink/60 hover:bg-ink/[0.05] hover:text-ink',
+                    ? 'border-ink font-semibold text-ink'
+                    : 'border-transparent text-ink/55 hover:border-ink/20 hover:text-ink',
                 )}
               >
                 {t.label}
@@ -362,7 +452,10 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h3 className="text-sm font-semibold text-ink">
-                    Simulated Counterparty Exposure Profile (Spot to {horizonYears}Y)
+                    <div className="flex items-center gap-1.5">
+                      <span>Simulated Counterparty Exposure Profile</span>
+                      <MetricTooltip metric="ccr_pfe_epe" />
+                    </div> (Spot to {horizonYears}Y)
                   </h3>
                   <p className="text-[11px] text-ink/55">
                     Units: USD Millions ($M) · Monte Carlo paths per netting set with ISDA netting & CSA margining
@@ -433,12 +526,16 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
           )}
 
           {/* Section 2: Netting, Collateral & WWR */}
-          {section === 'collateral' && (
+          {section === 'profile' && (
             <div className="grid gap-5 lg:grid-cols-2">
               <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="text-sm font-semibold text-ink">Exposure Mitigation & WWR Waterfall ($M)</h3>
+                    <div className="flex items-center gap-1.5">
+                      <h3 className="text-sm font-semibold text-ink">Exposure Mitigation & WWR Waterfall ($M)</h3>
+                      <MetricTooltip metric="ccr_netting_collateral" />
+                      <MetricTooltip metric="ccr_wrong_way_risk" />
+                    </div>
                     <p className="text-[11px] text-ink/55">
                       Gross CE → ISDA Netted CE → Post-CSA Replacement Cost → EPE → WWR-Adjusted EPE → Peak PFE
                     </p>
@@ -461,7 +558,10 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               </div>
 
               <div className="space-y-3 rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
-                <h3 className="text-sm font-semibold text-ink">Counterparty Concentration & Wrong-Way Uplift</h3>
+                <div className="flex items-center gap-1.5">
+                  <h3 className="text-sm font-semibold text-ink">Counterparty Concentration &amp; Wrong-Way Uplift</h3>
+                  <MetricTooltip metric="ccr_wrong_way_risk" />
+                </div>
                 <div className="space-y-2.5">
                   {analysis.counterparties.map((cp) => (
                     <div key={cp.counterparty_id} className="rounded-xl border border-ink/[0.06] bg-canvas/40 p-3">
@@ -473,7 +573,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                       </div>
                       <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-ink/[0.08]">
                         <div
-                          className="h-full rounded-full bg-accent"
+                          className="h-full rounded-full bg-sky-600/75"
                           style={{ width: `${Math.min(100, cp.epe_share * 100)}%` }}
                         />
                       </div>
@@ -615,7 +715,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                   <button
                     type="button"
                     onClick={handleCustomStress}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-onaccent shadow-glow"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-sky-700"
                   >
                     <Flame className="h-3.5 w-3.5" />
                     Run Custom CCR Stress
@@ -708,7 +808,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
           )}
 
           {/* Section 5: Methodology */}
-          {section === 'methodology' && (
+          {section === 'counterparties' && (
             <MethodologyPanel
               title="Counterparty Credit Risk Methodology & Assumptions"
               assumptions={analysis.model_assumptions}

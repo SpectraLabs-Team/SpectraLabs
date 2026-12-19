@@ -104,7 +104,8 @@ export interface WorkspacePrefs {
 
 const STORAGE_KEY = 'spectra_workspace_prefs_v1';
 
-export function derivePersona(experience: string, purpose?: string): PersonaId {
+export function derivePersona(experience: string, purpose?: string, isAdmin?: boolean): PersonaId {
+  if (isAdmin) return 'expert';
   const exp = experience.toLowerCase();
   const purp = (purpose || '').toLowerCase();
   if (exp === 'institutional' || exp === 'expert') return 'expert';

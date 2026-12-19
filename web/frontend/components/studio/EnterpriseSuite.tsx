@@ -518,7 +518,11 @@ export function EnterpriseSuite() {
           <strong className="font-semibold text-ink">Bottom Line:</strong>{' '}
           Centralized institutional controls—unconfigured external feeds are flagged honestly per module.
         </span>
-        <button
+        <div className="flex items-center gap-2">
+          <span className="rounded-full border border-ink/15 bg-surface px-2.5 py-0.5 text-[11px] font-medium text-ink/70">
+            6 Operational Modules
+          </span>
+          <button
           type="button"
           onClick={() => setExecutiveView((v) => !v)}
           className={cn(
@@ -530,6 +534,7 @@ export function EnterpriseSuite() {
         >
           {executiveView ? 'Exit Executive View' : 'Executive View'}
         </button>
+        </div>
       </div>
       {/* Header & Honest Readiness Strip */}
       <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
@@ -593,6 +598,9 @@ export function EnterpriseSuite() {
           {statusNotice}
         </div>
       )}
+
+      {!executiveView && (
+        <>
 
       {/* AREA 1: SECURITY & ACCESS MANAGEMENT */}
       {area === 'security' && (
@@ -1265,6 +1273,8 @@ export function EnterpriseSuite() {
             </div>
           )}
         </div>
+      )}
+        </>
       )}
     </div>
   );

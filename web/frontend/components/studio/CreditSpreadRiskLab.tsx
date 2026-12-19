@@ -322,6 +322,59 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
             >
               Template
             </button>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/5 hover:text-ink">
+              Import CSV
+              <input
+                type="file"
+                accept=".csv,text/csv"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file || !analysis) return;
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    const text = String(reader.result ?? '');
+                    const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+                    if (lines.length < 2) return;
+                    const parsed = lines.slice(1).map((line, idx) => {
+                      const cols = line.split(',').map((c) => c.replace(/^"|"$/g, '').trim());
+                      const mv = Number(cols[4]) || 0;
+                      const oas = Number(cols[5]) || 0;
+                      const dur = Number(cols[6]) || 0;
+                      const cs01 = Number(cols[7]) || mv * dur * 0.0001;
+                      return {
+                        instrument_id: cols[0] || `BOND-${idx + 1}`,
+                        issuer: cols[1] || `Issuer ${idx + 1}`,
+                        rating: cols[2] || 'BBB',
+                        sector: cols[3] || 'Corporate',
+                        market_value: mv,
+                        current_oas_bps: oas,
+                        spread_duration: dur,
+                        cs01,
+                        convexity: 0,
+                        spread_var: cs01 * 25,
+                        spread_cvar: cs01 * 32,
+                        weight: 1 / Math.max(1, lines.length - 1),
+                        spread_duration_source: 'user_input',
+                        spread_convexity: 0,
+                        daily_spread_vol_bps: 4.5,
+                        historical_percentile: 50,
+                        maturity_years: 5,
+                        currency: 'USD',
+                        data_origin: 'user_input',
+                        var_method: 'parametric',
+                        cs01_share: 1 / Math.max(1, lines.length - 1),
+                      };
+                    });
+                    if (parsed.length > 0) {
+                      setAnalysis({ ...analysis, positions: parsed });
+                    }
+                  };
+                  reader.readAsText(file);
+                  e.target.value = '';
+                }}
+              />
+            </label>
             <button
               type="button"
               onClick={() => {
@@ -671,6 +724,42 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
 
               <div className="grid gap-5 lg:grid-cols-2">
                 <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
+                <div className="mb-3 rounded-xl border border-ink/10 bg-surface/60 p-3">
+                  <label className="block text-[11px] text-ink/75">
+                    <span className="flex justify-between font-medium">
+                      <span>Live What-If Parallel Spread Shock</span>
+                      <span className="font-mono text-ink">
+                        {whatIfSpreadBps >= 0 ? `+${whatIfSpreadBps}` : whatIfSpreadBps} bps
+                      </span>
+                    </span>
+                    <input
+                      type="range"
+                      min={-100}
+                      max={300}
+                      step={10}
+                      value={whatIfSpreadBps}
+                      onChange={(e) => setWhatIfSpreadBps(Number(e.target.value))}
+                      className="mt-1 w-full accent-sky-600"
+                    />
+                  </label>
+                  {whatIfSpreadBps !== 0 && (
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-ink/10 pt-2 text-xs">
+                      <span className="text-ink/70">Est. MtM Impact:</span>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono font-semibold text-amber-800 dark:text-amber-300">
+                          {fmtUsd(-analysis.summary.total_cs01 * whatIfSpreadBps, true)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setWhatIfSpreadBps(0)}
+                          className="rounded border border-ink/15 bg-surface px-2 py-0.5 text-[11px] text-ink/70 hover:bg-ink/5 hover:text-ink"
+                        >
+                          Reset Sliders
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
                   <h3 className="text-sm font-semibold text-ink">Parallel Spread Shock Ladder ($M MtM Impact)</h3>
                   <p className="text-[11px] text-ink/55">Linear CS01 vs Convexity-Adjusted Valuation Change</p>
                   <div className="mt-4 h-72 w-full">
@@ -811,7 +900,20 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                                 </div>
                               </div>
                             </td>
-                            <td className="px-3 py-3 font-mono">{p.rating}</td>
+                            <td className="px-3 py-3 font-mono">
+                              <span
+                                className={cn(
+                                  'inline-flex rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold',
+                                  ['AAA', 'AA', 'A'].includes(p.rating)
+                                    ? 'border-emerald-300 bg-emerald-100 text-emerald-900 dark:border-emerald-700/60 dark:bg-emerald-950/60 dark:text-emerald-200'
+                                    : p.rating === 'BBB'
+                                      ? 'border-sky-300 bg-sky-100 text-sky-900 dark:border-sky-700/60 dark:bg-sky-950/60 dark:text-sky-200'
+                                      : 'border-amber-300 bg-amber-100 text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/60 dark:text-amber-200',
+                                )}
+                              >
+                                {p.rating}
+                              </span>
+                            </td>
                             <td className="px-3 py-3 text-right font-mono">{fmtUsd(p.market_value, true)}</td>
                             <td className="px-3 py-3 text-right font-mono">{fmtBps(p.current_oas_bps)}</td>
                             <td className="px-3 py-3 text-right font-mono">{p.spread_duration.toFixed(2)}y</td>

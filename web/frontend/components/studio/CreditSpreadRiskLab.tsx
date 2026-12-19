@@ -113,6 +113,7 @@ const SPREAD_GLOSSARY = [
 
 export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioTab) => void }) {
   const [section, setSection] = useState<SpreadSection>('overview');
+  const [executiveView, setExecutiveView] = useState(false);
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [activePreset, setActivePreset] = useState('');
   const [whatIfSpreadBps, setWhatIfSpreadBps] = useState(0);
@@ -526,10 +527,13 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               <button
                 key={t.id}
                 type="button"
-                onClick={() => setSection(t.id)}
+                onClick={() => {
+                  setExecutiveView(false);
+                  setSection(t.id);
+                }}
                 className={cn(
                   'whitespace-nowrap border-b-2 px-3 py-2 text-xs transition',
-                  section === t.id
+                  section === t.id && !executiveView
                     ? 'border-ink font-semibold text-ink'
                     : 'border-transparent text-ink/55 hover:border-ink/20 hover:text-ink',
                 )}
@@ -537,6 +541,21 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 {t.label}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => {
+                setExecutiveView((v) => !v);
+                setSection('overview');
+              }}
+              className={cn(
+                'ml-auto mb-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition',
+                executiveView
+                  ? 'border-sky-500/40 bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                  : 'border-ink/15 text-ink/60 hover:border-ink/30 hover:text-ink',
+              )}
+            >
+              {executiveView ? 'Exit Executive View' : 'Executive View'}
+            </button>
           </div>
 
           {/* Section 1: Rating & Sector Spread Comparisons */}

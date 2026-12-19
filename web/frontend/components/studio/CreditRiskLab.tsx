@@ -1253,8 +1253,24 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Filter borrower, facility ID, or sector..."
-                  className="min-w-[220px] flex-1 rounded-lg border border-ink/15 bg-canvas px-3 py-1.5 text-xs text-ink"
+                  className="min-w-[220px] flex-1 rounded-lg border border-ink/15 bg-canvas px-3 py-1.5 text-xs text-ink focus:border-sky-500 focus:outline-none"
                 />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setFacilities((prev) => [
+                      ...prev,
+                      {
+                        ...(prev[0] ?? {}),
+                        facility_id: `FAC-${prev.length + 1}`,
+                        borrower: `New Borrower ${prev.length + 1}`,
+                      },
+                    ])
+                  }
+                  className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-1.5 text-xs font-medium text-sky-700 transition hover:bg-sky-500/20 dark:text-sky-300"
+                >
+                  + Add Facility
+                </button>
                 <select
                   value={sectorFilter}
                   onChange={(e) => setSectorFilter(e.target.value)}

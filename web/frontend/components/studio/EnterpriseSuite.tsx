@@ -103,6 +103,7 @@ function StatusPill({ status, label }: { status: 'configured' | 'not_configured'
 export function EnterpriseSuite() {
   const { user } = useAuth();
   const [area, setArea] = useState<EnterpriseArea>('security');
+  const [executiveView, setExecutiveView] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
@@ -517,6 +518,18 @@ export function EnterpriseSuite() {
           <strong className="font-semibold text-ink">Bottom Line:</strong>{' '}
           Centralized institutional controls—unconfigured external feeds are flagged honestly per module.
         </span>
+        <button
+          type="button"
+          onClick={() => setExecutiveView((v) => !v)}
+          className={cn(
+            'rounded-full border px-2.5 py-1 text-[11px] font-medium transition',
+            executiveView
+              ? 'border-sky-500/40 bg-sky-500/15 text-sky-700 dark:text-sky-300'
+              : 'border-ink/15 text-ink/60 hover:border-ink/30 hover:text-ink',
+          )}
+        >
+          {executiveView ? 'Exit Executive View' : 'Executive View'}
+        </button>
       </div>
       {/* Header & Honest Readiness Strip */}
       <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">

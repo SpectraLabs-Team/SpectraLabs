@@ -81,7 +81,7 @@ const APPROVAL_STATUS_META: Record<
   pending_approval: { label: 'Pending Approval', badge: 'border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-300' },
   approved: { label: 'Approved', badge: 'border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300' },
   rejected: { label: 'Rejected', badge: 'border-rose-500/35 bg-rose-500/10 text-rose-800 dark:text-rose-300' },
-  executed: { label: 'Executed', badge: 'border-accent/40 bg-accent/15 text-accent' },
+  executed: { label: 'Executed', badge: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' },
   failed: { label: 'Failed', badge: 'border-rose-500/40 bg-rose-500/15 text-rose-800 dark:text-rose-300' },
 };
 
@@ -551,7 +551,7 @@ export function EnterpriseSuite() {
               className={cn(
                 'rounded-xl border px-3 py-2 text-left transition',
                 area === t.id
-                  ? 'border-accent/50 bg-accent/15 text-ink'
+                  ? 'border-sky-500/40 bg-sky-500/15 text-sky-700 dark:text-sky-300'
                   : 'border-ink/[0.06] bg-canvas/30 text-ink/70 hover:border-ink/20 hover:text-ink',
               )}
             >
@@ -1153,7 +1153,7 @@ export function EnterpriseSuite() {
                         <button
                           type="button"
                           onClick={() => void submitBreakResolution(rowKey, r.variance)}
-                          className="rounded-lg border border-accent/40 bg-accent/15 px-3 py-1 text-[11px] font-medium text-accent hover:bg-accent/25"
+                          className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-1 text-[11px] font-medium text-sky-700 hover:bg-sky-500/20 dark:text-sky-300"
                         >
                           Submit Resolution for Approval
                         </button>

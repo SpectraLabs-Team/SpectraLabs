@@ -638,6 +638,21 @@ export function EnterpriseSuite() {
               <p className="mt-1.5 text-[11px] leading-relaxed text-ink/60">{t.desc}</p>
             </button>
           ))}
+          {areas.filter((t) => {
+            const q = moduleSearch.trim().toLowerCase();
+            return !q || t.label.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q);
+          }).length === 0 && (
+            <div className="col-span-full flex items-center justify-between rounded-xl border border-ink/[0.08] bg-surface/60 px-4 py-3 text-xs text-ink/65">
+              <span>No enterprise modules match &ldquo;{moduleSearch}&rdquo;.</span>
+              <button
+                type="button"
+                onClick={() => setModuleSearch('')}
+                className="rounded-md border border-ink/15 px-2.5 py-1 text-[11px] font-medium text-ink hover:bg-ink/5"
+              >
+                Clear filter
+              </button>
+            </div>
+          )}
           </div>
         </div>
       ) : (

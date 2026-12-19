@@ -104,6 +104,7 @@ export function EnterpriseSuite() {
   const { user } = useAuth();
   const [area, setArea] = useState<EnterpriseArea>('security');
   const [executiveView, setExecutiveView] = useState(true);
+  const [moduleSearch, setModuleSearch] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
@@ -601,8 +602,20 @@ export function EnterpriseSuite() {
       )}
 
       {executiveView ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {areas.map((t) => (
+        <div className="space-y-3">
+          <input
+            value={moduleSearch}
+            onChange={(e) => setModuleSearch(e.target.value)}
+            placeholder="Filter enterprise modules (e.g. audit, risk, rbac)..."
+            className="w-full max-w-sm rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs text-ink placeholder:text-ink/40 focus:border-sky-500 focus:outline-none"
+          />
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {areas
+              .filter((t) => {
+                const q = moduleSearch.trim().toLowerCase();
+                return !q || t.label.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q);
+              })
+              .map((t) => (
             <button
               key={t.id}
               type="button"
@@ -625,6 +638,7 @@ export function EnterpriseSuite() {
               <p className="mt-1.5 text-[11px] leading-relaxed text-ink/60">{t.desc}</p>
             </button>
           ))}
+          </div>
         </div>
       ) : (
         <>

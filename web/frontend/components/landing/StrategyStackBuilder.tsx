@@ -216,7 +216,7 @@ export function StrategyStackBuilder() {
                 </span>
               </h2>
             </div>
-          <p className="max-w-md text-sm leading-6 text-[#A1A1AA]">
+          <p className="max-w-md text-sm leading-6 text-[#52525B]">
             One connected workspace spanning strategy research, overfitting defense, portfolio &amp; credit risk, live financial news, and disciplined execution.
           </p>
         </div>
@@ -260,7 +260,7 @@ export function StrategyStackBuilder() {
               </span>
             </h2>
           </div>
-          <p className="max-w-md text-sm leading-6 text-[#A1A1AA]">
+          <p className="max-w-md text-sm leading-6 text-[#52525B]">
             Click any layer below to inspect how MathVest turns raw market hypotheses into statistically audited research.
           </p>
         </div>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import {
   PlanTier,
   BillingInterval,
@@ -302,8 +303,9 @@ export default function BillingSettingsPage() {
               </div>
             </div>
 
-            {/* Current Tier Pill */}
+            {/* Current Tier Pill + Theme Toggle */}
             <div className="flex items-center gap-3">
+              <ThemeToggle className="h-9 w-9" />
               <div className="rounded-xl border border-ink/10 bg-panel px-4 py-2 text-right">
                 <p className="text-[11px] font-medium text-ink/50 uppercase tracking-wider">Active Plan</p>
                 <div className="flex items-center gap-2">

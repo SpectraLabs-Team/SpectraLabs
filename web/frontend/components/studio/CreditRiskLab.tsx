@@ -592,7 +592,10 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
             </button>
             <button
               type="button"
-              onClick={() => void loadSampleBook()}
+              onClick={() => {
+                setActivePreset('');
+                void loadSampleBook();
+              }}
               title="Reload Sample Book"
               className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-2.5 py-1.5 text-xs font-medium text-ink/75 transition hover:bg-ink/5 hover:text-ink"
             >

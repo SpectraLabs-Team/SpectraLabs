@@ -371,7 +371,14 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
             </button>
             <button
               type="button"
-              onClick={() => void loadSample()}
+              onClick={() => {
+                setPfeConf(0.99);
+                setHorizonYears(5);
+                setActivePreset('');
+                setWhatIfVolPct(0);
+                setWhatIfHaircutPct(0);
+                void loadSample();
+              }}
               className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-2.5 py-1.5 text-xs font-medium text-ink/75 transition hover:bg-ink/5 hover:text-ink"
             >
               <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
@@ -405,7 +412,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               label="Net Replacement Cost (RC)"
               value={fmtUsd(analysis.summary.total_replacement_cost, true)}
               subtext={`Gross CE: ${fmtUsd(analysis.summary.gross_current_exposure, true)} · Netting: ${fmtPct(analysis.summary.netting_benefit_pct, 1)}`}
-              badge="observed"
+              badge="sample"
             />
             <RiskKpiCard
               label={`Peak PFE (${(analysis.summary.pfe_confidence * 100).toFixed(1)}%)`}
@@ -480,16 +487,17 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
             <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-sm font-semibold text-ink">
-                    <div className="flex items-center gap-1.5">
-                      <span>Simulated Counterparty Exposure Profile</span>
-                      <MetricTooltip metric="ccr_pfe_epe" />
-                    </div> (Spot to {horizonYears}Y)
-                  </h3>
+                  <div className="flex items-center gap-1.5">
+                    <h3 className="text-sm font-semibold text-ink">
+                      Simulated Counterparty Exposure Profile (Spot to {horizonYears}Y)
+                    </h3>
+                    <MetricTooltip metric="ccr_pfe_epe" />
+                  </div>
                   <p className="text-[11px] text-ink/55">
                     Units: USD Millions ($M) · Monte Carlo paths per netting set with ISDA netting & CSA margining
                   </p>
                 </div>
+                <ObservedVsModelBadge kind="model" />
                 <label className="inline-flex items-center gap-2 text-xs text-ink/70">
                   <input
                     type="checkbox"
@@ -587,31 +595,29 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               </div>
 
               <div className="space-y-3 rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
-                <div className="flex items-center gap-1.5">
-                  <h3 className="text-sm font-semibold text-ink">Counterparty Concentration &amp; Wrong-Way Uplift</h3>
-                  <MetricTooltip metric="ccr_wrong_way_risk" />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <h3 className="text-sm font-semibold text-ink">Counterparty Concentration &amp; Wrong-Way Uplift</h3>
+                    <MetricTooltip metric="ccr_wrong_way_risk" />
+                  </div>
+                  <span className="rounded-md bg-ink/[0.06] px-2 py-0.5 font-mono text-[10px] text-ink/70">
+                    HHI {analysis.summary.counterparty_hhi.toFixed(3)} · {hhiLabel(analysis.summary.counterparty_hhi)}
+                  </span>
                 </div>
                 <div className="space-y-2.5">
                   {analysis.counterparties.map((cp) => (
-                    <div key={cp.counterparty_id} className="rounded-xl border border-ink/[0.06] bg-canvas/40 p-3">
+                    <div key={cp.counterparty_id} className="space-y-1">
                       <div className="flex items-center justify-between text-xs">
                         <span className="font-medium text-ink">{cp.counterparty_name}</span>
                         <span className="font-mono text-ink/75">
-                          EPE Share: {fmtPct(cp.epe_share, 1)} · WWR +{fmtPct(cp.wwr_uplift_pct, 1)}
+                          EPE {fmtPct(cp.epe_share, 1)} · WWR +{fmtPct(cp.wwr_uplift_pct, 1)}
                         </span>
                       </div>
-                      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-ink/[0.08]">
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-ink/[0.08]">
                         <div
                           className="h-full rounded-full bg-sky-600/75"
                           style={{ width: `${Math.min(100, cp.epe_share * 100)}%` }}
                         />
-                      </div>
-                      <div className="mt-1.5 flex justify-between text-[10px] text-ink/50">
-                        <span>Netting Benefit: {fmtPct(cp.netting_benefit_pct, 1)}</span>
-                        <span>CSA Collateral: {fmtUsd(cp.posted_collateral, true)}</span>
-                        <span>
-                          Est. CVA: {cp.estimated_cva !== null ? fmtUsd(cp.estimated_cva) : 'Unavailable'}
-                        </span>
                       </div>
                     </div>
                   ))}

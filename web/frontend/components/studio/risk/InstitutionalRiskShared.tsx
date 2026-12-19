@@ -355,3 +355,13 @@ export const RATING_COLORS: Record<string, string> = {
 };
 
 export const TrendDownIcon = TrendingDown;
+
+export function ratingPillClass(rating: string): string {
+  if (['AAA', 'AA', 'A'].includes(rating)) {
+    return 'border-emerald-300 bg-emerald-100 text-emerald-900 dark:border-emerald-700/60 dark:bg-emerald-950/60 dark:text-emerald-200';
+  }
+  if (rating === 'BBB') {
+    return 'border-sky-300 bg-sky-100 text-sky-900 dark:border-sky-700/60 dark:bg-sky-950/60 dark:text-sky-200';
+  }
+  return 'border-amber-300 bg-amber-100 text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/60 dark:text-amber-200';
+}

@@ -85,6 +85,7 @@ import {
   fmtPct,
   fmtUsd,
   hhiLabel,
+  ratingPillClass,
 } from './risk/InstitutionalRiskShared';
 
 type CreditSection = 'overview' | 'stress' | 'facilities';
@@ -592,7 +593,10 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
             </button>
             <button
               type="button"
-              onClick={() => void loadSampleBook()}
+              onClick={() => {
+                setActivePreset('');
+                void loadSampleBook();
+              }}
               title="Reload Sample Book"
               className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-2.5 py-1.5 text-xs font-medium text-ink/75 transition hover:bg-ink/5 hover:text-ink"
             >
@@ -1168,9 +1172,21 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                       return (
                         <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 border-t border-ink/10 pt-2 text-xs">
                           <span className="text-ink/70">Live What-If Impact:</span>
-                          <span className="font-mono font-semibold text-amber-800 dark:text-amber-300">
-                            12M ECL: {fmtUsd(whatIfEcl, true)} · Est. UL: {fmtUsd(estUl, true)}
-                          </span>
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono font-semibold text-amber-800 dark:text-amber-300">
+                              12M ECL: {fmtUsd(whatIfEcl, true)} · Est. UL: {fmtUsd(estUl, true)}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setWhatIfPdBps(0);
+                                setWhatIfLgdPct(0);
+                              }}
+                              className="rounded border border-ink/15 bg-surface px-2 py-0.5 text-[11px] text-ink/70 hover:bg-ink/5 hover:text-ink"
+                            >
+                              Reset Sliders
+                            </button>
+                          </div>
                         </div>
                       );
                     })()}
@@ -1326,7 +1342,14 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                             </td>
                             <td className="px-3 py-3">
                               <span className="rounded bg-ink/[0.07] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-ink">
-                                {f.rating}
+                                <span
+                                  className={cn(
+                                    'inline-flex rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold',
+                                    ratingPillClass(f.rating),
+                                  )}
+                                >
+                                  {f.rating}
+                                </span>
                               </span>
                               <span className="ml-1.5 text-[10px] uppercase text-ink/50">{f.stage}</span>
                             </td>

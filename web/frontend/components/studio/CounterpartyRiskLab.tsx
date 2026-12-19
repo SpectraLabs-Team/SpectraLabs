@@ -77,6 +77,7 @@ import {
   fmtPct,
   fmtUsd,
   hhiLabel,
+  ratingPillClass,
 } from './risk/InstitutionalRiskShared';
 
 type CcrSection = 'profile' | 'stress' | 'counterparties';
@@ -127,6 +128,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
   const [whatIfVolPct, setWhatIfVolPct] = useState(0);
   const [whatIfHaircutPct, setWhatIfHaircutPct] = useState(0);
   const [activePreset, setActivePreset] = useState('');
+  const [mporDays, setMporDays] = useState<5 | 10 | 20>(10);
   const [trades, setTrades] = useState<CounterpartyTradeInput[]>([]);
   const [pfeConf, setPfeConf] = useState<number>(0.99);
   const [horizonYears, setHorizonYears] = useState<number>(5.0);
@@ -302,6 +304,16 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               <option value={5}>5Y Profile</option>
               <option value={10}>10Y Profile</option>
             </select>
+            <select
+              aria-label="Margin Period of Risk"
+              value={mporDays}
+              onChange={(e) => setMporDays(Number(e.target.value) as 5 | 10 | 20)}
+              className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink"
+            >
+              <option value={5}>5D MPOR</option>
+              <option value={10}>10D MPOR</option>
+              <option value={20}>20D MPOR</option>
+            </select>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <select
@@ -352,6 +364,78 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
             <button
               type="button"
               onClick={() => {
+                const tpl = [
+                  'counterparty_id,counterparty_name,rating,sector,replacement_cost,peak_pfe,epe,wwr_adjusted_epe',
+                  'CP-1,Apex Global Markets,A,Banking,2500000,14000000,3200000,3500000',
+                  'CP-2,Meridian Energy Corp,BBB,Energy,1800000,11500000,2800000,3400000',
+                ].join('\n');
+                const blob = new Blob([tpl], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'ccr-counterparties-template.csv';
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+              title="Download 8-column CCR CSV template"
+              className="inline-flex items-center gap-1 rounded-lg border border-ink/15 bg-surface px-2.5 py-1.5 text-xs font-medium text-ink/70 transition hover:bg-ink/5 hover:text-ink"
+            >
+              Template
+            </button>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/5 hover:text-ink">
+              Import CSV
+              <input
+                type="file"
+                accept=".csv,text/csv"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file || !analysis) return;
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    const text = String(reader.result ?? '');
+                    const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+                    if (lines.length < 2) return;
+                    const parsed = lines.slice(1).map((line, idx) => {
+                      const cols = line.split(',').map((c) => c.replace(/^"|"$/g, '').trim());
+                      return {
+                        counterparty_id: cols[0] || `CP-${idx + 1}`,
+                        counterparty_name: cols[1] || `Counterparty ${idx + 1}`,
+                        rating: cols[2] || 'BBB',
+                        sector: cols[3] || 'Corporate',
+                        replacement_cost: Number(cols[4]) || 0,
+                        peak_pfe: Number(cols[5]) || 0,
+                        epe: Number(cols[6]) || 0,
+                        wwr_adjusted_epe: Number(cols[7]) || 0,
+                        epe_share: 1 / Math.max(1, lines.length - 1),
+                        wwr_uplift_pct: 0.1,
+                        netting_benefit_pct: 0.25,
+                        posted_collateral: 0,
+                        estimated_cva: null,
+                        trade_count: 1,
+                        netting_set_count: 1,
+                        total_notional: Number(cols[5]) || 0,
+                        gross_mtm: Number(cols[4]) || 0,
+                        net_mtm: Number(cols[4]) || 0,
+                        effective_epe: Number(cols[6]) || 0,
+                        ene: 0,
+                        cva_source: 'unavailable',
+                        current_exposure_gross: Number(cols[4]) || 0,
+                        current_exposure_netted: Number(cols[4]) || 0,
+                      };
+                    });
+                    if (parsed.length > 0) {
+                      setAnalysis({ ...analysis, counterparties: parsed });
+                    }
+                  };
+                  reader.readAsText(file);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => {
                 if (!analysis) return;
                 const header = 'counterparty_id,counterparty_name,rating,sector,replacement_cost,peak_pfe,epe,wwr_adjusted_epe';
                 const rows = analysis.counterparties.map((c) =>
@@ -371,7 +455,14 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
             </button>
             <button
               type="button"
-              onClick={() => void loadSample()}
+              onClick={() => {
+                setPfeConf(0.99);
+                setHorizonYears(5);
+                setActivePreset('');
+                setWhatIfVolPct(0);
+                setWhatIfHaircutPct(0);
+                void loadSample();
+              }}
               className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-2.5 py-1.5 text-xs font-medium text-ink/75 transition hover:bg-ink/5 hover:text-ink"
             >
               <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
@@ -401,30 +492,50 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
         <>
           {/* KPI Strip (4 focused cards) */}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <RiskKpiCard
-              label="Net Replacement Cost (RC)"
-              value={fmtUsd(analysis.summary.total_replacement_cost, true)}
-              subtext={`Gross CE: ${fmtUsd(analysis.summary.gross_current_exposure, true)} · Netting: ${fmtPct(analysis.summary.netting_benefit_pct, 1)}`}
-              badge="observed"
-            />
-            <RiskKpiCard
-              label={`Peak PFE (${(analysis.summary.pfe_confidence * 100).toFixed(1)}%)`}
-              value={fmtUsd(analysis.summary.aggregate_peak_pfe, true)}
-              subtext={`${analysis.summary.netting_set_count} netting sets · CSA: ${fmtUsd(analysis.summary.total_posted_collateral, true)}`}
-              badge="model"
-            />
-            <RiskKpiCard
-              label="Aggregate EPE / Eff. EPE"
-              value={`${fmtUsd(analysis.summary.aggregate_epe, true)} / ${fmtUsd(analysis.summary.aggregate_effective_epe, true)}`}
-              subtext={`WWR-Adjusted: ${fmtUsd(analysis.summary.wwr_adjusted_epe, true)} (+${fmtPct(analysis.summary.wwr_uplift_pct, 1)})`}
-              badge="model"
-            />
-            <RiskKpiCard
-              label="Counterparty HHI"
-              value={analysis.summary.counterparty_hhi.toFixed(3)}
-              subtext={`${hhiLabel(analysis.summary.counterparty_hhi)} · Top 1: ${fmtPct(analysis.summary.top_1_counterparty_share, 1)}`}
-              badge="observed"
-            />
+            <div className="relative">
+              <RiskKpiCard
+                label="Net Replacement Cost (RC)"
+                value={fmtUsd(analysis.summary.total_replacement_cost, true)}
+                subtext={`Gross CE: ${fmtUsd(analysis.summary.gross_current_exposure, true)} · Netting: ${fmtPct(analysis.summary.netting_benefit_pct, 1)}`}
+                badge="sample"
+              />
+              <span className="absolute bottom-2.5 right-3">
+                <MetricTooltip metric="ccr_netting_collateral" />
+              </span>
+            </div>
+            <div className="relative">
+              <RiskKpiCard
+                label={`Peak PFE (${(analysis.summary.pfe_confidence * 100).toFixed(1)}%)`}
+                value={fmtUsd(analysis.summary.aggregate_peak_pfe, true)}
+                subtext={`${analysis.summary.netting_set_count} netting sets · CSA: ${fmtUsd(analysis.summary.total_posted_collateral, true)}`}
+                badge="model"
+              />
+              <span className="absolute bottom-2.5 right-3">
+                <MetricTooltip metric="ccr_pfe_epe" />
+              </span>
+            </div>
+            <div className="relative">
+              <RiskKpiCard
+                label="Aggregate EPE / Eff. EPE"
+                value={`${fmtUsd(analysis.summary.aggregate_epe, true)} / ${fmtUsd(analysis.summary.aggregate_effective_epe, true)}`}
+                subtext={`WWR-Adjusted: ${fmtUsd(analysis.summary.wwr_adjusted_epe, true)} (+${fmtPct(analysis.summary.wwr_uplift_pct, 1)})`}
+                badge="model"
+              />
+              <span className="absolute bottom-2.5 right-3">
+                <MetricTooltip metric="ccr_wrong_way_risk" />
+              </span>
+            </div>
+            <div className="relative">
+              <RiskKpiCard
+                label="Counterparty HHI"
+                value={analysis.summary.counterparty_hhi.toFixed(3)}
+                subtext={`${hhiLabel(analysis.summary.counterparty_hhi)} · Top 1: ${fmtPct(analysis.summary.top_1_counterparty_share, 1)}`}
+                badge="observed"
+              />
+              <span className="absolute bottom-2.5 right-3">
+                <MetricTooltip metric="hhi" />
+              </span>
+            </div>
           </div>
 
           {/* Plain-English CCR Summary & Breach Flags */}
@@ -480,16 +591,17 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
             <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-sm font-semibold text-ink">
-                    <div className="flex items-center gap-1.5">
-                      <span>Simulated Counterparty Exposure Profile</span>
-                      <MetricTooltip metric="ccr_pfe_epe" />
-                    </div> (Spot to {horizonYears}Y)
-                  </h3>
+                  <div className="flex items-center gap-1.5">
+                    <h3 className="text-sm font-semibold text-ink">
+                      Simulated Counterparty Exposure Profile (Spot to {horizonYears}Y)
+                    </h3>
+                    <MetricTooltip metric="ccr_pfe_epe" />
+                  </div>
                   <p className="text-[11px] text-ink/55">
-                    Units: USD Millions ($M) · Monte Carlo paths per netting set with ISDA netting & CSA margining
+                    Units: USD Millions ($M) · Monte Carlo paths per netting set with ISDA netting &amp; CSA margining ({mporDays}D MPOR). Negative ENE(t) shows average bilateral liability.
                   </p>
                 </div>
+                <ObservedVsModelBadge kind="model" />
                 <label className="inline-flex items-center gap-2 text-xs text-ink/70">
                   <input
                     type="checkbox"
@@ -587,31 +699,29 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               </div>
 
               <div className="space-y-3 rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
-                <div className="flex items-center gap-1.5">
-                  <h3 className="text-sm font-semibold text-ink">Counterparty Concentration &amp; Wrong-Way Uplift</h3>
-                  <MetricTooltip metric="ccr_wrong_way_risk" />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <h3 className="text-sm font-semibold text-ink">Counterparty Concentration &amp; Wrong-Way Uplift</h3>
+                    <MetricTooltip metric="ccr_wrong_way_risk" />
+                  </div>
+                  <span className="rounded-md bg-ink/[0.06] px-2 py-0.5 font-mono text-[10px] text-ink/70">
+                    HHI {analysis.summary.counterparty_hhi.toFixed(3)} · {hhiLabel(analysis.summary.counterparty_hhi)}
+                  </span>
                 </div>
                 <div className="space-y-2.5">
                   {analysis.counterparties.map((cp) => (
-                    <div key={cp.counterparty_id} className="rounded-xl border border-ink/[0.06] bg-canvas/40 p-3">
+                    <div key={cp.counterparty_id} className="space-y-1">
                       <div className="flex items-center justify-between text-xs">
                         <span className="font-medium text-ink">{cp.counterparty_name}</span>
                         <span className="font-mono text-ink/75">
-                          EPE Share: {fmtPct(cp.epe_share, 1)} · WWR +{fmtPct(cp.wwr_uplift_pct, 1)}
+                          EPE {fmtPct(cp.epe_share, 1)} · WWR +{fmtPct(cp.wwr_uplift_pct, 1)}
                         </span>
                       </div>
-                      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-ink/[0.08]">
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-ink/[0.08]">
                         <div
                           className="h-full rounded-full bg-sky-600/75"
                           style={{ width: `${Math.min(100, cp.epe_share * 100)}%` }}
                         />
-                      </div>
-                      <div className="mt-1.5 flex justify-between text-[10px] text-ink/50">
-                        <span>Netting Benefit: {fmtPct(cp.netting_benefit_pct, 1)}</span>
-                        <span>CSA Collateral: {fmtUsd(cp.posted_collateral, true)}</span>
-                        <span>
-                          Est. CVA: {cp.estimated_cva !== null ? fmtUsd(cp.estimated_cva) : 'Unavailable'}
-                        </span>
                       </div>
                     </div>
                   ))}
@@ -696,7 +806,16 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                                 </div>
                               </div>
                             </td>
-                            <td className="px-3 py-3 font-mono">{cp.rating}</td>
+                            <td className="px-3 py-3 font-mono">
+                              <span
+                                className={cn(
+                                  'inline-flex rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold',
+                                  ratingPillClass(cp.rating),
+                                )}
+                              >
+                                {cp.rating}
+                              </span>
+                            </td>
                             <td className="px-3 py-3 text-right font-mono">{fmtUsd(cp.total_notional, true)}</td>
                             <td className="px-3 py-3 text-right font-mono">{fmtUsd(cp.replacement_cost, true)}</td>
                             <td className="px-3 py-3 text-right font-mono text-sky-700 dark:text-sky-300">{fmtUsd(cp.epe, true)}</td>
@@ -707,7 +826,70 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                             <tr className="border-b border-ink/[0.06] bg-ink/[0.025]">
                               <td colSpan={7} className="px-6 py-3">
                                 <div className="space-y-1.5 text-[11px]">
-                                  <div className="font-semibold text-ink/75">Underlying OTC Trades & Netting Sets</div>
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div className="font-semibold text-ink/75">Underlying OTC Trades &amp; Netting Sets</div>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <label className="inline-flex items-center gap-1 text-[11px] text-ink/60">
+                                        CSA($M)
+                                        <input
+                                          type="number"
+                                          step="0.5"
+                                          min="0"
+                                          defaultValue={(cp.posted_collateral / 1_000_000).toFixed(2)}
+                                          onBlur={(e) => {
+                                            const val = Number(e.target.value) * 1_000_000;
+                                            if (!Number.isFinite(val) || val < 0 || !analysis) return;
+                                            setAnalysis({
+                                              ...analysis,
+                                              counterparties: analysis.counterparties.map((c) =>
+                                                c.counterparty_id === cp.counterparty_id
+                                                  ? { ...c, posted_collateral: val }
+                                                  : c,
+                                              ),
+                                            });
+                                          }}
+                                          className="w-16 rounded-md border border-ink/15 bg-surface px-1.5 py-0.5 font-mono text-[11px] text-ink"
+                                        />
+                                      </label>
+                                      <select
+                                        aria-label={`Edit rating for ${cp.counterparty_name}`}
+                                        value={cp.rating}
+                                        onChange={(e) => {
+                                          if (!analysis) return;
+                                          const nextRating = e.target.value;
+                                          setAnalysis({
+                                            ...analysis,
+                                            counterparties: analysis.counterparties.map((c) =>
+                                              c.counterparty_id === cp.counterparty_id ? { ...c, rating: nextRating } : c,
+                                            ),
+                                          });
+                                        }}
+                                        className="rounded-md border border-ink/15 bg-surface px-2 py-0.5 text-[11px] text-ink"
+                                      >
+                                        {['AAA', 'AA', 'A', 'BBB', 'BB', 'B'].map((r) => (
+                                          <option key={r} value={r}>
+                                            {r}
+                                          </option>
+                                        ))}
+                                      </select>
+                                      <button
+                                        type="button"
+                                        disabled={!analysis || analysis.counterparties.length <= 1}
+                                        onClick={() => {
+                                          if (!analysis || analysis.counterparties.length <= 1) return;
+                                          setAnalysis({
+                                            ...analysis,
+                                            counterparties: analysis.counterparties.filter(
+                                              (c) => c.counterparty_id !== cp.counterparty_id,
+                                            ),
+                                          });
+                                        }}
+                                        className="inline-flex items-center gap-1 rounded-md border border-rose-300 bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-800 transition hover:bg-rose-100 disabled:opacity-40"
+                                      >
+                                        Remove
+                                      </button>
+                                    </div>
+                                  </div>
                                   {cpTrades.map((t) => (
                                     <div key={t.trade_id} className="flex flex-wrap justify-between gap-2 rounded bg-canvas/50 px-3 py-1.5 font-mono">
                                       <span>{t.trade_id} · {t.instrument_type} · {t.netting_set_id}</span>
@@ -780,9 +962,21 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                     return (
                       <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 border-t border-ink/10 pt-2 text-xs">
                         <span className="text-ink/70">Live What-If Impact:</span>
-                        <span className="font-mono font-semibold text-amber-800 dark:text-amber-300">
-                          Est. Peak PFE: {fmtUsd(estPfe, true)} · Est. EPE: {fmtUsd(estEpe, true)}
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono font-semibold text-amber-800 dark:text-amber-300">
+                            Est. Peak PFE: {fmtUsd(estPfe, true)} · Est. EPE: {fmtUsd(estEpe, true)} · Est. CVA: {fmtUsd(estEpe * 0.025, true)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setWhatIfVolPct(0);
+                              setWhatIfHaircutPct(0);
+                            }}
+                            className="rounded border border-ink/15 bg-surface px-2 py-0.5 text-[11px] text-ink/70 hover:bg-ink/5 hover:text-ink"
+                          >
+                            Reset Sliders
+                          </button>
+                        </div>
                       </div>
                     );
                   })()}

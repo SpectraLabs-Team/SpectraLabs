@@ -539,11 +539,13 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
           </div>
 
           {/* Plain-English CCR Summary & Breach Flags */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 bg-ink/[0.02] px-4 py-2.5 text-xs text-ink/80">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 border-l-4 border-l-sky-500 bg-sky-500/[0.04] px-4 py-2.5 text-xs text-ink/80">
             <span>
-              <strong className="font-semibold text-ink">CCR Summary:</strong>{' '}
-              ISDA netting reduces gross exposure by {fmtPct(analysis.summary.netting_benefit_pct, 1)}; collateral covers{' '}
-              {fmtPct(analysis.summary.collateral_coverage_pct, 1)} of exposure.
+              <strong className="font-semibold text-ink">Bottom Line:</strong>{' '}
+              Worst-case OTC exposure is{' '}
+              <strong className="font-semibold text-ink">{fmtUsd(analysis.summary.aggregate_peak_pfe, true)}</strong>{' '}
+              (Peak PFE); ISDA netting cuts gross exposure by {fmtPct(analysis.summary.netting_benefit_pct, 1)} and collateral covers{' '}
+              {fmtPct(analysis.summary.collateral_coverage_pct, 1)}.
             </span>
             <div className="flex flex-wrap gap-1.5">
               {analysis.summary.top_1_counterparty_share > 0.25 && (
@@ -555,7 +557,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               {analysis.summary.wwr_uplift_pct > 0.2 && (
                 <span className="inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-100 px-2.5 py-0.5 font-medium text-rose-900">
                   <ShieldAlert className="h-3 w-3" />
-                  WWR Uplift &gt; 20% (+{fmtPct(analysis.summary.wwr_uplift_pct, 1)})
+                  Wrong-Way Risk (WWR) Uplift &gt; 20% (+{fmtPct(analysis.summary.wwr_uplift_pct, 1)})
                 </span>
               )}
             </div>
@@ -566,7 +568,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
             {(
               [
                 { id: 'profile', label: 'Exposure & Collateral' },
-                { id: 'stress', label: 'CCR Stress Testing' },
+                { id: 'stress', label: 'Stress Scenarios' },
                 { id: 'counterparties', label: `Counterparties & Methodology (${analysis.counterparties.length})` },
               ] as { id: CcrSection; label: string }[]
             ).map((t) => (
@@ -793,7 +795,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                         <Fragment key={cp.counterparty_id}>
                           <tr
                             onClick={() => setExpandedCp(open ? null : cp.counterparty_id)}
-                            className="cursor-pointer border-b border-ink/[0.05] hover:bg-ink/[0.03]"
+                            className="cursor-pointer border-b border-ink/[0.05] even:bg-ink/[0.015] hover:bg-ink/[0.03]"
                           >
                             <td className="px-4 py-3">
                               <div className="flex items-center gap-2">

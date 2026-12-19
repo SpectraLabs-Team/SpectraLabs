@@ -759,11 +759,12 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
             const top1Breach = analysis.concentration.top_1_borrower_share > 0.15;
             const subIgBreach = subIgShare > 0.20;
             return (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 bg-ink/[0.02] px-4 py-2.5 text-xs text-ink/80">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 border-l-4 border-l-sky-500 bg-sky-500/[0.04] px-4 py-2.5 text-xs text-ink/80">
                 <span>
-                  <strong className="font-semibold text-ink">Portfolio Summary:</strong>{' '}
-                  {igShare.toFixed(0)}% of exposure is Investment Grade (AAA–BBB); 12M expected loss is{' '}
-                  {fmtPct(analysis.summary.expected_loss_rate, 2)} of EAD.
+                  <strong className="font-semibold text-ink">Bottom Line:</strong>{' '}
+                  If borrowers default this year, expected loss is{' '}
+                  <strong className="font-semibold text-ink">{fmtUsd(analysis.summary.expected_loss_rate * analysis.summary.total_ead, true)}</strong>{' '}
+                  ({fmtPct(analysis.summary.expected_loss_rate, 2)} of EAD); {igShare.toFixed(0)}% of exposure is Investment Grade (AAA–BBB).
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {top1Breach && (
@@ -788,7 +789,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
             {(
               [
                 { id: 'overview', label: 'Portfolio Overview' },
-                { id: 'stress', label: 'Stress & Migration' },
+                { id: 'stress', label: 'Stress & Rating Migration' },
                 { id: 'facilities', label: `Facilities & Methodology (${analysis.facilities.length})` },
               ] as { id: CreditSection; label: string }[]
             ).map((t) => (
@@ -1323,7 +1324,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                         <Fragment key={f.facility_id}>
                           <tr
                             onClick={() => setExpandedFacilityId(isExpanded ? null : f.facility_id)}
-                            className="cursor-pointer border-b border-ink/[0.05] transition hover:bg-ink/[0.03]"
+                            className="cursor-pointer border-b border-ink/[0.05] transition even:bg-ink/[0.015] hover:bg-ink/[0.03]"
                           >
                             <td className="px-4 py-3">
                               <div className="flex items-center gap-2">

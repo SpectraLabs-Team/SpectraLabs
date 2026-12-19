@@ -1,9 +1,10 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   AlertTriangle,
   BookOpen,
+  ChevronDown,
   ChevronRight,
   Database,
   Info,
@@ -268,52 +269,61 @@ export function MethodologyPanel({
   assumptions: string[];
   glossary: { term: string; formula: string; explanation: string }[];
 }) {
+  const [open, setOpen] = useState(false);
+
   return (
-    <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
-      <div className="flex items-center gap-2">
-        <BookOpen className="h-4 w-4 text-accent" />
-        <h3 className="text-sm font-semibold text-ink">{title}</h3>
-      </div>
-
-      <div className="mt-4 grid gap-3 md:grid-cols-2">
-        {glossary.map((item) => (
-          <div
-            key={item.term}
-            className="rounded-xl border border-ink/[0.07] bg-canvas/50 p-3.5"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-ink">{item.term}</span>
-              <code className="rounded bg-ink/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-accent">
-                {item.formula}
-              </code>
-            </div>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-ink/60">
-              {item.explanation}
-            </p>
-          </div>
-        ))}
-      </div>
-
-      <div className="mt-4 rounded-xl border border-ink/[0.07] bg-canvas/40 p-3.5">
-        <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink/55">
-          <AlertTriangle className="h-3.5 w-3.5 text-amber-400" />
-          Model Assumptions & Limitations
+    <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02]">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full items-center justify-between gap-2 px-5 py-3.5 text-left transition hover:bg-ink/[0.02]"
+      >
+        <div className="flex items-center gap-2">
+          <BookOpen className="h-4 w-4 text-accent" />
+          <h3 className="text-sm font-semibold text-ink">{title}</h3>
+          <span className="rounded-full bg-ink/[0.06] px-2 py-0.5 text-[10px] font-medium text-ink/60">
+            {glossary.length} formulas
+          </span>
         </div>
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-[11px] text-ink/65">
-          {assumptions.map((a, idx) => (
-            <li key={idx}>
-              {a
-                .replace(/Ã—/g, '×')
-                .replace(/âˆˆ/g, '∈')
-                .replace(/Î”/g, 'Δ')
-                .replace(/âˆ’/g, '−')
-                .replace(/Â·/g, '·')
-                .replace(/Â²/g, '²')
-                .replace(/âˆš/g, '√')}
-            </li>
-          ))}
-        </ul>
-      </div>
+        <ChevronDown
+          className={cn('h-4 w-4 text-ink/50 transition-transform', open && 'rotate-180')}
+        />
+      </button>
+
+      {open && (
+        <div className="border-t border-ink/[0.06] px-5 pb-5 pt-4">
+          <div className="grid gap-3 md:grid-cols-2">
+            {glossary.map((item) => (
+              <div
+                key={item.term}
+                className="rounded-xl border border-ink/[0.07] bg-canvas/50 p-3.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-ink">{item.term}</span>
+                  <code className="rounded bg-ink/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-accent">
+                    {item.formula}
+                  </code>
+                </div>
+                <p className="mt-1.5 text-[11px] leading-relaxed text-ink/60">
+                  {item.explanation}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-4 rounded-xl border border-ink/[0.07] bg-canvas/40 p-3.5">
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink/55">
+              <AlertTriangle className="h-3.5 w-3.5 text-amber-400" />
+              Model Assumptions & Limitations
+            </div>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-[11px] text-ink/65">
+              {assumptions.map((a, idx) => (
+                <li key={idx}>{a}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

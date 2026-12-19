@@ -499,11 +499,13 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
           </div>
 
           {/* Plain-English Spread Risk Summary */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 bg-ink/[0.02] px-4 py-2.5 text-xs text-ink/80">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 border-l-4 border-l-sky-500 bg-sky-500/[0.04] px-4 py-2.5 text-xs text-ink/80">
             <span>
-              <strong className="font-semibold text-ink">Spread Summary:</strong>{' '}
-              Every +1 bp of spread widening costs {fmtUsd(analysis.summary.total_cs01)} in MtM; a +100 bps shock impacts the book by{' '}
-              {fmtUsd(analysis.summary.mtm_impact_plus_100bps, true)}.
+              <strong className="font-semibold text-ink">Bottom Line:</strong>{' '}
+              Every +1 bp of spread widening costs{' '}
+              <strong className="font-semibold text-ink">{fmtUsd(analysis.summary.total_cs01)}</strong>{' '}
+              in MtM; a +100 bps shock impacts the book by{' '}
+              <strong className="font-semibold text-ink">{fmtUsd(analysis.summary.mtm_impact_plus_100bps, true)}</strong>.
             </span>
           </div>
 
@@ -511,8 +513,8 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
           <div className="flex flex-wrap gap-1.5 border-b border-ink/[0.08]">
             {(
               [
-                { id: 'overview', label: 'Spreads & Dynamics' },
-                { id: 'stress', label: 'Shock Ladder & Stress' },
+                { id: 'overview', label: 'Overview & Trends' },
+                { id: 'stress', label: 'Stress Scenarios' },
                 { id: 'positions', label: `Instruments & Methodology (${analysis.positions.length})` },
               ] as { id: SpreadSection; label: string }[]
             ).map((t) => (
@@ -583,7 +585,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                       </div>
                       <div className="h-1.5 w-full overflow-hidden rounded-full bg-ink/[0.08]">
                         <div
-                          className="h-full rounded-full bg-sky-600/75"
+                          className="h-full rounded-full bg-sky-500"
                           style={{ width: `${Math.min(100, s.cs01_share * 100)}%` }}
                         />
                       </div>
@@ -767,7 +769,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                     <h3 className="text-sm font-semibold text-ink">Parallel Spread Shock Ladder ($M MtM Impact)</h3>
                     <MetricTooltip metric="spread_cs01_duration" />
                   </div>
-                  <p className="text-[11px] text-ink/55">Linear CS01 vs Convexity-Adjusted Valuation Change</p>
+                  <p className="text-[11px] text-ink/55">Linear CS01 vs Convexity-Adjusted Valuation Change (Green = Gain, Red = Loss)</p>
                   <div className="mt-4 h-72 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={shockChartData}>
@@ -898,7 +900,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                         <Fragment key={p.instrument_id}>
                           <tr
                             onClick={() => setExpandedId(open ? null : p.instrument_id)}
-                            className="cursor-pointer border-b border-ink/[0.05] hover:bg-ink/[0.03]"
+                            className="cursor-pointer border-b border-ink/[0.05] even:bg-ink/[0.015] hover:bg-ink/[0.03]"
                           >
                             <td className="px-4 py-3">
                               <div className="flex items-center gap-2">

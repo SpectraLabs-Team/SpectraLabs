@@ -313,4 +313,8 @@ export const PAGE_TOURS: Partial<Record<StudioTab, TourStep[]>> = {
     { id: 'ccr-kpis', title: 'CCR KPIs & Breach Flags', body: 'Track Net Replacement Cost, Peak PFE, Aggregate EPE (with Wrong-Way Risk uplift), and Counterparty HHI.', targets: ['studio-main'], side: 'bottom' },
     { id: 'ccr-tabs', title: '3 Consolidated Views', body: 'Switch between Exposure & Collateral, CCR Stress Testing, and Counterparties & Methodology.', targets: ['studio-main'], side: 'top' },
   ],
+  'credit-spread-risk': [
+    { id: 'csr-kpis', title: 'Spread Risk KPIs', body: 'Track Fixed Income Market Value, Aggregate CS01 ($/bp), Spread VaR/CVaR, and +100 bps MtM Impact.', targets: ['studio-main'], side: 'bottom' },
+    { id: 'csr-tabs', title: '3 Consolidated Views', body: 'Switch between Spreads & Dynamics, Shock Ladder & Stress, and Instruments & Methodology.', targets: ['studio-main'], side: 'top' },
+  ],
 };

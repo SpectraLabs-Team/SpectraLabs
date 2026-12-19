@@ -603,12 +603,24 @@ export function EnterpriseSuite() {
 
       {executiveView ? (
         <div className="space-y-3">
-          <input
-            value={moduleSearch}
-            onChange={(e) => setModuleSearch(e.target.value)}
-            placeholder="Filter enterprise modules (e.g. audit, risk, rbac)..."
-            className="w-full max-w-sm rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs text-ink placeholder:text-ink/40 focus:border-sky-500 focus:outline-none"
-          />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <input
+              value={moduleSearch}
+              onChange={(e) => setModuleSearch(e.target.value)}
+              placeholder="Filter enterprise modules (e.g. audit, risk, rbac)..."
+              className="w-full max-w-sm rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs text-ink placeholder:text-ink/40 focus:border-sky-500 focus:outline-none"
+            />
+            <span className="text-[11px] text-ink/55">
+              Showing{' '}
+              {
+                areas.filter((t) => {
+                  const q = moduleSearch.trim().toLowerCase();
+                  return !q || t.label.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q);
+                }).length
+              }{' '}
+              of {areas.length} modules
+            </span>
+          </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {areas
               .filter((t) => {

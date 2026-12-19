@@ -683,4 +683,85 @@ export const riskMetrics = [
     related: ['credit-risk-analytics'],
     platformLinks: [{ label: 'Open Credit Risk Analytics', href: '/studio?tab=credit-risk' }],
   }),
+  metricLesson({
+    slug: 'spread-cs01-duration',
+    title: 'CS01 & Spread Duration in Fixed Income',
+    level: 'Intermediate',
+    summary:
+      'CS01 (Credit Spread 01) measures the dollar mark-to-market change of a bond or credit portfolio for a +1 basis point (0.01%) widening in credit spreads.',
+    what: [
+      'Spread Duration: percentage price sensitivity to a 100 bps parallel shift in credit spreads.',
+      'CS01 ($/bp) ≈ Market Value × Spread Duration × 0.0001.',
+    ],
+    why: ['CS01 lets fixed-income desks aggregate spread risk across bonds of different maturities into a single dollar sensitivity number.'],
+    formulas: [
+      { tex: String.raw`\text{CS01} \approx \text{MV} \times D_{\text{spread}} \times 10^{-4}` },
+    ],
+    where: ['Shown in the Aggregate CS01 KPI card and Instrument Drill-Down in Credit Spread Risk.'],
+    engine: 'Computed per instrument in CreditSpreadRiskLab using analytical spread duration and convexity.',
+    example: {
+      intro: 'A $10M corporate bond with Spread Duration = 5.0 years.',
+      steps: ['CS01 = $10,000,000 × 5.0 × 0.0001 = $5,000 per bp.'],
+      result: 'A +10 bps widening costs **-$50,000** (before convexity).',
+    },
+    high: 'High CS01 means long-dated or large credit exposure sensitive to spread widening.',
+    low: 'Low CS01 indicates short-duration or small credit positions.',
+    misconceptions: ['CS01 measures spread risk, not interest-rate (Treasury) duration—though both move bond prices.'],
+    related: ['value-at-risk'],
+    platformLinks: [{ label: 'Open Credit Spread Risk', href: '/studio?tab=credit-spread-risk' }],
+  }),
+  metricLesson({
+    slug: 'spread-oas-ratings',
+    title: 'Option-Adjusted Spread (OAS) & Rating Tiers',
+    level: 'Intermediate',
+    summary:
+      'OAS is the yield spread over the risk-free benchmark curve after adjusting for embedded options (like callability). Lower-rated issuers (BB/B) trade at wider OAS than AAA–A.',
+    what: [
+      'Weighted Avg OAS (bps): market-value weighted credit spread across the bond book.',
+      'Rating & Sector Spreads: compare where spread compensation is concentrated.',
+    ],
+    why: ['Tracking OAS by rating and sector reveals whether you are being paid adequately for credit risk.'],
+    formulas: [
+      { tex: String.raw`\text{OAS}_{\text{port}} = \sum_i w_i \,\text{OAS}_i` },
+    ],
+    where: ['Shown in the Fixed Income Market Value KPI and Spreads & Dynamics tab.'],
+    engine: 'Aggregated by market-value weights across all fixed-income positions.',
+    example: {
+      intro: '50% AA bonds at 60 bps OAS and 50% BB bonds at 340 bps OAS.',
+      steps: ['Weighted Avg OAS = 0.5 × 60 + 0.5 × 340 = 200 bps.'],
+      result: 'The portfolio earns **200 bps** over the benchmark curve.',
+    },
+    high: 'High OAS signals higher yield compensation—and higher default/downgrade risk.',
+    low: 'Low OAS reflects high-grade, defensive issuers.',
+    misconceptions: ['A wider OAS is not free return—it prices in higher expected default and spread volatility.'],
+    related: ['value-at-risk'],
+    platformLinks: [{ label: 'Open Credit Spread Risk', href: '/studio?tab=credit-spread-risk' }],
+  }),
+  metricLesson({
+    slug: 'spread-var-cvar',
+    title: 'Credit Spread Widening Risk',
+    level: 'Advanced',
+    summary:
+      'Spread VaR estimates the worst-case mark-to-market loss from spread widening at a given confidence level (95% or 99%) over a 1D, 10D, or 21D horizon; Spread CVaR is the average loss beyond VaR.',
+    what: [
+      'Spread VaR: quantile of spread-driven MtM loss.',
+      'Spread CVaR (Expected Shortfall): expected loss in the tail beyond Spread VaR.',
+    ],
+    why: ['Credit spreads gap wider in risk-off regimes, so CVaR captures fat-tail widening better than VaR alone.'],
+    formulas: [
+      { tex: String.raw`\text{CVaR}_\alpha = \mathbb{E}[L \mid L \ge \text{VaR}_\alpha]` },
+    ],
+    where: ['Shown in the Spread VaR KPI card in Credit Spread Risk.'],
+    engine: 'Computed from historical spread-change volatility scaled to the selected horizon.',
+    example: {
+      intro: '99% 10D Spread VaR = $1.20M, Spread CVaR = $1.65M.',
+      steps: ['In the worst 1% of 10-day windows, losses average $1.65M.'],
+      result: 'CVaR (**$1.65M**) is 37.5% larger than VaR (**$1.20M**).',
+    },
+    high: 'High Spread VaR/CVaR indicates long spread duration in volatile high-yield sectors.',
+    low: 'Low Spread VaR/CVaR reflects short-dated investment-grade bonds.',
+    misconceptions: ['Spread VaR only captures mark-to-market spread moves, not outright default jumps.'],
+    related: ['value-at-risk'],
+    platformLinks: [{ label: 'Open Credit Spread Risk', href: '/studio?tab=credit-spread-risk' }],
+  }),
 ];

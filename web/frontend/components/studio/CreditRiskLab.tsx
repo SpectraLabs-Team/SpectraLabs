@@ -1358,6 +1358,65 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                                     <span className="font-mono text-ink">{fmtUsd(f.credit_var, true)}</span>
                                   </div>
                                   <div className="flex flex-wrap items-center justify-end gap-2">
+                                    <label className="inline-flex items-center gap-1 text-[11px] text-ink/60">
+                                      EAD($M)
+                                      <input
+                                        type="number"
+                                        step="0.5"
+                                        min="0.1"
+                                        defaultValue={((f.ead ?? 0) / 1_000_000).toFixed(2)}
+                                        onBlur={(e) => {
+                                          const val = Number(e.target.value) * 1_000_000;
+                                          if (!Number.isFinite(val) || val <= 0) return;
+                                          const next = facilities.map((item) =>
+                                            item.facility_id === f.facility_id ? { ...item, ead: val, drawn_amount: val } : item,
+                                          );
+                                          setDataOrigin('user_input');
+                                          void runAnalysis(next, confidence, horizonYears);
+                                        }}
+                                        className="w-16 rounded-md border border-ink/15 bg-surface px-1.5 py-0.5 font-mono text-[11px] text-ink"
+                                      />
+                                    </label>
+                                    <label className="inline-flex items-center gap-1 text-[11px] text-ink/60">
+                                      PD(%)
+                                      <input
+                                        type="number"
+                                        step="0.1"
+                                        min="0.01"
+                                        max="100"
+                                        defaultValue={(f.pd_12m * 100).toFixed(2)}
+                                        onBlur={(e) => {
+                                          const val = Number(e.target.value) / 100;
+                                          if (!Number.isFinite(val) || val <= 0 || val > 1) return;
+                                          const next = facilities.map((item) =>
+                                            item.facility_id === f.facility_id ? { ...item, pd_12m: val } : item,
+                                          );
+                                          setDataOrigin('user_input');
+                                          void runAnalysis(next, confidence, horizonYears);
+                                        }}
+                                        className="w-14 rounded-md border border-ink/15 bg-surface px-1.5 py-0.5 font-mono text-[11px] text-ink"
+                                      />
+                                    </label>
+                                    <label className="inline-flex items-center gap-1 text-[11px] text-ink/60">
+                                      LGD(%)
+                                      <input
+                                        type="number"
+                                        step="5"
+                                        min="1"
+                                        max="100"
+                                        defaultValue={(f.lgd * 100).toFixed(0)}
+                                        onBlur={(e) => {
+                                          const val = Number(e.target.value) / 100;
+                                          if (!Number.isFinite(val) || val <= 0 || val > 1) return;
+                                          const next = facilities.map((item) =>
+                                            item.facility_id === f.facility_id ? { ...item, lgd: val } : item,
+                                          );
+                                          setDataOrigin('user_input');
+                                          void runAnalysis(next, confidence, horizonYears);
+                                        }}
+                                        className="w-12 rounded-md border border-ink/15 bg-surface px-1.5 py-0.5 font-mono text-[11px] text-ink"
+                                      />
+                                    </label>
                                     <select
                                       aria-label={`Edit rating for ${f.borrower_name}`}
                                       value={f.rating}

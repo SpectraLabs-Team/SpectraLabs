@@ -779,7 +779,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                         />
                         <Legend wrapperStyle={{ fontSize: 11 }} />
                         <Bar dataKey="linearM" name="Linear CS01 Impact ($M)" fill="#64748b" radius={[4, 4, 0, 0]} />
-                        <Bar dataKey="convexityM" name="Convexity-Adjusted MtM ($M)" radius={[4, 4, 0, 0]}>
+                        <Bar dataKey="convexityM" name="Convexity-Adjusted MtM ($M)" fill="#10b981" radius={[4, 4, 0, 0]}>
                           {shockChartData.map((d) => (
                             <Cell key={d.label} fill={d.convexityM >= 0 ? '#10b981' : '#f43f5e'} />
                           ))}

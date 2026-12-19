@@ -516,7 +516,8 @@ export function EnterpriseSuite() {
       <div className="sticky top-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 border-l-4 border-l-sky-500 bg-sky-500/[0.06] px-4 py-2.5 text-xs text-ink/80 backdrop-blur-md">
         <span>
           <strong className="font-semibold text-ink">Bottom Line:</strong>{' '}
-          Centralized institutional controls—unconfigured external feeds are flagged honestly per module.
+          Centralized institutional controls for Risk, Compliance &amp; Operations—unconfigured external feeds are flagged honestly per module.{' '}
+          <span className="text-ink/55">(Green = Active · Amber = Needs Feed Setup)</span>
         </span>
         <div className="flex items-center gap-2">
           <span className="rounded-full border border-ink/15 bg-surface px-2.5 py-0.5 text-[11px] font-medium text-ink/70">

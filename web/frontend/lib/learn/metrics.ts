@@ -774,6 +774,24 @@ export const metricDefinitions = {
     category: 'risk',
     learnPath: '/learn/metrics/credit-stress-testing',
   },
+  spread_cs01_duration: {
+    name: 'CS01 & Spread Duration',
+    shortDescription: 'Dollar MtM sensitivity to a +1 bp credit spread widening and portfolio spread duration.',
+    category: 'risk',
+    learnPath: '/learn/metrics/spread-cs01-duration',
+  },
+  spread_oas_ratings: {
+    name: 'OAS & Rating Tiers',
+    shortDescription: 'Option-Adjusted Spread over the benchmark curve across investment-grade and high-yield tiers.',
+    category: 'risk',
+    learnPath: '/learn/metrics/spread-oas-ratings',
+  },
+  spread_var_cvar: {
+    name: 'Credit Spread VaR & CVaR',
+    shortDescription: 'Tail mark-to-market loss from spread widening at 95%/99% confidence over 1D–21D horizons.',
+    category: 'risk',
+    learnPath: '/learn/metrics/spread-var-cvar',
+  },
 } satisfies Record<string, MetricDefinition>;
 
 export type MetricId = keyof typeof metricDefinitions;

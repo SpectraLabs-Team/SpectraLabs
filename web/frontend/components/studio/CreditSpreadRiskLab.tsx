@@ -1,6 +1,7 @@
 'use client';
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
   AlertTriangle,
   ArrowDownUp,
@@ -9,6 +10,7 @@ import {
   ChevronRight,
   Copy,
   Flame,
+  Info,
   Layers,
   RefreshCw,
 } from 'lucide-react';
@@ -36,7 +38,38 @@ import {
   type UnifiedRiskOverview,
 } from '@/lib/creditSpreadRisk';
 import { cn } from '@/lib/utils';
+import { metricDefinitions, type MetricId } from '@/lib/learn/metrics';
 import type { StudioTab } from './StudioShell';
+
+function MetricTooltip({ metric }: { metric: MetricId }) {
+  const [open, setOpen] = useState(false);
+  const def = metricDefinitions[metric];
+  return (
+    <span className="relative inline-flex items-center">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        aria-label={`${def.name}: ${def.shortDescription}`}
+        className="inline-flex items-center text-ink/45 transition hover:text-ink"
+      >
+        <Info className="h-3.5 w-3.5" />
+      </button>
+      {open && (
+        <span className="absolute left-0 top-6 z-50 w-64 rounded-xl border border-ink/20 bg-canvas p-3 text-left shadow-xl">
+          <span className="block text-xs font-semibold text-ink">{def.name}</span>
+          <span className="mt-1 block text-[11px] leading-relaxed text-ink/75">{def.shortDescription}</span>
+          <Link
+            href={def.learnPath}
+            className="mt-2 inline-block text-[11px] font-medium text-sky-700 hover:underline"
+          >
+            Learn more →
+          </Link>
+        </span>
+      )}
+    </span>
+  );
+}
 import {
   DataOriginBanner,
   EmptyUnavailableState,
@@ -81,6 +114,8 @@ const SPREAD_GLOSSARY = [
 export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioTab) => void }) {
   const [section, setSection] = useState<SpreadSection>('overview');
   const [copiedSummary, setCopiedSummary] = useState(false);
+  const [activePreset, setActivePreset] = useState('');
+  const [whatIfSpreadBps, setWhatIfSpreadBps] = useState(0);
   const [positions, setPositions] = useState<SpreadPositionInput[]>([]);
   const [confidence, setConfidence] = useState<number>(0.99);
   const [horizonDays, setHorizonDays] = useState<number>(10);
@@ -210,6 +245,12 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <h2 className="text-xl font-semibold tracking-tight text-ink">Credit Spread Risk Analytics</h2>
+            <Link
+              href="/learn/metrics/spread-cs01-duration"
+              className="inline-flex items-center gap-1 rounded-full border border-ink/15 bg-ink/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-ink/75 transition hover:bg-ink/[0.08] hover:text-ink"
+            >
+              Learn more →
+            </Link>
             {analysis && (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/80 bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/60 dark:text-amber-200">
                 Illustrative Sample · {(analysis.summary.completeness_ratio * 100).toFixed(0)}% Complete
@@ -243,6 +284,44 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
             </select>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Load Spread Risk preset"
+              value={activePreset}
+              onChange={(e) => {
+                const p = e.target.value;
+                setActivePreset(p);
+                if (p === 'tail') void handleParamChange(0.99, 21);
+                else if (p === 'daily') void handleParamChange(0.95, 1);
+                else if (p === 'base') void handleParamChange(0.99, 10);
+              }}
+              className="rounded-lg border border-ink/15 bg-surface px-2.5 py-1.5 text-xs text-ink"
+            >
+              <option value="">Load Preset…</option>
+              <option value="base">Standard 10D (99% VaR)</option>
+              <option value="tail">1M Tail 21D (99% VaR)</option>
+              <option value="daily">Daily 1D (95% VaR)</option>
+            </select>
+            <button
+              type="button"
+              onClick={() => {
+                const tpl = [
+                  'instrument_id,issuer,rating,sector,market_value,oas_bps,spread_duration,cs01',
+                  'BOND-1,Apple Inc 2030,AA,Technology,12000000,55,5.2,6240',
+                  'BOND-2,Ford Motor 2029,BB,Consumer,8000000,310,4.1,3280',
+                ].join('\n');
+                const blob = new Blob([tpl], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'credit-spread-template.csv';
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+              title="Download 8-column Spread Risk CSV template"
+              className="inline-flex items-center gap-1 rounded-lg border border-ink/15 bg-surface px-2.5 py-1.5 text-xs font-medium text-ink/70 transition hover:bg-ink/5 hover:text-ink"
+            >
+              Template
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -284,7 +363,13 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
             </button>
             <button
               type="button"
-              onClick={() => void loadSample()}
+              onClick={() => {
+                setConfidence(0.99);
+                setHorizonDays(10);
+                setActivePreset('');
+                setWhatIfSpreadBps(0);
+                void loadSample();
+              }}
               className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-2.5 py-1.5 text-xs font-medium text-ink/75 transition hover:bg-ink/5 hover:text-ink"
             >
               <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
@@ -314,30 +399,50 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
         <>
           {/* KPI Strip (4 focused cards) */}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <RiskKpiCard
-              label="Fixed Income Market Value"
-              value={fmtUsd(analysis.summary.total_market_value, true)}
-              subtext={`${analysis.summary.instrument_count} instruments · Avg OAS: ${fmtBps(analysis.summary.weighted_avg_oas_bps)}`}
-              badge="sample"
-            />
-            <RiskKpiCard
-              label="Aggregate CS01 ($/bp)"
-              value={fmtUsd(analysis.summary.total_cs01)}
-              subtext={`Avg Spread Dur: ${analysis.summary.weighted_avg_spread_duration.toFixed(2)} yrs`}
-              badge="model"
-            />
-            <RiskKpiCard
-              label={`Spread VaR (${(analysis.summary.confidence * 100).toFixed(0)}%, ${analysis.summary.horizon_days}D)`}
-              value={fmtUsd(analysis.summary.spread_var, true)}
-              subtext={`Spread CVaR: ${fmtUsd(analysis.summary.spread_cvar, true)}`}
-              badge="model"
-            />
-            <RiskKpiCard
-              label="+100 bps MtM Impact"
-              value={fmtUsd(analysis.summary.mtm_impact_plus_100bps, true)}
-              subtext={`-50 bps rally: ${fmtUsd(analysis.summary.mtm_impact_minus_50bps, true)}`}
-              badge="model"
-            />
+            <div className="relative">
+              <RiskKpiCard
+                label="Fixed Income Market Value"
+                value={fmtUsd(analysis.summary.total_market_value, true)}
+                subtext={`${analysis.summary.instrument_count} instruments · Avg OAS: ${fmtBps(analysis.summary.weighted_avg_oas_bps)}`}
+                badge="sample"
+              />
+              <span className="absolute bottom-2.5 right-3">
+                <MetricTooltip metric="spread_oas_ratings" />
+              </span>
+            </div>
+            <div className="relative">
+              <RiskKpiCard
+                label="Aggregate CS01 ($/bp)"
+                value={fmtUsd(analysis.summary.total_cs01)}
+                subtext={`Avg Spread Dur: ${analysis.summary.weighted_avg_spread_duration.toFixed(2)} yrs`}
+                badge="model"
+              />
+              <span className="absolute bottom-2.5 right-3">
+                <MetricTooltip metric="spread_cs01_duration" />
+              </span>
+            </div>
+            <div className="relative">
+              <RiskKpiCard
+                label={`Spread VaR (${(analysis.summary.confidence * 100).toFixed(0)}%, ${analysis.summary.horizon_days}D)`}
+                value={fmtUsd(analysis.summary.spread_var, true)}
+                subtext={`Spread CVaR: ${fmtUsd(analysis.summary.spread_cvar, true)}`}
+                badge="model"
+              />
+              <span className="absolute bottom-2.5 right-3">
+                <MetricTooltip metric="spread_var_cvar" />
+              </span>
+            </div>
+            <div className="relative">
+              <RiskKpiCard
+                label="+100 bps MtM Impact"
+                value={fmtUsd(analysis.summary.mtm_impact_plus_100bps, true)}
+                subtext={`-50 bps rally: ${fmtUsd(analysis.summary.mtm_impact_minus_50bps, true)}`}
+                badge="model"
+              />
+              <span className="absolute bottom-2.5 right-3">
+                <MetricTooltip metric="spread_cs01_duration" />
+              </span>
+            </div>
           </div>
 
           {/* Plain-English Spread Risk Summary */}

@@ -124,6 +124,8 @@ const CCR_GLOSSARY = [
 export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioTab) => void }) {
   const [section, setSection] = useState<CcrSection>('profile');
   const [copiedSummary, setCopiedSummary] = useState(false);
+  const [whatIfVolPct, setWhatIfVolPct] = useState(0);
+  const [whatIfHaircutPct, setWhatIfHaircutPct] = useState(0);
   const [trades, setTrades] = useState<CounterpartyTradeInput[]>([]);
   const [pfeConf, setPfeConf] = useState<number>(0.99);
   const [horizonYears, setHorizonYears] = useState<number>(5.0);
@@ -704,6 +706,61 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
           {/* Section 4: CCR Stress Testing */}
           {section === 'stress' && (
             <div className="space-y-5">
+              <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
+                <div className="flex items-center gap-1.5">
+                  <h3 className="text-sm font-semibold text-ink">Live What-If Volatility &amp; Collateral Haircut</h3>
+                  <MetricTooltip metric="ccr_pfe_epe" />
+                </div>
+                <p className="mt-0.5 text-[11px] text-ink/55">
+                  Preview how market volatility spikes and CSA collateral haircuts impact Peak PFE and EPE in real time.
+                </p>
+                <div className="mt-3 grid gap-3 rounded-xl border border-ink/10 bg-surface/60 p-3 sm:grid-cols-2">
+                  <label className="block text-[11px] text-ink/75">
+                    <span className="flex justify-between font-medium">
+                      <span>Volatility Shock</span>
+                      <span className="font-mono text-ink">+{whatIfVolPct}%</span>
+                    </span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      step={10}
+                      value={whatIfVolPct}
+                      onChange={(e) => setWhatIfVolPct(Number(e.target.value))}
+                      className="mt-1 w-full accent-sky-600"
+                    />
+                  </label>
+                  <label className="block text-[11px] text-ink/75">
+                    <span className="flex justify-between font-medium">
+                      <span>CSA Collateral Haircut</span>
+                      <span className="font-mono text-ink">+{whatIfHaircutPct}%</span>
+                    </span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={50}
+                      step={5}
+                      value={whatIfHaircutPct}
+                      onChange={(e) => setWhatIfHaircutPct(Number(e.target.value))}
+                      className="mt-1 w-full accent-sky-600"
+                    />
+                  </label>
+                  {(whatIfVolPct > 0 || whatIfHaircutPct > 0) && (() => {
+                    const volFactor = 1 + whatIfVolPct / 100;
+                    const haircutAdd = analysis.summary.total_posted_collateral * (whatIfHaircutPct / 100);
+                    const estPfe = analysis.summary.aggregate_peak_pfe * volFactor + haircutAdd;
+                    const estEpe = analysis.summary.aggregate_epe * (1 + whatIfVolPct / 200) + haircutAdd * 0.5;
+                    return (
+                      <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 border-t border-ink/10 pt-2 text-xs">
+                        <span className="text-ink/70">Live What-If Impact:</span>
+                        <span className="font-mono font-semibold text-amber-800 dark:text-amber-300">
+                          Est. Peak PFE: {fmtUsd(estPfe, true)} · Est. EPE: {fmtUsd(estEpe, true)}
+                        </span>
+                      </div>
+                    );
+                  })()}
+                </div>
+              </div>
               <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>

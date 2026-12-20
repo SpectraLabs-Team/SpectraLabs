@@ -467,11 +467,21 @@ async fn fetch_yahoo_news(client: &reqwest::Client, query: &str, market_hint: &s
 
         let mut entities = Vec::new();
         if let Some(tickers) = item.get("relatedTickers").and_then(|v| v.as_array()) {
+            let is_india_hint = market_hint.eq_ignore_ascii_case("India");
             for (idx, t) in tickers.iter().enumerate() {
                 if let Some(sym) = t.as_str() {
-                    let (cname, exch, _mkt) = resolve_entity_meta(sym);
+                    let upper = sym.trim().to_uppercase();
+                    if matches!(upper.as_str(), "GOOGN" | "ANT") {
+                        continue;
+                    }
+                    if is_india_hint
+                        && matches!(upper.as_str(), "RS" | "NUE" | "XGPU" | "IPI" | "KRO" | "STLD" | "MEOH")
+                    {
+                        continue;
+                    }
+                    let (cname, exch, _mkt) = resolve_entity_meta(&upper);
                     entities.push(EntityMention {
-                        symbol: sym.to_uppercase(),
+                        symbol: upper,
                         company_name: cname,
                         exchange: exch,
                         role: if idx == 0 { "primary".into() } else { "mentioned".into() },
@@ -860,10 +870,18 @@ pub async fn providers_status() -> Response {
                 "note": "Active without additional API key; headlines and excerpts attributed to original publishers."
             },
             {
+                "id": "rss_feeds",
+                "name": "Economic Times & CNBC RSS Feeds",
+                "status": "active",
+                "delivery": "polling",
+                "coverage": ["Indian Markets (Economic Times)", "US Markets (CNBC)"],
+                "note": "Active live RSS fallback for regional market headlines."
+            },
+            {
                 "id": "sec_edgar",
                 "name": "SEC EDGAR Submissions API",
                 "status": "active",
-                "delivery": "polling",
+                "delivery": "on_demand",
                 "coverage": ["US Corporate Filings (10-K, 10-Q, 8-K, Form 4)"],
                 "note": "Active using compliant SEC User-Agent header."
             },
@@ -1183,7 +1201,7 @@ async fn compute_news_impact(
     articles: &[NewsArticle],
 ) -> Vec<NewsImpactWindow> {
     let url = format!(
-        "https://query1.finance.yahoo.com/v8/finance/chart/{}?interval=1d&range=1mo",
+        "https://query1.finance.yahoo.com/v8/finance/chart/{}?interval=1h&range=1mo",
         urlencoding_encode(symbol)
     );
     let Ok(resp) = client.get(&url).send().await else {

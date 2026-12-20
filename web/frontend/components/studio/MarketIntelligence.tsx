@@ -71,7 +71,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   // Trending News state
   const [market, setMarket] = useState<'all' | 'us' | 'india' | 'global'>('all');
   const [category, setCategory] = useState('All');
-  const [sentimentFilter, setSentimentFilter] = useState<'all' | 'positive' | 'neutral' | 'negative'>('all');
+  const [sentimentFilter, setSentimentFilter] = useState<'all' | 'positive' | 'neutral' | 'negative' | 'saved'>('all');
   const [page, setPage] = useState(1);
   const [companyPage, setCompanyPage] = useState(1);
   const COMPANY_PAGE_SIZE = 10;
@@ -465,7 +465,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
 
 
           <div className="flex flex-wrap items-center gap-1.5">
-            {(['all', 'positive', 'neutral', 'negative'] as const).map((s) => (
+            {(['all', 'positive', 'neutral', 'negative', 'saved'] as const).map((s) => (
               <button
                 key={s}
                 type="button"
@@ -484,12 +484,12 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                     : 'bg-ink/[0.05] text-ink/75 hover:bg-ink/[0.1] hover:text-ink',
                 )}
               >
-                {s === 'all' ? 'All Sentiment' : s === 'positive' ? 'Good (Positive)' : s === 'negative' ? 'Bad (Negative)' : 'Neutral'}
+                {s === 'all' ? 'All Sentiment' : s === 'positive' ? 'Good (Positive)' : s === 'negative' ? 'Bad (Negative)' : s === 'saved' ? `Saved (${savedIds.length})` : 'Neutral'}
               </button>
             ))}
           </div>
 
-          {articles.filter((a) => sentimentFilter === 'all' || a.sentiment.label === sentimentFilter).length === 0 && !loading ? (
+          {articles.filter((a) => sentimentFilter === 'all' ? true : sentimentFilter === 'saved' ? savedIds.includes(a.id) : a.sentiment.label === sentimentFilter).length === 0 && !loading ? (
             <div className="rounded-xl border border-dashed border-ink/15 p-8 text-center text-xs text-ink/70">
               No articles matched your current filters. Try clearing the search query or selecting All Markets.
             </div>
@@ -497,7 +497,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
             <div className="rounded-2xl border border-[#DDE5DF] bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-canvas">
               <div className="space-y-3">
               {articles
-                .filter((a) => sentimentFilter === 'all' || a.sentiment.label === sentimentFilter)
+                .filter((a) => sentimentFilter === 'all' ? true : sentimentFilter === 'saved' ? savedIds.includes(a.id) : a.sentiment.label === sentimentFilter)
                 .slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
                 .map((art) => (
                 <article
@@ -522,7 +522,27 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                             <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[9.5px] font-semibold text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">Breaking</span>
                           )}
                         </div>
-                        <SentimentBadge label={art.sentiment.label} confidence={art.sentiment.confidence} />
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSavedIds((prev) => {
+                                const next = prev.includes(art.id) ? prev.filter((id) => id !== art.id) : [...prev, art.id];
+                                try { window.localStorage.setItem('mathvest_intel_saved', JSON.stringify(next)); } catch {}
+                                return next;
+                              });
+                            }}
+                            className={cn(
+                              'rounded-full border px-2 py-0.5 text-[10px] font-medium transition',
+                              savedIds.includes(art.id)
+                                ? 'border-ink bg-ink text-canvas'
+                                : 'border-ink/15 text-ink/60 hover:border-ink/30 hover:text-ink',
+                            )}
+                          >
+                            {savedIds.includes(art.id) ? 'Saved' : 'Save'}
+                          </button>
+                          <SentimentBadge label={art.sentiment.label} confidence={art.sentiment.confidence} />
+                        </div>
                       </div>
                       <div className="flex items-start justify-between gap-2">
                         <h3 className="select-text text-[15px] font-semibold leading-snug tracking-[-0.01em] text-ink hover:underline decoration-ink/25 underline-offset-4">
@@ -562,7 +582,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               ))}
               </div>
               {(() => {
-                const filteredCount = articles.filter((a) => sentimentFilter === 'all' || a.sentiment.label === sentimentFilter).length;
+                const filteredCount = articles.filter((a) => sentimentFilter === 'all' ? true : sentimentFilter === 'saved' ? savedIds.includes(a.id) : a.sentiment.label === sentimentFilter).length;
                 const totalPages = Math.max(1, Math.ceil(filteredCount / PAGE_SIZE));
                 if (totalPages <= 1) return null;
                 return (

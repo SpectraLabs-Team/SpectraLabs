@@ -75,6 +75,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   const [sentimentFilter, setSentimentFilter] = useState<'all' | 'positive' | 'neutral' | 'negative'>('all');
   const [page, setPage] = useState(1);
   const [autoRefresh, setAutoRefresh] = useState(false);
+  const [watchedSymbols, setWatchedSymbols] = useState<string[]>([]);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const PAGE_SIZE = 20;
   const [searchQuery, setSearchQuery] = useState('');
@@ -553,6 +554,23 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                         <div className="truncate text-[11px] text-ink/65">{row.company_name}</div>
                       </div>
                       <div className="flex items-center gap-2 text-right font-mono text-[11px]">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setWatchedSymbols((prev) =>
+                              prev.includes(row.symbol) ? prev.filter((s) => s !== row.symbol) : [...prev, row.symbol],
+                            );
+                          }}
+                          className={cn(
+                            'rounded border px-1.5 py-0.5 text-[10px] font-medium transition',
+                            watchedSymbols.includes(row.symbol)
+                              ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                              : 'border-ink/15 text-ink/65 hover:border-ink/30 hover:text-ink',
+                          )}
+                        >
+                          {watchedSymbols.includes(row.symbol) ? '✓ Watching' : '+ Watch'}
+                        </button>
                         <div>
                           <div className="text-ink/80">{row.mentions}x</div>
                           {row.change_pct != null && (

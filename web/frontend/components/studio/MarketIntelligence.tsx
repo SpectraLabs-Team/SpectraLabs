@@ -399,7 +399,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                 <article
                   key={art.id}
                   className={cn(
-                    'rounded-xl border border-ink/15 border-l-4 bg-canvas p-4 shadow-sm transition hover:border-ink/25',
+                    'rounded-xl border border-ink/15 border-l-4 bg-canvas p-4 shadow-sm transition hover:border-ink/25 hover:shadow-md',
                     art.sentiment.label === 'positive'
                       ? 'border-l-emerald-500'
                       : art.sentiment.label === 'negative'
@@ -545,13 +545,16 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                         <div className="font-mono font-semibold text-ink">{row.symbol}</div>
                         <div className="truncate text-[11px] text-ink/65">{row.company_name}</div>
                       </div>
-                      <div className="text-right font-mono text-[11px]">
-                        <div className="text-ink/80">{row.mentions}x</div>
-                        {row.change_pct != null && (
-                          <div className={row.change_pct >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}>
-                            {row.change_pct >= 0 ? '+' : ''}{row.change_pct.toFixed(2)}%
-                          </div>
-                        )}
+                      <div className="flex items-center gap-2 text-right font-mono text-[11px]">
+                        <div>
+                          <div className="text-ink/80">{row.mentions}x</div>
+                          {row.change_pct != null && (
+                            <div className={row.change_pct >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}>
+                              {row.change_pct >= 0 ? '+' : ''}{row.change_pct.toFixed(2)}%
+                            </div>
+                          )}
+                        </div>
+                        <span className="text-ink/35">→</span>
                       </div>
                     </button>
                   ))}

@@ -231,7 +231,7 @@ export function RazorpayCheckoutModal({
           <div className="rounded-xl border border-ink/10 bg-canvas/60 p-4 space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-[10px] uppercase font-bold tracking-wider text-accent">Selected Subscription</span>
+                <span className="text-[10px] uppercase font-bold tracking-wider text-sky-600 dark:text-sky-400">Selected Subscription</span>
                 <h4 className="text-sm font-bold text-ink">{order.plan_name}</h4>
                 <p className="text-[11px] text-ink/60 capitalize">Billed {billingInterval}</p>
               </div>
@@ -266,7 +266,7 @@ export function RazorpayCheckoutModal({
               )}
               <div className="border-t border-ink/[0.08] pt-2 flex justify-between font-bold text-xs text-ink">
                 <span>Total Amount Payable</span>
-                <span className="font-mono text-accent text-sm">₹{tax.totalInr.toFixed(2)}</span>
+                <span className="font-mono text-sky-600 dark:text-sky-400 text-sm">₹{tax.totalInr.toFixed(2)}</span>
               </div>
             </div>
           </div>

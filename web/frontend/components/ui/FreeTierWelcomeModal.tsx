@@ -8,13 +8,14 @@ import { startFreeTrial, useSubscriptionTier } from '@/lib/useSubscriptionTier';
 
 export function FreeTierWelcomeModal() {
   const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
   const { tier, loading, trialEligible } = useSubscriptionTier();
   const [open, setOpen] = useState(false);
   const [startingTrial, setStartingTrial] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (loading || !user || tier !== 'free') return;
+    if (loading || !user || isAdmin || tier !== 'free') return;
     try {
       const key = `spectra_free_tier_popup_shown_${user.email}`;
       if (!sessionStorage.getItem(key)) {
@@ -24,9 +25,9 @@ export function FreeTierWelcomeModal() {
     } catch {
       setOpen(true);
     }
-  }, [loading, user, tier]);
+  }, [loading, user, isAdmin, tier]);
 
-  if (!open || tier !== 'free') return null;
+  if (!open || isAdmin || tier !== 'free') return null;
 
   const handleStartTrial = async () => {
     setStartingTrial(true);

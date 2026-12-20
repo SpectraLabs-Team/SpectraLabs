@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { useAuth } from '@/lib/auth';
 import type { PlanTier } from './billing';
 
 export type { PlanTier };
@@ -285,7 +286,8 @@ export function useSubscriptionTier() {
     return fetchCurrentSubscriptionTier(true);
   }, []);
 
-  const currentTier = state.tier;
+  const { user } = useAuth();
+  const currentTier: PlanTier = user?.role === 'admin' ? 'institutional' : state.tier;
   const limits = TIER_LIMITS[currentTier];
 
   return {

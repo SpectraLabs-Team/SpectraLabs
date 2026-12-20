@@ -747,7 +747,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
             </div>
           )}
 
-          <div className="overflow-x-auto rounded-2xl border border-ink/15 bg-canvas shadow-sm">
+          <div className="overflow-x-auto rounded-2xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-canvas">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-canvas font-mono text-[10.5px] uppercase tracking-wider text-ink/70">
                 <tr>
@@ -891,12 +891,12 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
           {companyData && (
             <div className="space-y-5">
               <div className="grid gap-3 sm:grid-cols-4">
-                <div className="rounded-xl border border-ink/15 bg-canvas shadow-sm p-4">
+                <div className="rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-canvas p-4">
                   <div className="text-[11px] text-ink/70">Company</div>
                   <div className="mt-1 text-sm font-semibold text-ink">{companyData.company_name}</div>
                   <div className="font-mono text-[11px] text-emerald-900 dark:text-emerald-400">{companyData.symbol} · {companyData.exchange}</div>
                 </div>
-                <div className="rounded-xl border border-ink/15 bg-canvas shadow-sm p-4">
+                <div className="rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-canvas p-4">
                   <div className="flex items-center gap-1.5 text-[11px] text-ink/70"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />Market Snapshot</div>
                   <div className="mt-1 font-mono text-base font-semibold text-ink">
                     {companyData.snapshot?.price !== null && companyData.snapshot?.price !== undefined
@@ -911,7 +911,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                     </div>
                   )}
                 </div>
-                <div className="rounded-xl border border-ink/15 bg-canvas shadow-sm p-4">
+                <div className="rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-canvas p-4">
                   <div className="text-[11px] text-ink/70">Sentiment Coverage</div>
                   <div className="mt-1 font-mono text-sm font-semibold text-ink">
                     <span className="text-emerald-700 dark:text-emerald-400">{companyData.sentiment_summary.positive} Pos</span>
@@ -922,7 +922,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   </div>
                   <div className="text-[11px] text-ink/70">{companyData.sentiment_summary.total} recent articles</div>
                 </div>
-                <div className="rounded-xl border border-ink/15 bg-canvas shadow-sm p-4">
+                <div className="rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-canvas p-4">
                   <div className="text-[11px] text-ink/70">Co-Mentioned Peers</div>
                   <div className="mt-1.5 flex flex-wrap gap-1">
                     {companyData.related_companies.length === 0 ? (
@@ -1000,7 +1000,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               {/* Company Headlines */}
               <div className="grid gap-3 md:grid-cols-2">
                 {companyData.articles.slice((companyPage - 1) * COMPANY_PAGE_SIZE, companyPage * COMPANY_PAGE_SIZE).map((art) => (
-                  <div key={art.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink/15 bg-canvas shadow-sm p-3.5 text-xs">
+                  <div key={art.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-canvas p-3.5 text-xs">
                     <div className="space-y-1 flex-1 min-w-[240px]">
                       <div className="flex items-center gap-2 text-[11px] text-ink/70">
                         <span className="font-semibold text-emerald-900 dark:text-emerald-400">{art.source}</span>
@@ -1049,7 +1049,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
       {false && (
         <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-4">
-            <div className="rounded-xl border border-ink/15 bg-canvas shadow-sm p-4">
+            <div className="rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-canvas p-4">
               <div className="text-xs text-ink/70">Analyzed Articles</div>
               <div className="mt-1 font-mono text-2xl font-semibold text-ink">{sentimentStats.total}</div>
             </div>
@@ -1106,7 +1106,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
           ) : (
             <div className="space-y-2.5">
               {events.map((ev) => (
-                <div key={ev.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink/15 bg-canvas shadow-sm p-3.5 text-xs">
+                <div key={ev.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-canvas p-3.5 text-xs">
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="rounded bg-emerald-600/15 px-2 py-0.5 font-mono text-[10.5px] font-semibold text-emerald-900 dark:text-emerald-400">{ev.event_type}</span>
@@ -1137,7 +1137,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
           {providers ? (
             <div className="space-y-2.5">
               {providers.providers.map((p) => (
-                <div key={p.id} className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-ink/15 bg-canvas shadow-sm p-3.5 text-xs">
+                <div key={p.id} className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-canvas p-3.5 text-xs">
                   <div>
                     <div className="font-semibold text-ink">{p.name}</div>
                     <div className="mt-0.5 text-[11px] text-ink/60">{p.note}</div>

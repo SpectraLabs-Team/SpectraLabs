@@ -131,6 +131,47 @@ export function Hero() {
       </motion.div>
 
 
+      {/* Subtle Red & Green Candlestick Chart Overlay on Bull (Right) Side */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 480 180"
+        fill="none"
+        className="pointer-events-none absolute right-[4%] top-[15%] -z-10 hidden w-[40%] max-w-[520px] opacity-55 lg:block"
+      >
+        <path
+          d="M10 135 Q 110 148, 200 105 T 360 65 T 470 30"
+          stroke="rgba(212,175,55,0.28)"
+          strokeWidth="1.5"
+          fill="none"
+        />
+        {[
+          { x: 24, y1: 110, y2: 152, by: 120, bh: 22, up: false },
+          { x: 52, y1: 118, y2: 158, by: 126, bh: 24, up: false },
+          { x: 80, y1: 105, y2: 145, by: 114, bh: 20, up: true },
+          { x: 108, y1: 112, y2: 148, by: 120, bh: 18, up: false },
+          { x: 136, y1: 95, y2: 135, by: 102, bh: 24, up: true },
+          { x: 164, y1: 88, y2: 125, by: 96, bh: 20, up: true },
+          { x: 192, y1: 94, y2: 132, by: 102, bh: 18, up: false },
+          { x: 220, y1: 78, y2: 118, by: 86, bh: 22, up: true },
+          { x: 248, y1: 68, y2: 110, by: 76, bh: 24, up: true },
+          { x: 276, y1: 75, y2: 112, by: 82, bh: 18, up: false },
+          { x: 304, y1: 58, y2: 98, by: 66, bh: 22, up: true },
+          { x: 332, y1: 50, y2: 88, by: 58, bh: 20, up: true },
+          { x: 360, y1: 56, y2: 92, by: 64, bh: 16, up: false },
+          { x: 388, y1: 38, y2: 78, by: 46, bh: 22, up: true },
+          { x: 416, y1: 28, y2: 68, by: 36, bh: 24, up: true },
+          { x: 444, y1: 18, y2: 56, by: 26, bh: 20, up: true },
+        ].map((c) => {
+          const color = c.up ? '#10B981' : '#EF4444';
+          return (
+            <g key={c.x}>
+              <line x1={c.x + 5} y1={c.y1} x2={c.x + 5} y2={c.y2} stroke={color} strokeWidth="1.2" strokeOpacity="0.65" />
+              <rect x={c.x} y={c.by} width="10" height={c.bh} rx="1.5" fill={color} fillOpacity="0.45" stroke={color} strokeOpacity="0.8" strokeWidth="1" />
+            </g>
+          );
+        })}
+      </svg>
+
       {/* Live Atmospheric Embers & Subtle Mist Pulse */}
       <BullBearScene3D className="pointer-events-none absolute inset-0 -z-20 h-full w-full" />
 

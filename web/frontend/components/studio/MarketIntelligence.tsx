@@ -486,7 +486,8 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               No articles matched your current filters. Try clearing the search query or selecting All Markets.
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="rounded-2xl border border-[#DDE5DF] bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-canvas">
+              <div className="space-y-3">
               {articles
                 .filter((a) => sentimentFilter === 'all' || a.sentiment.label === sentimentFilter)
                 .slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
@@ -555,6 +556,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   </div>
                 </article>
               ))}
+              </div>
               {(() => {
                 const filteredCount = articles.filter((a) => sentimentFilter === 'all' || a.sentiment.label === sentimentFilter).length;
                 const totalPages = Math.max(1, Math.ceil(filteredCount / PAGE_SIZE));
@@ -1000,7 +1002,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               {/* Company Headlines */}
               <div className="grid gap-3 md:grid-cols-2">
                 {companyData.articles.slice((companyPage - 1) * COMPANY_PAGE_SIZE, companyPage * COMPANY_PAGE_SIZE).map((art) => (
-                  <div key={art.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-canvas p-3.5 text-xs">
+                  <div key={art.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#F5F4F0] p-3.5 text-xs transition hover:bg-[#ECEAE4] dark:bg-ink/[0.04]">
                     <div className="space-y-1 flex-1 min-w-[240px]">
                       <div className="flex items-center gap-2 text-[11px] text-ink/70">
                         <span className="font-semibold text-emerald-900 dark:text-emerald-400">{art.source}</span>

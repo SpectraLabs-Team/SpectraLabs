@@ -807,13 +807,14 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                 className="w-40 rounded-lg border border-ink/15 bg-canvas px-2.5 py-1 font-mono text-xs text-ink"
               />
               {onNavigateTab && (
+                <> <button type="submit" className="rounded-lg bg-ink px-3.5 py-1.5 text-xs font-medium text-canvas transition hover:opacity-90">Search</button>
                 <button
                   type="button"
                   onClick={() => onNavigateTab('research')}
                   className="rounded-lg border border-ink/15 px-3 py-1 text-xs text-ink hover:border-blue-500/40"
                 >
                   Open Company Research →
-                </button>
+                </button> </>
               )}
             </div>
           </div>

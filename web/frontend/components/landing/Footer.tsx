@@ -22,7 +22,7 @@ export function Footer({ className }: { className?: string }) {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-[11.5px] text-ink/50">
           <Link href="/terms" className="whitespace-nowrap transition hover:text-ink">Terms</Link>
           <Link href="/privacy" className="whitespace-nowrap transition hover:text-ink">Privacy</Link>
-          <a href="mailto:MathVest.team@gmail.com?subject=Spectra%20Labs%20Contact" className="whitespace-nowrap transition hover:text-ink">Contact us</a>
+          <a href="mailto:MathVest.team@gmail.com?subject=MathVest%20Contact" className="whitespace-nowrap transition hover:text-ink">Contact us</a>
           <span className="whitespace-nowrap">Proprietary · all rights reserved</span>
         </div>
       </div>

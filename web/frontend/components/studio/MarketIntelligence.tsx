@@ -33,7 +33,7 @@ import {
 import { cn, formatCurrency } from '@/lib/utils';
 import type { StudioTab } from './StudioShell';
 
-type IntelArea = 'trending' | 'stocks' | 'company' | 'sentiment' | 'events' | 'providers';
+type IntelArea = 'pulse' | 'company' | 'providers';
 
 const CATEGORIES = [
   'All',
@@ -65,7 +65,7 @@ function SentimentBadge({ label, confidence }: { label: SentimentLabel; confiden
 }
 
 export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: StudioTab) => void }) {
-  const [area, setArea] = useState<IntelArea>('trending');
+  const [area, setArea] = useState<IntelArea>('pulse');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -160,11 +160,14 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   }, []);
 
   useEffect(() => {
-    if (area === 'trending' || area === 'sentiment') void loadTrending();
-    else if (area === 'stocks') void loadStocks();
-    else if (area === 'company') void loadCompany(companySymbol);
-    else if (area === 'events') void loadEvents(eventsSymbol);
-  }, [area, loadTrending, loadStocks, loadCompany, loadEvents, companySymbol, eventsSymbol]);
+    if (area === 'pulse') {
+      void loadTrending();
+      void loadStocks();
+    } else if (area === 'company') {
+      void loadCompany(companySymbol);
+      void loadEvents(companySymbol);
+    }
+  }, [area, loadTrending, loadStocks, loadCompany, loadEvents, companySymbol]);
 
   const sentimentStats = useMemo(() => {
     let positive = 0;
@@ -186,12 +189,9 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   };
 
   const tabs: { id: IntelArea; label: string; icon: typeof Newspaper }[] = [
-    { id: 'trending', label: 'Trending News', icon: Flame },
-    { id: 'stocks', label: 'Stocks in News', icon: TrendingUp },
-    { id: 'company', label: 'Company News', icon: Building2 },
-    { id: 'sentiment', label: 'Market Sentiment', icon: BarChart3 },
-    { id: 'events', label: 'Corporate Events', icon: Calendar },
-    { id: 'providers', label: 'Sources & Status', icon: Server },
+    { id: 'pulse', label: 'Live Market Pulse', icon: Flame },
+    { id: 'company', label: 'Company Deep-Dive', icon: Building2 },
+    { id: 'providers', label: 'Data Sources', icon: Server },
   ];
 
   return (
@@ -214,10 +214,15 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
             <button
               type="button"
               onClick={() => {
-                if (area === 'trending' || area === 'sentiment') void loadTrending();
-                else if (area === 'stocks') void loadStocks();
-                else if (area === 'company') void loadCompany(companySymbol);
-                else if (area === 'events') void loadEvents(eventsSymbol);
+                if (area === 'pulse') {
+                  void loadTrending();
+                  void loadStocks();
+                } else if (area === 'company') {
+                  void loadCompany(companySymbol);
+                  void loadEvents(companySymbol);
+                } else if (area === 'providers') {
+                  void fetchIntelligenceProviders().then(setProviders).catch(() => {});
+                }
               }}
               disabled={loading}
               className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-canvas px-3 py-1.5 text-xs text-ink hover:border-accent/40 disabled:opacity-50"
@@ -261,8 +266,9 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
       )}
 
       {/* 1. TRENDING NEWS */}
-      {area === 'trending' && (
-        <div className="space-y-4">
+      {area === 'pulse' && (
+        <div className="grid gap-5 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-8">
           <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-ink/[0.08] bg-ink/[0.02] p-3 text-xs">
             <div className="flex items-center gap-1.5">
               {(['all', 'us', 'india', 'global'] as const).map((m) => (
@@ -321,7 +327,17 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
           ) : (
             <div className="space-y-3">
               {articles.map((art) => (
-                <article key={art.id} className="rounded-xl border border-ink/15 bg-canvas shadow-sm p-4 transition hover:border-ink/20">
+                <article
+                  key={art.id}
+                  className={cn(
+                    'rounded-xl border border-ink/15 border-l-4 bg-canvas p-4 shadow-sm transition hover:border-ink/25',
+                    art.sentiment.label === 'positive'
+                      ? 'border-l-emerald-500'
+                      : art.sentiment.label === 'negative'
+                        ? 'border-l-rose-500'
+                        : 'border-l-ink/25',
+                  )}
+                >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="space-y-1.5 flex-1 min-w-[240px]">
                       <div className="flex flex-wrap items-center gap-2 text-[11px]">
@@ -371,11 +387,84 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               ))}
             </div>
           )}
+          </div>
+
+          {/* Right Sidebar: Sentiment Distribution + Top Mentioned Movers */}
+          <aside className="space-y-4 lg:col-span-4">
+            <div className="rounded-xl border border-ink/15 bg-canvas p-4 shadow-sm">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-ink/70">Market Sentiment</h3>
+                <span className="font-mono text-[11px] text-ink/65">{sentimentStats.total} articles</span>
+              </div>
+              {sentimentStats.total > 0 ? (
+                <>
+                  <div className="mt-3 flex h-2.5 w-full overflow-hidden rounded-full bg-ink/10">
+                    <div
+                      className="bg-emerald-500 transition-all"
+                      style={{ width: `${(sentimentStats.positive / sentimentStats.total) * 100}%` }}
+                      title={`Positive: ${sentimentStats.positive}`}
+                    />
+                    <div
+                      className="bg-ink/30 transition-all"
+                      style={{ width: `${(sentimentStats.neutral / sentimentStats.total) * 100}%` }}
+                      title={`Neutral: ${sentimentStats.neutral}`}
+                    />
+                    <div
+                      className="bg-rose-500 transition-all"
+                      style={{ width: `${(sentimentStats.negative / sentimentStats.total) * 100}%` }}
+                      title={`Negative: ${sentimentStats.negative}`}
+                    />
+                  </div>
+                  <div className="mt-2.5 flex items-center justify-between font-mono text-[11px]">
+                    <span className="text-emerald-700 dark:text-emerald-400">+{sentimentStats.positive} Pos</span>
+                    <span className="text-ink/70">{sentimentStats.neutral} Neu</span>
+                    <span className="text-rose-700 dark:text-rose-400">-{sentimentStats.negative} Neg</span>
+                  </div>
+                </>
+              ) : (
+                <p className="mt-2 text-xs text-ink/65">No articles loaded yet.</p>
+              )}
+            </div>
+
+            <div className="rounded-xl border border-ink/15 bg-canvas p-4 shadow-sm">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-ink/70">Top Mentioned Movers</h3>
+                <span className="font-mono text-[11px] text-ink/65">{stocks.length} tickers</span>
+              </div>
+              {stocks.length === 0 ? (
+                <p className="mt-2 text-xs text-ink/65">No ticker mentions yet.</p>
+              ) : (
+                <div className="mt-3 space-y-2">
+                  {stocks.slice(0, 8).map((row) => (
+                    <button
+                      key={row.symbol}
+                      type="button"
+                      onClick={() => drillToCompany(row.symbol)}
+                      className="flex w-full items-center justify-between rounded-lg border border-ink/10 px-2.5 py-2 text-left text-xs transition hover:border-accent/40 hover:bg-ink/[0.03]"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-mono font-semibold text-ink">{row.symbol}</div>
+                        <div className="truncate text-[11px] text-ink/65">{row.company_name}</div>
+                      </div>
+                      <div className="text-right font-mono text-[11px]">
+                        <div className="text-ink/80">{row.mentions}x</div>
+                        {row.change_pct != null && (
+                          <div className={row.change_pct >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}>
+                            {row.change_pct >= 0 ? '+' : ''}{row.change_pct.toFixed(2)}%
+                          </div>
+                        )}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </aside>
         </div>
       )}
 
       {/* 2. STOCKS IN NEWS */}
-      {area === 'stocks' && (
+      {false && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink/[0.08] bg-ink/[0.02] p-3 text-xs">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -652,7 +741,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
       )}
 
       {/* 4. MARKET SENTIMENT */}
-      {area === 'sentiment' && (
+      {false && (
         <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-4">
             <div className="rounded-xl border border-ink/15 bg-canvas shadow-sm p-4">
@@ -688,7 +777,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
       )}
 
       {/* 5. CORPORATE EVENTS */}
-      {area === 'events' && (
+      {area === 'company' && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink/[0.08] bg-ink/[0.02] p-3 text-xs">
             <div className="flex items-center gap-2">

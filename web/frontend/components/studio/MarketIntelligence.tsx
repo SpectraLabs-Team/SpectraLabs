@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -74,6 +74,8 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   const [category, setCategory] = useState('All');
   const [sentimentFilter, setSentimentFilter] = useState<'all' | 'positive' | 'neutral' | 'negative'>('all');
   const [page, setPage] = useState(1);
+  const [autoRefresh, setAutoRefresh] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const PAGE_SIZE = 20;
   const [searchQuery, setSearchQuery] = useState('');
   const [articles, setArticles] = useState<NewsArticle[]>([]);
@@ -172,6 +174,26 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
     }
   }, [area, loadTrending, loadStocks, loadCompany, loadEvents, companySymbol]);
 
+  useEffect(() => {
+    if (!autoRefresh || area !== 'pulse') return;
+    const id = window.setInterval(() => {
+      void loadTrending();
+      void loadStocks();
+    }, 60_000);
+    return () => window.clearInterval(id);
+  }, [autoRefresh, area, loadTrending, loadStocks]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement)?.tagName ?? '')) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   const sentimentStats = useMemo(() => {
     let positive = 0;
     let negative = 0;
@@ -214,6 +236,20 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
           </div>
           <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-ink/70">
             {retrievedAt && <span>Updated: {new Date(retrievedAt).toLocaleTimeString()}</span>}
+            <button
+              type="button"
+              onClick={() => setAutoRefresh((v) => !v)}
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition',
+                autoRefresh
+                  ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                  : 'border-ink/15 text-ink/70 hover:border-ink/30',
+              )}
+              title="Toggle 60s auto-refresh"
+            >
+              <span className={cn('h-1.5 w-1.5 rounded-full', autoRefresh ? 'animate-pulse bg-emerald-500' : 'bg-ink/35')} />
+              Live 60s
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -328,9 +364,10 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               <div className="relative">
                 <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-ink/50" />
                 <input
+                  ref={searchInputRef}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search ticker or topic…"
+                  placeholder="Search ticker or topic… ( / )"
                   className="rounded-lg border border-ink/15 bg-canvas py-1.5 pl-8 pr-7 text-xs text-ink placeholder:text-ink/45 focus:border-sky-500/60 focus:outline-none"
                 />
                 {searchQuery && (

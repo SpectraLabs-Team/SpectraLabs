@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -52,9 +52,9 @@ const QUICK_TICKERS = ['AAPL', 'NVDA', 'MSFT', 'GOOGL', 'RELIANCE.NS', 'TCS.NS',
 function SentimentBadge({ label, confidence }: { label: SentimentLabel; confidence?: number }) {
   const cls =
     label === 'positive'
-      ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300'
+      ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300'
       : label === 'negative'
-        ? 'border-rose-500/35 bg-rose-500/10 text-rose-300'
+        ? 'border-rose-500/35 bg-rose-500/10 text-rose-800 dark:text-rose-300'
         : 'border-ink/20 bg-ink/5 text-ink/70';
   return (
     <span className={cn('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] capitalize', cls)}>
@@ -74,6 +74,20 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   const [category, setCategory] = useState('All');
   const [sentimentFilter, setSentimentFilter] = useState<'all' | 'positive' | 'neutral' | 'negative'>('all');
   const [page, setPage] = useState(1);
+  const [autoRefresh, setAutoRefresh] = useState(false);
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
+  const [watchedSymbols, setWatchedSymbols] = useState<string[]>(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const raw = window.localStorage.getItem('mathvest_intel_watched');
+      return raw ? (JSON.parse(raw) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const trendingReqRef = useRef(0);
+  const companyReqRef = useRef(0);
   const PAGE_SIZE = 20;
   const [searchQuery, setSearchQuery] = useState('');
   const [articles, setArticles] = useState<NewsArticle[]>([]);
@@ -97,10 +111,12 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   const [providers, setProviders] = useState<ProvidersStatusResponse | null>(null);
 
   const loadTrending = useCallback(async () => {
+    const reqId = ++trendingReqRef.current;
     setLoading(true);
     setError(null);
     try {
       const res = await fetchTrendingNews({ market, category, q: searchQuery });
+      if (reqId !== trendingReqRef.current) return;
       setArticles(res.articles);
       setRetrievedAt(res.retrieved_at);
       setDedupedRemoved(res.deduped_removed);
@@ -115,7 +131,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
     setLoading(true);
     setError(null);
     try {
-      const res = await fetchStocksInNews({ market: market === 'global' ? 'all' : market, sort: stockSort });
+      const res = await fetchStocksInNews({ market, sort: stockSort });
       setStocks(res.stocks);
       setStocksDisclaimer(res.disclaimer);
       setRetrievedAt(res.retrieved_at);
@@ -129,10 +145,12 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   const loadCompany = useCallback(async (sym: string) => {
     const clean = sym.trim().toUpperCase();
     if (!clean) return;
+    const reqId = ++companyReqRef.current;
     setLoading(true);
     setError(null);
     try {
       const res = await fetchCompanyIntelligence(clean);
+      if (reqId !== companyReqRef.current) return;
       setCompanyData(res);
       setRetrievedAt(res.retrieved_at);
     } catch (e) {
@@ -171,6 +189,26 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
       void loadEvents(companySymbol);
     }
   }, [area, loadTrending, loadStocks, loadCompany, loadEvents, companySymbol]);
+
+  useEffect(() => {
+    if (!autoRefresh || area !== 'pulse') return;
+    const id = window.setInterval(() => {
+      void loadTrending();
+      void loadStocks();
+    }, 60_000);
+    return () => window.clearInterval(id);
+  }, [autoRefresh, area, loadTrending, loadStocks]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement)?.tagName ?? '')) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const sentimentStats = useMemo(() => {
     let positive = 0;
@@ -214,6 +252,20 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
           </div>
           <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-ink/70">
             {retrievedAt && <span>Updated: {new Date(retrievedAt).toLocaleTimeString()}</span>}
+            <button
+              type="button"
+              onClick={() => setAutoRefresh((v) => !v)}
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition',
+                autoRefresh
+                  ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                  : 'border-ink/15 text-ink/70 hover:border-ink/30',
+              )}
+              title="Toggle 60s auto-refresh"
+            >
+              <span className={cn('h-1.5 w-1.5 rounded-full', autoRefresh ? 'animate-pulse bg-emerald-500' : 'bg-ink/35')} />
+              Live 60s
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -263,7 +315,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
       </div>
 
       {error && (
-        <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-300">
+        <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-800 dark:text-rose-300">
           {error}
         </div>
       )}
@@ -280,43 +332,13 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   type="button"
                   onClick={() => setMarket(m)}
                   className={cn(
-                    'rounded-lg px-2.5 py-1 capitalize transition',
+                    'whitespace-nowrap rounded-lg px-2.5 py-1 capitalize transition',
                     market === m ? 'bg-indigo-500/15 font-semibold text-indigo-700 dark:text-indigo-300' : 'text-ink/60 hover:text-ink',
                   )}
                 >
                   {m === 'all' ? 'All Markets' : m === 'us' ? 'US Markets' : m === 'india' ? 'Indian Markets' : 'Others (Macro & FX)'}
                 </button>
               ))}
-              {(() => {
-                const filteredCount = articles.filter((a) => sentimentFilter === 'all' || a.sentiment.label === sentimentFilter).length;
-                const totalPages = Math.max(1, Math.ceil(filteredCount / PAGE_SIZE));
-                if (totalPages <= 1) return null;
-                return (
-                  <div className="flex items-center justify-between rounded-xl border border-ink/15 bg-canvas px-4 py-2.5 text-xs">
-                    <span className="font-mono text-ink/70">
-                      Page {page} of {totalPages} · {filteredCount} articles
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        disabled={page <= 1}
-                        onClick={() => setPage((p) => Math.max(1, p - 1))}
-                        className="rounded-lg border border-ink/15 px-3 py-1 font-medium text-ink transition hover:bg-ink/[0.05] disabled:opacity-40"
-                      >
-                        Prev
-                      </button>
-                      <button
-                        type="button"
-                        disabled={page >= totalPages}
-                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                        className="rounded-lg border border-ink/15 px-3 py-1 font-medium text-ink transition hover:bg-ink/[0.05] disabled:opacity-40"
-                      >
-                        Next
-                      </button>
-                    </div>
-                  </div>
-                );
-              })()}
             </div>
             <form
               onSubmit={(e) => {
@@ -328,11 +350,25 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               <div className="relative">
                 <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-ink/50" />
                 <input
+                  ref={searchInputRef}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search ticker or topic…"
-                  className="rounded-lg border border-ink/15 bg-canvas py-1.5 pl-8 pr-3 text-xs text-ink placeholder:text-ink/45 focus:border-sky-500/60 focus:outline-none"
+                  placeholder="Search ticker or topic… ( / )"
+                  className="rounded-lg border border-ink/15 bg-canvas py-1.5 pl-8 pr-7 text-xs text-ink placeholder:text-ink/45 focus:border-sky-500/60 focus:outline-none"
                 />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setPage(1);
+                    }}
+                    className="absolute right-2 top-1.5 text-xs text-ink/50 hover:text-ink"
+                  >
+                    ×
+                  </button>
+                )}
               </div>
               <button
                 type="submit"
@@ -361,9 +397,9 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   'rounded-lg border px-2.5 py-1 text-[11px] font-medium capitalize transition',
                   sentimentFilter === s
                     ? s === 'positive'
-                      ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                      ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-800 dark:text-emerald-300'
                       : s === 'negative'
-                        ? 'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                        ? 'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-800 dark:text-rose-300'
                         : 'border-indigo-500/40 bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'
                     : 'border-ink/10 text-ink/65 hover:border-ink/25 hover:text-ink',
                 )}
@@ -378,7 +414,14 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               No articles matched your current filters. Try clearing the search query or selecting All Markets.
             </div>
           ) : (
-            <div className="space-y-3">
+            <>
+            <div className="flex items-center justify-end gap-1">
+              <div className="flex items-center gap-1 rounded-lg border border-ink/15 bg-canvas p-0.5 text-[11px]">
+                <button type="button" onClick={() => setViewMode('list')} className={cn('rounded-md px-2 py-0.5 font-medium transition', viewMode === 'list' ? 'bg-ink text-canvas' : 'text-ink/65 hover:text-ink')}>List</button>
+                <button type="button" onClick={() => setViewMode('grid')} className={cn('rounded-md px-2 py-0.5 font-medium transition', viewMode === 'grid' ? 'bg-ink text-canvas' : 'text-ink/65 hover:text-ink')}>2-Col Grid</button>
+              </div>
+            </div>
+            <div className={cn(viewMode === 'grid' ? 'grid gap-3 md:grid-cols-2' : 'space-y-3')}>
               {articles
                 .filter((a) => sentimentFilter === 'all' || a.sentiment.label === sentimentFilter)
                 .slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
@@ -386,7 +429,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                 <article
                   key={art.id}
                   className={cn(
-                    'rounded-xl border border-ink/15 border-l-4 bg-canvas p-4 shadow-sm transition hover:border-ink/25',
+                    'rounded-xl border border-ink/15 border-l-4 bg-canvas p-4 shadow-sm transition hover:border-ink/25 hover:shadow-md',
                     art.sentiment.label === 'positive'
                       ? 'border-l-emerald-500'
                       : art.sentiment.label === 'negative'
@@ -435,8 +478,8 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                         </button>
                       ))}
                     </div>
-                    <div className="font-mono text-[10px] text-ink/65">
-                      Published: {new Date(art.published_at).toLocaleString()} · Retrieved: {new Date(art.retrieved_at).toLocaleTimeString()}
+                    <div className="font-mono text-[11px] text-ink/70" title={new Date(art.published_at).toLocaleString()}>
+                      {new Date(art.published_at).toLocaleDateString()} · {new Date(art.published_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </div>
                   </div>
                 </article>
@@ -454,7 +497,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                       <button
                         type="button"
                         disabled={page <= 1}
-                        onClick={() => setPage((p) => Math.max(1, p - 1))}
+                        onClick={() => { setPage((p) => Math.max(1, p - 1)); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
                         className="rounded-lg border border-ink/15 px-3 py-1 font-medium text-ink transition hover:bg-ink/[0.05] disabled:opacity-40"
                       >
                         Prev
@@ -462,7 +505,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                       <button
                         type="button"
                         disabled={page >= totalPages}
-                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                        onClick={() => { setPage((p) => Math.min(totalPages, p + 1)); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
                         className="rounded-lg border border-ink/15 px-3 py-1 font-medium text-ink transition hover:bg-ink/[0.05] disabled:opacity-40"
                       >
                         Next
@@ -472,6 +515,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                 );
               })()}
             </div>
+            </>
           )}
           </div>
 
@@ -484,7 +528,14 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               </div>
               {sentimentStats.total > 0 ? (
                 <>
-                  <div className="mt-3 flex h-2.5 w-full overflow-hidden rounded-full bg-ink/10">
+                  <p className="mt-2 text-xs text-ink/75">
+                    {sentimentStats.positive > sentimentStats.negative
+                      ? `Bullish tilt · ${Math.round((sentimentStats.positive / sentimentStats.total) * 100)}% positive`
+                      : sentimentStats.negative > sentimentStats.positive
+                        ? `Bearish tilt · ${Math.round((sentimentStats.negative / sentimentStats.total) * 100)}% negative`
+                        : `Balanced / Neutral · ${Math.round((sentimentStats.neutral / sentimentStats.total) * 100)}% neutral`}
+                  </p>
+                  <div className="mt-2.5 flex h-2.5 w-full overflow-hidden rounded-full bg-ink/10">
                     <div
                       className="bg-emerald-500 transition-all"
                       style={{ width: `${(sentimentStats.positive / sentimentStats.total) * 100}%` }}
@@ -522,25 +573,54 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               ) : (
                 <div className="mt-3 space-y-2">
                   {stocks.slice(0, 8).map((row) => (
-                    <button
+                    <div
                       key={row.symbol}
-                      type="button"
+                      role="button"
+                      tabIndex={0}
                       onClick={() => drillToCompany(row.symbol)}
-                      className="flex w-full items-center justify-between rounded-lg border border-ink/10 px-2.5 py-2 text-left text-xs transition hover:border-indigo-500/40 hover:bg-ink/[0.03]"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          drillToCompany(row.symbol);
+                        }
+                      }}
+                      className="flex w-full cursor-pointer items-center justify-between rounded-lg border border-ink/10 px-2.5 py-2 text-left text-xs transition hover:border-indigo-500/40 hover:bg-ink/[0.03]"
                     >
                       <div className="min-w-0">
                         <div className="font-mono font-semibold text-ink">{row.symbol}</div>
                         <div className="truncate text-[11px] text-ink/65">{row.company_name}</div>
                       </div>
-                      <div className="text-right font-mono text-[11px]">
-                        <div className="text-ink/80">{row.mentions}x</div>
-                        {row.change_pct != null && (
-                          <div className={row.change_pct >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}>
-                            {row.change_pct >= 0 ? '+' : ''}{row.change_pct.toFixed(2)}%
-                          </div>
-                        )}
+                      <div className="flex items-center gap-2 text-right font-mono text-[11px]">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setWatchedSymbols((prev) => {
+                              const next = prev.includes(row.symbol) ? prev.filter((s) => s !== row.symbol) : [...prev, row.symbol];
+                              try { window.localStorage.setItem('mathvest_intel_watched', JSON.stringify(next)); window.dispatchEvent(new CustomEvent('mathvest:watchlist-updated', { detail: { symbol: row.symbol } })); } catch {}
+                              return next;
+                            });
+                          }}
+                          className={cn(
+                            'rounded border px-1.5 py-0.5 text-[10px] font-medium transition',
+                            watchedSymbols.includes(row.symbol)
+                              ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                              : 'border-ink/15 text-ink/65 hover:border-ink/30 hover:text-ink',
+                          )}
+                        >
+                          {watchedSymbols.includes(row.symbol) ? '✓ Watching' : '+ Watch'}
+                        </button>
+                        <div>
+                          <div className="text-ink/80">{row.mentions} mentions</div>
+                          {row.change_pct != null && (
+                            <div className={row.change_pct >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}>
+                              {row.change_pct >= 0 ? '+' : ''}{row.change_pct.toFixed(2)}%
+                            </div>
+                          )}
+                        </div>
+                        <span className="text-ink/35">→</span>
                       </div>
-                    </button>
+                    </div>
                   ))}
                 </div>
               )}
@@ -560,43 +640,13 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   type="button"
                   onClick={() => setMarket(m)}
                   className={cn(
-                    'rounded-lg px-2.5 py-1 capitalize transition',
+                    'whitespace-nowrap rounded-lg px-2.5 py-1 capitalize transition',
                     market === m ? 'bg-indigo-500/15 font-semibold text-indigo-700 dark:text-indigo-300' : 'text-ink/60 hover:text-ink',
                   )}
                 >
                   {m === 'all' ? 'All Markets' : m === 'us' ? 'US' : 'India (NSE/BSE)'}
                 </button>
               ))}
-              {(() => {
-                const filteredCount = articles.filter((a) => sentimentFilter === 'all' || a.sentiment.label === sentimentFilter).length;
-                const totalPages = Math.max(1, Math.ceil(filteredCount / PAGE_SIZE));
-                if (totalPages <= 1) return null;
-                return (
-                  <div className="flex items-center justify-between rounded-xl border border-ink/15 bg-canvas px-4 py-2.5 text-xs">
-                    <span className="font-mono text-ink/70">
-                      Page {page} of {totalPages} · {filteredCount} articles
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        disabled={page <= 1}
-                        onClick={() => setPage((p) => Math.max(1, p - 1))}
-                        className="rounded-lg border border-ink/15 px-3 py-1 font-medium text-ink transition hover:bg-ink/[0.05] disabled:opacity-40"
-                      >
-                        Prev
-                      </button>
-                      <button
-                        type="button"
-                        disabled={page >= totalPages}
-                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                        className="rounded-lg border border-ink/15 px-3 py-1 font-medium text-ink transition hover:bg-ink/[0.05] disabled:opacity-40"
-                      >
-                        Next
-                      </button>
-                    </div>
-                  </div>
-                );
-              })()}
             </div>
             <div className="flex items-center gap-1.5">
               <span className="text-ink/70">Rank by:</span>
@@ -617,36 +667,6 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   {s.label}
                 </button>
               ))}
-              {(() => {
-                const filteredCount = articles.filter((a) => sentimentFilter === 'all' || a.sentiment.label === sentimentFilter).length;
-                const totalPages = Math.max(1, Math.ceil(filteredCount / PAGE_SIZE));
-                if (totalPages <= 1) return null;
-                return (
-                  <div className="flex items-center justify-between rounded-xl border border-ink/15 bg-canvas px-4 py-2.5 text-xs">
-                    <span className="font-mono text-ink/70">
-                      Page {page} of {totalPages} · {filteredCount} articles
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        disabled={page <= 1}
-                        onClick={() => setPage((p) => Math.max(1, p - 1))}
-                        className="rounded-lg border border-ink/15 px-3 py-1 font-medium text-ink transition hover:bg-ink/[0.05] disabled:opacity-40"
-                      >
-                        Prev
-                      </button>
-                      <button
-                        type="button"
-                        disabled={page >= totalPages}
-                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                        className="rounded-lg border border-ink/15 px-3 py-1 font-medium text-ink transition hover:bg-ink/[0.05] disabled:opacity-40"
-                      >
-                        Next
-                      </button>
-                    </div>
-                  </div>
-                );
-              })()}
             </div>
           </div>
 
@@ -741,36 +761,6 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   {sym}
                 </button>
               ))}
-              {(() => {
-                const filteredCount = articles.filter((a) => sentimentFilter === 'all' || a.sentiment.label === sentimentFilter).length;
-                const totalPages = Math.max(1, Math.ceil(filteredCount / PAGE_SIZE));
-                if (totalPages <= 1) return null;
-                return (
-                  <div className="flex items-center justify-between rounded-xl border border-ink/15 bg-canvas px-4 py-2.5 text-xs">
-                    <span className="font-mono text-ink/70">
-                      Page {page} of {totalPages} · {filteredCount} articles
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        disabled={page <= 1}
-                        onClick={() => setPage((p) => Math.max(1, p - 1))}
-                        className="rounded-lg border border-ink/15 px-3 py-1 font-medium text-ink transition hover:bg-ink/[0.05] disabled:opacity-40"
-                      >
-                        Prev
-                      </button>
-                      <button
-                        type="button"
-                        disabled={page >= totalPages}
-                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                        className="rounded-lg border border-ink/15 px-3 py-1 font-medium text-ink transition hover:bg-ink/[0.05] disabled:opacity-40"
-                      >
-                        Next
-                      </button>
-                    </div>
-                  </div>
-                );
-              })()}
             </div>
             <div className="flex items-center gap-2">
               <input
@@ -877,8 +867,15 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                             <td className="py-2.5 pr-3 text-right font-mono text-ink/75">{w.close_after ?? '—'}</td>
                             <td className="py-2.5 pr-3 text-right font-mono">
                               {w.window_return_pct !== null ? (
-                                <span className={w.window_return_pct >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}>
-                                  {w.window_return_pct >= 0 ? '+' : ''}{w.window_return_pct.toFixed(2)}%
+                                <span
+                                  className={cn(
+                                    'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-semibold',
+                                    w.window_return_pct >= 0
+                                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+                                      : 'bg-rose-500/15 text-rose-700 dark:text-rose-400',
+                                  )}
+                                >
+                                  {w.window_return_pct >= 0 ? '▲ +' : '▼ '}{w.window_return_pct.toFixed(2)}%
                                 </span>
                               ) : '—'}
                             </td>
@@ -894,7 +891,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               </div>
 
               {/* Company Headlines */}
-              <div className="space-y-2.5">
+              <div className="grid gap-3 md:grid-cols-2">
                 {companyData.articles.map((art) => (
                   <div key={art.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink/15 bg-canvas shadow-sm p-3.5 text-xs">
                     <div className="space-y-1 flex-1 min-w-[240px]">
@@ -925,16 +922,16 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               <div className="mt-1 font-mono text-2xl font-semibold text-ink">{sentimentStats.total}</div>
             </div>
             <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-4">
-              <div className="flex items-center gap-1.5 text-xs text-emerald-300"><TrendingUp className="h-3.5 w-3.5" /> Positive</div>
-              <div className="mt-1 font-mono text-2xl font-semibold text-emerald-300">{sentimentStats.positive}</div>
+              <div className="flex items-center gap-1.5 text-xs text-emerald-800 dark:text-emerald-300"><TrendingUp className="h-3.5 w-3.5" /> Positive</div>
+              <div className="mt-1 font-mono text-2xl font-semibold text-emerald-800 dark:text-emerald-300">{sentimentStats.positive}</div>
             </div>
             <div className="rounded-xl border border-ink/15 bg-ink/[0.03] p-4">
               <div className="text-xs text-ink/60">Neutral / Ambiguous</div>
               <div className="mt-1 font-mono text-2xl font-semibold text-ink">{sentimentStats.neutral}</div>
             </div>
             <div className="rounded-xl border border-rose-500/25 bg-rose-500/[0.06] p-4">
-              <div className="flex items-center gap-1.5 text-xs text-rose-300"><TrendingDown className="h-3.5 w-3.5" /> Negative</div>
-              <div className="mt-1 font-mono text-2xl font-semibold text-rose-300">{sentimentStats.negative}</div>
+              <div className="flex items-center gap-1.5 text-xs text-rose-800 dark:text-rose-300"><TrendingDown className="h-3.5 w-3.5" /> Negative</div>
+              <div className="mt-1 font-mono text-2xl font-semibold text-rose-800 dark:text-rose-300">{sentimentStats.negative}</div>
             </div>
           </div>
 
@@ -991,36 +988,6 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   </a>
                 </div>
               ))}
-              {(() => {
-                const filteredCount = articles.filter((a) => sentimentFilter === 'all' || a.sentiment.label === sentimentFilter).length;
-                const totalPages = Math.max(1, Math.ceil(filteredCount / PAGE_SIZE));
-                if (totalPages <= 1) return null;
-                return (
-                  <div className="flex items-center justify-between rounded-xl border border-ink/15 bg-canvas px-4 py-2.5 text-xs">
-                    <span className="font-mono text-ink/70">
-                      Page {page} of {totalPages} · {filteredCount} articles
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        disabled={page <= 1}
-                        onClick={() => setPage((p) => Math.max(1, p - 1))}
-                        className="rounded-lg border border-ink/15 px-3 py-1 font-medium text-ink transition hover:bg-ink/[0.05] disabled:opacity-40"
-                      >
-                        Prev
-                      </button>
-                      <button
-                        type="button"
-                        disabled={page >= totalPages}
-                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                        className="rounded-lg border border-ink/15 px-3 py-1 font-medium text-ink transition hover:bg-ink/[0.05] disabled:opacity-40"
-                      >
-                        Next
-                      </button>
-                    </div>
-                  </div>
-                );
-              })()}
             </div>
           )}
         </div>
@@ -1052,7 +1019,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                     className={cn(
                       'rounded-full border px-2.5 py-0.5 font-mono text-[10.5px]',
                       p.status === 'active' || p.status === 'configured'
-                        ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300'
+                        ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300'
                         : 'border-ink/20 bg-ink/[0.04] text-ink/60',
                     )}
                   >
@@ -1060,36 +1027,6 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   </span>
                 </div>
               ))}
-              {(() => {
-                const filteredCount = articles.filter((a) => sentimentFilter === 'all' || a.sentiment.label === sentimentFilter).length;
-                const totalPages = Math.max(1, Math.ceil(filteredCount / PAGE_SIZE));
-                if (totalPages <= 1) return null;
-                return (
-                  <div className="flex items-center justify-between rounded-xl border border-ink/15 bg-canvas px-4 py-2.5 text-xs">
-                    <span className="font-mono text-ink/70">
-                      Page {page} of {totalPages} · {filteredCount} articles
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        disabled={page <= 1}
-                        onClick={() => setPage((p) => Math.max(1, p - 1))}
-                        className="rounded-lg border border-ink/15 px-3 py-1 font-medium text-ink transition hover:bg-ink/[0.05] disabled:opacity-40"
-                      >
-                        Prev
-                      </button>
-                      <button
-                        type="button"
-                        disabled={page >= totalPages}
-                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                        className="rounded-lg border border-ink/15 px-3 py-1 font-medium text-ink transition hover:bg-ink/[0.05] disabled:opacity-40"
-                      >
-                        Next
-                      </button>
-                    </div>
-                  </div>
-                );
-              })()}
             </div>
           ) : (
             <div className="text-xs text-ink/70">Loading provider readiness…</div>

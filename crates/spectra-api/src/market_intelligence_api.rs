@@ -649,16 +649,24 @@ async fn get_market_articles(
     } else {
         match market.to_lowercase().as_str() {
             "india" => {
-                let (r1, r2, r3, r4) = tokio::join!(
+                let (r1, r2, r3, r4, r5, r6, r7, r8) = tokio::join!(
                     fetch_yahoo_news(&client, "RELIANCE", "India"),
                     fetch_yahoo_news(&client, "TCS", "India"),
                     fetch_yahoo_news(&client, "HDFCBANK", "India"),
                     fetch_yahoo_news(&client, "INFY", "India"),
+                    fetch_yahoo_news(&client, "ICICIBANK", "India"),
+                    fetch_yahoo_news(&client, "SBIN", "India"),
+                    fetch_yahoo_news(&client, "TATAMOTORS", "India"),
+                    fetch_yahoo_news(&client, "BHARTIARTL", "India"),
                 );
                 raw.extend(r1);
                 raw.extend(r2);
                 raw.extend(r3);
                 raw.extend(r4);
+                raw.extend(r5);
+                raw.extend(r6);
+                raw.extend(r7);
+                raw.extend(r8);
             }
             "us" => {
                 let (r1, r2, r3, r4, r5) = tokio::join!(
@@ -675,16 +683,20 @@ async fn get_market_articles(
                 raw.extend(r5);
             }
             "global" => {
-                let (r1, r2, r3, r4) = tokio::join!(
+                let (r1, r2, r3, r4, r5, r6) = tokio::join!(
                     fetch_yahoo_news(&client, "GLD", "Global"),
                     fetch_yahoo_news(&client, "USO", "Global"),
                     fetch_yahoo_news(&client, "^TNX", "Global"),
                     fetch_yahoo_news(&client, "EURUSD=X", "Global"),
+                    fetch_yahoo_news(&client, "^NSEI", "Global"),
+                    fetch_yahoo_news(&client, "INR=X", "Global"),
                 );
                 raw.extend(r1);
                 raw.extend(r2);
                 raw.extend(r3);
                 raw.extend(r4);
+                raw.extend(r5);
+                raw.extend(r6);
             }
             _ => {
                 let (r1, r2, r3, r4, r5, r6) = tokio::join!(
@@ -947,7 +959,28 @@ pub struct CompanyIntelQuery {
 
 async fn fetch_sec_filings_for_symbol(client: &reqwest::Client, symbol: &str) -> Vec<CorporateEventItem> {
     let upper = symbol.trim().to_uppercase();
-    if indian_exchange_suffix(&upper).is_some() || upper.starts_with('^') {
+    if indian_exchange_suffix(&upper).is_some() {
+        let base = upper.split('.').next().unwrap_or(&upper);
+        let (company_name, exchange, _) = resolve_entity_meta(&upper);
+        let items =
+            fetch_yahoo_news(client, &format!("{base} India NSE announcement earnings"), "India").await;
+        return items
+            .into_iter()
+            .take(10)
+            .map(|art| CorporateEventItem {
+                id: art.id,
+                symbol: upper.clone(),
+                company_name: company_name.clone(),
+                exchange: exchange.clone(),
+                event_type: "NSE/BSE".to_string(),
+                title: art.title,
+                filing_date: art.published_at.chars().take(10).collect(),
+                source: art.source,
+                url: art.url,
+            })
+            .collect();
+    }
+    if upper.starts_with('^') {
         return Vec::new();
     }
     let Ok(tickers_resp) = client.get("https://www.sec.gov/files/company_tickers.json").send().await else {
@@ -1087,41 +1120,36 @@ async fn compute_news_impact(
         }
     };
 
-    let mut seen_windows = HashSet::new();
-    let mut windows = Vec::new();
-    for art in articles {
-        let pub_ts = DateTime::parse_from_rfc3339(&art.published_at).map_or(0, |dt| dt.timestamp());
-        let idx = bars.iter().position(|b| b.0 >= pub_ts).unwrap_or(bars.len() - 1);
-        let prev_idx = idx.saturating_sub(1);
-        if !seen_windows.insert((prev_idx, idx)) {
-            continue;
-        }
-        let before = bars.get(prev_idx).map(|b| b.1);
-        let after = bars.get(idx).map(|b| b.1);
-        let ret = match (before, after) {
-            (Some(b), Some(a)) if b > 0.0 => Some((((a - b) / b) * 100.0 * 100.0).round() / 100.0),
-            _ => None,
-        };
-        let vol_ratio = if avg_vol > 0.0 {
-            bars.get(idx).map(|b| ((b.2 / avg_vol) * 100.0).round() / 100.0)
-        } else {
-            None
-        };
-        windows.push(NewsImpactWindow {
-            article_id: art.id.clone(),
-            title: art.title.clone(),
-            published_at: art.published_at.clone(),
-            sentiment: art.sentiment.label.clone(),
-            close_before: before.map(|v| (v * 100.0).round() / 100.0),
-            close_after: after.map(|v| (v * 100.0).round() / 100.0),
-            window_return_pct: ret,
-            volume_ratio: vol_ratio,
-        });
-        if windows.len() >= 6 {
-            break;
-        }
-    }
-    windows
+    articles
+        .iter()
+        .take(6)
+        .map(|art| {
+            let pub_ts = DateTime::parse_from_rfc3339(&art.published_at).map_or(0, |dt| dt.timestamp());
+            let idx = bars.iter().position(|b| b.0 >= pub_ts).unwrap_or(bars.len() - 1);
+            let prev_idx = idx.saturating_sub(1);
+            let before = bars.get(prev_idx).map(|b| b.1);
+            let after = bars.get(idx).map(|b| b.1);
+            let ret = match (before, after) {
+                (Some(b), Some(a)) if b > 0.0 => Some((((a - b) / b) * 100.0 * 100.0).round() / 100.0),
+                _ => None,
+            };
+            let vol_ratio = if avg_vol > 0.0 {
+                bars.get(idx).map(|b| ((b.2 / avg_vol) * 100.0).round() / 100.0)
+            } else {
+                None
+            };
+            NewsImpactWindow {
+                article_id: art.id.clone(),
+                title: art.title.clone(),
+                published_at: art.published_at.clone(),
+                sentiment: art.sentiment.label.clone(),
+                close_before: before.map(|v| (v * 100.0).round() / 100.0),
+                close_after: after.map(|v| (v * 100.0).round() / 100.0),
+                window_return_pct: ret,
+                volume_ratio: vol_ratio,
+            }
+        })
+        .collect()
 }
 
 /// `GET /api/v1/intelligence/company?symbol=AAPL`

@@ -285,33 +285,28 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                 </button>
               ))}
             </div>
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              aria-label="News category filter"
-              className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1 text-xs text-ink"
-            >
-              {CATEGORIES.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 void loadTrending();
               }}
-              className="ml-auto flex items-center gap-1.5"
+              className="ml-auto flex items-center gap-2"
             >
               <div className="relative">
-                <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-ink/40" />
+                <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-ink/50" />
                 <input
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search ticker or topic…"
-                  className="rounded-lg border border-ink/15 bg-canvas py-1 pl-8 pr-2.5 text-xs text-ink"
+                  className="rounded-lg border border-ink/15 bg-canvas py-1.5 pl-8 pr-3 text-xs text-ink placeholder:text-ink/45 focus:border-sky-500/60 focus:outline-none"
                 />
               </div>
-              <button type="submit" className="btn-primary px-3 py-1 text-xs">Search</button>
+              <button
+                type="submit"
+                className="rounded-lg bg-ink px-3.5 py-1.5 text-xs font-medium text-canvas transition hover:opacity-90"
+              >
+                Search
+              </button>
             </form>
           </div>
 

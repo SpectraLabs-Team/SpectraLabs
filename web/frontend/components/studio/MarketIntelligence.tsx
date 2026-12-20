@@ -283,6 +283,45 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
     return { positive, negative, neutral, total: articles.length, byScope };
   }, [articles]);
 
+  const sentimentSparkline = useMemo(() => {
+    const days = 7;
+    const now = new Date();
+    const dayKeys: string[] = [];
+    const buckets: Record<string, { pos: number; neg: number; total: number }> = {};
+
+    for (let i = days - 1; i >= 0; i -= 1) {
+      const d = new Date(now);
+      d.setDate(now.getDate() - i);
+      const key = d.toISOString().slice(0, 10);
+      dayKeys.push(key);
+      buckets[key] = { pos: 0, neg: 0, total: 0 };
+    }
+
+    for (const a of articles) {
+      if (!a.published_at) continue;
+      const parsed = new Date(a.published_at);
+      if (Number.isNaN(parsed.getTime())) continue;
+      const key = parsed.toISOString().slice(0, 10);
+      if (!buckets[key]) continue;
+      buckets[key].total += 1;
+      if (a.sentiment.label === 'positive') buckets[key].pos += 1;
+      else if (a.sentiment.label === 'negative') buckets[key].neg += 1;
+    }
+
+    const points = dayKeys.map((key, idx) => {
+      const b = buckets[key];
+      const score = b.total > 0 ? (b.pos - b.neg) / b.total : 0; // -1 to +1
+      const x = (idx / (days - 1)) * 120;
+      const y = 16 - score * 12; // 4 (top, +1) to 28 (bottom, -1), 16 is neutral
+      return { key, score, total: b.total, x, y };
+    });
+
+    const hasData = points.some((p) => p.total > 0);
+    const polyline = points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+    const latestScore = points[points.length - 1]?.score ?? 0;
+    return { points, polyline, hasData, latestScore };
+  }, [articles]);
+
   const drillToCompany = (sym: string) => {
     setSearchResults([]);
     setCompanySymbol(sym);
@@ -653,6 +692,55 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                     <span className="text-ink/70">{sentimentStats.neutral} Neu</span>
                     <span className="text-rose-700 dark:text-rose-400">-{sentimentStats.negative} Neg</span>
                   </div>
+                  {sentimentSparkline.hasData && (
+                    <div className="mt-3 border-t border-ink/10 pt-2.5">
+                      <div className="flex items-center justify-between text-[11px] text-ink/60">
+                        <span>7-Day Sentiment Trend</span>
+                        <span className="font-mono">
+                          {sentimentSparkline.latestScore > 0
+                            ? `+${Math.round(sentimentSparkline.latestScore * 100)}%`
+                            : `${Math.round(sentimentSparkline.latestScore * 100)}%`}
+                        </span>
+                      </div>
+                      <svg
+                        viewBox="0 0 120 32"
+                        className="mt-1.5 h-8 w-full overflow-visible"
+                        role="img"
+                        aria-label="7-day sentiment sparkline"
+                      >
+                        <line
+                          x1="0"
+                          y1="16"
+                          x2="120"
+                          y2="16"
+                          stroke="currentColor"
+                          strokeOpacity="0.15"
+                          strokeDasharray="2 2"
+                        />
+                        <polyline
+                          fill="none"
+                          stroke={sentimentSparkline.latestScore >= 0 ? '#059669' : '#e11d48'}
+                          strokeWidth="1.75"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          points={sentimentSparkline.polyline}
+                        />
+                        {sentimentSparkline.points.map((pt) =>
+                          pt.total > 0 ? (
+                            <circle
+                              key={pt.key}
+                              cx={pt.x}
+                              cy={pt.y}
+                              r="2.2"
+                              fill={pt.score > 0 ? '#059669' : pt.score < 0 ? '#e11d48' : '#6b7280'}
+                            >
+                              <title>{`${pt.key}: ${pt.total} articles (net ${Math.round(pt.score * 100)}%)`}</title>
+                            </circle>
+                          ) : null,
+                        )}
+                      </svg>
+                    </div>
+                  )}
                 </>
               ) : (
                 <p className="mt-2 text-xs text-ink/65">No articles loaded yet.</p>

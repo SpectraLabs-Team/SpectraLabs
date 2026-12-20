@@ -76,6 +76,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   const [page, setPage] = useState(1);
   const [autoRefresh, setAutoRefresh] = useState(false);
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
+  const [searchResults, setSearchResults] = useState<{ symbol: string; name?: string; exchange?: string }[]>([]);
   const [watchedSymbols, setWatchedSymbols] = useState<string[]>(() => {
     if (typeof window === 'undefined') return [];
     try {
@@ -198,6 +199,29 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
     }, 60_000);
     return () => window.clearInterval(id);
   }, [autoRefresh, area, loadTrending, loadStocks]);
+
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (!q) {
+      setSearchResults([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/paper/market/search?q=${encodeURIComponent(q)}`);
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as { results?: { symbol: string; name?: string; exchange?: string }[] };
+        if (!cancelled) setSearchResults((data.results ?? []).slice(0, 8));
+      } catch {
+        // ignore search errors
+      }
+    }, 200);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [searchQuery]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -356,58 +380,26 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   placeholder="Search ticker or topic… ( / )"
                   className="rounded-lg border border-ink/15 bg-canvas py-1.5 pl-8 pr-7 text-xs text-ink placeholder:text-ink/45 focus:border-sky-500/60 focus:outline-none"
                 />
-                {searchQuery.trim().length > 0 && (() => {
-                  const q = searchQuery.trim().toLowerCase();
-                  const presets = [
-                    { symbol: 'AAPL', company_name: 'Apple Inc.' },
-                    { symbol: 'MSFT', company_name: 'Microsoft Corp.' },
-                    { symbol: 'NVDA', company_name: 'NVIDIA Corp.' },
-                    { symbol: 'GOOGL', company_name: 'Alphabet Inc.' },
-                    { symbol: 'TSLA', company_name: 'Tesla Inc.' },
-                    { symbol: 'RELIANCE.NS', company_name: 'Reliance Industries Ltd.' },
-                    { symbol: 'TCS.NS', company_name: 'Tata Consultancy Services' },
-                    { symbol: 'HDFCBANK.NS', company_name: 'HDFC Bank Ltd.' },
-                    { symbol: 'INFY.NS', company_name: 'Infosys Ltd.' },
-                    ...stocks.map((st) => ({ symbol: st.symbol, company_name: st.company_name })),
-                  ];
-                  const seen = new Set<string>();
-                  const score = (item: { symbol: string; company_name: string }) => {
-                    const sym = item.symbol.toLowerCase();
-                    const name = item.company_name.toLowerCase();
-                    if (sym.startsWith(q)) return 0;
-                    if (name.startsWith(q)) return 1;
-                    if (sym.includes(q)) return 2;
-                    return 3;
-                  };
-                  const matches = presets
-                    .filter((item) => {
-                      if (seen.has(item.symbol)) return false;
-                      seen.add(item.symbol);
-                      return item.symbol.toLowerCase().includes(q) || item.company_name.toLowerCase().includes(q);
-                    })
-                    .sort((a, b) => score(a) - score(b))
-                    .slice(0, 6);
-                  if (matches.length === 0) return null;
-                  return (
-                    <div className="absolute left-0 top-full z-20 mt-1 w-64 rounded-xl border border-ink/15 bg-canvas p-1 shadow-lg">
-                      {matches.map((m) => (
-                        <button
-                          key={m.symbol}
-                          type="button"
-                          onClick={() => {
-                            setSearchQuery(m.symbol);
-                            setPage(1);
-                            drillToCompany(m.symbol);
-                          }}
-                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition hover:bg-ink/[0.05]"
-                        >
-                          <span className="font-mono font-semibold text-blue-600 dark:text-blue-400">{m.symbol}</span>
-                          <span className="truncate pl-2 text-[11px] text-ink/70">{m.company_name}</span>
-                        </button>
-                      ))}
-                    </div>
-                  );
-                })()}
+                {searchQuery.trim().length > 0 && searchResults.length > 0 && (
+                  <div className="absolute left-0 top-full z-20 mt-1 w-72 rounded-xl border border-ink/15 bg-canvas p-1 shadow-lg">
+                    {searchResults.map((m) => (
+                      <button
+                        key={m.symbol}
+                        type="button"
+                        onClick={() => {
+                          setSearchQuery(m.symbol);
+                          setSearchResults([]);
+                          setPage(1);
+                          drillToCompany(m.symbol);
+                        }}
+                        className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition hover:bg-ink/[0.05]"
+                      >
+                        <span className="font-mono font-semibold text-blue-600 dark:text-blue-400">{m.symbol}</span>
+                        <span className="truncate text-[11px] text-ink/70">{m.name ?? m.symbol}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {searchQuery && (
                   <button
                     type="button"

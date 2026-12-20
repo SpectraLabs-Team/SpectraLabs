@@ -649,16 +649,24 @@ async fn get_market_articles(
     } else {
         match market.to_lowercase().as_str() {
             "india" => {
-                let (r1, r2, r3, r4) = tokio::join!(
+                let (r1, r2, r3, r4, r5, r6, r7, r8) = tokio::join!(
                     fetch_yahoo_news(&client, "RELIANCE", "India"),
                     fetch_yahoo_news(&client, "TCS", "India"),
                     fetch_yahoo_news(&client, "HDFCBANK", "India"),
                     fetch_yahoo_news(&client, "INFY", "India"),
+                    fetch_yahoo_news(&client, "ICICIBANK", "India"),
+                    fetch_yahoo_news(&client, "SBIN", "India"),
+                    fetch_yahoo_news(&client, "TATAMOTORS", "India"),
+                    fetch_yahoo_news(&client, "BHARTIARTL", "India"),
                 );
                 raw.extend(r1);
                 raw.extend(r2);
                 raw.extend(r3);
                 raw.extend(r4);
+                raw.extend(r5);
+                raw.extend(r6);
+                raw.extend(r7);
+                raw.extend(r8);
             }
             "us" => {
                 let (r1, r2, r3, r4, r5) = tokio::join!(
@@ -949,6 +957,7 @@ async fn fetch_sec_filings_for_symbol(client: &reqwest::Client, symbol: &str) ->
     let upper = symbol.trim().to_uppercase();
     if indian_exchange_suffix(&upper).is_some() {
         let base = upper.split('.').next().unwrap_or(&upper);
+        let (company_name, exchange, _) = resolve_entity_meta(&upper);
         let items =
             fetch_yahoo_news(client, &format!("{base} India NSE announcement earnings"), "India").await;
         return items
@@ -957,6 +966,8 @@ async fn fetch_sec_filings_for_symbol(client: &reqwest::Client, symbol: &str) ->
             .map(|art| CorporateEventItem {
                 id: art.id,
                 symbol: upper.clone(),
+                company_name: company_name.clone(),
+                exchange: exchange.clone(),
                 event_type: "NSE/BSE".to_string(),
                 title: art.title,
                 filing_date: art.published_at.chars().take(10).collect(),

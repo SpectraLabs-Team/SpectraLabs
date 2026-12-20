@@ -447,7 +447,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                 e.preventDefault();
                 void loadTrending();
               }}
-              className="ml-auto flex items-center gap-2"
+              className="ml-auto flex shrink-0 items-center gap-2"
             >
               <div className="relative">
                 <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-ink/50" />
@@ -456,7 +456,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search ticker or topic… ( / )"
-                  className="rounded-lg border border-[#DDE5DF] bg-white py-1.5 pl-8 pr-7 dark:border-ink/15 dark:bg-canvas text-xs text-ink placeholder:text-ink/45 focus:border-sky-500/60 focus:outline-none"
+                  className="w-44 rounded-lg border border-[#DDE5DF] bg-white py-1.5 pl-8 pr-7 text-xs text-ink placeholder:text-ink/45 focus:border-sky-500/60 focus:outline-none dark:border-ink/15 dark:bg-canvas lg:w-52"
                 />
                 {searchQuery.trim().length > 0 && searchResults.length > 0 && (
                   <div className="absolute left-0 top-full z-20 mt-1 w-72 rounded-xl border border-[#DDE5DF] bg-white p-1 shadow-lg dark:border-ink/15 dark:bg-canvas">
@@ -1202,19 +1202,21 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
       {/* 5. CORPORATE EVENTS */}
       {area === 'company' && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-canvas p-3 text-xs">
-            <div className="flex items-center gap-2">
-              <span className="text-ink/65">US Issuer Filing Lookup (SEC EDGAR):</span>
-              <input
-                value={eventsSymbol}
-                onChange={(e) => setEventsSymbol(e.target.value.toUpperCase())}
-                className="w-32 rounded-lg border border-ink/15 bg-canvas px-2.5 py-1 font-mono text-xs text-ink"
-              />
-              <button type="button" onClick={() => void loadEvents(eventsSymbol)} className="rounded-lg bg-ink px-3.5 py-1.5 text-xs font-medium text-canvas transition hover:opacity-90">
-                Fetch Filings
-              </button>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DDE5DF] bg-white p-3 pr-12 text-xs shadow-sm dark:border-ink/15 dark:bg-canvas">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-ink/65">US Issuer Filing Lookup (SEC EDGAR):</span>
+                <input
+                  value={eventsSymbol}
+                  onChange={(e) => setEventsSymbol(e.target.value.toUpperCase())}
+                  className="w-32 rounded-lg border border-ink/15 bg-canvas px-2.5 py-1 font-mono text-xs text-ink"
+                />
+                <button type="button" onClick={() => void loadEvents(eventsSymbol)} className="rounded-lg bg-ink px-3.5 py-1.5 text-xs font-medium text-canvas transition hover:opacity-90">
+                  Fetch Filings
+                </button>
+              </div>
+              <p className="mt-1 text-[11px] text-ink/60">Covers 8-K, 10-K, 10-Q, Form 4, DEF 14A via SEC EDGAR</p>
             </div>
-            <span className="text-[11px] text-ink/70">Covers 8-K, 10-K, 10-Q, Form 4, DEF 14A via SEC EDGAR</span>
           </div>
 
           {events.length === 0 && !loading ? (
@@ -1273,7 +1275,17 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                         : 'border-ink/20 bg-ink/[0.04] text-ink/60',
                     )}
                   >
-                    {p.status} · {p.delivery}
+                    {p.status === 'active'
+                      ? 'Active'
+                      : p.status === 'configured'
+                        ? 'Configured'
+                        : 'API Key Required'}{' '}
+                    ·{' '}
+                    {p.id.includes('edgar')
+                      ? 'On-Demand'
+                      : p.status === 'not_configured'
+                        ? 'Optional'
+                        : 'Live Polling'}
                   </span>
                 </div>
               ))}

@@ -209,7 +209,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               Deduplicated market coverage across US, Indian (NSE/BSE), and global equities with entity resolution, contextual sentiment scoring, SEC EDGAR filings, and news-window market movement context.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-ink/55">
+          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-ink/70">
             {retrievedAt && <span>Updated: {new Date(retrievedAt).toLocaleTimeString()}</span>}
             <button
               type="button"
@@ -309,19 +309,19 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
             </form>
           </div>
 
-          <div className="flex items-center justify-between text-[11px] font-mono text-ink/50">
+          <div className="flex items-center justify-between text-[11px] font-mono text-ink/70">
             <span>{articles.length} deduplicated articles ({dedupedRemoved} duplicate/syndicated items filtered)</span>
             <span>Delivery: Polling (60s cache)</span>
           </div>
 
           {articles.length === 0 && !loading ? (
-            <div className="rounded-xl border border-dashed border-ink/15 p-8 text-center text-xs text-ink/55">
+            <div className="rounded-xl border border-dashed border-ink/15 p-8 text-center text-xs text-ink/70">
               No articles matched your current filters. Try clearing the search query or selecting All Markets.
             </div>
           ) : (
             <div className="space-y-3">
               {articles.map((art) => (
-                <article key={art.id} className="rounded-xl border border-ink/[0.08] bg-canvas/50 p-4 transition hover:border-ink/20">
+                <article key={art.id} className="rounded-xl border border-ink/15 bg-canvas shadow-sm p-4 transition hover:border-ink/20">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="space-y-1.5 flex-1 min-w-[240px]">
                       <div className="flex flex-wrap items-center gap-2 text-[11px]">
@@ -363,7 +363,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                         </button>
                       ))}
                     </div>
-                    <div className="font-mono text-[10px] text-ink/45">
+                    <div className="font-mono text-[10px] text-ink/65">
                       Published: {new Date(art.published_at).toLocaleString()} · Retrieved: {new Date(art.retrieved_at).toLocaleTimeString()}
                     </div>
                   </div>
@@ -394,7 +394,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               ))}
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="text-ink/50">Rank by:</span>
+              <span className="text-ink/70">Rank by:</span>
               {([
                 { id: 'mentions', label: 'Most Mentioned' },
                 { id: 'positive', label: 'Most Positive' },
@@ -416,15 +416,15 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
           </div>
 
           {stocksDisclaimer && (
-            <div className="flex items-center gap-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.07] px-3.5 py-2 text-[11px] text-amber-200">
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+            <div className="flex items-center gap-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.07] px-3.5 py-2 text-[11px] text-amber-900 dark:text-amber-200">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
               <span>{stocksDisclaimer}</span>
             </div>
           )}
 
-          <div className="overflow-x-auto rounded-2xl border border-ink/[0.08] bg-canvas/50">
+          <div className="overflow-x-auto rounded-2xl border border-ink/15 bg-canvas shadow-sm">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-ink/[0.08] bg-ink/[0.02] font-mono text-[10.5px] uppercase tracking-wider text-ink/55">
+              <thead className="border-b border-ink/[0.08] bg-ink/[0.02] font-mono text-[10.5px] uppercase tracking-wider text-ink/70">
                 <tr>
                   <th className="px-4 py-3">Company / Ticker</th>
                   <th className="px-4 py-3">Exchange</th>
@@ -447,11 +447,11 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                     <td className="px-4 py-3 text-right font-mono font-semibold text-ink">{row.mentions}</td>
                     <td className="px-4 py-3 text-right font-mono text-ink/75">{row.distinct_articles}</td>
                     <td className="px-4 py-3 font-mono text-[11px]">
-                      <span className="text-emerald-400">+{row.positive_count}</span>
+                      <span className="text-emerald-700 dark:text-emerald-400">+{row.positive_count}</span>
                       {' / '}
                       <span className="text-ink/60">{row.neutral_count}</span>
                       {' / '}
-                      <span className="text-rose-400">-{row.negative_count}</span>
+                      <span className="text-rose-700 dark:text-rose-400">-{row.negative_count}</span>
                     </td>
                     <td className="px-4 py-3 text-right font-mono text-ink">
                       {row.price !== null
@@ -462,7 +462,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                     </td>
                     <td className="px-4 py-3 text-right font-mono">
                       {row.change_pct !== null ? (
-                        <span className={row.change_pct >= 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                        <span className={row.change_pct >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}>
                           {row.change_pct >= 0 ? '+' : ''}{row.change_pct.toFixed(2)}%
                         </span>
                       ) : (
@@ -529,13 +529,13 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
           {companyData && (
             <div className="space-y-5">
               <div className="grid gap-3 sm:grid-cols-4">
-                <div className="rounded-xl border border-ink/[0.08] bg-canvas/50 p-4">
-                  <div className="text-[11px] text-ink/55">Company</div>
+                <div className="rounded-xl border border-ink/15 bg-canvas shadow-sm p-4">
+                  <div className="text-[11px] text-ink/70">Company</div>
                   <div className="mt-1 text-sm font-semibold text-ink">{companyData.company_name}</div>
                   <div className="font-mono text-[11px] text-accent">{companyData.symbol} · {companyData.exchange}</div>
                 </div>
-                <div className="rounded-xl border border-ink/[0.08] bg-canvas/50 p-4">
-                  <div className="text-[11px] text-ink/55">Market Snapshot</div>
+                <div className="rounded-xl border border-ink/15 bg-canvas shadow-sm p-4">
+                  <div className="text-[11px] text-ink/70">Market Snapshot</div>
                   <div className="mt-1 font-mono text-base font-semibold text-ink">
                     {companyData.snapshot?.price !== null && companyData.snapshot?.price !== undefined
                       ? companyData.snapshot.currency === 'INR'
@@ -544,27 +544,27 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                       : 'Unavailable'}
                   </div>
                   {companyData.snapshot?.change_pct !== null && companyData.snapshot?.change_pct !== undefined && (
-                    <div className={cn('font-mono text-xs', companyData.snapshot.change_pct >= 0 ? 'text-emerald-400' : 'text-rose-400')}>
+                    <div className={cn('font-mono text-xs', companyData.snapshot.change_pct >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400')}>
                       {companyData.snapshot.change_pct >= 0 ? '+' : ''}{companyData.snapshot.change_pct.toFixed(2)}%
                     </div>
                   )}
                 </div>
-                <div className="rounded-xl border border-ink/[0.08] bg-canvas/50 p-4">
-                  <div className="text-[11px] text-ink/55">Sentiment Coverage</div>
+                <div className="rounded-xl border border-ink/15 bg-canvas shadow-sm p-4">
+                  <div className="text-[11px] text-ink/70">Sentiment Coverage</div>
                   <div className="mt-1 font-mono text-sm font-semibold text-ink">
-                    <span className="text-emerald-400">{companyData.sentiment_summary.positive} Pos</span>
+                    <span className="text-emerald-700 dark:text-emerald-400">{companyData.sentiment_summary.positive} Pos</span>
                     {' · '}
                     <span className="text-ink/70">{companyData.sentiment_summary.neutral} Neu</span>
                     {' · '}
-                    <span className="text-rose-400">{companyData.sentiment_summary.negative} Neg</span>
+                    <span className="text-rose-700 dark:text-rose-400">{companyData.sentiment_summary.negative} Neg</span>
                   </div>
-                  <div className="text-[11px] text-ink/50">{companyData.sentiment_summary.total} recent articles</div>
+                  <div className="text-[11px] text-ink/70">{companyData.sentiment_summary.total} recent articles</div>
                 </div>
-                <div className="rounded-xl border border-ink/[0.08] bg-canvas/50 p-4">
-                  <div className="text-[11px] text-ink/55">Co-Mentioned Peers</div>
+                <div className="rounded-xl border border-ink/15 bg-canvas shadow-sm p-4">
+                  <div className="text-[11px] text-ink/70">Co-Mentioned Peers</div>
                   <div className="mt-1.5 flex flex-wrap gap-1">
                     {companyData.related_companies.length === 0 ? (
-                      <span className="text-xs text-ink/45">None detected</span>
+                      <span className="text-xs text-ink/65">None detected</span>
                     ) : (
                       companyData.related_companies.slice(0, 4).map((r) => (
                         <button
@@ -589,11 +589,11 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                 </div>
                 <p className="text-[11px] text-ink/60">{companyData.correlation_disclaimer}</p>
                 {companyData.impact_windows.length === 0 ? (
-                  <div className="text-xs text-ink/50">No overlapping market window bars available for this symbol.</div>
+                  <div className="text-xs text-ink/70">No overlapping market window bars available for this symbol.</div>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
-                      <thead className="border-b border-ink/10 font-mono text-[10px] uppercase text-ink/50">
+                      <thead className="border-b border-ink/10 font-mono text-[10px] uppercase text-ink/70">
                         <tr>
                           <th className="py-2 pr-3">Headline</th>
                           <th className="py-2 pr-3">Sentiment</th>
@@ -612,7 +612,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                             <td className="py-2.5 pr-3 text-right font-mono text-ink/75">{w.close_after ?? '—'}</td>
                             <td className="py-2.5 pr-3 text-right font-mono">
                               {w.window_return_pct !== null ? (
-                                <span className={w.window_return_pct >= 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                                <span className={w.window_return_pct >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}>
                                   {w.window_return_pct >= 0 ? '+' : ''}{w.window_return_pct.toFixed(2)}%
                                 </span>
                               ) : '—'}
@@ -631,9 +631,9 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               {/* Company Headlines */}
               <div className="space-y-2.5">
                 {companyData.articles.map((art) => (
-                  <div key={art.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink/[0.08] bg-canvas/50 p-3.5 text-xs">
+                  <div key={art.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink/15 bg-canvas shadow-sm p-3.5 text-xs">
                     <div className="space-y-1 flex-1 min-w-[240px]">
-                      <div className="flex items-center gap-2 text-[11px] text-ink/55">
+                      <div className="flex items-center gap-2 text-[11px] text-ink/70">
                         <span className="font-semibold text-accent">{art.source}</span>
                         <span>· {new Date(art.published_at).toLocaleString()}</span>
                         <SentimentBadge label={art.sentiment.label} confidence={art.sentiment.confidence} />
@@ -655,8 +655,8 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
       {area === 'sentiment' && (
         <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-4">
-            <div className="rounded-xl border border-ink/[0.08] bg-canvas/50 p-4">
-              <div className="text-xs text-ink/55">Analyzed Articles</div>
+            <div className="rounded-xl border border-ink/15 bg-canvas shadow-sm p-4">
+              <div className="text-xs text-ink/70">Analyzed Articles</div>
               <div className="mt-1 font-mono text-2xl font-semibold text-ink">{sentimentStats.total}</div>
             </div>
             <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-4">
@@ -679,7 +679,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               Model: <span className="font-mono text-accent">{providers?.sentiment_model.id ?? 'mathvest-finlex-v1'}</span> —{' '}
               {providers?.sentiment_model.methodology ?? 'Contextual negated financial lexicon with company, macro, and market scope detection.'}
             </p>
-            <p className="text-ink/55">
+            <p className="text-ink/70">
               Scope Breakdown:{' '}
               {Object.entries(sentimentStats.byScope).map(([k, v]) => `${k}: ${v}`).join(' · ') || 'No articles loaded'}
             </p>
@@ -702,22 +702,22 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                 Fetch Filings
               </button>
             </div>
-            <span className="text-[11px] text-ink/50">Covers 8-K, 10-K, 10-Q, Form 4, DEF 14A via SEC EDGAR</span>
+            <span className="text-[11px] text-ink/70">Covers 8-K, 10-K, 10-Q, Form 4, DEF 14A via SEC EDGAR</span>
           </div>
 
           {events.length === 0 && !loading ? (
-            <div className="rounded-xl border border-dashed border-ink/15 p-6 text-center text-xs text-ink/55">
+            <div className="rounded-xl border border-dashed border-ink/15 p-6 text-center text-xs text-ink/70">
               No SEC EDGAR filings returned for {eventsSymbol}. (Indian NSE/BSE corporate filing adapters require exchange-licensed feed configuration.)
             </div>
           ) : (
             <div className="space-y-2.5">
               {events.map((ev) => (
-                <div key={ev.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink/[0.08] bg-canvas/50 p-3.5 text-xs">
+                <div key={ev.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink/15 bg-canvas shadow-sm p-3.5 text-xs">
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="rounded bg-accent/15 px-2 py-0.5 font-mono text-[10.5px] font-semibold text-accent">{ev.event_type}</span>
                       <span className="font-semibold text-ink">{ev.company_name} ({ev.symbol})</span>
-                      <span className="font-mono text-[11px] text-ink/50">{ev.filing_date}</span>
+                      <span className="font-mono text-[11px] text-ink/70">{ev.filing_date}</span>
                     </div>
                     <div className="mt-1 text-ink/70">{ev.title}</div>
                   </div>
@@ -743,7 +743,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
           {providers ? (
             <div className="space-y-2.5">
               {providers.providers.map((p) => (
-                <div key={p.id} className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-ink/[0.07] bg-canvas/50 p-3.5 text-xs">
+                <div key={p.id} className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-ink/15 bg-canvas shadow-sm p-3.5 text-xs">
                   <div>
                     <div className="font-semibold text-ink">{p.name}</div>
                     <div className="mt-0.5 text-[11px] text-ink/60">{p.note}</div>
@@ -767,7 +767,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               ))}
             </div>
           ) : (
-            <div className="text-xs text-ink/50">Loading provider readiness…</div>
+            <div className="text-xs text-ink/70">Loading provider readiness…</div>
           )}
         </div>
       )}

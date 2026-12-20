@@ -312,7 +312,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               className={cn(
                 'inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition',
                 autoRefresh
-                  ? 'border-emerald-500/40 bg-emerald-100 dark:bg-emerald-500/20 text-emerald-950 dark:text-emerald-300'
+                  ? 'bg-ink text-canvas'
                   : 'border-ink/15 text-ink/70 hover:border-ink/30',
               )}
               title="Toggle 60s auto-refresh"
@@ -387,7 +387,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   onClick={() => setMarket(m)}
                   className={cn(
                     'whitespace-nowrap rounded-lg px-2.5 py-1 capitalize transition',
-                    market === m ? 'bg-emerald-100 dark:bg-emerald-500/20 font-semibold text-emerald-950 dark:text-emerald-300' : 'text-ink/60 hover:text-ink',
+                    market === m ? 'bg-ink font-semibold text-canvas' : 'text-ink/60 hover:text-ink',
                   )}
                 >
                   {m === 'all' ? 'All Markets' : m === 'us' ? 'US Markets' : m === 'india' ? 'Indian Markets' : 'Others (Macro & FX)'}
@@ -471,7 +471,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                       ? 'border-emerald-500/40 bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-800 dark:text-emerald-300'
                       : s === 'negative'
                         ? 'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-800 dark:text-rose-300'
-                        : 'border-emerald-500/40 bg-emerald-100 dark:bg-emerald-500/20 text-emerald-950 dark:text-emerald-300'
+                        : 'bg-ink text-canvas'
                     : 'bg-ink/[0.05] text-ink/75 hover:bg-ink/[0.1] hover:text-ink',
                 )}
               >
@@ -667,7 +667,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                           className={cn(
                             'rounded border px-1.5 py-0.5 text-[10px] font-medium transition',
                             watchedSymbols.includes(row.symbol)
-                              ? 'border-emerald-500/40 bg-emerald-100 dark:bg-emerald-500/20 text-emerald-950 dark:text-emerald-300'
+                              ? 'bg-ink text-canvas'
                               : 'border-ink/15 text-ink/65 hover:border-ink/30 hover:text-ink',
                           )}
                         >
@@ -704,7 +704,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   onClick={() => setMarket(m)}
                   className={cn(
                     'whitespace-nowrap rounded-lg px-2.5 py-1 capitalize transition',
-                    market === m ? 'bg-emerald-100 dark:bg-emerald-500/20 font-semibold text-emerald-950 dark:text-emerald-300' : 'text-ink/60 hover:text-ink',
+                    market === m ? 'bg-ink font-semibold text-canvas' : 'text-ink/60 hover:text-ink',
                   )}
                 >
                   {m === 'all' ? 'All Markets' : m === 'us' ? 'US' : 'India (NSE/BSE)'}

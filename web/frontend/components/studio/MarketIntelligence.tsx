@@ -356,6 +356,47 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   placeholder="Search ticker or topic… ( / )"
                   className="rounded-lg border border-ink/15 bg-canvas py-1.5 pl-8 pr-7 text-xs text-ink placeholder:text-ink/45 focus:border-sky-500/60 focus:outline-none"
                 />
+                {searchQuery.trim().length > 0 && (() => {
+                  const q = searchQuery.trim().toLowerCase();
+                  const presets = [
+                    { symbol: 'AAPL', company_name: 'Apple Inc.' },
+                    { symbol: 'MSFT', company_name: 'Microsoft Corp.' },
+                    { symbol: 'NVDA', company_name: 'NVIDIA Corp.' },
+                    { symbol: 'GOOGL', company_name: 'Alphabet Inc.' },
+                    { symbol: 'TSLA', company_name: 'Tesla Inc.' },
+                    { symbol: 'RELIANCE.NS', company_name: 'Reliance Industries Ltd.' },
+                    { symbol: 'TCS.NS', company_name: 'Tata Consultancy Services' },
+                    { symbol: 'HDFCBANK.NS', company_name: 'HDFC Bank Ltd.' },
+                    { symbol: 'INFY.NS', company_name: 'Infosys Ltd.' },
+                    ...stocks.map((st) => ({ symbol: st.symbol, company_name: st.company_name })),
+                  ];
+                  const seen = new Set<string>();
+                  const matches = presets.filter((item) => {
+                    if (seen.has(item.symbol)) return false;
+                    seen.add(item.symbol);
+                    return item.symbol.toLowerCase().includes(q) || item.company_name.toLowerCase().includes(q);
+                  }).slice(0, 6);
+                  if (matches.length === 0) return null;
+                  return (
+                    <div className="absolute left-0 top-full z-20 mt-1 w-64 rounded-xl border border-ink/15 bg-canvas p-1 shadow-lg">
+                      {matches.map((m) => (
+                        <button
+                          key={m.symbol}
+                          type="button"
+                          onClick={() => {
+                            setSearchQuery(m.symbol);
+                            setPage(1);
+                            drillToCompany(m.symbol);
+                          }}
+                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition hover:bg-ink/[0.05]"
+                        >
+                          <span className="font-mono font-semibold text-blue-600 dark:text-blue-400">{m.symbol}</span>
+                          <span className="truncate pl-2 text-[11px] text-ink/70">{m.company_name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })()}
                 {searchQuery && (
                   <button
                     type="button"

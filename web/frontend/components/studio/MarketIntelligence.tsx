@@ -591,7 +591,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                             e.stopPropagation();
                             setWatchedSymbols((prev) => {
                               const next = prev.includes(row.symbol) ? prev.filter((s) => s !== row.symbol) : [...prev, row.symbol];
-                              try { window.localStorage.setItem('mathvest_intel_watched', JSON.stringify(next)); } catch {}
+                              try { window.localStorage.setItem('mathvest_intel_watched', JSON.stringify(next)); window.dispatchEvent(new CustomEvent('mathvest:watchlist-updated', { detail: { symbol: row.symbol } })); } catch {}
                               return next;
                             });
                           }}

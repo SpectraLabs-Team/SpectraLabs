@@ -108,6 +108,11 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
 
   // Stocks in News state
   const [stockSort, setStockSort] = useState<'mentions' | 'positive' | 'negative'>('mentions');
+  const [showAllMovers, setShowAllMovers] = useState(false);
+
+  useEffect(() => {
+    setEvents([]);
+  }, [companySymbol]);
   const [stocks, setStocks] = useState<StockInNewsRow[]>([]);
   const [stocksDisclaimer, setStocksDisclaimer] = useState('');
 
@@ -528,7 +533,13 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
             ))}
           </div>
 
-          {articles.filter((a) => sentimentFilter === 'all' ? true : sentimentFilter === 'saved' ? savedIds.includes(a.id) : a.sentiment.label === sentimentFilter).length === 0 && !loading ? (
+          {loading && articles.length === 0 ? (
+            <div className="space-y-3 rounded-2xl border border-[#DDE5DF] bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-canvas">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="h-24 animate-pulse rounded-xl border border-ink/10 bg-ink/[0.04]" />
+              ))}
+            </div>
+          ) : articles.filter((a) => sentimentFilter === 'all' ? true : sentimentFilter === 'saved' ? savedIds.includes(a.id) : a.sentiment.label === sentimentFilter).length === 0 && !loading ? (
             <div className="rounded-xl border border-dashed border-ink/15 p-8 text-center text-xs text-ink/70">
               No articles matched your current filters. Try clearing the search query or selecting All Markets.
             </div>
@@ -756,7 +767,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                 <p className="mt-2 text-xs text-ink/65">No ticker mentions yet.</p>
               ) : (
                 <div className="mt-3 space-y-2">
-                  {stocks.slice(0, 8).map((row) => (
+                  {(showAllMovers ? stocks : stocks.slice(0, 8)).map((row) => (
                     <div
                       key={row.symbol}
                       role="button"
@@ -795,7 +806,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                           {watchedSymbols.includes(row.symbol) ? '✓ Watching' : '+ Watch'}
                         </button>
                         <div>
-                          <div className="text-ink/80">{row.mentions} mentions</div>
+                          <div className="text-ink/80">{row.mentions} {row.mentions === 1 ? 'mention' : 'mentions'}</div>
                           {row.change_pct != null && (
                             <div className={row.change_pct >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}>
                               {row.change_pct >= 0 ? '+' : ''}{row.change_pct.toFixed(2)}%
@@ -806,6 +817,15 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                       </div>
                     </div>
                   ))}
+                  {stocks.length > 8 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllMovers((prev) => !prev)}
+                      className="mt-1 w-full rounded-lg border border-ink/15 py-1.5 text-center text-[11px] font-medium text-ink/70 transition hover:bg-ink/[0.04] hover:text-ink"
+                    >
+                      {showAllMovers ? 'Show top 8' : `Show all (${stocks.length})`}
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -934,7 +954,12 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                 <button
                   key={sym}
                   type="button"
-                  onClick={() => setCompanySymbol(sym)}
+                  onClick={() => {
+                    setCompanySymbol(sym);
+                    setCompanyInput(sym);
+                    setSearchResults([]);
+                    setEvents([]);
+                  }}
                   className={cn(
                     'rounded-lg border px-2.5 py-1 font-mono text-[11px] transition',
                     companySymbol === sym

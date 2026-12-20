@@ -73,6 +73,8 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   const [market, setMarket] = useState<'all' | 'us' | 'india' | 'global'>('all');
   const [category, setCategory] = useState('All');
   const [sentimentFilter, setSentimentFilter] = useState<'all' | 'positive' | 'neutral' | 'negative'>('all');
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 20;
   const [searchQuery, setSearchQuery] = useState('');
   const [articles, setArticles] = useState<NewsArticle[]>([]);
   const [retrievedAt, setRetrievedAt] = useState<string | null>(null);
@@ -282,9 +284,39 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                     market === m ? 'bg-indigo-500/15 font-semibold text-indigo-700 dark:text-indigo-300' : 'text-ink/60 hover:text-ink',
                   )}
                 >
-                  {m === 'all' ? 'All Markets' : m === 'us' ? 'US Markets' : m === 'india' ? 'Indian Markets' : 'Global'}
+                  {m === 'all' ? 'All Markets' : m === 'us' ? 'US Markets' : m === 'india' ? 'Indian Markets' : 'Others (Macro & FX)'}
                 </button>
               ))}
+              {(() => {
+                const filteredCount = articles.filter((a) => sentimentFilter === 'all' || a.sentiment.label === sentimentFilter).length;
+                const totalPages = Math.max(1, Math.ceil(filteredCount / PAGE_SIZE));
+                if (totalPages <= 1) return null;
+                return (
+                  <div className="flex items-center justify-between rounded-xl border border-ink/15 bg-canvas px-4 py-2.5 text-xs">
+                    <span className="font-mono text-ink/70">
+                      Page {page} of {totalPages} · {filteredCount} articles
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={page <= 1}
+                        onClick={() => setPage((p) => Math.max(1, p - 1))}
+                        className="rounded-lg border border-ink/15 px-3 py-1 font-medium text-ink transition hover:bg-ink/[0.05] disabled:opacity-40"
+                      >
+                        Prev
+                      </button>
+                      <button
+                        type="button"
+                        disabled={page >= totalPages}
+                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                        className="rounded-lg border border-ink/15 px-3 py-1 font-medium text-ink transition hover:bg-ink/[0.05] disabled:opacity-40"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
             <form
               onSubmit={(e) => {
@@ -321,7 +353,10 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               <button
                 key={s}
                 type="button"
-                onClick={() => setSentimentFilter(s)}
+                onClick={() => {
+                  setSentimentFilter(s);
+                  setPage(1);
+                }}
                 className={cn(
                   'rounded-lg border px-2.5 py-1 text-[11px] font-medium capitalize transition',
                   sentimentFilter === s
@@ -346,6 +381,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
             <div className="space-y-3">
               {articles
                 .filter((a) => sentimentFilter === 'all' || a.sentiment.label === sentimentFilter)
+                .slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
                 .map((art) => (
                 <article
                   key={art.id}
@@ -405,6 +441,36 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   </div>
                 </article>
               ))}
+              {(() => {
+                const filteredCount = articles.filter((a) => sentimentFilter === 'all' || a.sentiment.label === sentimentFilter).length;
+                const totalPages = Math.max(1, Math.ceil(filteredCount / PAGE_SIZE));
+                if (totalPages <= 1) return null;
+                return (
+                  <div className="flex items-center justify-between rounded-xl border border-ink/15 bg-canvas px-4 py-2.5 text-xs">
+                    <span className="font-mono text-ink/70">
+                      Page {page} of {totalPages} · {filteredCount} articles
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={page <= 1}
+                        onClick={() => setPage((p) => Math.max(1, p - 1))}
+                        className="rounded-lg border border-ink/15 px-3 py-1 font-medium text-ink transition hover:bg-ink/[0.05] disabled:opacity-40"
+                      >
+                        Prev
+                      </button>
+                      <button
+                        type="button"
+                        disabled={page >= totalPages}
+                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                        className="rounded-lg border border-ink/15 px-3 py-1 font-medium text-ink transition hover:bg-ink/[0.05] disabled:opacity-40"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           )}
           </div>
@@ -501,6 +567,36 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   {m === 'all' ? 'All Markets' : m === 'us' ? 'US' : 'India (NSE/BSE)'}
                 </button>
               ))}
+              {(() => {
+                const filteredCount = articles.filter((a) => sentimentFilter === 'all' || a.sentiment.label === sentimentFilter).length;
+                const totalPages = Math.max(1, Math.ceil(filteredCount / PAGE_SIZE));
+                if (totalPages <= 1) return null;
+                return (
+                  <div className="flex items-center justify-between rounded-xl border border-ink/15 bg-canvas px-4 py-2.5 text-xs">
+                    <span className="font-mono text-ink/70">
+                      Page {page} of {totalPages} · {filteredCount} articles
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={page <= 1}
+                        onClick={() => setPage((p) => Math.max(1, p - 1))}
+                        className="rounded-lg border border-ink/15 px-3 py-1 font-medium text-ink transition hover:bg-ink/[0.05] disabled:opacity-40"
+                      >
+                        Prev
+                      </button>
+                      <button
+                        type="button"
+                        disabled={page >= totalPages}
+                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                        className="rounded-lg border border-ink/15 px-3 py-1 font-medium text-ink transition hover:bg-ink/[0.05] disabled:opacity-40"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
             <div className="flex items-center gap-1.5">
               <span className="text-ink/70">Rank by:</span>
@@ -521,6 +617,36 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   {s.label}
                 </button>
               ))}
+              {(() => {
+                const filteredCount = articles.filter((a) => sentimentFilter === 'all' || a.sentiment.label === sentimentFilter).length;
+                const totalPages = Math.max(1, Math.ceil(filteredCount / PAGE_SIZE));
+                if (totalPages <= 1) return null;
+                return (
+                  <div className="flex items-center justify-between rounded-xl border border-ink/15 bg-canvas px-4 py-2.5 text-xs">
+                    <span className="font-mono text-ink/70">
+                      Page {page} of {totalPages} · {filteredCount} articles
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={page <= 1}
+                        onClick={() => setPage((p) => Math.max(1, p - 1))}
+                        className="rounded-lg border border-ink/15 px-3 py-1 font-medium text-ink transition hover:bg-ink/[0.05] disabled:opacity-40"
+                      >
+                        Prev
+                      </button>
+                      <button
+                        type="button"
+                        disabled={page >= totalPages}
+                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                        className="rounded-lg border border-ink/15 px-3 py-1 font-medium text-ink transition hover:bg-ink/[0.05] disabled:opacity-40"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           </div>
 
@@ -615,6 +741,36 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   {sym}
                 </button>
               ))}
+              {(() => {
+                const filteredCount = articles.filter((a) => sentimentFilter === 'all' || a.sentiment.label === sentimentFilter).length;
+                const totalPages = Math.max(1, Math.ceil(filteredCount / PAGE_SIZE));
+                if (totalPages <= 1) return null;
+                return (
+                  <div className="flex items-center justify-between rounded-xl border border-ink/15 bg-canvas px-4 py-2.5 text-xs">
+                    <span className="font-mono text-ink/70">
+                      Page {page} of {totalPages} · {filteredCount} articles
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={page <= 1}
+                        onClick={() => setPage((p) => Math.max(1, p - 1))}
+                        className="rounded-lg border border-ink/15 px-3 py-1 font-medium text-ink transition hover:bg-ink/[0.05] disabled:opacity-40"
+                      >
+                        Prev
+                      </button>
+                      <button
+                        type="button"
+                        disabled={page >= totalPages}
+                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                        className="rounded-lg border border-ink/15 px-3 py-1 font-medium text-ink transition hover:bg-ink/[0.05] disabled:opacity-40"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
             <div className="flex items-center gap-2">
               <input
@@ -835,6 +991,36 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   </a>
                 </div>
               ))}
+              {(() => {
+                const filteredCount = articles.filter((a) => sentimentFilter === 'all' || a.sentiment.label === sentimentFilter).length;
+                const totalPages = Math.max(1, Math.ceil(filteredCount / PAGE_SIZE));
+                if (totalPages <= 1) return null;
+                return (
+                  <div className="flex items-center justify-between rounded-xl border border-ink/15 bg-canvas px-4 py-2.5 text-xs">
+                    <span className="font-mono text-ink/70">
+                      Page {page} of {totalPages} · {filteredCount} articles
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={page <= 1}
+                        onClick={() => setPage((p) => Math.max(1, p - 1))}
+                        className="rounded-lg border border-ink/15 px-3 py-1 font-medium text-ink transition hover:bg-ink/[0.05] disabled:opacity-40"
+                      >
+                        Prev
+                      </button>
+                      <button
+                        type="button"
+                        disabled={page >= totalPages}
+                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                        className="rounded-lg border border-ink/15 px-3 py-1 font-medium text-ink transition hover:bg-ink/[0.05] disabled:opacity-40"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           )}
         </div>
@@ -874,6 +1060,36 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   </span>
                 </div>
               ))}
+              {(() => {
+                const filteredCount = articles.filter((a) => sentimentFilter === 'all' || a.sentiment.label === sentimentFilter).length;
+                const totalPages = Math.max(1, Math.ceil(filteredCount / PAGE_SIZE));
+                if (totalPages <= 1) return null;
+                return (
+                  <div className="flex items-center justify-between rounded-xl border border-ink/15 bg-canvas px-4 py-2.5 text-xs">
+                    <span className="font-mono text-ink/70">
+                      Page {page} of {totalPages} · {filteredCount} articles
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={page <= 1}
+                        onClick={() => setPage((p) => Math.max(1, p - 1))}
+                        className="rounded-lg border border-ink/15 px-3 py-1 font-medium text-ink transition hover:bg-ink/[0.05] disabled:opacity-40"
+                      >
+                        Prev
+                      </button>
+                      <button
+                        type="button"
+                        disabled={page >= totalPages}
+                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                        className="rounded-lg border border-ink/15 px-3 py-1 font-medium text-ink transition hover:bg-ink/[0.05] disabled:opacity-40"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           ) : (
             <div className="text-xs text-ink/70">Loading provider readiness…</div>

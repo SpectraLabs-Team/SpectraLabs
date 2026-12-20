@@ -998,7 +998,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                 onChange={(e) => setEventsSymbol(e.target.value.toUpperCase())}
                 className="w-32 rounded-lg border border-ink/15 bg-canvas px-2.5 py-1 font-mono text-xs text-ink"
               />
-              <button type="button" onClick={() => void loadEvents(eventsSymbol)} className="btn-primary px-3 py-1 text-xs">
+              <button type="button" onClick={() => void loadEvents(eventsSymbol)} className="rounded-lg bg-ink px-3.5 py-1.5 text-xs font-medium text-canvas transition hover:opacity-90">
                 Fetch Filings
               </button>
             </div>

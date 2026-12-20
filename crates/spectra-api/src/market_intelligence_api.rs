@@ -643,6 +643,74 @@ fn urlencoding_encode(input: &str) -> String {
     out
 }
 
+fn extract_xml_tag(block: &str, tag: &str) -> Option<String> {
+    let open = format!("<{tag}>");
+    let close = format!("</{tag}>");
+    let start = block.find(&open)? + open.len();
+    let end = block[start..].find(&close)? + start;
+    let raw = block[start..end].trim();
+    let cleaned = raw
+        .strip_prefix("<![CDATA[")
+        .and_then(|s| s.strip_suffix("]]>"))
+        .unwrap_or(raw)
+        .replace("&amp;", "&")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .trim()
+        .to_string();
+    if cleaned.is_empty() {
+        None
+    } else {
+        Some(cleaned)
+    }
+}
+
+async fn fetch_rss_news(client: &reqwest::Client, url: &str, source: &str, market: &str) -> Vec<NewsArticle> {
+    let Ok(resp) = client.get(url).header("User-Agent", "SpectraLabs/1.0").send().await else {
+        return Vec::new();
+    };
+    if !resp.status().is_success() {
+        return Vec::new();
+    }
+    let Ok(body) = resp.text().await else {
+        return Vec::new();
+    };
+
+    let retrieved_at = chrono::Utc::now().to_rfc3339();
+    let mut out = Vec::new();
+    for chunk in body.split("<item>").skip(1).take(12) {
+        let item = chunk.split("</item>").next().unwrap_or(chunk);
+        let Some(title) = extract_xml_tag(item, "title") else {
+            continue;
+        };
+        let Some(link) = extract_xml_tag(item, "link") else {
+            continue;
+        };
+        let pub_date = extract_xml_tag(item, "pubDate")
+            .and_then(|d| chrono::DateTime::parse_from_rfc2822(&d).ok())
+            .map_or_else(|| retrieved_at.clone(), |dt| dt.with_timezone(&chrono::Utc).to_rfc3339());
+        let sentiment = analyze_sentiment(&title, "", false);
+        let id = format!("rss:{source}:{}", title.chars().take(48).collect::<String>());
+        out.push(NewsArticle {
+            id,
+            title,
+            summary: String::new(),
+            source: source.to_string(),
+            provider: "rss_feed".to_string(),
+            url: link,
+            published_at: pub_date,
+            retrieved_at: retrieved_at.clone(),
+            category: "Markets".to_string(),
+            market: market.to_string(),
+            entities: Vec::new(),
+            sentiment,
+        });
+    }
+    out
+}
+
 async fn get_market_articles(
     market: &str,
     query: Option<&str>,
@@ -671,8 +739,8 @@ async fn get_market_articles(
     } else {
         match market.to_lowercase().as_str() {
             "india" => {
-                let (r1, r2, r3, r4, r5, r6, r7, r8) = tokio::join!(
-                    fetch_yahoo_news(&client, "RELIANCE", "India"),
+                let (r1, r2, r3, r4, r5, r6, r7, r8, r_rss) = tokio::join!(
+                    fetch_yahoo_news(&client, "Reliance Industries", "India"),
                     fetch_yahoo_news(&client, "TCS", "India"),
                     fetch_yahoo_news(&client, "HDFCBANK", "India"),
                     fetch_yahoo_news(&client, "INFY", "India"),
@@ -680,6 +748,12 @@ async fn get_market_articles(
                     fetch_yahoo_news(&client, "SBIN", "India"),
                     fetch_yahoo_news(&client, "TATAMOTORS", "India"),
                     fetch_yahoo_news(&client, "BHARTIARTL", "India"),
+                    fetch_rss_news(
+                        &client,
+                        "https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms",
+                        "Economic Times",
+                        "India",
+                    ),
                 );
                 raw.extend(r1);
                 raw.extend(r2);
@@ -689,20 +763,28 @@ async fn get_market_articles(
                 raw.extend(r6);
                 raw.extend(r7);
                 raw.extend(r8);
+                raw.extend(r_rss);
             }
             "us" => {
-                let (r1, r2, r3, r4, r5) = tokio::join!(
+                let (r1, r2, r3, r4, r5, r_rss) = tokio::join!(
                     fetch_yahoo_news(&client, "AAPL", "US"),
                     fetch_yahoo_news(&client, "MSFT", "US"),
                     fetch_yahoo_news(&client, "NVDA", "US"),
                     fetch_yahoo_news(&client, "SPY", "US"),
                     fetch_finnhub_news(&client, None),
+                    fetch_rss_news(
+                        &client,
+                        "https://www.cnbc.com/id/100003114/device/rss/rss.html",
+                        "CNBC",
+                        "US",
+                    ),
                 );
                 raw.extend(r1);
                 raw.extend(r2);
                 raw.extend(r3);
                 raw.extend(r4);
                 raw.extend(r5);
+                raw.extend(r_rss);
             }
             "global" => {
                 let (r1, r2, r3, r4, r5, r6) = tokio::join!(
@@ -725,7 +807,7 @@ async fn get_market_articles(
                     fetch_yahoo_news(&client, "AAPL", "US"),
                     fetch_yahoo_news(&client, "MSFT", "US"),
                     fetch_yahoo_news(&client, "NVDA", "US"),
-                    fetch_yahoo_news(&client, "RELIANCE", "India"),
+                    fetch_yahoo_news(&client, "Reliance Industries", "India"),
                     fetch_yahoo_news(&client, "TCS", "India"),
                     fetch_finnhub_news(&client, None),
                 );

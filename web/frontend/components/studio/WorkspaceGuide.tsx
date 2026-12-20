@@ -62,7 +62,7 @@ export function WorkspaceGuide({ tab }: { tab: StudioTab }) {
   );
 
   return (
-    <section aria-label="How to use this workspace" className="mb-6 rounded-xl border border-ink/[0.08] bg-ink/[0.02]">
+    <section aria-label="How to use this workspace" className="mb-6 rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-canvas">
       <div className="flex w-full items-center gap-2 px-4 py-3">
         <button
           type="button"
@@ -71,7 +71,7 @@ export function WorkspaceGuide({ tab }: { tab: StudioTab }) {
           aria-controls={`guide-${tab}`}
           className="flex min-w-0 flex-1 items-center gap-3 text-left"
         >
-          <BookOpen className="h-4 w-4 shrink-0 text-accent" />
+          <BookOpen className="h-4 w-4 shrink-0 text-emerald-900 dark:text-emerald-400" />
           <span className="min-w-0 flex-1">
             <span className="block text-[13px] font-semibold text-ink">How to use this workspace</span>
             <span className="block truncate text-[12px] text-ink/55">{guide.purpose}</span>
@@ -85,7 +85,7 @@ export function WorkspaceGuide({ tab }: { tab: StudioTab }) {
           <button
             type="button"
             onClick={() => startPageTour(tab)}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-accent/30 bg-accent/10 px-2.5 py-1 text-[11px] font-semibold text-accent transition hover:bg-accent/20"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-ink px-2.5 py-1 text-[11px] font-semibold text-canvas transition hover:opacity-90"
             title="Start interactive spotlight tour for this tab"
           >
             <MapPinned className="h-3.5 w-3.5" aria-hidden />
@@ -109,7 +109,7 @@ export function WorkspaceGuide({ tab }: { tab: StudioTab }) {
               <ul className="mt-2 flex flex-wrap gap-1.5">
                 {guide.lessons.map((l) => (
                   <li key={l.href}>
-                    <Link href={l.href} className="inline-flex rounded-md border border-ink/[0.08] bg-panel/60 px-2 py-1 text-[12px] text-ink/75 transition hover:border-accent/40 hover:text-accent">
+                    <Link href={l.href} className="inline-flex rounded-md border border-[#DDE5DF] dark:border-ink/15 bg-panel/60 px-2 py-1 text-[12px] text-ink/75 transition hover:border-accent/40 hover:text-emerald-900 dark:text-emerald-400">
                       {l.title}
                     </Link>
                   </li>

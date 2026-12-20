@@ -330,7 +330,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                 className={cn(
                   'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition',
                   area === t.id
-                    ? 'bg-[#1B3D2F] text-white dark:bg-ink dark:text-canvas shadow-sm'
+                    ? 'bg-ink text-canvas shadow-sm'
                     : 'text-ink/65 hover:bg-ink/[0.05] hover:text-ink',
                 )}
               >
@@ -421,7 +421,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               </div>
               <button
                 type="submit"
-                className="rounded-lg bg-[#1B3D2F] px-3.5 py-1.5 text-xs font-medium text-white dark:bg-ink dark:text-canvas transition hover:opacity-90"
+                className="rounded-lg bg-ink px-3.5 py-1.5 text-xs font-medium text-canvas transition hover:opacity-90"
               >
                 Search
               </button>
@@ -810,7 +810,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                 className="w-40 rounded-lg border border-ink/15 bg-canvas px-2.5 py-1 font-mono text-xs text-ink"
               />
               {onNavigateTab && (
-                <> <button type="submit" className="rounded-lg bg-[#1B3D2F] px-3.5 py-1.5 text-xs font-medium text-white dark:bg-ink dark:text-canvas transition hover:opacity-90">Search</button>
+                <> <button type="submit" className="rounded-lg bg-ink px-3.5 py-1.5 text-xs font-medium text-canvas transition hover:opacity-90">Search</button>
                 <button
                   type="button"
                   onClick={() => onNavigateTab('research')}
@@ -1026,7 +1026,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                 onChange={(e) => setEventsSymbol(e.target.value.toUpperCase())}
                 className="w-32 rounded-lg border border-ink/15 bg-canvas px-2.5 py-1 font-mono text-xs text-ink"
               />
-              <button type="button" onClick={() => void loadEvents(eventsSymbol)} className="rounded-lg bg-[#1B3D2F] px-3.5 py-1.5 text-xs font-medium text-white dark:bg-ink dark:text-canvas transition hover:opacity-90">
+              <button type="button" onClick={() => void loadEvents(eventsSymbol)} className="rounded-lg bg-ink px-3.5 py-1.5 text-xs font-medium text-canvas transition hover:opacity-90">
                 Fetch Filings
               </button>
             </div>

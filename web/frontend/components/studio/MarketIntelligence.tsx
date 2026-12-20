@@ -502,25 +502,18 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   )}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="space-y-1.5 flex-1 min-w-[240px]">
-                      <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                        <span className="font-semibold text-emerald-900 dark:text-emerald-400">{art.source}</span>
-                        <span className="text-ink/35">·</span>
-                        <span className="rounded bg-ink/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-ink/70">{art.category}</span>
-                        <span className="rounded bg-ink/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-ink/65">{art.market}</span>
+                    <div className="space-y-2 flex-1 min-w-[240px]">
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <div className="flex items-center gap-2 text-ink/60">
+                          <span className="font-semibold text-emerald-900 dark:text-emerald-400">{art.source}</span>
+                          <span>·</span>
+                          <span>{new Date(art.published_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                        </div>
                         <SentimentBadge label={art.sentiment.label} confidence={art.sentiment.confidence} />
                       </div>
-                      <a href={art.url} target="_blank" rel="noopener noreferrer" className="block text-[14.5px] font-semibold leading-snug tracking-[-0.01em] text-ink transition hover:text-emerald-600 dark:hover:text-emerald-400">{art.title}</a>
+                      <a href={art.url} target="_blank" rel="noopener noreferrer" className="block text-[15px] font-semibold leading-snug tracking-[-0.01em] text-ink transition hover:text-emerald-900 dark:hover:text-emerald-400">{art.title}</a>
                       {art.summary && <p className="text-xs leading-5 text-ink/65 line-clamp-2">{art.summary}</p>}
                     </div>
-                    <a
-                      href={art.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-ink/15 px-2.5 py-1 text-[11px] font-medium text-ink hover:border-emerald-500/40 hover:text-emerald-900 dark:text-emerald-400"
-                    >
-                      Source <ExternalLink className="h-3 w-3" />
-                    </a>
                   </div>
 
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-ink/[0.06] pt-2.5 text-[11px]">

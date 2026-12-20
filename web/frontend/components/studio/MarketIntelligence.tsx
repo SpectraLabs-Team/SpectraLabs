@@ -494,12 +494,12 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                 <article
                   key={art.id}
                   className={cn(
-                    'rounded-xl border border-stone-200/80 bg-stone-100/90 p-4 transition hover:bg-stone-200/60 dark:border-ink/10 dark:bg-ink/[0.04]',
+                    'rounded-xl border p-4 transition dark:border-ink/10',
                     art.sentiment.label === 'positive'
-                      ? 'border-l-emerald-500'
+                      ? 'border-emerald-200/70 bg-emerald-50/45 hover:bg-emerald-50/75 dark:bg-emerald-500/[0.06]'
                       : art.sentiment.label === 'negative'
-                        ? 'border-l-rose-500'
-                        : 'border-l-ink/25',
+                        ? 'border-rose-200/70 bg-rose-50/45 hover:bg-rose-50/75 dark:bg-rose-500/[0.06]'
+                        : 'border-stone-200/80 bg-stone-100/90 hover:bg-stone-200/60 dark:bg-ink/[0.04]',
                   )}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -549,9 +549,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                         </button>
                       ))}
                     </div>
-                    <div className="font-mono text-[11px] text-ink/70" title={new Date(art.published_at).toLocaleString()}>
-                      {new Date(art.published_at).toLocaleDateString()} · {new Date(art.published_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </div>
+
                   </div>
                 </article>
               ))}

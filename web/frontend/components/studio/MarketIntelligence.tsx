@@ -428,9 +428,6 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
             </form>
           </div>
 
-          <div className="flex items-center justify-between text-[11px] font-mono text-ink/70">
-            <span>{articles.length} articles</span>
-          </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
             {(['all', 'positive', 'neutral', 'negative'] as const).map((s) => (
@@ -530,7 +527,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                 const totalPages = Math.max(1, Math.ceil(filteredCount / PAGE_SIZE));
                 if (totalPages <= 1) return null;
                 return (
-                  <div className="flex items-center justify-between rounded-xl border border-ink/15 bg-white dark:bg-canvas px-4 py-2.5 text-xs">
+                  <div className="flex items-center justify-between rounded-xl border border-[#DDE5DF] bg-white dark:bg-canvas px-4 py-2.5 text-xs">
                     <span className="font-mono text-ink/70">
                       Page {page} of {totalPages} · {filteredCount} articles
                     </span>
@@ -561,7 +558,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
 
           {/* Right Sidebar: Sentiment Distribution + Top Mentioned Movers */}
           <aside className="space-y-4 lg:sticky lg:top-4 lg:col-span-4 lg:self-start">
-            <div className="rounded-xl border border-ink/15 bg-white dark:bg-canvas p-4 shadow-sm">
+            <div className="rounded-xl border border-[#DDE5DF] bg-white dark:bg-canvas p-4 shadow-sm">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-ink/70">Market Sentiment</h3>
                 <span className="font-mono text-[11px] text-ink/65">{sentimentStats.total} articles</span>
@@ -603,7 +600,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               )}
             </div>
 
-            <div className="rounded-xl border border-ink/15 bg-white dark:bg-canvas p-4 shadow-sm">
+            <div className="rounded-xl border border-[#DDE5DF] bg-white dark:bg-canvas p-4 shadow-sm">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-ink/70">Top Mentioned Movers</h3>
                 <span className="font-mono text-[11px] text-ink/65">{stocks.length} tickers</span>
@@ -950,7 +947,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                 ))}
               </div>
               {companyData.articles.length > COMPANY_PAGE_SIZE && (
-                <div className="mt-3 flex items-center justify-between rounded-xl border border-ink/15 bg-white dark:bg-canvas px-4 py-2 text-xs">
+                <div className="mt-3 flex items-center justify-between rounded-xl border border-[#DDE5DF] bg-white dark:bg-canvas px-4 py-2 text-xs">
                   <span className="font-mono text-ink/70">
                     Page {companyPage} of {Math.ceil(companyData.articles.length / COMPANY_PAGE_SIZE)} · {companyData.articles.length} articles
                   </span>

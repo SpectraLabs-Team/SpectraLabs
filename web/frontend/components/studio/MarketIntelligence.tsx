@@ -78,7 +78,6 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   const COMPANY_PAGE_SIZE = 10;
   const [autoRefresh, setAutoRefresh] = useState(false);
   const [searchResults, setSearchResults] = useState<{ symbol: string; name?: string; exchange?: string }[]>([]);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [watchedSymbols, setWatchedSymbols] = useState<string[]>(() => {
     if (typeof window === 'undefined') return [];
     try {
@@ -512,23 +511,20 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                           <span>·</span>
                           <span>{new Date(art.published_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              void navigator.clipboard?.writeText(art.title);
-                              setCopiedId(art.id);
-                              window.setTimeout(() => setCopiedId((cur) => (cur === art.id ? null : cur)), 1500);
-                            }}
-                            className="rounded-md px-1.5 py-0.5 text-[10px] font-medium text-ink/55 transition hover:bg-ink/[0.06] hover:text-ink"
-                            title="Copy headline"
-                          >
-                            {copiedId === art.id ? '✓ Copied' : 'Copy'}
-                          </button>
-                          <SentimentBadge label={art.sentiment.label} confidence={art.sentiment.confidence} />
-                        </div>
+                        <SentimentBadge label={art.sentiment.label} confidence={art.sentiment.confidence} />
                       </div>
-                      <a href={art.url} target="_blank" rel="noopener noreferrer" className="block text-[15px] font-semibold leading-snug tracking-[-0.01em] text-ink underline decoration-ink/25 underline-offset-4 transition hover:text-emerald-900 hover:decoration-emerald-900 dark:hover:text-emerald-400">{art.title}</a>
+                      <a
+                        href={art.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        draggable={false}
+                        onClick={(e) => {
+                          if (window.getSelection()?.toString()) e.preventDefault();
+                        }}
+                        className="block select-text text-[15px] font-semibold leading-snug tracking-[-0.01em] text-ink underline decoration-ink/25 underline-offset-4 transition hover:text-emerald-900 hover:decoration-emerald-900 dark:hover:text-emerald-400"
+                      >
+                        {art.title}
+                      </a>
                       {art.summary && <p className="text-xs leading-5 text-ink/65 line-clamp-2">{art.summary}</p>}
                     </div>
                   </div>

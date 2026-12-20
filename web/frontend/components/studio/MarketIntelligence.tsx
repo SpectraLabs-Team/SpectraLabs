@@ -396,6 +396,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                       >
                         <span className="font-mono font-semibold text-blue-600 dark:text-blue-400">{m.symbol}</span>
                         <span className="truncate text-[11px] text-ink/70">{m.name ?? m.symbol}</span>
+                        {m.exchange && <span className="shrink-0 rounded bg-ink/[0.06] px-1.5 py-0.5 font-mono text-[9px] text-ink/60">{m.exchange}</span>}
                       </button>
                     ))}
                   </div>
@@ -834,7 +835,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   <div className="font-mono text-[11px] text-blue-600 dark:text-blue-400">{companyData.symbol} · {companyData.exchange}</div>
                 </div>
                 <div className="rounded-xl border border-ink/15 bg-canvas shadow-sm p-4">
-                  <div className="text-[11px] text-ink/70">Market Snapshot</div>
+                  <div className="flex items-center gap-1.5 text-[11px] text-ink/70"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />Market Snapshot</div>
                   <div className="mt-1 font-mono text-base font-semibold text-ink">
                     {companyData.snapshot?.price !== null && companyData.snapshot?.price !== undefined
                       ? companyData.snapshot.currency === 'INR'

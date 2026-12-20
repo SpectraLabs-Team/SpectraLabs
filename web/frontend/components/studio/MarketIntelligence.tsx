@@ -91,7 +91,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   const searchQueryRef = useRef('');
   const trendingReqRef = useRef(0);
   const companyReqRef = useRef(0);
-  const PAGE_SIZE = 20;
+  const PAGE_SIZE = 10;
   const [searchQuery, setSearchQuery] = useState('');
   searchQueryRef.current = searchQuery;
   const [articles, setArticles] = useState<NewsArticle[]>([]);

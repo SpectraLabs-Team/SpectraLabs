@@ -513,7 +513,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                         </div>
                         <SentimentBadge label={art.sentiment.label} confidence={art.sentiment.confidence} />
                       </div>
-                      <a href={art.url} target="_blank" rel="noopener noreferrer" className="block text-[15px] font-semibold leading-snug tracking-[-0.01em] text-ink transition hover:text-emerald-900 dark:hover:text-emerald-400">{art.title}</a>
+                      <a href={art.url} target="_blank" rel="noopener noreferrer" className="block text-[15px] font-semibold leading-snug tracking-[-0.01em] text-ink underline decoration-ink/25 underline-offset-4 transition hover:text-emerald-900 hover:decoration-emerald-900 dark:hover:text-emerald-400">{art.title}</a>
                       {art.summary && <p className="text-xs leading-5 text-ink/65 line-clamp-2">{art.summary}</p>}
                     </div>
                   </div>

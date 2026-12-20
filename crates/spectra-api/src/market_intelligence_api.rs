@@ -701,12 +701,13 @@ async fn fetch_rss_news(client: &reqwest::Client, url: &str, source: &str, marke
         let pub_date = extract_xml_tag(item, "pubDate")
             .and_then(|d| chrono::DateTime::parse_from_rfc2822(&d).ok())
             .map_or_else(|| retrieved_at.clone(), |dt| dt.with_timezone(&chrono::Utc).to_rfc3339());
-        let sentiment = analyze_sentiment(&title, "", false);
+        let summary = extract_xml_tag(item, "description").unwrap_or_default();
+        let sentiment = analyze_sentiment(&title, &summary, false);
         let id = format!("rss:{source}:{}", title.chars().take(48).collect::<String>());
         out.push(NewsArticle {
             id,
             title,
-            summary: String::new(),
+            summary,
             source: source.to_string(),
             provider: "rss_feed".to_string(),
             url: link,
@@ -956,12 +957,42 @@ pub async fn trending_news(Query(params): Query<TrendingQuery>) -> Response {
         articles.retain(|a| a.category.to_lowercase() == cat);
     }
 
+    let mut sentiment_history = Vec::with_capacity(7);
+    let today = Utc::now().date_naive();
+    for offset in (0..7).rev() {
+        let day = today - chrono::Duration::days(offset);
+        let date_str = day.format("%Y-%m-%d").to_string();
+        let mut pos = 0usize;
+        let mut neu = 0usize;
+        let mut neg = 0usize;
+        for a in &articles {
+            if a.published_at.get(..10) == Some(date_str.as_str()) {
+                match a.sentiment.label {
+                    SentimentLabel::Positive => pos += 1,
+                    SentimentLabel::Negative => neg += 1,
+                    SentimentLabel::Neutral => neu += 1,
+                }
+            }
+        }
+        let total = pos + neu + neg;
+        let net_score = if total > 0 { (pos as f64 - neg as f64) / total as f64 } else { 0.0 };
+        sentiment_history.push(json!({
+            "date": date_str,
+            "positive": pos,
+            "neutral": neu,
+            "negative": neg,
+            "total": total,
+            "net_score": (net_score * 100.0).round() / 100.0,
+        }));
+    }
+
     ok_json(&json!({
         "retrieved_at": Utc::now().to_rfc3339(),
         "delivery_mode": "polling",
         "cached": cached,
         "deduped_removed": deduped_removed,
         "count": articles.len(),
+        "sentiment_history": sentiment_history,
         "articles": articles,
     }))
 }

@@ -680,6 +680,15 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                       : sentimentStats.negative > sentimentStats.positive
                         ? `Bearish tilt · ${Math.round((sentimentStats.negative / sentimentStats.total) * 100)}% negative`
                         : `Balanced / Neutral · ${Math.round((sentimentStats.neutral / sentimentStats.total) * 100)}% neutral`}
+                    <span className="ml-1.5 text-[11px] text-ink/55">
+                      (
+                      {sentimentStats.total >= 30 && Math.abs(sentimentStats.positive - sentimentStats.negative) / sentimentStats.total >= 0.2
+                        ? 'Strong signal'
+                        : sentimentStats.total >= 10
+                          ? 'Moderate signal'
+                          : 'Low signal'}
+                      )
+                    </span>
                   </p>
                   <div className="mt-2.5 flex h-2.5 w-full overflow-hidden rounded-full bg-ink/10">
                     <div

@@ -513,7 +513,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                         <SentimentBadge label={art.sentiment.label} confidence={art.sentiment.confidence} />
                       </div>
                       <div className="flex items-start justify-between gap-2">
-                        <h3 className="select-text text-[15px] font-semibold leading-snug tracking-[-0.01em] text-ink underline decoration-ink/25 underline-offset-4">
+                        <h3 className="select-text text-[15px] font-semibold leading-snug tracking-[-0.01em] text-ink hover:underline decoration-ink/25 underline-offset-4">
                           {art.title}
                         </h3>
                         <a

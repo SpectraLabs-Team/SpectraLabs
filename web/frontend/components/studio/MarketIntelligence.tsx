@@ -484,7 +484,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                         <span className="rounded bg-ink/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-ink/65">{art.market}</span>
                         <SentimentBadge label={art.sentiment.label} confidence={art.sentiment.confidence} />
                       </div>
-                      <h3 className="text-[14.5px] font-semibold leading-snug tracking-[-0.01em] text-ink">{art.title}</h3>
+                      <a href={art.url} target="_blank" rel="noopener noreferrer" className="block text-[14.5px] font-semibold leading-snug tracking-[-0.01em] text-ink transition hover:text-blue-600 dark:hover:text-blue-400">{art.title}</a>
                       {art.summary && <p className="text-xs leading-5 text-ink/65 line-clamp-2">{art.summary}</p>}
                     </div>
                     <a

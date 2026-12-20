@@ -371,11 +371,22 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                     ...stocks.map((st) => ({ symbol: st.symbol, company_name: st.company_name })),
                   ];
                   const seen = new Set<string>();
-                  const matches = presets.filter((item) => {
-                    if (seen.has(item.symbol)) return false;
-                    seen.add(item.symbol);
-                    return item.symbol.toLowerCase().includes(q) || item.company_name.toLowerCase().includes(q);
-                  }).slice(0, 6);
+                  const score = (item: { symbol: string; company_name: string }) => {
+                    const sym = item.symbol.toLowerCase();
+                    const name = item.company_name.toLowerCase();
+                    if (sym.startsWith(q)) return 0;
+                    if (name.startsWith(q)) return 1;
+                    if (sym.includes(q)) return 2;
+                    return 3;
+                  };
+                  const matches = presets
+                    .filter((item) => {
+                      if (seen.has(item.symbol)) return false;
+                      seen.add(item.symbol);
+                      return item.symbol.toLowerCase().includes(q) || item.company_name.toLowerCase().includes(q);
+                    })
+                    .sort((a, b) => score(a) - score(b))
+                    .slice(0, 6);
                   if (matches.length === 0) return null;
                   return (
                     <div className="absolute left-0 top-full z-20 mt-1 w-64 rounded-xl border border-ink/15 bg-canvas p-1 shadow-lg">

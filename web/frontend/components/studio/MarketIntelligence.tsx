@@ -86,6 +86,8 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
     }
   });
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const trendingReqRef = useRef(0);
+  const companyReqRef = useRef(0);
   const PAGE_SIZE = 20;
   const [searchQuery, setSearchQuery] = useState('');
   const [articles, setArticles] = useState<NewsArticle[]>([]);
@@ -109,10 +111,12 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   const [providers, setProviders] = useState<ProvidersStatusResponse | null>(null);
 
   const loadTrending = useCallback(async () => {
+    const reqId = ++trendingReqRef.current;
     setLoading(true);
     setError(null);
     try {
       const res = await fetchTrendingNews({ market, category, q: searchQuery });
+      if (reqId !== trendingReqRef.current) return;
       setArticles(res.articles);
       setRetrievedAt(res.retrieved_at);
       setDedupedRemoved(res.deduped_removed);
@@ -141,10 +145,12 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   const loadCompany = useCallback(async (sym: string) => {
     const clean = sym.trim().toUpperCase();
     if (!clean) return;
+    const reqId = ++companyReqRef.current;
     setLoading(true);
     setError(null);
     try {
       const res = await fetchCompanyIntelligence(clean);
+      if (reqId !== companyReqRef.current) return;
       setCompanyData(res);
       setRetrievedAt(res.retrieved_at);
     } catch (e) {

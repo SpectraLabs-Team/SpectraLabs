@@ -672,7 +672,7 @@ async fn get_market_articles(
         match market.to_lowercase().as_str() {
             "india" => {
                 let (r1, r2, r3, r4, r5, r6, r7, r8) = tokio::join!(
-                    fetch_yahoo_news(&client, "RELIANCE", "India"),
+                    fetch_yahoo_news(&client, "Reliance Industries", "India"),
                     fetch_yahoo_news(&client, "TCS", "India"),
                     fetch_yahoo_news(&client, "HDFCBANK", "India"),
                     fetch_yahoo_news(&client, "INFY", "India"),
@@ -725,7 +725,7 @@ async fn get_market_articles(
                     fetch_yahoo_news(&client, "AAPL", "US"),
                     fetch_yahoo_news(&client, "MSFT", "US"),
                     fetch_yahoo_news(&client, "NVDA", "US"),
-                    fetch_yahoo_news(&client, "RELIANCE", "India"),
+                    fetch_yahoo_news(&client, "Reliance Industries", "India"),
                     fetch_yahoo_news(&client, "TCS", "India"),
                     fetch_finnhub_news(&client, None),
                 );

@@ -543,11 +543,18 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               ) : (
                 <div className="mt-3 space-y-2">
                   {stocks.slice(0, 8).map((row) => (
-                    <button
+                    <div
                       key={row.symbol}
-                      type="button"
+                      role="button"
+                      tabIndex={0}
                       onClick={() => drillToCompany(row.symbol)}
-                      className="flex w-full items-center justify-between rounded-lg border border-ink/10 px-2.5 py-2 text-left text-xs transition hover:border-indigo-500/40 hover:bg-ink/[0.03]"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          drillToCompany(row.symbol);
+                        }
+                      }}
+                      className="flex w-full cursor-pointer items-center justify-between rounded-lg border border-ink/10 px-2.5 py-2 text-left text-xs transition hover:border-indigo-500/40 hover:bg-ink/[0.03]"
                     >
                       <div className="min-w-0">
                         <div className="font-mono font-semibold text-ink">{row.symbol}</div>
@@ -581,7 +588,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                         </div>
                         <span className="text-ink/35">→</span>
                       </div>
-                    </button>
+                    </div>
                   ))}
                 </div>
               )}

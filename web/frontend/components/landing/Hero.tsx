@@ -126,7 +126,7 @@ export function Hero() {
           priority
           unoptimized
           sizes="100vw"
-          className="object-cover object-[28%_64%] sm:object-[36%_62%] scale-x-[-1]"
+          className="object-cover object-[28%_64%] sm:object-[36%_62%]"
         />
       </motion.div>
 

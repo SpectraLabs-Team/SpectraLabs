@@ -538,12 +538,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                           type="button"
                           onClick={() => drillToCompany(ent.symbol)}
                           title={`${ent.company_name} (${ent.exchange}) · ${ent.role}`}
-                          className={cn(
-                            'rounded-full border px-2 py-0.5 font-mono text-[10px] transition',
-                            ent.role === 'primary'
-                              ? 'border-emerald-500/40 bg-emerald-600/10 text-emerald-900 dark:text-emerald-400 hover:bg-emerald-600/20'
-                              : 'border-ink/15 bg-ink/[0.05] text-ink/75 hover:bg-ink/[0.1]',
-                          )}
+                          className="rounded-full border border-ink/15 bg-ink/[0.05] px-2 py-0.5 font-mono text-[10px] text-ink/75 transition hover:bg-ink/[0.1]"
                         >
                           {ent.symbol}
                         </button>

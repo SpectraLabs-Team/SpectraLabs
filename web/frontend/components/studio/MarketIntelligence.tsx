@@ -76,7 +76,15 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   const [page, setPage] = useState(1);
   const [autoRefresh, setAutoRefresh] = useState(false);
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
-  const [watchedSymbols, setWatchedSymbols] = useState<string[]>([]);
+  const [watchedSymbols, setWatchedSymbols] = useState<string[]>(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const raw = window.localStorage.getItem('mathvest_intel_watched');
+      return raw ? (JSON.parse(raw) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
   const searchInputRef = useRef<HTMLInputElement>(null);
   const PAGE_SIZE = 20;
   const [searchQuery, setSearchQuery] = useState('');
@@ -483,7 +491,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                       <button
                         type="button"
                         disabled={page <= 1}
-                        onClick={() => setPage((p) => Math.max(1, p - 1))}
+                        onClick={() => { setPage((p) => Math.max(1, p - 1)); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
                         className="rounded-lg border border-ink/15 px-3 py-1 font-medium text-ink transition hover:bg-ink/[0.05] disabled:opacity-40"
                       >
                         Prev
@@ -491,7 +499,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                       <button
                         type="button"
                         disabled={page >= totalPages}
-                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                        onClick={() => { setPage((p) => Math.min(totalPages, p + 1)); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
                         className="rounded-lg border border-ink/15 px-3 py-1 font-medium text-ink transition hover:bg-ink/[0.05] disabled:opacity-40"
                       >
                         Next
@@ -574,9 +582,11 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            setWatchedSymbols((prev) =>
-                              prev.includes(row.symbol) ? prev.filter((s) => s !== row.symbol) : [...prev, row.symbol],
-                            );
+                            setWatchedSymbols((prev) => {
+                              const next = prev.includes(row.symbol) ? prev.filter((s) => s !== row.symbol) : [...prev, row.symbol];
+                              try { window.localStorage.setItem('mathvest_intel_watched', JSON.stringify(next)); } catch {}
+                              return next;
+                            });
                           }}
                           className={cn(
                             'rounded border px-1.5 py-0.5 text-[10px] font-medium transition',

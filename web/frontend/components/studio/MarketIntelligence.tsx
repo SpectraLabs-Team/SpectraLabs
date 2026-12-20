@@ -408,10 +408,10 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search ticker or topic… ( / )"
-                  className="rounded-lg border border-ink/15 bg-canvas py-1.5 pl-8 pr-7 text-xs text-ink placeholder:text-ink/45 focus:border-sky-500/60 focus:outline-none"
+                  className="rounded-lg border border-[#DDE5DF] bg-white py-1.5 pl-8 pr-7 dark:border-ink/15 dark:bg-canvas text-xs text-ink placeholder:text-ink/45 focus:border-sky-500/60 focus:outline-none"
                 />
                 {searchQuery.trim().length > 0 && searchResults.length > 0 && (
-                  <div className="absolute left-0 top-full z-20 mt-1 w-72 rounded-xl border border-ink/15 bg-canvas p-1 shadow-lg">
+                  <div className="absolute left-0 top-full z-20 mt-1 w-72 rounded-xl border border-[#DDE5DF] bg-white p-1 shadow-lg dark:border-ink/15 dark:bg-canvas">
                     {searchResults.map((m) => (
                       <button
                         key={m.symbol}
@@ -843,7 +843,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                     value={companyInput}
                     onChange={(e) => setCompanyInput(e.target.value.toUpperCase())}
                     placeholder="Ticker (e.g. AAPL, TCS.NS)"
-                    className="w-52 rounded-lg border border-ink/15 bg-canvas px-3 py-1.5 font-mono text-xs text-ink"
+                    className="w-52 rounded-lg border border-[#DDE5DF] bg-white px-3 py-1.5 dark:border-ink/15 dark:bg-canvas font-mono text-xs text-ink"
                   />
                   {companySearchResults.length > 0 && (
                     <div className="absolute left-0 top-full z-20 mt-1 w-72 rounded-xl border border-[#DDE5DF] bg-white p-1 shadow-lg dark:border-ink/15 dark:bg-canvas">

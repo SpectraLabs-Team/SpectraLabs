@@ -496,9 +496,9 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   className={cn(
                     'rounded-xl border p-4 transition dark:border-ink/10',
                     art.sentiment.label === 'positive'
-                      ? 'border-emerald-200/70 bg-emerald-50/45 hover:bg-emerald-50/75 dark:bg-emerald-500/[0.06]'
+                      ? 'border-emerald-300/70 bg-emerald-100/55 hover:bg-emerald-100/80 dark:bg-emerald-500/[0.06]'
                       : art.sentiment.label === 'negative'
-                        ? 'border-rose-200/70 bg-rose-50/45 hover:bg-rose-50/75 dark:bg-rose-500/[0.06]'
+                        ? 'border-rose-300/70 bg-rose-100/55 hover:bg-rose-100/80 dark:bg-rose-500/[0.06]'
                         : 'border-stone-200/80 bg-stone-100/90 hover:bg-stone-200/60 dark:bg-ink/[0.04]',
                   )}
                 >

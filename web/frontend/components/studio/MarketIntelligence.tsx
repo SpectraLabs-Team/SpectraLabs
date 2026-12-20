@@ -1076,16 +1076,31 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                     {companyData.related_companies.length === 0 ? (
                       <span className="text-xs text-ink/65">None detected</span>
                     ) : (
-                      companyData.related_companies.slice(0, 4).map((r) => (
-                        <button
-                          key={r.symbol}
-                          type="button"
-                          onClick={() => setCompanySymbol(r.symbol)}
-                          className="rounded border border-ink/15 px-1.5 py-0.5 font-mono text-[10px] text-ink/75 hover:border-emerald-500/40"
-                        >
-                          {r.symbol} ({r.mentions})
-                        </button>
-                      ))
+                      companyData.related_companies.slice(0, 4).map((r) => {
+                        const peerArts = companyData.articles.filter((a) =>
+                          a.entities.some((e) => e.symbol === r.symbol),
+                        );
+                        const posCount = peerArts.filter((a) => a.sentiment.label === 'positive').length;
+                        const posPct = peerArts.length > 0 ? Math.round((posCount / peerArts.length) * 100) : null;
+                        return (
+                          <button
+                            key={r.symbol}
+                            type="button"
+                            onClick={() => {
+                              setCompanySymbol(r.symbol);
+                              setCompanyInput(r.symbol);
+                            }}
+                            className="rounded border border-ink/15 px-1.5 py-0.5 font-mono text-[10px] text-ink/75 hover:border-emerald-500/40"
+                          >
+                            {r.symbol} ({r.mentions})
+                            {posPct !== null && (
+                              <span className={posPct >= 50 ? 'ml-1 text-emerald-700 dark:text-emerald-400' : 'ml-1 text-ink/55'}>
+                                · {posPct}% Pos
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })
                     )}
                   </div>
                 </div>

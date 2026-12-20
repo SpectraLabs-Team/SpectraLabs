@@ -192,7 +192,6 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
       void loadStocks();
     } else if (area === 'company') {
       void loadCompany(companySymbol);
-      void loadEvents(companySymbol);
     }
   }, [area, loadTrending, loadStocks, loadCompany, loadEvents, companySymbol]);
 
@@ -294,7 +293,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   return (
     <div className="space-y-6 pb-12">
       {/* Header */}
-      <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
+      <div className="rounded-2xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-canvas p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-emerald-900 dark:text-emerald-400">
@@ -380,7 +379,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
       {area === 'pulse' && (
         <div className="grid gap-5 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-8">
-          <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-ink/[0.08] bg-ink/[0.02] p-3 text-xs">
+          <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-canvas p-3 text-xs">
             <div className="flex items-center gap-1.5">
               {(['all', 'us', 'india', 'global'] as const).map((m) => (
                 <button
@@ -703,7 +702,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
       {/* 2. STOCKS IN NEWS */}
       {false && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink/[0.08] bg-ink/[0.02] p-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-canvas p-3 text-xs">
             <div className="flex flex-wrap items-center gap-1.5">
               {(['all', 'us', 'india'] as const).map((m) => (
                 <button
@@ -750,7 +749,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
 
           <div className="overflow-x-auto rounded-2xl border border-ink/15 bg-canvas shadow-sm">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-ink/[0.08] bg-ink/[0.02] font-mono text-[10.5px] uppercase tracking-wider text-ink/70">
+              <thead className="border-b border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-canvas font-mono text-[10.5px] uppercase tracking-wider text-ink/70">
                 <tr>
                   <th className="px-4 py-3">Company / Ticker</th>
                   <th className="px-4 py-3">Exchange</th>
@@ -815,7 +814,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
       {/* 3. COMPANY NEWS & MARKET MOVEMENT CORRELATION */}
       {area === 'company' && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink/[0.08] bg-ink/[0.02] p-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-canvas p-3 text-xs">
             <div className="flex flex-wrap items-center gap-1.5">
               {QUICK_TICKERS.map((sym) => (
                 <button
@@ -945,7 +944,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               </div>
 
               {/* News & Market Movement Correlation Window */}
-              <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5 space-y-3">
+              <div className="rounded-2xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-canvas p-5 space-y-3">
                 <div className="flex items-center gap-2 text-sm font-semibold text-ink">
                   <Activity className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
                   Price &amp; Volume Window Around Recent News
@@ -1068,7 +1067,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
             </div>
           </div>
 
-          <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5 text-xs space-y-2">
+          <div className="rounded-2xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-canvas p-5 text-xs space-y-2">
             <div className="font-semibold text-ink">Sentiment Methodology &amp; Limitations</div>
             <p className="text-ink/65 leading-5">
               Model: <span className="font-mono text-emerald-900 dark:text-emerald-400">{providers?.sentiment_model.id ?? 'mathvest-finlex-v1'}</span> —{' '}
@@ -1085,7 +1084,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
       {/* 5. CORPORATE EVENTS */}
       {area === 'company' && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink/[0.08] bg-ink/[0.02] p-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-canvas p-3 text-xs">
             <div className="flex items-center gap-2">
               <span className="text-ink/65">US Issuer Filing Lookup (SEC EDGAR):</span>
               <input
@@ -1128,7 +1127,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
 
       {/* 6. PROVIDERS & ARCHITECTURE */}
       {area === 'providers' && (
-        <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5 space-y-4">
+        <div className="rounded-2xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-canvas p-5 space-y-4">
           <div>
             <div className="text-sm font-semibold text-ink">Financial News &amp; Corporate Filing Providers</div>
             <p className="mt-0.5 text-xs text-ink/60">

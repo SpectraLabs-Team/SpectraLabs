@@ -543,7 +543,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                             'rounded-full border px-2 py-0.5 font-mono text-[10px] transition',
                             ent.role === 'primary'
                               ? 'border-emerald-500/40 bg-emerald-600/10 text-emerald-900 dark:text-emerald-400 hover:bg-emerald-600/20'
-                              : 'border-ink/15 bg-ink/[0.03] text-ink/70 hover:border-ink/30',
+                              : 'border-amber-200/80 bg-amber-100/80 text-amber-950 hover:bg-amber-200/80 dark:border-amber-500/25 dark:bg-amber-500/15 dark:text-amber-300',
                           )}
                         >
                           {ent.symbol}

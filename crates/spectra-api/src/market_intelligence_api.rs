@@ -1075,36 +1075,41 @@ async fn compute_news_impact(
         }
     };
 
-    articles
-        .iter()
-        .take(6)
-        .map(|art| {
-            let pub_ts = DateTime::parse_from_rfc3339(&art.published_at).map_or(0, |dt| dt.timestamp());
-            let idx = bars.iter().position(|b| b.0 >= pub_ts).unwrap_or(bars.len() - 1);
-            let prev_idx = idx.saturating_sub(1);
-            let before = bars.get(prev_idx).map(|b| b.1);
-            let after = bars.get(idx).map(|b| b.1);
-            let ret = match (before, after) {
-                (Some(b), Some(a)) if b > 0.0 => Some((((a - b) / b) * 100.0 * 100.0).round() / 100.0),
-                _ => None,
-            };
-            let vol_ratio = if avg_vol > 0.0 {
-                bars.get(idx).map(|b| ((b.2 / avg_vol) * 100.0).round() / 100.0)
-            } else {
-                None
-            };
-            NewsImpactWindow {
-                article_id: art.id.clone(),
-                title: art.title.clone(),
-                published_at: art.published_at.clone(),
-                sentiment: art.sentiment.label.clone(),
-                close_before: before.map(|v| (v * 100.0).round() / 100.0),
-                close_after: after.map(|v| (v * 100.0).round() / 100.0),
-                window_return_pct: ret,
-                volume_ratio: vol_ratio,
-            }
-        })
-        .collect()
+    let mut seen_windows = HashSet::new();
+    let mut windows = Vec::new();
+    for art in articles {
+        let pub_ts = DateTime::parse_from_rfc3339(&art.published_at).map_or(0, |dt| dt.timestamp());
+        let idx = bars.iter().position(|b| b.0 >= pub_ts).unwrap_or(bars.len() - 1);
+        let prev_idx = idx.saturating_sub(1);
+        if !seen_windows.insert((prev_idx, idx)) {
+            continue;
+        }
+        let before = bars.get(prev_idx).map(|b| b.1);
+        let after = bars.get(idx).map(|b| b.1);
+        let ret = match (before, after) {
+            (Some(b), Some(a)) if b > 0.0 => Some((((a - b) / b) * 100.0 * 100.0).round() / 100.0),
+            _ => None,
+        };
+        let vol_ratio = if avg_vol > 0.0 {
+            bars.get(idx).map(|b| ((b.2 / avg_vol) * 100.0).round() / 100.0)
+        } else {
+            None
+        };
+        windows.push(NewsImpactWindow {
+            article_id: art.id.clone(),
+            title: art.title.clone(),
+            published_at: art.published_at.clone(),
+            sentiment: art.sentiment.label.clone(),
+            close_before: before.map(|v| (v * 100.0).round() / 100.0),
+            close_after: after.map(|v| (v * 100.0).round() / 100.0),
+            window_return_pct: ret,
+            volume_ratio: vol_ratio,
+        });
+        if windows.len() >= 6 {
+            break;
+        }
+    }
+    windows
 }
 
 /// `GET /api/v1/intelligence/company?symbol=AAPL`

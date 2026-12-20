@@ -75,6 +75,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   const [sentimentFilter, setSentimentFilter] = useState<'all' | 'positive' | 'neutral' | 'negative'>('all');
   const [page, setPage] = useState(1);
   const [autoRefresh, setAutoRefresh] = useState(false);
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const [watchedSymbols, setWatchedSymbols] = useState<string[]>([]);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const PAGE_SIZE = 20;
@@ -399,7 +400,14 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               No articles matched your current filters. Try clearing the search query or selecting All Markets.
             </div>
           ) : (
-            <div className="space-y-3">
+            <>
+            <div className="flex items-center justify-end gap-1">
+              <div className="flex items-center gap-1 rounded-lg border border-ink/15 bg-canvas p-0.5 text-[11px]">
+                <button type="button" onClick={() => setViewMode('list')} className={cn('rounded-md px-2 py-0.5 font-medium transition', viewMode === 'list' ? 'bg-ink text-canvas' : 'text-ink/65 hover:text-ink')}>List</button>
+                <button type="button" onClick={() => setViewMode('grid')} className={cn('rounded-md px-2 py-0.5 font-medium transition', viewMode === 'grid' ? 'bg-ink text-canvas' : 'text-ink/65 hover:text-ink')}>2-Col Grid</button>
+              </div>
+            </div>
+            <div className={cn(viewMode === 'grid' ? 'grid gap-3 md:grid-cols-2' : 'space-y-3')}>
               {articles
                 .filter((a) => sentimentFilter === 'all' || a.sentiment.label === sentimentFilter)
                 .slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
@@ -493,6 +501,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                 );
               })()}
             </div>
+            </>
           )}
           </div>
 

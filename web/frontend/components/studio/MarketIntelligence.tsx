@@ -269,7 +269,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
       <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-emerald-600 dark:text-emerald-400">
+            <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-emerald-900 dark:text-emerald-400">
               <Newspaper className="h-3.5 w-3.5" />
               Market Intelligence · Live Polling Feeds
             </div>
@@ -286,7 +286,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               className={cn(
                 'inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition',
                 autoRefresh
-                  ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                  ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-900 dark:text-emerald-300'
                   : 'border-ink/15 text-ink/70 hover:border-ink/30',
               )}
               title="Toggle 60s auto-refresh"
@@ -361,7 +361,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   onClick={() => setMarket(m)}
                   className={cn(
                     'whitespace-nowrap rounded-lg px-2.5 py-1 capitalize transition',
-                    market === m ? 'bg-emerald-500/15 font-semibold text-emerald-700 dark:text-emerald-300' : 'text-ink/60 hover:text-ink',
+                    market === m ? 'bg-emerald-500/15 font-semibold text-emerald-900 dark:text-emerald-300' : 'text-ink/60 hover:text-ink',
                   )}
                 >
                   {m === 'all' ? 'All Markets' : m === 'us' ? 'US Markets' : m === 'india' ? 'Indian Markets' : 'Others (Macro & FX)'}
@@ -398,7 +398,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                         }}
                         className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition hover:bg-ink/[0.05]"
                       >
-                        <span className="font-mono font-semibold text-emerald-600 dark:text-emerald-400">{m.symbol}</span>
+                        <span className="font-mono font-semibold text-emerald-900 dark:text-emerald-400">{m.symbol}</span>
                         <span className="truncate text-[11px] text-ink/70">{m.name ?? m.symbol}</span>
                         {m.exchange && <span className="shrink-0 rounded bg-ink/[0.06] px-1.5 py-0.5 font-mono text-[9px] text-ink/60">{m.exchange}</span>}
                       </button>
@@ -448,7 +448,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                       ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-800 dark:text-emerald-300'
                       : s === 'negative'
                         ? 'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-800 dark:text-rose-300'
-                        : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                        : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-900 dark:text-emerald-300'
                     : 'border-ink/10 text-ink/65 hover:border-ink/25 hover:text-ink',
                 )}
               >
@@ -481,7 +481,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="space-y-1.5 flex-1 min-w-[240px]">
                       <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                        <span className="font-semibold text-emerald-600 dark:text-emerald-400">{art.source}</span>
+                        <span className="font-semibold text-emerald-900 dark:text-emerald-400">{art.source}</span>
                         <span className="text-ink/35">·</span>
                         <span className="rounded bg-ink/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-ink/70">{art.category}</span>
                         <span className="rounded bg-ink/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-ink/65">{art.market}</span>
@@ -494,7 +494,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                       href={art.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-ink/15 px-2.5 py-1 text-[11px] font-medium text-ink hover:border-emerald-500/40 hover:text-emerald-600 dark:text-emerald-400"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-ink/15 px-2.5 py-1 text-[11px] font-medium text-ink hover:border-emerald-500/40 hover:text-emerald-900 dark:text-emerald-400"
                     >
                       Source <ExternalLink className="h-3 w-3" />
                     </a>
@@ -511,7 +511,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                           className={cn(
                             'rounded-full border px-2 py-0.5 font-mono text-[10px] transition',
                             ent.role === 'primary'
-                              ? 'border-emerald-500/40 bg-emerald-600/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-600/20'
+                              ? 'border-emerald-500/40 bg-emerald-600/10 text-emerald-900 dark:text-emerald-400 hover:bg-emerald-600/20'
                               : 'border-ink/15 bg-ink/[0.03] text-ink/70 hover:border-ink/30',
                           )}
                         >
@@ -644,7 +644,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                           className={cn(
                             'rounded border px-1.5 py-0.5 text-[10px] font-medium transition',
                             watchedSymbols.includes(row.symbol)
-                              ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                              ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-900 dark:text-emerald-300'
                               : 'border-ink/15 text-ink/65 hover:border-ink/30 hover:text-ink',
                           )}
                         >
@@ -681,7 +681,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   onClick={() => setMarket(m)}
                   className={cn(
                     'whitespace-nowrap rounded-lg px-2.5 py-1 capitalize transition',
-                    market === m ? 'bg-emerald-500/15 font-semibold text-emerald-700 dark:text-emerald-300' : 'text-ink/60 hover:text-ink',
+                    market === m ? 'bg-emerald-500/15 font-semibold text-emerald-900 dark:text-emerald-300' : 'text-ink/60 hover:text-ink',
                   )}
                 >
                   {m === 'all' ? 'All Markets' : m === 'us' ? 'US' : 'India (NSE/BSE)'}
@@ -736,7 +736,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   <tr key={row.symbol} className="hover:bg-ink/[0.02]">
                     <td className="px-4 py-3">
                       <div className="font-semibold text-ink">{row.company_name}</div>
-                      <div className="font-mono text-[10.5px] text-emerald-600 dark:text-emerald-400">{row.symbol}</div>
+                      <div className="font-mono text-[10.5px] text-emerald-900 dark:text-emerald-400">{row.symbol}</div>
                     </td>
                     <td className="px-4 py-3 font-mono text-[11px] text-ink/70">{row.exchange}</td>
                     <td className="px-4 py-3 text-right font-mono font-semibold text-ink">{row.mentions}</td>
@@ -768,7 +768,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                       <button
                         type="button"
                         onClick={() => drillToCompany(row.symbol)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-ink/15 px-2.5 py-1 text-[11px] text-ink hover:border-emerald-500/40 hover:text-emerald-600 dark:text-emerald-400"
+                        className="inline-flex items-center gap-1 rounded-lg border border-ink/15 px-2.5 py-1 text-[11px] text-ink hover:border-emerald-500/40 hover:text-emerald-900 dark:text-emerald-400"
                       >
                         Analyze <ArrowUpRight className="h-3 w-3" />
                       </button>
@@ -794,7 +794,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   className={cn(
                     'rounded-lg border px-2.5 py-1 font-mono text-[11px] transition',
                     companySymbol === sym
-                      ? 'border-accent bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                      ? 'border-accent bg-emerald-500/15 text-emerald-900 dark:text-emerald-300'
                       : 'border-ink/10 text-ink/65 hover:text-ink',
                   )}
                 >
@@ -828,7 +828,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                 <div className="rounded-xl border border-ink/15 bg-canvas shadow-sm p-4">
                   <div className="text-[11px] text-ink/70">Company</div>
                   <div className="mt-1 text-sm font-semibold text-ink">{companyData.company_name}</div>
-                  <div className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400">{companyData.symbol} · {companyData.exchange}</div>
+                  <div className="font-mono text-[11px] text-emerald-900 dark:text-emerald-400">{companyData.symbol} · {companyData.exchange}</div>
                 </div>
                 <div className="rounded-xl border border-ink/15 bg-canvas shadow-sm p-4">
                   <div className="flex items-center gap-1.5 text-[11px] text-ink/70"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />Market Snapshot</div>
@@ -880,7 +880,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               {/* News & Market Movement Correlation Window */}
               <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5 space-y-3">
                 <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-                  <Activity className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                  <Activity className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
                   Price &amp; Volume Window Around Recent News
                 </div>
                 <p className="text-[11px] text-ink/60">{companyData.correlation_disclaimer}</p>
@@ -937,7 +937,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   <div key={art.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink/15 bg-canvas shadow-sm p-3.5 text-xs">
                     <div className="space-y-1 flex-1 min-w-[240px]">
                       <div className="flex items-center gap-2 text-[11px] text-ink/70">
-                        <span className="font-semibold text-emerald-600 dark:text-emerald-400">{art.source}</span>
+                        <span className="font-semibold text-emerald-900 dark:text-emerald-400">{art.source}</span>
                         <span>· {new Date(art.published_at).toLocaleString()}</span>
                         <SentimentBadge label={art.sentiment.label} confidence={art.sentiment.confidence} />
                       </div>
@@ -1004,7 +1004,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
           <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5 text-xs space-y-2">
             <div className="font-semibold text-ink">Sentiment Methodology &amp; Limitations</div>
             <p className="text-ink/65 leading-5">
-              Model: <span className="font-mono text-emerald-600 dark:text-emerald-400">{providers?.sentiment_model.id ?? 'mathvest-finlex-v1'}</span> —{' '}
+              Model: <span className="font-mono text-emerald-900 dark:text-emerald-400">{providers?.sentiment_model.id ?? 'mathvest-finlex-v1'}</span> —{' '}
               {providers?.sentiment_model.methodology ?? 'Contextual negated financial lexicon with company, macro, and market scope detection.'}
             </p>
             <p className="text-ink/70">
@@ -1043,7 +1043,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                 <div key={ev.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink/15 bg-canvas shadow-sm p-3.5 text-xs">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="rounded bg-emerald-600/15 px-2 py-0.5 font-mono text-[10.5px] font-semibold text-emerald-600 dark:text-emerald-400">{ev.event_type}</span>
+                      <span className="rounded bg-emerald-600/15 px-2 py-0.5 font-mono text-[10.5px] font-semibold text-emerald-900 dark:text-emerald-400">{ev.event_type}</span>
                       <span className="font-semibold text-ink">{ev.company_name} ({ev.symbol})</span>
                       <span className="font-mono text-[11px] text-ink/70">{ev.filing_date}</span>
                     </div>

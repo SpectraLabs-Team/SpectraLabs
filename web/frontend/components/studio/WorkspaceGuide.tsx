@@ -62,7 +62,7 @@ export function WorkspaceGuide({ tab }: { tab: StudioTab }) {
   );
 
   return (
-    <section aria-label="How to use this workspace" className="mb-6 rounded-xl border border-[#DDE5DF] dark:border-ink/15 bg-ink/[0.02]">
+    <section aria-label="How to use this workspace" className="mb-6 rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-canvas">
       <div className="flex w-full items-center gap-2 px-4 py-3">
         <button
           type="button"

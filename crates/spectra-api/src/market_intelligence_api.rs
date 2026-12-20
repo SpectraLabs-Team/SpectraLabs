@@ -678,7 +678,13 @@ fn extract_xml_tag(block: &str, tag: &str) -> Option<String> {
 }
 
 async fn fetch_rss_news(client: &reqwest::Client, url: &str, source: &str, market: &str) -> Vec<NewsArticle> {
-    let Ok(resp) = client.get(url).header("User-Agent", "SpectraLabs/1.0").send().await else {
+    let Ok(resp) = client
+        .get(url)
+        .timeout(std::time::Duration::from_secs(5))
+        .header("User-Agent", "SpectraLabs/1.0")
+        .send()
+        .await
+    else {
         return Vec::new();
     };
     if !resp.status().is_success() {
@@ -727,11 +733,13 @@ async fn get_market_articles(
     query: Option<&str>,
 ) -> Result<(Vec<NewsArticle>, usize, bool), String> {
     let cache_key = format!("{}:{}", market.to_lowercase(), query.unwrap_or("").trim().to_lowercase());
+    let mut stale_fallback: Option<(Vec<NewsArticle>, usize)> = None;
     if let Ok(guard) = news_cache().read() {
         if let Some(hit) = guard.get(&cache_key) {
             if hit.stored_at.elapsed() < CACHE_TTL {
                 return Ok((hit.articles.clone(), hit.deduped_removed, true));
             }
+            stale_fallback = Some((hit.articles.clone(), hit.deduped_removed));
         }
     }
 
@@ -829,6 +837,12 @@ async fn get_market_articles(
                 raw.extend(r5);
                 raw.extend(r6);
             }
+        }
+    }
+
+    if raw.is_empty() {
+        if let Some((articles, removed)) = stale_fallback {
+            return Ok((articles, removed, true));
         }
     }
 

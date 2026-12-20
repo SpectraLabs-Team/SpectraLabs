@@ -52,9 +52,9 @@ const QUICK_TICKERS = ['AAPL', 'NVDA', 'MSFT', 'GOOGL', 'RELIANCE.NS', 'TCS.NS',
 function SentimentBadge({ label, confidence }: { label: SentimentLabel; confidence?: number }) {
   const cls =
     label === 'positive'
-      ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300'
+      ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300'
       : label === 'negative'
-        ? 'border-rose-500/35 bg-rose-500/10 text-rose-300'
+        ? 'border-rose-500/35 bg-rose-500/10 text-rose-800 dark:text-rose-300'
         : 'border-ink/20 bg-ink/5 text-ink/70';
   return (
     <span className={cn('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] capitalize', cls)}>
@@ -263,7 +263,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
       </div>
 
       {error && (
-        <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-300">
+        <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-800 dark:text-rose-300">
           {error}
         </div>
       )}
@@ -374,9 +374,9 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   'rounded-lg border px-2.5 py-1 text-[11px] font-medium capitalize transition',
                   sentimentFilter === s
                     ? s === 'positive'
-                      ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                      ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-800 dark:text-emerald-300'
                       : s === 'negative'
-                        ? 'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                        ? 'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-800 dark:text-rose-300'
                         : 'border-indigo-500/40 bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'
                     : 'border-ink/10 text-ink/65 hover:border-ink/25 hover:text-ink',
                 )}
@@ -945,16 +945,16 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               <div className="mt-1 font-mono text-2xl font-semibold text-ink">{sentimentStats.total}</div>
             </div>
             <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-4">
-              <div className="flex items-center gap-1.5 text-xs text-emerald-300"><TrendingUp className="h-3.5 w-3.5" /> Positive</div>
-              <div className="mt-1 font-mono text-2xl font-semibold text-emerald-300">{sentimentStats.positive}</div>
+              <div className="flex items-center gap-1.5 text-xs text-emerald-800 dark:text-emerald-300"><TrendingUp className="h-3.5 w-3.5" /> Positive</div>
+              <div className="mt-1 font-mono text-2xl font-semibold text-emerald-800 dark:text-emerald-300">{sentimentStats.positive}</div>
             </div>
             <div className="rounded-xl border border-ink/15 bg-ink/[0.03] p-4">
               <div className="text-xs text-ink/60">Neutral / Ambiguous</div>
               <div className="mt-1 font-mono text-2xl font-semibold text-ink">{sentimentStats.neutral}</div>
             </div>
             <div className="rounded-xl border border-rose-500/25 bg-rose-500/[0.06] p-4">
-              <div className="flex items-center gap-1.5 text-xs text-rose-300"><TrendingDown className="h-3.5 w-3.5" /> Negative</div>
-              <div className="mt-1 font-mono text-2xl font-semibold text-rose-300">{sentimentStats.negative}</div>
+              <div className="flex items-center gap-1.5 text-xs text-rose-800 dark:text-rose-300"><TrendingDown className="h-3.5 w-3.5" /> Negative</div>
+              <div className="mt-1 font-mono text-2xl font-semibold text-rose-800 dark:text-rose-300">{sentimentStats.negative}</div>
             </div>
           </div>
 
@@ -1072,7 +1072,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                     className={cn(
                       'rounded-full border px-2.5 py-0.5 font-mono text-[10.5px]',
                       p.status === 'active' || p.status === 'configured'
-                        ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300'
+                        ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300'
                         : 'border-ink/20 bg-ink/[0.04] text-ink/60',
                     )}
                   >

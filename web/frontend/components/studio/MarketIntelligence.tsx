@@ -494,12 +494,12 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                 <article
                   key={art.id}
                   className={cn(
-                    'rounded-xl border border-stone-200/80 bg-stone-100/90 p-4 transition hover:bg-stone-200/60 dark:border-ink/10 dark:bg-ink/[0.04]',
+                    'rounded-xl border p-4 transition dark:border-ink/10',
                     art.sentiment.label === 'positive'
-                      ? 'border-l-emerald-500'
+                      ? 'border-emerald-300/70 bg-emerald-100/55 hover:bg-emerald-100/80 dark:bg-emerald-500/[0.06]'
                       : art.sentiment.label === 'negative'
-                        ? 'border-l-rose-500'
-                        : 'border-l-ink/25',
+                        ? 'border-rose-300/70 bg-rose-100/55 hover:bg-rose-100/80 dark:bg-rose-500/[0.06]'
+                        : 'border-stone-200/80 bg-stone-100/90 hover:bg-stone-200/60 dark:bg-ink/[0.04]',
                   )}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -513,7 +513,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                         <SentimentBadge label={art.sentiment.label} confidence={art.sentiment.confidence} />
                       </div>
                       <div className="flex items-start justify-between gap-2">
-                        <h3 className="select-text text-[15px] font-semibold leading-snug tracking-[-0.01em] text-ink underline decoration-ink/25 underline-offset-4">
+                        <h3 className="select-text text-[15px] font-semibold leading-snug tracking-[-0.01em] text-ink hover:underline decoration-ink/25 underline-offset-4">
                           {art.title}
                         </h3>
                         <a
@@ -538,20 +538,13 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                           type="button"
                           onClick={() => drillToCompany(ent.symbol)}
                           title={`${ent.company_name} (${ent.exchange}) · ${ent.role}`}
-                          className={cn(
-                            'rounded-full border px-2 py-0.5 font-mono text-[10px] transition',
-                            ent.role === 'primary'
-                              ? 'border-emerald-500/40 bg-emerald-600/10 text-emerald-900 dark:text-emerald-400 hover:bg-emerald-600/20'
-                              : 'border-ink/15 bg-ink/[0.05] text-ink/75 hover:bg-ink/[0.1]',
-                          )}
+                          className="rounded-full border border-ink/15 bg-ink/[0.05] px-2 py-0.5 font-mono text-[10px] text-ink/75 transition hover:bg-ink/[0.1]"
                         >
                           {ent.symbol}
                         </button>
                       ))}
                     </div>
-                    <div className="font-mono text-[11px] text-ink/70" title={new Date(art.published_at).toLocaleString()}>
-                      {new Date(art.published_at).toLocaleDateString()} · {new Date(art.published_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </div>
+
                   </div>
                 </article>
               ))}

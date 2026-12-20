@@ -442,14 +442,14 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   setPage(1);
                 }}
                 className={cn(
-                  'rounded-lg border px-2.5 py-1 text-[11px] font-medium capitalize transition',
+                  'rounded-full px-3 py-1 text-[11px] font-semibold capitalize transition',
                   sentimentFilter === s
                     ? s === 'positive'
                       ? 'border-emerald-500/40 bg-[#E8F0EB] dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-800 dark:text-emerald-300'
                       : s === 'negative'
                         ? 'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-800 dark:text-rose-300'
                         : 'border-emerald-500/40 bg-[#E8F0EB] dark:bg-emerald-500/15 text-emerald-900 dark:text-emerald-300'
-                    : 'border-ink/10 text-ink/65 hover:border-ink/25 hover:text-ink',
+                    : 'bg-ink/[0.05] text-ink/75 hover:bg-ink/[0.1] hover:text-ink',
                 )}
               >
                 {s === 'all' ? 'All Sentiment' : s === 'positive' ? 'Good (Positive)' : s === 'negative' ? 'Bad (Negative)' : 'Neutral'}

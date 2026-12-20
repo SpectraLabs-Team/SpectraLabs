@@ -59,7 +59,6 @@ function SentimentBadge({ label, confidence }: { label: SentimentLabel; confiden
   return (
     <span className={cn('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] capitalize', cls)}>
       {label}
-      {confidence !== undefined && label !== 'neutral' && <span className="opacity-70">{Math.round(confidence * 100)}%</span>}
     </span>
   );
 }
@@ -91,7 +90,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   const searchQueryRef = useRef('');
   const trendingReqRef = useRef(0);
   const companyReqRef = useRef(0);
-  const PAGE_SIZE = 20;
+  const PAGE_SIZE = 10;
   const [searchQuery, setSearchQuery] = useState('');
   searchQueryRef.current = searchQuery;
   const [articles, setArticles] = useState<NewsArticle[]>([]);
@@ -495,7 +494,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                 <article
                   key={art.id}
                   className={cn(
-                    'rounded-xl border border-ink/15 border-l-4 bg-white dark:bg-canvas p-4 shadow-sm transition hover:border-ink/25 hover:shadow-md',
+                    'rounded-xl border border-stone-200/80 bg-stone-100/90 p-4 transition hover:bg-stone-200/60 dark:border-ink/10 dark:bg-ink/[0.04]',
                     art.sentiment.label === 'positive'
                       ? 'border-l-emerald-500'
                       : art.sentiment.label === 'negative'
@@ -533,7 +532,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
 
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-ink/[0.06] pt-2.5 text-[11px]">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      {art.entities.slice(0, 5).map((ent, idx) => (
+                      {Array.from(new Map(art.entities.map((e) => [e.symbol, e])).values()).slice(0, 5).map((ent, idx) => (
                         <button
                           key={`${art.id}-${ent.symbol}-${idx}`}
                           type="button"
@@ -543,7 +542,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                             'rounded-full border px-2 py-0.5 font-mono text-[10px] transition',
                             ent.role === 'primary'
                               ? 'border-emerald-500/40 bg-emerald-600/10 text-emerald-900 dark:text-emerald-400 hover:bg-emerald-600/20'
-                              : 'border-amber-200/80 bg-amber-100/80 text-amber-950 hover:bg-amber-200/80 dark:border-amber-500/25 dark:bg-amber-500/15 dark:text-amber-300',
+                              : 'border-ink/15 bg-ink/[0.05] text-ink/75 hover:bg-ink/[0.1]',
                           )}
                         >
                           {ent.symbol}

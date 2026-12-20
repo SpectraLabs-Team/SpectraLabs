@@ -243,6 +243,10 @@ export const MAIN_TOUR: TourStep[] = [
 
 /** Per-tab interactive spotlight tours, offered from both the tab's guide bar ("Tour this tab") and the Help menu. */
 export const PAGE_TOURS: Partial<Record<StudioTab, TourStep[]>> = {
+  intelligence: [
+    { id: 'intel-pulse', title: 'Live Market Pulse', body: 'Browse deduplicated US, Indian (NSE/BSE), and Global Macro headlines with sentiment filtering and live search.', targets: ['studio-main'], side: 'top' },
+    { id: 'intel-deep', title: 'Company Deep-Dive & Filings', body: 'Search any company or ticker to inspect live snapshots, price/volume event windows, and SEC EDGAR / NSE filings.', targets: ['studio-main'], side: 'top' },
+  ],
   overview: [
     { id: 'ov-risk', title: 'Live Risk Limits & Breaches', body: 'Monitor gross & net exposure, gross leverage, max drawdown, and daily loss limits at a glance.', targets: ['overview-risk'], side: 'bottom' },
     { id: 'ov-kills', title: 'Kill Switches', body: 'Emergency trading halts for this workspace. Open Risk Center Controls to arm or reset switches before routing orders.', targets: ['overview-kills'], side: 'bottom' },

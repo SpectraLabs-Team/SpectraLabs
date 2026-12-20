@@ -700,8 +700,7 @@ async fn fetch_rss_news(client: &reqwest::Client, url: &str, source: &str, marke
         };
         let pub_date = extract_xml_tag(item, "pubDate")
             .and_then(|d| chrono::DateTime::parse_from_rfc2822(&d).ok())
-            .map(|dt| dt.with_timezone(&chrono::Utc).to_rfc3339())
-            .unwrap_or_else(|| retrieved_at.clone());
+            .map_or_else(|| retrieved_at.clone(), |dt| dt.with_timezone(&chrono::Utc).to_rfc3339());
         let sentiment = analyze_sentiment(&title, "", false);
         let id = format!("rss:{source}:{}", title.chars().take(48).collect::<String>());
         out.push(NewsArticle {

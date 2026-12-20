@@ -72,6 +72,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   // Trending News state
   const [market, setMarket] = useState<'all' | 'us' | 'india' | 'global'>('all');
   const [category, setCategory] = useState('All');
+  const [sentimentFilter, setSentimentFilter] = useState<'all' | 'positive' | 'neutral' | 'negative'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [articles, setArticles] = useState<NewsArticle[]>([]);
   const [retrievedAt, setRetrievedAt] = useState<string | null>(null);
@@ -315,13 +316,37 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
             <span>Delivery: Polling (60s cache)</span>
           </div>
 
-          {articles.length === 0 && !loading ? (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(['all', 'positive', 'neutral', 'negative'] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => setSentimentFilter(s)}
+                className={cn(
+                  'rounded-lg border px-2.5 py-1 text-[11px] font-medium capitalize transition',
+                  sentimentFilter === s
+                    ? s === 'positive'
+                      ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                      : s === 'negative'
+                        ? 'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                        : 'border-indigo-500/40 bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'
+                    : 'border-ink/10 text-ink/65 hover:border-ink/25 hover:text-ink',
+                )}
+              >
+                {s === 'all' ? 'All Sentiment' : s === 'positive' ? 'Good (Positive)' : s === 'negative' ? 'Bad (Negative)' : 'Neutral'}
+              </button>
+            ))}
+          </div>
+
+          {articles.filter((a) => sentimentFilter === 'all' || a.sentiment.label === sentimentFilter).length === 0 && !loading ? (
             <div className="rounded-xl border border-dashed border-ink/15 p-8 text-center text-xs text-ink/70">
               No articles matched your current filters. Try clearing the search query or selecting All Markets.
             </div>
           ) : (
             <div className="space-y-3">
-              {articles.map((art) => (
+              {articles
+                .filter((a) => sentimentFilter === 'all' || a.sentiment.label === sentimentFilter)
+                .map((art) => (
                 <article
                   key={art.id}
                   className={cn(

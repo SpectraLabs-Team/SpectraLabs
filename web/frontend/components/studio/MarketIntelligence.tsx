@@ -362,9 +362,9 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
 
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-ink/[0.06] pt-2.5 text-[11px]">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      {art.entities.slice(0, 5).map((ent) => (
+                      {art.entities.slice(0, 5).map((ent, idx) => (
                         <button
-                          key={`${art.id}-${ent.symbol}`}
+                          key={`${art.id}-${ent.symbol}-${idx}`}
                           type="button"
                           onClick={() => drillToCompany(ent.symbol)}
                           title={`${ent.company_name} (${ent.exchange}) · ${ent.role}`}

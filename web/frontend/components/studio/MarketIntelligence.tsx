@@ -495,7 +495,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                 <article
                   key={art.id}
                   className={cn(
-                    'rounded-xl border border-ink/15 border-l-4 bg-white dark:bg-canvas p-4 shadow-sm transition hover:border-ink/25 hover:shadow-md',
+                    'rounded-xl border border-stone-200/80 bg-stone-100/90 p-4 transition hover:bg-stone-200/60 dark:border-ink/10 dark:bg-ink/[0.04]',
                     art.sentiment.label === 'positive'
                       ? 'border-l-emerald-500'
                       : art.sentiment.label === 'negative'

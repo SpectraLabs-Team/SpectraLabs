@@ -226,6 +226,19 @@ pub fn analyze_sentiment(title: &str, summary: &str, has_primary_company: bool) 
         ("gain", 0.8),
         ("gains", 0.8),
         ("bullish", 1.1),
+        ("incredible", 1.2),
+        ("buy", 1.0),
+        ("buys", 1.0),
+        ("soar", 1.3),
+        ("soars", 1.3),
+        ("rally", 1.1),
+        ("rallies", 1.1),
+        ("breakout", 1.1),
+        ("record", 0.9),
+        ("strong", 0.9),
+        ("growth", 0.8),
+        ("boom", 1.1),
+        ("winner", 1.0),
     ];
     const NEG: &[(&str, f64)] = &[
         ("miss", 1.2),
@@ -255,6 +268,15 @@ pub fn analyze_sentiment(title: &str, summary: &str, has_primary_company: bool) 
         ("warning", 1.0),
         ("recession", 1.2),
         ("inflation", 0.5),
+        ("crash", 1.4),
+        ("crashes", 1.4),
+        ("tumble", 1.2),
+        ("tumbles", 1.2),
+        ("selloff", 1.2),
+        ("decline", 0.9),
+        ("declines", 0.9),
+        ("fear", 0.9),
+        ("fears", 0.9),
     ];
     const NEGATIONS: &[&str] = &["no", "not", "never", "without", "fails", "failed", "neither"];
 

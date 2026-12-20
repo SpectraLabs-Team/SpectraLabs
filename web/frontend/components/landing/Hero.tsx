@@ -110,27 +110,25 @@ export function Hero() {
       className="dark relative isolate flex min-h-[760px] flex-col justify-between overflow-hidden bg-[#070709] text-[#F4F0E8] lg:min-h-[100svh]"
     >
       {/* Networked Champagne-Gold Bull & Silver-Graphite Bear Backdrop */}
-      {!modelsReady && (
-        <motion.div
-          aria-hidden
-          style={{
-            scale: bgScale,
-            x: reduce ? 0 : pointer.x * -9,
-            y: reduce ? 0 : pointer.y * -5,
-          }}
-          className="pointer-events-none absolute -inset-4 -z-30 transition-transform duration-700 ease-out will-change-transform"
-        >
-          <Image
-            src="/images/hero-network-bull-bear.jpg"
-            alt=""
-            fill
-            priority
-            unoptimized
-            sizes="100vw"
-            className="object-cover object-[28%_64%] sm:object-[36%_62%] scale-x-[-1]"
-          />
-        </motion.div>
-      )}
+      <motion.div
+        aria-hidden
+        style={{
+          scale: bgScale,
+          x: reduce ? 0 : pointer.x * -9,
+          y: reduce ? 0 : pointer.y * -5,
+        }}
+        className="pointer-events-none absolute -inset-4 -z-30 transition-transform duration-700 ease-out will-change-transform"
+      >
+        <Image
+          src="/images/hero-network-bull-bear.jpg"
+          alt=""
+          fill
+          priority
+          unoptimized
+          sizes="100vw"
+          className="object-cover object-[28%_64%] sm:object-[36%_62%] scale-x-[-1]"
+        />
+      </motion.div>
 
 
       {/* Live Atmospheric Embers & Subtle Mist Pulse */}

@@ -76,6 +76,10 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   const [companyPage, setCompanyPage] = useState(1);
   const COMPANY_PAGE_SIZE = 10;
   const [autoRefresh, setAutoRefresh] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const [sentimentHistory, setSentimentHistory] = useState<
+    { date: string; positive: number; neutral: number; negative: number; total: number; net_score: number }[]
+  >([]);
   const [searchResults, setSearchResults] = useState<{ symbol: string; name?: string; exchange?: string }[]>([]);
   const [savedIds, setSavedIds] = useState<string[]>(() => {
     if (typeof window === 'undefined') return [];
@@ -137,6 +141,14 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
       const res = await fetchTrendingNews({ market, category, q: searchQueryRef.current });
       if (reqId !== trendingReqRef.current) return;
       setArticles(res.articles);
+      setLastUpdated(new Date());
+      if (Array.isArray((res as unknown as { sentiment_history?: unknown[] }).sentiment_history)) {
+        setSentimentHistory(
+          (res as unknown as {
+            sentiment_history: { date: string; positive: number; neutral: number; negative: number; total: number; net_score: number }[];
+          }).sentiment_history,
+        );
+      }
       setRetrievedAt(res.retrieved_at);
       setDedupedRemoved(res.deduped_removed);
     } catch (e) {
@@ -289,6 +301,18 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   }, [articles]);
 
   const sentimentSparkline = useMemo(() => {
+    if (sentimentHistory.length > 0) {
+      const len = sentimentHistory.length;
+      const points = sentimentHistory.map((h, idx) => {
+        const x = len > 1 ? (idx / (len - 1)) * 120 : 60;
+        const y = 16 - h.net_score * 12;
+        return { key: h.date, score: h.net_score, total: h.total, x, y };
+      });
+      const hasData = points.some((p) => p.total > 0);
+      const polyline = points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+      const latestScore = points[points.length - 1]?.score ?? 0;
+      return { points, polyline, hasData, latestScore };
+    }
     const days = 7;
     const now = new Date();
     const dayKeys: string[] = [];
@@ -325,7 +349,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
     const polyline = points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
     const latestScore = points[points.length - 1]?.score ?? 0;
     return { points, polyline, hasData, latestScore };
-  }, [articles]);
+  }, [articles, sentimentHistory]);
 
   const drillToCompany = (sym: string) => {
     setSearchResults([]);
@@ -392,6 +416,11 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
               Refresh
             </button>
+            {lastUpdated && (
+              <span className="font-mono text-[11px] text-ink/55">
+                Updated {lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              </span>
+            )}
           </div>
         </div>
 

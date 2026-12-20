@@ -707,7 +707,18 @@ async fn fetch_rss_news(client: &reqwest::Client, url: &str, source: &str, marke
         let pub_date = extract_xml_tag(item, "pubDate")
             .and_then(|d| chrono::DateTime::parse_from_rfc2822(&d).ok())
             .map_or_else(|| retrieved_at.clone(), |dt| dt.with_timezone(&chrono::Utc).to_rfc3339());
-        let summary = extract_xml_tag(item, "description").unwrap_or_default();
+        let raw_summary = extract_xml_tag(item, "description").unwrap_or_default();
+        let mut summary = String::with_capacity(raw_summary.len());
+        let mut in_tag = false;
+        for ch in raw_summary.chars() {
+            match ch {
+                '<' => in_tag = true,
+                '>' => in_tag = false,
+                _ if !in_tag => summary.push(ch),
+                _ => {}
+            }
+        }
+        let summary = summary.split_whitespace().collect::<Vec<_>>().join(" ");
         let sentiment = analyze_sentiment(&title, &summary, false);
         let id = format!("rss:{source}:{}", title.chars().take(48).collect::<String>());
         out.push(NewsArticle {

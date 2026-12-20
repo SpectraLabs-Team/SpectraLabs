@@ -103,6 +103,8 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
 
   // Company News & Impact state
   const [companySymbol, setCompanySymbol] = useState('AAPL');
+  const [companyInput, setCompanyInput] = useState('AAPL');
+  const [companySearchResults, setCompanySearchResults] = useState<{ symbol: string; name?: string; exchange?: string }[]>([]);
   const [companyData, setCompanyData] = useState<CompanyIntelligenceResponse | null>(null);
 
   // Corporate Events state
@@ -225,6 +227,29 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   }, [searchQuery]);
 
   useEffect(() => {
+    const q = companyInput.trim();
+    if (!q || q.toUpperCase() === companySymbol) {
+      setCompanySearchResults([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/paper/market/search?q=${encodeURIComponent(q)}`);
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as { results?: { symbol: string; name?: string; exchange?: string }[] };
+        if (!cancelled) setCompanySearchResults((data.results ?? []).slice(0, 8));
+      } catch {
+        // ignore
+      }
+    }, 200);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [companyInput, companySymbol]);
+
+  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement)?.tagName ?? '')) {
         e.preventDefault();
@@ -252,6 +277,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   const drillToCompany = (sym: string) => {
     setSearchResults([]);
     setCompanySymbol(sym);
+    setCompanyInput(sym);
     setCompanyPage(1);
     setEventsSymbol(sym);
     setArea('company');
@@ -800,12 +826,48 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               ))}
             </div>
             <div className="flex items-center gap-2">
-              <input
-                value={companySymbol}
-                onChange={(e) => setCompanySymbol(e.target.value.toUpperCase())}
-                placeholder="Ticker (e.g. AAPL, TCS.NS)"
-                className="w-40 rounded-lg border border-ink/15 bg-canvas px-2.5 py-1 font-mono text-xs text-ink"
-              />
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const next = companyInput.trim().toUpperCase();
+                  if (next) {
+                    setCompanySearchResults([]);
+                    drillToCompany(next);
+                  }
+                }}
+                className="relative flex items-center gap-2"
+              >
+                <div className="relative">
+                  <input
+                    value={companyInput}
+                    onChange={(e) => setCompanyInput(e.target.value.toUpperCase())}
+                    placeholder="Ticker (e.g. AAPL, TCS.NS)"
+                    className="w-52 rounded-lg border border-ink/15 bg-canvas px-3 py-1.5 font-mono text-xs text-ink"
+                  />
+                  {companySearchResults.length > 0 && (
+                    <div className="absolute left-0 top-full z-20 mt-1 w-72 rounded-xl border border-[#DDE5DF] bg-white p-1 shadow-lg dark:border-ink/15 dark:bg-canvas">
+                      {companySearchResults.map((m) => (
+                        <button
+                          key={m.symbol}
+                          type="button"
+                          onClick={() => {
+                            setCompanySearchResults([]);
+                            drillToCompany(m.symbol);
+                          }}
+                          className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition hover:bg-ink/[0.05]"
+                        >
+                          <span className="font-mono font-semibold text-emerald-900 dark:text-emerald-400">{m.symbol}</span>
+                          <span className="truncate text-[11px] text-ink/70">{m.name ?? m.symbol}</span>
+                          {m.exchange && <span className="shrink-0 rounded bg-ink/[0.06] px-1.5 py-0.5 font-mono text-[9px] text-ink/60">{m.exchange}</span>}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <button type="submit" className="rounded-lg bg-ink px-3.5 py-1.5 text-xs font-medium text-canvas transition hover:opacity-90">
+                  Search
+                </button>
+              </form>
               {onNavigateTab && (
                 <> <button type="submit" className="rounded-lg bg-ink px-3.5 py-1.5 text-xs font-medium text-canvas transition hover:opacity-90">Search</button>
                 <button

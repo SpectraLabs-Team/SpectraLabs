@@ -387,7 +387,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   onClick={() => setMarket(m)}
                   className={cn(
                     'whitespace-nowrap rounded-lg px-2.5 py-1 capitalize transition',
-                    market === m ? 'bg-ink font-semibold text-canvas' : 'text-ink/60 hover:text-ink',
+                    market === m ? 'bg-ink font-semibold text-canvas' : 'border border-ink/15 bg-stone-100/60 text-ink/75 hover:bg-ink/[0.06] hover:text-ink dark:bg-ink/[0.04]',
                   )}
                 >
                   {m === 'all' ? 'All Markets' : m === 'us' ? 'US Markets' : m === 'india' ? 'Indian Markets' : 'Others (Macro & FX)'}

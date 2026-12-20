@@ -112,7 +112,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
     setLoading(true);
     setError(null);
     try {
-      const res = await fetchStocksInNews({ market, sort: stockSort });
+      const res = await fetchStocksInNews({ market: market === 'global' ? 'all' : market, sort: stockSort });
       setStocks(res.stocks);
       setStocksDisclaimer(res.disclaimer);
       setRetrievedAt(res.retrieved_at);

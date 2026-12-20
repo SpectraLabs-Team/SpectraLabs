@@ -248,7 +248,9 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   }, [articles]);
 
   const drillToCompany = (sym: string) => {
+    setSearchResults([]);
     setCompanySymbol(sym);
+    setEventsSymbol(sym);
     setArea('company');
   };
 
@@ -424,8 +426,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
           </div>
 
           <div className="flex items-center justify-between text-[11px] font-mono text-ink/70">
-            <span>{articles.length} deduplicated articles ({dedupedRemoved} duplicate/syndicated items filtered)</span>
-            <span>Delivery: Polling (60s cache)</span>
+            <span>{articles.length} articles</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
@@ -556,7 +557,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
           </div>
 
           {/* Right Sidebar: Sentiment Distribution + Top Mentioned Movers */}
-          <aside className="space-y-4 lg:col-span-4">
+          <aside className="space-y-4 lg:sticky lg:top-4 lg:col-span-4 lg:self-start">
             <div className="rounded-xl border border-ink/15 bg-canvas p-4 shadow-sm">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-ink/70">Market Sentiment</h3>

@@ -302,7 +302,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                 className={cn(
                   'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition',
                   area === t.id
-                    ? 'bg-indigo-600 text-white shadow-sm'
+                    ? 'bg-ink text-canvas shadow-sm'
                     : 'text-ink/65 hover:bg-ink/[0.05] hover:text-ink',
                 )}
               >

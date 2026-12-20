@@ -357,7 +357,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition',
                   area === t.id
                     ? 'bg-ink text-canvas shadow-sm'
-                    : 'text-ink/65 hover:bg-ink/[0.05] hover:text-ink',
+                    : 'border border-ink/15 bg-stone-100/60 text-ink/75 hover:bg-ink/[0.06] hover:text-ink dark:bg-ink/[0.04]',
                 )}
               >
                 <Icon className="h-3.5 w-3.5" />

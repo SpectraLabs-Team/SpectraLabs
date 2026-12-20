@@ -330,7 +330,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                 className={cn(
                   'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition',
                   area === t.id
-                    ? 'bg-ink text-canvas shadow-sm'
+                    ? 'bg-[#1B3D2F] text-white dark:bg-ink dark:text-canvas shadow-sm'
                     : 'text-ink/65 hover:bg-ink/[0.05] hover:text-ink',
                 )}
               >
@@ -421,7 +421,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               </div>
               <button
                 type="submit"
-                className="rounded-lg bg-ink px-3.5 py-1.5 text-xs font-medium text-canvas transition hover:opacity-90"
+                className="rounded-lg bg-[#1B3D2F] px-3.5 py-1.5 text-xs font-medium text-white dark:bg-ink dark:text-canvas transition hover:opacity-90"
               >
                 Search
               </button>
@@ -470,7 +470,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                 <article
                   key={art.id}
                   className={cn(
-                    'rounded-xl border border-ink/15 border-l-4 bg-canvas p-4 shadow-sm transition hover:border-ink/25 hover:shadow-md',
+                    'rounded-xl border border-ink/15 border-l-4 bg-white dark:bg-canvas p-4 shadow-sm transition hover:border-ink/25 hover:shadow-md',
                     art.sentiment.label === 'positive'
                       ? 'border-l-emerald-500'
                       : art.sentiment.label === 'negative'
@@ -530,7 +530,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                 const totalPages = Math.max(1, Math.ceil(filteredCount / PAGE_SIZE));
                 if (totalPages <= 1) return null;
                 return (
-                  <div className="flex items-center justify-between rounded-xl border border-ink/15 bg-canvas px-4 py-2.5 text-xs">
+                  <div className="flex items-center justify-between rounded-xl border border-ink/15 bg-white dark:bg-canvas px-4 py-2.5 text-xs">
                     <span className="font-mono text-ink/70">
                       Page {page} of {totalPages} · {filteredCount} articles
                     </span>
@@ -561,7 +561,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
 
           {/* Right Sidebar: Sentiment Distribution + Top Mentioned Movers */}
           <aside className="space-y-4 lg:sticky lg:top-4 lg:col-span-4 lg:self-start">
-            <div className="rounded-xl border border-ink/15 bg-canvas p-4 shadow-sm">
+            <div className="rounded-xl border border-ink/15 bg-white dark:bg-canvas p-4 shadow-sm">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-ink/70">Market Sentiment</h3>
                 <span className="font-mono text-[11px] text-ink/65">{sentimentStats.total} articles</span>
@@ -603,7 +603,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               )}
             </div>
 
-            <div className="rounded-xl border border-ink/15 bg-canvas p-4 shadow-sm">
+            <div className="rounded-xl border border-ink/15 bg-white dark:bg-canvas p-4 shadow-sm">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-ink/70">Top Mentioned Movers</h3>
                 <span className="font-mono text-[11px] text-ink/65">{stocks.length} tickers</span>
@@ -810,7 +810,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                 className="w-40 rounded-lg border border-ink/15 bg-canvas px-2.5 py-1 font-mono text-xs text-ink"
               />
               {onNavigateTab && (
-                <> <button type="submit" className="rounded-lg bg-ink px-3.5 py-1.5 text-xs font-medium text-canvas transition hover:opacity-90">Search</button>
+                <> <button type="submit" className="rounded-lg bg-[#1B3D2F] px-3.5 py-1.5 text-xs font-medium text-white dark:bg-ink dark:text-canvas transition hover:opacity-90">Search</button>
                 <button
                   type="button"
                   onClick={() => onNavigateTab('research')}
@@ -950,7 +950,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                 ))}
               </div>
               {companyData.articles.length > COMPANY_PAGE_SIZE && (
-                <div className="mt-3 flex items-center justify-between rounded-xl border border-ink/15 bg-canvas px-4 py-2 text-xs">
+                <div className="mt-3 flex items-center justify-between rounded-xl border border-ink/15 bg-white dark:bg-canvas px-4 py-2 text-xs">
                   <span className="font-mono text-ink/70">
                     Page {companyPage} of {Math.ceil(companyData.articles.length / COMPANY_PAGE_SIZE)} · {companyData.articles.length} articles
                   </span>
@@ -1026,7 +1026,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                 onChange={(e) => setEventsSymbol(e.target.value.toUpperCase())}
                 className="w-32 rounded-lg border border-ink/15 bg-canvas px-2.5 py-1 font-mono text-xs text-ink"
               />
-              <button type="button" onClick={() => void loadEvents(eventsSymbol)} className="rounded-lg bg-ink px-3.5 py-1.5 text-xs font-medium text-canvas transition hover:opacity-90">
+              <button type="button" onClick={() => void loadEvents(eventsSymbol)} className="rounded-lg bg-[#1B3D2F] px-3.5 py-1.5 text-xs font-medium text-white dark:bg-ink dark:text-canvas transition hover:opacity-90">
                 Fetch Filings
               </button>
             </div>

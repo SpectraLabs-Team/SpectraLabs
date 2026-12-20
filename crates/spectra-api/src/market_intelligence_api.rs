@@ -683,16 +683,20 @@ async fn get_market_articles(
                 raw.extend(r5);
             }
             "global" => {
-                let (r1, r2, r3, r4) = tokio::join!(
+                let (r1, r2, r3, r4, r5, r6) = tokio::join!(
                     fetch_yahoo_news(&client, "GLD", "Global"),
                     fetch_yahoo_news(&client, "USO", "Global"),
                     fetch_yahoo_news(&client, "^TNX", "Global"),
                     fetch_yahoo_news(&client, "EURUSD=X", "Global"),
+                    fetch_yahoo_news(&client, "^NSEI", "Global"),
+                    fetch_yahoo_news(&client, "INR=X", "Global"),
                 );
                 raw.extend(r1);
                 raw.extend(r2);
                 raw.extend(r3);
                 raw.extend(r4);
+                raw.extend(r5);
+                raw.extend(r6);
             }
             _ => {
                 let (r1, r2, r3, r4, r5, r6) = tokio::join!(

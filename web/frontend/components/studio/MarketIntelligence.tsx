@@ -416,8 +416,8 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
           </div>
 
           {stocksDisclaimer && (
-            <div className="flex items-center gap-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.07] px-3.5 py-2 text-[11px] text-amber-200">
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+            <div className="flex items-center gap-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.07] px-3.5 py-2 text-[11px] text-amber-900 dark:text-amber-200">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
               <span>{stocksDisclaimer}</span>
             </div>
           )}
@@ -529,12 +529,12 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
           {companyData && (
             <div className="space-y-5">
               <div className="grid gap-3 sm:grid-cols-4">
-                <div className="rounded-xl border border-ink/[0.08] bg-canvas/50 p-4">
+                <div className="min-w-0 overflow-hidden rounded-xl border border-ink/[0.08] bg-canvas/50 p-4">
                   <div className="text-[11px] text-ink/55">Company</div>
                   <div className="mt-1 text-sm font-semibold text-ink">{companyData.company_name}</div>
                   <div className="font-mono text-[11px] text-accent">{companyData.symbol} · {companyData.exchange}</div>
                 </div>
-                <div className="rounded-xl border border-ink/[0.08] bg-canvas/50 p-4">
+                <div className="min-w-0 overflow-hidden rounded-xl border border-ink/[0.08] bg-canvas/50 p-4">
                   <div className="text-[11px] text-ink/55">Market Snapshot</div>
                   <div className="mt-1 font-mono text-base font-semibold text-ink">
                     {companyData.snapshot?.price !== null && companyData.snapshot?.price !== undefined
@@ -549,7 +549,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                     </div>
                   )}
                 </div>
-                <div className="rounded-xl border border-ink/[0.08] bg-canvas/50 p-4">
+                <div className="min-w-0 overflow-hidden rounded-xl border border-ink/[0.08] bg-canvas/50 p-4">
                   <div className="text-[11px] text-ink/55">Sentiment Coverage</div>
                   <div className="mt-1 font-mono text-sm font-semibold text-ink">
                     <span className="text-emerald-400">{companyData.sentiment_summary.positive} Pos</span>
@@ -560,7 +560,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   </div>
                   <div className="text-[11px] text-ink/50">{companyData.sentiment_summary.total} recent articles</div>
                 </div>
-                <div className="rounded-xl border border-ink/[0.08] bg-canvas/50 p-4">
+                <div className="min-w-0 overflow-hidden rounded-xl border border-ink/[0.08] bg-canvas/50 p-4">
                   <div className="text-[11px] text-ink/55">Co-Mentioned Peers</div>
                   <div className="mt-1.5 flex flex-wrap gap-1">
                     {companyData.related_companies.length === 0 ? (

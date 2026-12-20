@@ -637,24 +637,58 @@ async fn get_market_articles(
     let client = http_client()?;
     let mut raw = Vec::new();
     if let Some(q) = query.filter(|s| !s.trim().is_empty()) {
-        raw.extend(fetch_yahoo_news(&client, q.trim(), market).await);
-        raw.extend(fetch_finnhub_news(&client, Some(q.trim())).await);
+        let trimmed = q.trim();
+        let mut q_articles = fetch_yahoo_news(&client, trimmed, market).await;
+        if q_articles.is_empty() {
+            if let Some((base, _)) = trimmed.split_once('.') {
+                q_articles = fetch_yahoo_news(&client, base, market).await;
+            }
+        }
+        raw.extend(q_articles);
+        raw.extend(fetch_finnhub_news(&client, Some(trimmed)).await);
     } else {
         match market.to_lowercase().as_str() {
             "india" => {
-                raw.extend(
-                    fetch_yahoo_news(&client, "NIFTY 50 RELIANCE.NS TCS.NS HDFCBANK.NS", "India").await,
+                let (r1, r2, r3, r4) = tokio::join!(
+                    fetch_yahoo_news(&client, "RELIANCE", "India"),
+                    fetch_yahoo_news(&client, "TCS", "India"),
+                    fetch_yahoo_news(&client, "HDFCBANK", "India"),
+                    fetch_yahoo_news(&client, "INFY", "India"),
                 );
-                raw.extend(fetch_yahoo_news(&client, "India stock market NSE BSE RBI", "India").await);
+                raw.extend(r1);
+                raw.extend(r2);
+                raw.extend(r3);
+                raw.extend(r4);
             }
             "us" => {
-                raw.extend(fetch_yahoo_news(&client, "AAPL MSFT NVDA GOOGL SPY", "US").await);
-                raw.extend(fetch_finnhub_news(&client, None).await);
+                let (r1, r2, r3, r4, r5) = tokio::join!(
+                    fetch_yahoo_news(&client, "AAPL", "US"),
+                    fetch_yahoo_news(&client, "MSFT", "US"),
+                    fetch_yahoo_news(&client, "NVDA", "US"),
+                    fetch_yahoo_news(&client, "SPY", "US"),
+                    fetch_finnhub_news(&client, None),
+                );
+                raw.extend(r1);
+                raw.extend(r2);
+                raw.extend(r3);
+                raw.extend(r4);
+                raw.extend(r5);
             }
             _ => {
-                raw.extend(fetch_yahoo_news(&client, "AAPL MSFT NVDA S&P 500", "US").await);
-                raw.extend(fetch_yahoo_news(&client, "RELIANCE.NS TCS.NS NIFTY 50", "India").await);
-                raw.extend(fetch_finnhub_news(&client, None).await);
+                let (r1, r2, r3, r4, r5, r6) = tokio::join!(
+                    fetch_yahoo_news(&client, "AAPL", "US"),
+                    fetch_yahoo_news(&client, "MSFT", "US"),
+                    fetch_yahoo_news(&client, "NVDA", "US"),
+                    fetch_yahoo_news(&client, "RELIANCE", "India"),
+                    fetch_yahoo_news(&client, "TCS", "India"),
+                    fetch_finnhub_news(&client, None),
+                );
+                raw.extend(r1);
+                raw.extend(r2);
+                raw.extend(r3);
+                raw.extend(r4);
+                raw.extend(r5);
+                raw.extend(r6);
             }
         }
     }
@@ -962,7 +996,19 @@ async fn fetch_sec_filings_for_symbol(client: &reqwest::Client, symbol: &str) ->
         let date = dates.get(i).and_then(|v| v.as_str()).unwrap_or("").to_string();
         let acc = accs.get(i).and_then(|v| v.as_str()).unwrap_or("").replace('-', "");
         let doc = docs.and_then(|d| d.get(i)).and_then(|v| v.as_str()).unwrap_or("");
-        let desc = descs.and_then(|d| d.get(i)).and_then(|v| v.as_str()).unwrap_or(form);
+        let raw_desc = descs.and_then(|d| d.get(i)).and_then(|v| v.as_str()).unwrap_or("").trim();
+        let desc = if raw_desc.is_empty() {
+            match form {
+                "8-K" => "Current Report",
+                "10-K" => "Annual Report",
+                "10-Q" => "Quarterly Report",
+                "4" => "Insider Ownership Change",
+                "DEF 14A" => "Proxy Statement",
+                _ => form,
+            }
+        } else {
+            raw_desc
+        };
         let url = format!("https://www.sec.gov/Archives/edgar/data/{cik_int}/{acc}/{doc}");
         events.push(CorporateEventItem {
             id: format!("sec-{acc}"),

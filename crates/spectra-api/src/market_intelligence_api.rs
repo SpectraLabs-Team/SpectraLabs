@@ -947,7 +947,25 @@ pub struct CompanyIntelQuery {
 
 async fn fetch_sec_filings_for_symbol(client: &reqwest::Client, symbol: &str) -> Vec<CorporateEventItem> {
     let upper = symbol.trim().to_uppercase();
-    if indian_exchange_suffix(&upper).is_some() || upper.starts_with('^') {
+    if indian_exchange_suffix(&upper).is_some() {
+        let base = upper.split('.').next().unwrap_or(&upper);
+        let items =
+            fetch_yahoo_news(client, &format!("{base} India NSE announcement earnings"), "India").await;
+        return items
+            .into_iter()
+            .take(10)
+            .map(|art| CorporateEventItem {
+                id: art.id,
+                symbol: upper.clone(),
+                event_type: "NSE/BSE".to_string(),
+                title: art.title,
+                filing_date: art.published_at.chars().take(10).collect(),
+                source: art.source,
+                url: art.url,
+            })
+            .collect();
+    }
+    if upper.starts_with('^') {
         return Vec::new();
     }
     let Ok(tickers_resp) = client.get("https://www.sec.gov/files/company_tickers.json").send().await else {

@@ -85,7 +85,7 @@ export function WorkspaceGuide({ tab }: { tab: StudioTab }) {
           <button
             type="button"
             onClick={() => startPageTour(tab)}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-accent/30 bg-accent/10 px-2.5 py-1 text-[11px] font-semibold text-accent transition hover:bg-accent/20"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-ink px-2.5 py-1 text-[11px] font-semibold text-canvas transition hover:opacity-90"
             title="Start interactive spotlight tour for this tab"
           >
             <MapPinned className="h-3.5 w-3.5" aria-hidden />

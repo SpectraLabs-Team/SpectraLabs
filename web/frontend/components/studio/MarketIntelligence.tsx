@@ -869,7 +869,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                 </button>
               </form>
               {onNavigateTab && (
-                <> <button type="submit" className="rounded-lg bg-ink px-3.5 py-1.5 text-xs font-medium text-canvas transition hover:opacity-90">Search</button>
+                <>
                 <button
                   type="button"
                   onClick={() => onNavigateTab('research')}

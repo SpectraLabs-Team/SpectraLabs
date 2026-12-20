@@ -436,7 +436,7 @@ async fn fetch_yahoo_news(client: &reqwest::Client, query: &str, market_hint: &s
         "https://query1.finance.yahoo.com/v1/finance/search?q={}&quotesCount=6&newsCount=20",
         urlencoding_encode(query)
     );
-    let Ok(resp) = client.get(&url).send().await else {
+    let Ok(resp) = client.get(&url).timeout(std::time::Duration::from_secs(5)).send().await else {
         return Vec::new();
     };
     if !resp.status().is_success() {
@@ -471,6 +471,14 @@ async fn fetch_yahoo_news(client: &reqwest::Client, query: &str, market_hint: &s
             for (idx, t) in tickers.iter().enumerate() {
                 if let Some(sym) = t.as_str() {
                     let upper = sym.trim().to_uppercase();
+                    if upper.is_empty()
+                        || upper.len() > 12
+                        || !upper
+                            .chars()
+                            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '^' | '='))
+                    {
+                        continue;
+                    }
                     if matches!(upper.as_str(), "GOOGN" | "ANT") {
                         continue;
                     }
@@ -538,7 +546,7 @@ async fn fetch_finnhub_news(client: &reqwest::Client, symbol: Option<&str>) -> V
         }
         None => format!("https://finnhub.io/api/v1/news?category=general&token={}", api_key.trim()),
     };
-    let Ok(resp) = client.get(&url).send().await else {
+    let Ok(resp) = client.get(&url).timeout(std::time::Duration::from_secs(5)).send().await else {
         return Vec::new();
     };
     if !resp.status().is_success() {
@@ -1260,7 +1268,7 @@ async fn compute_news_impact(
         "https://query1.finance.yahoo.com/v8/finance/chart/{}?interval=1h&range=1mo",
         urlencoding_encode(symbol)
     );
-    let Ok(resp) = client.get(&url).send().await else {
+    let Ok(resp) = client.get(&url).timeout(std::time::Duration::from_secs(5)).send().await else {
         return Vec::new();
     };
     if !resp.status().is_success() {

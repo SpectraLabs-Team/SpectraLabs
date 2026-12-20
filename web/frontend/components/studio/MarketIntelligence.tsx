@@ -331,8 +331,21 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search ticker or topic…"
-                  className="rounded-lg border border-ink/15 bg-canvas py-1.5 pl-8 pr-3 text-xs text-ink placeholder:text-ink/45 focus:border-sky-500/60 focus:outline-none"
+                  className="rounded-lg border border-ink/15 bg-canvas py-1.5 pl-8 pr-7 text-xs text-ink placeholder:text-ink/45 focus:border-sky-500/60 focus:outline-none"
                 />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setPage(1);
+                    }}
+                    className="absolute right-2 top-1.5 text-xs text-ink/50 hover:text-ink"
+                  >
+                    ×
+                  </button>
+                )}
               </div>
               <button
                 type="submit"
@@ -435,8 +448,8 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                         </button>
                       ))}
                     </div>
-                    <div className="font-mono text-[10px] text-ink/65">
-                      Published: {new Date(art.published_at).toLocaleString()} · Retrieved: {new Date(art.retrieved_at).toLocaleTimeString()}
+                    <div className="font-mono text-[11px] text-ink/70" title={new Date(art.published_at).toLocaleString()}>
+                      {new Date(art.published_at).toLocaleDateString()} · {new Date(art.published_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </div>
                   </div>
                 </article>

@@ -522,7 +522,14 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               </div>
               {sentimentStats.total > 0 ? (
                 <>
-                  <div className="mt-3 flex h-2.5 w-full overflow-hidden rounded-full bg-ink/10">
+                  <p className="mt-2 text-xs text-ink/75">
+                    {sentimentStats.positive > sentimentStats.negative
+                      ? `Bullish tilt · ${Math.round((sentimentStats.positive / sentimentStats.total) * 100)}% positive`
+                      : sentimentStats.negative > sentimentStats.positive
+                        ? `Bearish tilt · ${Math.round((sentimentStats.negative / sentimentStats.total) * 100)}% negative`
+                        : `Balanced / Neutral · ${Math.round((sentimentStats.neutral / sentimentStats.total) * 100)}% neutral`}
+                  </p>
+                  <div className="mt-2.5 flex h-2.5 w-full overflow-hidden rounded-full bg-ink/10">
                     <div
                       className="bg-emerald-500 transition-all"
                       style={{ width: `${(sentimentStats.positive / sentimentStats.total) * 100}%` }}
@@ -598,7 +605,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                           {watchedSymbols.includes(row.symbol) ? '✓ Watching' : '+ Watch'}
                         </button>
                         <div>
-                          <div className="text-ink/80">{row.mentions}x</div>
+                          <div className="text-ink/80">{row.mentions} mentions</div>
                           {row.change_pct != null && (
                             <div className={row.change_pct >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}>
                               {row.change_pct >= 0 ? '+' : ''}{row.change_pct.toFixed(2)}%

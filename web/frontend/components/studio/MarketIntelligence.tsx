@@ -77,6 +77,15 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   const COMPANY_PAGE_SIZE = 10;
   const [autoRefresh, setAutoRefresh] = useState(false);
   const [searchResults, setSearchResults] = useState<{ symbol: string; name?: string; exchange?: string }[]>([]);
+  const [savedIds, setSavedIds] = useState<string[]>(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const raw = window.localStorage.getItem('mathvest_intel_saved');
+      return raw ? (JSON.parse(raw) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
   const [watchedSymbols, setWatchedSymbols] = useState<string[]>(() => {
     if (typeof window === 'undefined') return [];
     try {
@@ -509,6 +518,9 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                           <span className="font-semibold text-emerald-900 dark:text-emerald-400">{art.source}</span>
                           <span>·</span>
                           <span>{new Date(art.published_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                          {Date.now() - new Date(art.published_at).getTime() < 7_200_000 && (
+                            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[9.5px] font-semibold text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">Breaking</span>
+                          )}
                         </div>
                         <SentimentBadge label={art.sentiment.label} confidence={art.sentiment.confidence} />
                       </div>
@@ -1135,7 +1147,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
           {providers ? (
             <div className="space-y-2.5">
               {providers.providers.map((p) => (
-                <div key={p.id} className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-canvas p-3.5 text-xs">
+                <div key={p.id} className={cn('flex flex-wrap items-start justify-between gap-3 rounded-xl border p-3.5 text-xs shadow-sm dark:bg-canvas', p.status === 'active' ? 'border-emerald-300/70 bg-emerald-50/40 dark:border-emerald-500/30' : 'border-[#DDE5DF] bg-white dark:border-ink/15')}>
                   <div>
                     <div className="font-semibold text-ink">{p.name}</div>
                     <div className="mt-0.5 text-[11px] text-ink/60">{p.note}</div>

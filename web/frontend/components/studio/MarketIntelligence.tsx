@@ -520,8 +520,9 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
           </div>
 
           {/* Right Sidebar: Sentiment Distribution + Top Mentioned Movers */}
-          <aside className="space-y-4 lg:col-span-4">
-            <div className="rounded-xl border border-ink/15 bg-canvas p-4 shadow-sm">
+          <aside className="lg:sticky lg:top-4 lg:col-span-4 lg:self-start">
+            <div className="divide-y divide-[#DDE5DF] rounded-2xl border border-[#DDE5DF] bg-white shadow-sm dark:divide-ink/10 dark:border-ink/15 dark:bg-canvas">
+            <div className="p-5">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-ink/70">Market Sentiment</h3>
                 <span className="font-mono text-[11px] text-ink/65">{sentimentStats.total} articles</span>
@@ -563,7 +564,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               )}
             </div>
 
-            <div className="rounded-xl border border-ink/15 bg-canvas p-4 shadow-sm">
+            <div className="p-5">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-ink/70">Top Mentioned Movers</h3>
                 <span className="font-mono text-[11px] text-ink/65">{stocks.length} tickers</span>
@@ -624,6 +625,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   ))}
                 </div>
               )}
+            </div>
             </div>
           </aside>
         </div>

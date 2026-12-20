@@ -1074,7 +1074,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   <div className="font-mono text-[11px] text-emerald-900 dark:text-emerald-400">{companyData.symbol} · {companyData.exchange}</div>
                 </div>
                 <div className="rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-canvas p-4">
-                  <div className="flex items-center gap-1.5 text-[11px] text-ink/70"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />Market Snapshot</div>
+                  <div className="flex items-center gap-1.5 text-[11px] text-ink/70"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />Market Snapshot · Yahoo Quote</div>
                   <div className="mt-1 font-mono text-base font-semibold text-ink">
                     {companyData.snapshot?.price !== null && companyData.snapshot?.price !== undefined
                       ? companyData.snapshot.currency === 'INR'
@@ -1190,6 +1190,11 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               </div>
 
               {/* Company Headlines */}
+              {companyData.articles.length === 0 && (
+                <div className="rounded-xl border border-dashed border-ink/15 p-6 text-center text-xs text-ink/70">
+                  No recent articles found for {companyData.symbol}.
+                </div>
+              )}
               {companyData.articles.length > 0 && (
               <div className="rounded-2xl border border-[#DDE5DF] bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-canvas">
               <div className="grid gap-3 md:grid-cols-2">

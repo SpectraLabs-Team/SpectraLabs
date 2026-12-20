@@ -294,7 +294,7 @@ export const WORKSPACES: Record<StudioTab, WorkspaceGuide> = {
     steps: [
       'Filter Live Market Pulse by market (All, US, India, Others Macro & FX), sentiment, or live ticker search.',
       'Use Top Mentioned Movers in the sidebar to + Watch tickers or drill into Company Deep-Dive.',
-      'Inspect Company Deep-Dive for ticker news, 1-day price/volume windows, and on-demand SEC EDGAR / NSE filings.',
+      'Inspect Company Deep-Dive for ticker news, 1-day price/volume windows, and on-demand US SEC EDGAR filings.',
     ],
     inputs: ['Market filter, sentiment pill, live ticker/company search, or quick-select chip.'],
     controls: ['Live 60s: toggles auto-refresh.', 'Sentiment pills: filter Good / Neutral / Bad.', 'Fetch Filings: loads SEC EDGAR or NSE announcements on demand.'],

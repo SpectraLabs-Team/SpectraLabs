@@ -74,6 +74,8 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   const [category, setCategory] = useState('All');
   const [sentimentFilter, setSentimentFilter] = useState<'all' | 'positive' | 'neutral' | 'negative'>('all');
   const [page, setPage] = useState(1);
+  const [companyPage, setCompanyPage] = useState(1);
+  const COMPANY_PAGE_SIZE = 10;
   const [autoRefresh, setAutoRefresh] = useState(false);
   const [searchResults, setSearchResults] = useState<{ symbol: string; name?: string; exchange?: string }[]>([]);
   const [watchedSymbols, setWatchedSymbols] = useState<string[]>(() => {
@@ -250,6 +252,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   const drillToCompany = (sym: string) => {
     setSearchResults([]);
     setCompanySymbol(sym);
+    setCompanyPage(1);
     setEventsSymbol(sym);
     setArea('company');
   };
@@ -930,7 +933,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
 
               {/* Company Headlines */}
               <div className="grid gap-3 md:grid-cols-2">
-                {companyData.articles.map((art) => (
+                {companyData.articles.slice((companyPage - 1) * COMPANY_PAGE_SIZE, companyPage * COMPANY_PAGE_SIZE).map((art) => (
                   <div key={art.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink/15 bg-canvas shadow-sm p-3.5 text-xs">
                     <div className="space-y-1 flex-1 min-w-[240px]">
                       <div className="flex items-center gap-2 text-[11px] text-ink/70">
@@ -946,6 +949,31 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   </div>
                 ))}
               </div>
+              {companyData.articles.length > COMPANY_PAGE_SIZE && (
+                <div className="mt-3 flex items-center justify-between rounded-xl border border-ink/15 bg-canvas px-4 py-2 text-xs">
+                  <span className="font-mono text-ink/70">
+                    Page {companyPage} of {Math.ceil(companyData.articles.length / COMPANY_PAGE_SIZE)} · {companyData.articles.length} articles
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={companyPage <= 1}
+                      onClick={() => setCompanyPage((p) => Math.max(1, p - 1))}
+                      className="rounded-lg border border-ink/15 px-3 py-1 font-medium text-ink transition hover:bg-ink/[0.05] disabled:opacity-40"
+                    >
+                      Prev
+                    </button>
+                    <button
+                      type="button"
+                      disabled={companyPage >= Math.ceil(companyData.articles.length / COMPANY_PAGE_SIZE)}
+                      onClick={() => setCompanyPage((p) => Math.min(Math.ceil(companyData.articles.length / COMPANY_PAGE_SIZE), p + 1))}
+                      className="rounded-lg border border-ink/15 px-3 py-1 font-medium text-ink transition hover:bg-ink/[0.05] disabled:opacity-40"
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>

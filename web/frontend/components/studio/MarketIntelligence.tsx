@@ -1003,7 +1003,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               <div className="rounded-2xl border border-[#DDE5DF] bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-canvas">
               <div className="grid gap-3 md:grid-cols-2">
                 {companyData.articles.slice((companyPage - 1) * COMPANY_PAGE_SIZE, companyPage * COMPANY_PAGE_SIZE).map((art) => (
-                  <div key={art.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#F5F4F0] p-3.5 text-xs transition hover:bg-[#ECEAE4] dark:bg-ink/[0.04]">
+                  <div key={art.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-stone-100 p-3.5 text-xs transition hover:bg-stone-200/70 dark:bg-ink/[0.04]">
                     <div className="space-y-1 flex-1 min-w-[240px]">
                       <div className="flex items-center gap-2 text-[11px] text-ink/70">
                         <span className="font-semibold text-emerald-900 dark:text-emerald-400">{art.source}</span>

@@ -286,7 +286,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               className={cn(
                 'inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition',
                 autoRefresh
-                  ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-900 dark:text-emerald-300'
+                  ? 'border-emerald-500/40 bg-[#E8F0EB] dark:bg-emerald-500/15 text-emerald-900 dark:text-emerald-300'
                   : 'border-ink/15 text-ink/70 hover:border-ink/30',
               )}
               title="Toggle 60s auto-refresh"
@@ -361,7 +361,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   onClick={() => setMarket(m)}
                   className={cn(
                     'whitespace-nowrap rounded-lg px-2.5 py-1 capitalize transition',
-                    market === m ? 'bg-emerald-500/15 font-semibold text-emerald-900 dark:text-emerald-300' : 'text-ink/60 hover:text-ink',
+                    market === m ? 'bg-[#E8F0EB] dark:bg-emerald-500/15 font-semibold text-emerald-900 dark:text-emerald-300' : 'text-ink/60 hover:text-ink',
                   )}
                 >
                   {m === 'all' ? 'All Markets' : m === 'us' ? 'US Markets' : m === 'india' ? 'Indian Markets' : 'Others (Macro & FX)'}
@@ -445,10 +445,10 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   'rounded-lg border px-2.5 py-1 text-[11px] font-medium capitalize transition',
                   sentimentFilter === s
                     ? s === 'positive'
-                      ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-800 dark:text-emerald-300'
+                      ? 'border-emerald-500/40 bg-[#E8F0EB] dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-800 dark:text-emerald-300'
                       : s === 'negative'
                         ? 'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-800 dark:text-rose-300'
-                        : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-900 dark:text-emerald-300'
+                        : 'border-emerald-500/40 bg-[#E8F0EB] dark:bg-emerald-500/15 text-emerald-900 dark:text-emerald-300'
                     : 'border-ink/10 text-ink/65 hover:border-ink/25 hover:text-ink',
                 )}
               >
@@ -644,7 +644,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                           className={cn(
                             'rounded border px-1.5 py-0.5 text-[10px] font-medium transition',
                             watchedSymbols.includes(row.symbol)
-                              ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-900 dark:text-emerald-300'
+                              ? 'border-emerald-500/40 bg-[#E8F0EB] dark:bg-emerald-500/15 text-emerald-900 dark:text-emerald-300'
                               : 'border-ink/15 text-ink/65 hover:border-ink/30 hover:text-ink',
                           )}
                         >
@@ -681,7 +681,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   onClick={() => setMarket(m)}
                   className={cn(
                     'whitespace-nowrap rounded-lg px-2.5 py-1 capitalize transition',
-                    market === m ? 'bg-emerald-500/15 font-semibold text-emerald-900 dark:text-emerald-300' : 'text-ink/60 hover:text-ink',
+                    market === m ? 'bg-[#E8F0EB] dark:bg-emerald-500/15 font-semibold text-emerald-900 dark:text-emerald-300' : 'text-ink/60 hover:text-ink',
                   )}
                 >
                   {m === 'all' ? 'All Markets' : m === 'us' ? 'US' : 'India (NSE/BSE)'}
@@ -794,7 +794,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   className={cn(
                     'rounded-lg border px-2.5 py-1 font-mono text-[11px] transition',
                     companySymbol === sym
-                      ? 'border-accent bg-emerald-500/15 text-emerald-900 dark:text-emerald-300'
+                      ? 'border-accent bg-[#E8F0EB] dark:bg-emerald-500/15 text-emerald-900 dark:text-emerald-300'
                       : 'border-ink/10 text-ink/65 hover:text-ink',
                   )}
                 >
@@ -912,7 +912,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                                   className={cn(
                                     'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-semibold',
                                     w.window_return_pct >= 0
-                                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+                                      ? 'bg-[#E8F0EB] dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
                                       : 'bg-rose-500/15 text-rose-700 dark:text-rose-400',
                                   )}
                                 >

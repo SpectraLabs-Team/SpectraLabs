@@ -109,15 +109,15 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   // Stocks in News state
   const [stockSort, setStockSort] = useState<'mentions' | 'positive' | 'negative'>('mentions');
   const [showAllMovers, setShowAllMovers] = useState(false);
-
-  useEffect(() => {
-    setEvents([]);
-  }, [companySymbol]);
   const [stocks, setStocks] = useState<StockInNewsRow[]>([]);
   const [stocksDisclaimer, setStocksDisclaimer] = useState('');
 
   // Company News & Impact state
   const [companySymbol, setCompanySymbol] = useState('AAPL');
+
+  useEffect(() => {
+    setEvents([]);
+  }, [companySymbol]);
   const [companyInput, setCompanyInput] = useState('AAPL');
   const [companySearchResults, setCompanySearchResults] = useState<{ symbol: string; name?: string; exchange?: string }[]>([]);
   const [companyData, setCompanyData] = useState<CompanyIntelligenceResponse | null>(null);

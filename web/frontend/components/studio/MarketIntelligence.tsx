@@ -88,10 +88,12 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
     }
   });
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchQueryRef = useRef('');
   const trendingReqRef = useRef(0);
   const companyReqRef = useRef(0);
   const PAGE_SIZE = 20;
   const [searchQuery, setSearchQuery] = useState('');
+  searchQueryRef.current = searchQuery;
   const [articles, setArticles] = useState<NewsArticle[]>([]);
   const [retrievedAt, setRetrievedAt] = useState<string | null>(null);
   const [dedupedRemoved, setDedupedRemoved] = useState(0);
@@ -119,7 +121,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
     setLoading(true);
     setError(null);
     try {
-      const res = await fetchTrendingNews({ market, category, q: searchQuery });
+      const res = await fetchTrendingNews({ market, category, q: searchQueryRef.current });
       if (reqId !== trendingReqRef.current) return;
       setArticles(res.articles);
       setRetrievedAt(res.retrieved_at);
@@ -129,7 +131,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
     } finally {
       setLoading(false);
     }
-  }, [market, category, searchQuery]);
+  }, [market, category]);
 
   const loadStocks = useCallback(async () => {
     setLoading(true);

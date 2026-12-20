@@ -868,7 +868,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               </div>
 
               {/* Company Headlines */}
-              <div className="space-y-2.5">
+              <div className="grid gap-3 md:grid-cols-2">
                 {companyData.articles.map((art) => (
                   <div key={art.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink/15 bg-canvas shadow-sm p-3.5 text-xs">
                     <div className="space-y-1 flex-1 min-w-[240px]">

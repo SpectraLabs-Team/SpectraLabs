@@ -131,42 +131,67 @@ export function Hero() {
       </motion.div>
 
 
-      {/* Subtle Red & Green Candlestick Chart Overlay on Bull (Right) Side */}
+      {/* Full-Width Subtle Red & Green Candlestick Chart Backdrop */}
       <svg
         aria-hidden="true"
-        viewBox="0 0 480 180"
+        viewBox="0 0 1440 600"
+        preserveAspectRatio="xMidYMid slice"
         fill="none"
-        className="pointer-events-none absolute right-[4%] top-[15%] -z-10 hidden w-[40%] max-w-[520px] opacity-55 lg:block"
+        className="pointer-events-none absolute inset-0 -z-20 h-full w-full opacity-40"
       >
+        {/* Subtle quant grid */}
+        <g stroke="rgba(255,255,255,0.035)" strokeWidth="1">
+          {[120, 220, 320, 420, 520].map((y) => (
+            <line key={y} x1="0" y1={y} x2="1440" y2={y} />
+          ))}
+          {[180, 360, 540, 720, 900, 1080, 1260].map((x) => (
+            <line key={x} x1={x} y1="60" x2={x} y2="560" />
+          ))}
+        </g>
+        {/* Smooth gold trendline */}
         <path
-          d="M10 135 Q 110 148, 200 105 T 360 65 T 470 30"
-          stroke="rgba(212,175,55,0.28)"
+          d="M 40 310 Q 260 220, 480 340 T 920 260 T 1400 110"
+          stroke="rgba(212,175,55,0.22)"
           strokeWidth="1.5"
           fill="none"
         />
         {[
-          { x: 24, y1: 110, y2: 152, by: 120, bh: 22, up: false },
-          { x: 52, y1: 118, y2: 158, by: 126, bh: 24, up: false },
-          { x: 80, y1: 105, y2: 145, by: 114, bh: 20, up: true },
-          { x: 108, y1: 112, y2: 148, by: 120, bh: 18, up: false },
-          { x: 136, y1: 95, y2: 135, by: 102, bh: 24, up: true },
-          { x: 164, y1: 88, y2: 125, by: 96, bh: 20, up: true },
-          { x: 192, y1: 94, y2: 132, by: 102, bh: 18, up: false },
-          { x: 220, y1: 78, y2: 118, by: 86, bh: 22, up: true },
-          { x: 248, y1: 68, y2: 110, by: 76, bh: 24, up: true },
-          { x: 276, y1: 75, y2: 112, by: 82, bh: 18, up: false },
-          { x: 304, y1: 58, y2: 98, by: 66, bh: 22, up: true },
-          { x: 332, y1: 50, y2: 88, by: 58, bh: 20, up: true },
-          { x: 360, y1: 56, y2: 92, by: 64, bh: 16, up: false },
-          { x: 388, y1: 38, y2: 78, by: 46, bh: 22, up: true },
-          { x: 416, y1: 28, y2: 68, by: 36, bh: 24, up: true },
-          { x: 444, y1: 18, y2: 56, by: 26, bh: 20, up: true },
+          { x: 60, y1: 270, y2: 345, by: 285, bh: 40, up: true },
+          { x: 105, y1: 250, y2: 325, by: 265, bh: 38, up: true },
+          { x: 150, y1: 235, y2: 310, by: 250, bh: 35, up: false },
+          { x: 195, y1: 245, y2: 330, by: 260, bh: 45, up: false },
+          { x: 240, y1: 260, y2: 350, by: 278, bh: 42, up: false },
+          { x: 285, y1: 280, y2: 375, by: 298, bh: 48, up: false },
+          { x: 330, y1: 295, y2: 385, by: 312, bh: 40, up: true },
+          { x: 375, y1: 310, y2: 405, by: 328, bh: 46, up: false },
+          { x: 420, y1: 330, y2: 420, by: 348, bh: 42, up: false },
+          { x: 465, y1: 320, y2: 410, by: 335, bh: 38, up: true },
+          { x: 510, y1: 305, y2: 390, by: 322, bh: 36, up: false },
+          { x: 555, y1: 290, y2: 375, by: 308, bh: 40, up: true },
+          { x: 600, y1: 275, y2: 360, by: 292, bh: 38, up: true },
+          { x: 645, y1: 285, y2: 365, by: 300, bh: 34, up: false },
+          { x: 690, y1: 265, y2: 345, by: 280, bh: 38, up: true },
+          { x: 735, y1: 250, y2: 330, by: 265, bh: 36, up: true },
+          { x: 780, y1: 260, y2: 335, by: 275, bh: 32, up: false },
+          { x: 825, y1: 240, y2: 318, by: 255, bh: 38, up: true },
+          { x: 870, y1: 225, y2: 300, by: 240, bh: 36, up: true },
+          { x: 915, y1: 235, y2: 308, by: 250, bh: 30, up: false },
+          { x: 960, y1: 210, y2: 285, by: 225, bh: 38, up: true },
+          { x: 1005, y1: 195, y2: 268, by: 210, bh: 36, up: true },
+          { x: 1050, y1: 205, y2: 275, by: 220, bh: 30, up: false },
+          { x: 1095, y1: 180, y2: 252, by: 195, bh: 38, up: true },
+          { x: 1140, y1: 162, y2: 235, by: 178, bh: 36, up: true },
+          { x: 1185, y1: 170, y2: 240, by: 185, bh: 30, up: false },
+          { x: 1230, y1: 145, y2: 218, by: 160, bh: 38, up: true },
+          { x: 1275, y1: 128, y2: 200, by: 142, bh: 36, up: true },
+          { x: 1320, y1: 112, y2: 182, by: 126, bh: 36, up: true },
+          { x: 1365, y1: 95, y2: 165, by: 110, bh: 34, up: true },
         ].map((c) => {
           const color = c.up ? '#10B981' : '#EF4444';
           return (
             <g key={c.x}>
-              <line x1={c.x + 5} y1={c.y1} x2={c.x + 5} y2={c.y2} stroke={color} strokeWidth="1.2" strokeOpacity="0.65" />
-              <rect x={c.x} y={c.by} width="10" height={c.bh} rx="1.5" fill={color} fillOpacity="0.45" stroke={color} strokeOpacity="0.8" strokeWidth="1" />
+              <line x1={c.x + 7} y1={c.y1} x2={c.x + 7} y2={c.y2} stroke={color} strokeWidth="1.3" strokeOpacity="0.55" />
+              <rect x={c.x} y={c.by} width="14" height={c.bh} rx="2" fill={color} fillOpacity="0.32" stroke={color} strokeOpacity="0.7" strokeWidth="1" />
             </g>
           );
         })}

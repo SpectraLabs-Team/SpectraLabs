@@ -188,7 +188,9 @@ pub(crate) async fn get_all(State(st): State<AppState>, Extension(id): Extension
             Ok(row) => {
                 out.insert(key.name().to_string(), state_view(key, row));
             }
-            Err(e) => return db_error(&e),
+            Err(_) => {
+                return to_json(200, &json!({"workspace_id": ws, "state": {}, "degraded": true}));
+            }
         }
     }
     to_json(200, &json!({"workspace_id": ws, "state": out}))

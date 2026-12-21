@@ -184,6 +184,18 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
   // Execution state (Task 3, 4, 6)
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [screenResult, setScreenResult] = useState<ScreenResult | null>(null);
+  const filteredMatches = useMemo(() => {
+    if (!screenResult) return [];
+    const maxPeNum = parseFloat(maxPe);
+    const rsiMinNum = parseFloat(rsiMin);
+    const rsiMaxNum = parseFloat(rsiMax);
+    return screenResult.matches.filter((m) => {
+      if (!Number.isNaN(maxPeNum) && m.pe_ratio != null && m.pe_ratio > maxPeNum) return false;
+      if (!Number.isNaN(rsiMinNum) && m.rsi_14 != null && m.rsi_14 < rsiMinNum) return false;
+      if (!Number.isNaN(rsiMaxNum) && m.rsi_14 != null && m.rsi_14 > rsiMaxNum) return false;
+      return true;
+    });
+  }, [screenResult, maxPe, rsiMin, rsiMax]);
   const [matchPage, setMatchPage] = useState(1);
   const MATCHES_PER_PAGE = 20;
   const [filterDrawerOpen, setFilterDrawerOpen] = useState<boolean>(true);
@@ -1036,7 +1048,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                     Screen Matches
                     {screenResult && (
                       <span className="rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 text-xs font-mono text-emerald-900 dark:text-emerald-400">
-                        {screenResult.matches.length} matches
+                        {filteredMatches.length} matches
                       </span>
                     )}
                   </h2>
@@ -1065,7 +1077,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                   <Compass className="mx-auto h-8 w-8 text-ink/20 mb-2" />
                   No screen run executed yet. Configure your filters on the left and click &quot;Run Screener&quot;.
                 </div>
-              ) : screenResult.matches.length === 0 ? (
+              ) : filteredMatches.length === 0 ? (
                 <div className="p-8 text-center text-xs text-ink/40">
                   <Filter className="mx-auto h-8 w-8 text-ink/20 mb-2" />
                   No candidates passed the screen criteria. Try loosening technical or fundamental thresholds.
@@ -1086,16 +1098,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-ink/[0.06]">
-                      {screenResult.matches
-                        .filter((m) => {
-                          const maxPeNum = parseFloat(maxPe);
-                          const rsiMinNum = parseFloat(rsiMin);
-                          const rsiMaxNum = parseFloat(rsiMax);
-                          if (!Number.isNaN(maxPeNum) && m.pe_ratio != null && m.pe_ratio > maxPeNum) return false;
-                          if (!Number.isNaN(rsiMinNum) && m.rsi_14 != null && m.rsi_14 < rsiMinNum) return false;
-                          if (!Number.isNaN(rsiMaxNum) && m.rsi_14 != null && m.rsi_14 > rsiMaxNum) return false;
-                          return true;
-                        })
+                      {filteredMatches
                         .slice((matchPage - 1) * MATCHES_PER_PAGE, matchPage * MATCHES_PER_PAGE)
                         .map((m) => {
                         const isStarred = watchlist.includes(m.symbol);
@@ -1142,8 +1145,8 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                       })}
                     </tbody>
                   </table>
-                  {screenResult.matches.length > MATCHES_PER_PAGE && (() => {
-                    const total = screenResult.matches.length;
+                  {filteredMatches.length > MATCHES_PER_PAGE && (() => {
+                    const total = filteredMatches.length;
                     const totalPages = Math.ceil(total / MATCHES_PER_PAGE);
                     const start = (matchPage - 1) * MATCHES_PER_PAGE + 1;
                     const end = Math.min(matchPage * MATCHES_PER_PAGE, total);

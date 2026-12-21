@@ -384,7 +384,7 @@ export function PreMarketIntelligenceCard() {
   }, [positions.length, stats.netValue, data]);
 
   return (
-    <GlassCard className="overflow-hidden border-accent/20 p-5">
+    <GlassCard className="overflow-hidden !bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-5">
       {/* Header bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 pb-4">
         <div className="flex items-center gap-2.5">

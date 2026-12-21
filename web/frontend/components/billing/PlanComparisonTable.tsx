@@ -75,9 +75,12 @@ export function PlanComparisonTable({
               <th className="py-4 px-5 text-xs font-semibold text-ink/50 uppercase tracking-wider w-1/3">
                 Feature / Quota
               </th>
-              <th className="py-4 px-4 text-center w-1/6">
+              <th
+                onClick={() => setSelectedTier('free')}
+                className={`cursor-pointer py-4 px-4 text-center w-1/6 transition-colors ${selectedTier === 'free' ? 'bg-emerald-50/50 border-x border-emerald-900/20' : 'hover:bg-ink/[0.02]'}`}
+              >
                 <div className="font-bold text-ink">Free Starter</div>
-                <div className="text-[11px] text-ink/50 mt-0.5">₹0 / month</div>
+                <div className="text-[11px] text-ink/50 mt-0.5">{annual ? '₹0 / year' : '₹0 / month'}</div>
               </th>
               <th
                 onClick={() => setSelectedTier('plus')}
@@ -89,11 +92,17 @@ export function PlanComparisonTable({
                 </div>
                 <div className="text-[11px] font-semibold text-emerald-900 dark:text-emerald-400 mt-0.5">{annual ? '₹4,990 / year' : '₹499 / month'}</div>
               </th>
-              <th className="py-4 px-4 text-center w-1/6">
+              <th
+                onClick={() => setSelectedTier('pro')}
+                className={`cursor-pointer py-4 px-4 text-center w-1/6 transition-colors ${selectedTier === 'pro' ? 'bg-emerald-50/50 border-x border-emerald-900/20' : 'hover:bg-ink/[0.02]'}`}
+              >
                 <div className="font-bold text-ink">Pro Trader</div>
                 <div className="text-[11px] text-ink/50 mt-0.5">{annual ? '₹11,990 / year' : '₹1,199 / month'}</div>
               </th>
-              <th className="py-4 px-4 text-center w-1/6">
+              <th
+                onClick={() => setSelectedTier('institutional')}
+                className={`cursor-pointer py-4 px-4 text-center w-1/6 transition-colors ${selectedTier === 'institutional' ? 'bg-emerald-50/50 border-x border-emerald-900/20' : 'hover:bg-ink/[0.02]'}`}
+              >
                 <div className="font-bold text-ink">Institutional Quant</div>
                 <div className="text-[11px] text-ink/50 mt-0.5">{annual ? '₹79,990 / year' : '₹7,999 / month'}</div>
               </th>

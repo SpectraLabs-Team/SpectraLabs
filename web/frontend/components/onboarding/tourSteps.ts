@@ -294,7 +294,7 @@ export const PAGE_TOURS: Partial<Record<StudioTab, TourStep[]>> = {
     { id: 'sc-filters', title: 'Screener Filters & Watchlists', body: 'Filter equities by fundamentals & technicals, save custom screens, or manage multi-asset watchlists.', targets: ['screener-filters', 'studio-main'], side: 'right' },
   ],
   research: [
-    { id: 'rs-search', title: 'Company Research & Fundamentals', body: 'Search any ticker or filter by Stocks, ETFs, and High Beta to inspect statements, Financial Snapshot charts, ratios, 3Y valuation history, and peers.', targets: ['research-search'], side: 'bottom' },
+    { id: 'rs-search', title: 'Company Research & Fundamentals', body: 'Search any ticker or filter by Stocks and Indices & ETFs to inspect statements, Financial Snapshot charts, ratios, 3Y valuation history, and peers.', targets: ['research-search'], side: 'bottom' },
   ],
   settings: [
     { id: 'sg-ledger', title: 'Paper Trading Ledger', body: 'Configure starting capital and gross leverage limits for your simulated account.', targets: ['settings-ledger'], side: 'bottom' },

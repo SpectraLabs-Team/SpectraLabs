@@ -74,10 +74,15 @@ export function CompanyResearch() {
     }
   }, []);
 
+  const openAbortRef = useRef<AbortController | null>(null);
+
   const openCompany = useCallback(async (symbolToOpen?: string, e?: FormEvent) => {
     e?.preventDefault();
     const symbol = (symbolToOpen || symbolInput).trim().toUpperCase();
     if (!symbol) return;
+    openAbortRef.current?.abort();
+    const controller = new AbortController();
+    openAbortRef.current = controller;
     setSymbolInput(symbol);
     setStatus({ kind: 'loading' });
     setProfile(null);
@@ -87,18 +92,22 @@ export function CompanyResearch() {
     setPeersError(null);
     try {
       const p = await fetchProfile(symbol, asOfInput || undefined);
+      if (controller.signal.aborted) return;
       setProfile(p);
       setIsFallback(false);
       setStatus({ kind: 'idle' });
       void loadHistory(symbol, multiple, asOfInput);
     } catch {
+      if (controller.signal.aborted) return;
       // When EDGAR data is not loaded yet in the database, automatically use the 
       // comprehensive baseline profile synthesizer so users can seamlessly research 
       // any company, inspect tie-out checks, evaluate scorecard rules, and view statements!
       const fallback = getFallbackCompanyProfile(symbol, asOfInput || undefined);
       let secLive = false;
       try {
-        const secRes = await fetch(`/api/research/sec?symbol=${encodeURIComponent(symbol)}`);
+        const secRes = await fetch(`/api/research/sec?symbol=${encodeURIComponent(symbol)}`, {
+          signal: controller.signal,
+        });
         if (secRes.ok) {
           const sec = await secRes.json();
           if (sec?.found) {
@@ -108,8 +117,10 @@ export function CompanyResearch() {
           }
         }
       } catch {
+        if (controller.signal.aborted) return;
         // ignore SEC fetch errors
       }
+      if (controller.signal.aborted) return;
       setProfile(fallback);
       setIsFallback(!secLive);
       setStatus({ kind: 'idle' });
@@ -482,7 +493,7 @@ export function CompanyResearch() {
               {peers ? peerSelectionLabel(peers) : 'Empty: companies loaded in this workspace with the same SIC industry. Or list your own.'}
             </p>
             {peersError && <p className="mt-3 text-sm text-rose-500">{peersError}</p>}
-            {peers && <PeerTable peers={peers} period={profile.period} />}
+            {peers && <PeerTable peers={peers} period={profile.period} onSelectSymbol={(sym) => void openCompany(sym)} />}
           </GlassCard>
 
           <GlassCard data-tour="research-search" className="relative z-10 overflow-visible !bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-5">
@@ -539,7 +550,7 @@ function Banner({ tone, icon, title, children }: { tone: 'warn' | 'danger' | 'in
 function Header({ profile, onExport }: { profile: ProfileView; onExport: () => void }) {
   const c = profile.company;
   return (
-    <GlassCard className="flex flex-col gap-4 !bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-5 md:flex-row md:items-center md:justify-between">
+    <GlassCard className="sticky top-2 z-20 flex flex-col gap-4 !bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-5 md:flex-row md:items-center md:justify-between">
       <div className="flex min-w-0 items-center gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600/10 text-emerald-900 dark:text-emerald-400">
           <Building2 className="h-5 w-5" aria-hidden />
@@ -674,7 +685,22 @@ function Statements({ profile }: { profile: ProfileView }) {
                     <tr key={f} className="border-t border-ink/[0.06] align-top">
                       <td className="py-1.5 pr-2 text-ink/80">
                         {fieldLabel(f)}
-                        {line?.derived && <span className="ml-1 text-[10px] text-ink/40">(derived)</span>}
+                        {line?.derived && (
+                          <span
+                            className="ml-1 cursor-help text-[10px] text-ink/40 underline decoration-dotted underline-offset-2"
+                            title={
+                              f === 'gross_profit'
+                                ? 'Revenue − Cost of goods sold'
+                                : f === 'operating_income'
+                                  ? 'Gross profit − Operating expenses'
+                                  : f === 'free_cash_flow'
+                                    ? 'Operating cash flow − Capital expenditures'
+                                    : 'Derived from reported line items'
+                            }
+                          >
+                            (derived)
+                          </span>
+                        )}
                         {r && (
                           <p className="text-[11px] text-amber-600 dark:text-amber-300">
                             Restated:{' '}
@@ -705,7 +731,7 @@ function Ratios({ profile }: { profile: ProfileView }) {
         {profile.ratios.map((r) => {
           const pctBar = r.group === 'profitability' && r.value !== null ? Math.max(0, Math.min(100, r.value * 100)) : null;
           return (
-            <div key={r.key} className="flex flex-col justify-between rounded-xl border border-ink/[0.07] bg-ink/[0.015] p-3.5">
+            <div key={r.key} className="flex flex-col justify-between rounded-xl border border-ink/[0.07] bg-ink/[0.015] p-3.5 transition-colors hover:border-emerald-900/25">
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[10px] font-mono uppercase tracking-wider text-ink/45">{groupTitle(r.group)}</span>
@@ -780,7 +806,7 @@ function Scorecard({ profile }: { profile: ProfileView }) {
   );
 }
 
-function PeerTable({ peers, period }: { peers: PeersView; period?: string }) {
+function PeerTable({ peers, period, onSelectSymbol }: { peers: PeersView; period?: string; onSelectSymbol?: (symbol: string) => void }) {
   const columns = peers.rows.find((r) => r.status === 'ok')?.ratios ?? [];
   return (
     <div className="mt-4 overflow-x-auto">
@@ -798,7 +824,15 @@ function PeerTable({ peers, period }: { peers: PeersView; period?: string }) {
         </thead>
         <tbody>
           {peers.rows.map((row) => (
-            <tr key={row.symbol} className={cn('border-t border-ink/[0.06]', row.symbol === peers.symbol && 'bg-emerald-600/[0.05]')}>
+            <tr
+              key={row.symbol}
+              onClick={() => onSelectSymbol?.(row.symbol)}
+              title={`Open ${row.symbol}`}
+              className={cn(
+                'cursor-pointer border-t border-ink/[0.06] transition-colors hover:bg-emerald-900/[0.03]',
+                row.symbol === peers.symbol && 'bg-emerald-600/[0.05]',
+              )}
+            >
               <td className="sticky left-0 z-10 bg-white dark:bg-canvas py-2 pr-3">
                 <p className="font-mono font-semibold text-ink">{row.symbol}</p>
                 <p className="text-[11px] text-ink/45">{row.status === 'no_data' ? 'No data' : (period || row.period)}</p>

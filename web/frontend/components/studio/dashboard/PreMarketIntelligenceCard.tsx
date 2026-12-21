@@ -411,7 +411,7 @@ export function PreMarketIntelligenceCard() {
                   ? 'border-profit/40 bg-profit/10 text-profit'
                   : data.market_hours.session_phase === 'overnight'
                   ? 'border-ink/15 bg-ink/[0.04] text-ink/75'
-                  : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-900 dark:text-emerald-400'
+                  : 'bg-emerald-900 text-white dark:bg-emerald-500/25 dark:text-emerald-200'
               }`}
             >
               <span className="relative flex h-2 w-2">

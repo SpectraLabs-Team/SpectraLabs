@@ -79,7 +79,10 @@ export function PlanComparisonTable({
                 <div className="font-bold text-ink">Free Starter</div>
                 <div className="text-[11px] text-ink/50 mt-0.5">₹0 / month</div>
               </th>
-              <th className="py-4 px-4 text-center w-1/6 bg-emerald-50/40 border-x border-emerald-900/20">
+              <th
+                onClick={() => setSelectedTier('plus')}
+                className={`cursor-pointer py-4 px-4 text-center w-1/6 transition-colors ${selectedTier === 'plus' ? 'bg-emerald-50/50 border-x border-emerald-900/20' : 'hover:bg-ink/[0.02]'}`}
+              >
                 <div className="font-bold text-emerald-900 dark:text-emerald-400 flex items-center justify-center gap-1">
                   Plus Trader
                   <span className="rounded bg-emerald-900/20 px-1.5 py-0.2 text-[9px] font-bold uppercase text-emerald-900 dark:text-emerald-400">New</span>

@@ -317,7 +317,7 @@ export function AskSpectraWidget({
   return (
     <div
       style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0)` }}
-      className="fixed right-5 top-16 z-50 flex h-[480px] w-[360px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-ink/15 bg-panel/95 shadow-2xl backdrop-blur-xl sm:w-[400px]"
+      className="fixed right-5 top-24 z-50 flex h-[480px] w-[360px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-panel/95 shadow-2xl backdrop-blur-xl sm:w-[400px]"
       role="dialog"
       aria-label="Ask MathVest AI Copilot"
     >

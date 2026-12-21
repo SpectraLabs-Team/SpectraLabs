@@ -164,14 +164,14 @@ export function PlanComparisonTable({
               <td className="py-4 px-5 font-semibold text-ink/60">Choose Plan</td>
               <td className={`py-4 px-4 text-center transition-colors ${selectedTier === 'free' ? 'bg-emerald-50/50 border-x border-emerald-900/20' : ''}`}>
                 {currentTier === 'free' ? (
-                  <span className="text-[11px] font-semibold text-emerald-400">Current Plan</span>
+                  <span className="text-xs font-semibold text-emerald-900">Current Plan</span>
                 ) : (
                   <span className="text-[11px] text-ink/40">Free</span>
                 )}
               </td>
               <td className={`py-4 px-4 text-center transition-colors ${selectedTier === 'plus' ? 'bg-emerald-50/50 border-x border-emerald-900/20' : ''}`}>
                 {currentTier === 'plus' ? (
-                  <span className="rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 text-[11px] font-semibold text-emerald-400">
+                  <span className="inline-block whitespace-nowrap rounded-lg border border-emerald-900/20 bg-emerald-900/10 px-3 py-1.5 text-xs font-semibold text-emerald-900">
                     Active Plan
                   </span>
                 ) : (
@@ -179,7 +179,7 @@ export function PlanComparisonTable({
                     type="button"
                     disabled={actionLoading}
                     onClick={() => onUpgrade('plus')}
-                    className={`w-full rounded-lg px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${selectedTier === 'plus' ? 'bg-emerald-900 text-white shadow-sm hover:bg-emerald-800' : 'border border-[#DDE5DF] bg-white text-ink hover:border-emerald-900/30'}`}
+                    className={`w-full whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${selectedTier === 'plus' ? 'bg-emerald-900 text-white shadow-sm hover:bg-emerald-800' : 'border border-[#DDE5DF] bg-white text-ink hover:border-emerald-900/30'}`}
                   >
                     Switch to Plus
                   </button>
@@ -187,7 +187,7 @@ export function PlanComparisonTable({
               </td>
               <td className={`py-4 px-4 text-center transition-colors ${selectedTier === 'pro' ? 'bg-emerald-50/50 border-x border-emerald-900/20' : ''}`}>
                 {currentTier === 'pro' ? (
-                  <span className="rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 text-[11px] font-semibold text-emerald-400">
+                  <span className="inline-block whitespace-nowrap rounded-lg border border-emerald-900/20 bg-emerald-900/10 px-3 py-1.5 text-xs font-semibold text-emerald-900">
                     Active Plan
                   </span>
                 ) : (
@@ -195,7 +195,7 @@ export function PlanComparisonTable({
                     type="button"
                     disabled={actionLoading}
                     onClick={() => onUpgrade('pro')}
-                    className={`w-full rounded-lg px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${selectedTier === 'pro' ? 'bg-emerald-900 text-white shadow-sm hover:bg-emerald-800' : 'border border-[#DDE5DF] bg-white text-ink hover:border-emerald-900/30'}`}
+                    className={`w-full whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${selectedTier === 'pro' ? 'bg-emerald-900 text-white shadow-sm hover:bg-emerald-800' : 'border border-[#DDE5DF] bg-white text-ink hover:border-emerald-900/30'}`}
                   >
                     Upgrade to Pro
                   </button>
@@ -203,7 +203,7 @@ export function PlanComparisonTable({
               </td>
               <td className={`py-4 px-4 text-center transition-colors ${selectedTier === 'institutional' ? 'bg-emerald-50/50 border-x border-emerald-900/20' : ''}`}>
                 {currentTier === 'institutional' ? (
-                  <span className="rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 text-[11px] font-semibold text-emerald-400">
+                  <span className="inline-block whitespace-nowrap rounded-lg border border-emerald-900/20 bg-emerald-900/10 px-3 py-1.5 text-xs font-semibold text-emerald-900">
                     Active Plan
                   </span>
                 ) : (
@@ -211,7 +211,7 @@ export function PlanComparisonTable({
                     type="button"
                     disabled={actionLoading}
                     onClick={() => onUpgrade('institutional')}
-                    className={`w-full rounded-lg px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${selectedTier === 'institutional' ? 'bg-emerald-900 text-white shadow-sm hover:bg-emerald-800' : 'border border-[#DDE5DF] bg-white text-ink hover:border-emerald-900/30'}`}
+                    className={`w-full whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${selectedTier === 'institutional' ? 'bg-emerald-900 text-white shadow-sm hover:bg-emerald-800' : 'border border-[#DDE5DF] bg-white text-ink hover:border-emerald-900/30'}`}
                   >
                     Upgrade
                   </button>

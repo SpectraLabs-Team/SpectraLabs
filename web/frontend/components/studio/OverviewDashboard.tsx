@@ -108,7 +108,7 @@ function ShareLayoutModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg overflow-hidden rounded-2xl border border-ink/10 bg-panel shadow-2xl transition"
+        className="w-full max-w-lg overflow-hidden rounded-2xl border border-[#DDE5DF] bg-white shadow-2xl transition dark:border-ink/15 dark:bg-canvas"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-ink/[0.08] px-6 py-4">
@@ -230,7 +230,7 @@ function CustomizeLayoutModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl overflow-hidden rounded-2xl border border-ink/10 bg-panel shadow-2xl transition"
+        className="w-full max-w-xl overflow-hidden rounded-2xl border border-[#DDE5DF] bg-white shadow-2xl transition dark:border-ink/15 dark:bg-canvas"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-ink/[0.08] px-6 py-4">
@@ -255,7 +255,7 @@ function CustomizeLayoutModal({
             Reorder widgets and toggle their visibility. Changes are saved automatically in your browser for this workspace.
           </p>
 
-          <div className="mt-4 divide-y divide-ink/[0.06] rounded-xl border border-ink/[0.08] bg-ink/[0.015]">
+          <div className="mt-4 divide-y divide-ink/[0.06] rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-canvas">
             {layout.map((item, idx) => {
               return (
                 <div key={item.id} className="flex items-center justify-between p-3.5 transition hover:bg-ink/[0.02]">
@@ -1352,7 +1352,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
             <button
               type="button"
               onClick={() => setShowSecondaryWidgets((s) => !s)}
-              className="inline-flex items-center gap-2 rounded-full border border-ink/15 bg-panel/70 px-5 py-2 text-xs font-medium text-ink/75 transition hover:border-accent/40 hover:text-accent"
+              className="inline-flex items-center gap-2 rounded-full border border-[#DDE5DF] bg-white px-5 py-2 text-xs font-medium text-ink/75 shadow-sm transition hover:border-emerald-500/40 hover:text-emerald-900 dark:border-ink/15 dark:bg-canvas"
             >
               {showSecondaryWidgets
                 ? 'Hide Pre-Market Cues, Kill Switches & Audit Decisions'

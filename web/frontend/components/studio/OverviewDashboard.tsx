@@ -712,6 +712,15 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
             Real-time pre-trade risk thresholds. Any limit exceeding 100% blocks or throttles new orders.
           </p>
           <RiskSourceNote grossExposure={metrics?.gross_exposure} className="mt-2" />
+          {(metrics?.gross_exposure ?? 0) === 0 && (
+            <button
+              type="button"
+              onClick={() => onTab('risk-center')}
+              className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-emerald-800 hover:underline dark:text-emerald-400"
+            >
+              View active portfolio exposure in Risk Center →
+            </button>
+          )}
         </div>
         <button
           type="button"

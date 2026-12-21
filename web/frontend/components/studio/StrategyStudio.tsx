@@ -260,8 +260,8 @@ export function StrategyStudio() {
       .then((vers) => {
         setVersions(vers);
         if (vers.length >= 2) {
-          setSelectedVersionForDiffFrom(vers[vers.length - 2].version_num);
-          setSelectedVersionForDiffTo(vers[vers.length - 1].version_num);
+          setSelectedVersionForDiffFrom(vers[vers.length - 1].version_num);
+          setSelectedVersionForDiffTo(vers[vers.length - 2].version_num);
         } else if (vers.length === 1) {
           setSelectedVersionForDiffFrom(vers[0].version_num);
           setSelectedVersionForDiffTo(vers[0].version_num);
@@ -1104,35 +1104,37 @@ export function StrategyStudio() {
       {/* Sub-tab 3: Version Diff */}
       {activeSubTab === 'diff' && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-4 rounded-xl border border-ink/10 bg-ink/[0.02] p-4 text-xs">
-            <div className="flex items-center gap-2">
-              <span className="font-semibold text-ink">Compare:</span>
-              <select
-                value={selectedVersionForDiffFrom}
-                onChange={(e) => setSelectedVersionForDiffFrom(Number(e.target.value))}
-                className="rounded border border-ink/15 bg-white/70 px-2.5 py-1 text-ink dark:bg-ink/5"
-              >
-                {versions.map((v) => (
-                  <option key={v.id} value={v.version_num}>
-                    v{v.version_num} ({v.code_sha256.slice(0, 8)})
-                  </option>
-                ))}
-              </select>
-            </div>
-            <span className="text-ink/40">→</span>
-            <div className="flex items-center gap-2">
-              <span className="font-semibold text-ink">With:</span>
-              <select
-                value={selectedVersionForDiffTo}
-                onChange={(e) => setSelectedVersionForDiffTo(Number(e.target.value))}
-                className="rounded border border-ink/15 bg-white/70 px-2.5 py-1 text-ink dark:bg-ink/5"
-              >
-                {versions.map((v) => (
-                  <option key={v.id} value={v.version_num}>
-                    v{v.version_num} ({v.code_sha256.slice(0, 8)})
-                  </option>
-                ))}
-              </select>
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel p-4 text-xs shadow-sm">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-2">
+                <span className="font-semibold text-ink">Compare:</span>
+                <select
+                  value={selectedVersionForDiffFrom}
+                  onChange={(e) => setSelectedVersionForDiffFrom(Number(e.target.value))}
+                  className="rounded border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel px-2.5 py-1 text-ink"
+                >
+                  {versions.map((v) => (
+                    <option key={v.id} value={v.version_num}>
+                      v{v.version_num} ({v.code_sha256.slice(0, 8)})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <span className="text-ink/40">→</span>
+              <div className="flex items-center gap-2">
+                <span className="font-semibold text-ink">With:</span>
+                <select
+                  value={selectedVersionForDiffTo}
+                  onChange={(e) => setSelectedVersionForDiffTo(Number(e.target.value))}
+                  className="rounded border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel px-2.5 py-1 text-ink"
+                >
+                  {versions.map((v) => (
+                    <option key={v.id} value={v.version_num}>
+                      v{v.version_num} ({v.code_sha256.slice(0, 8)})
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
             <button
               type="button"

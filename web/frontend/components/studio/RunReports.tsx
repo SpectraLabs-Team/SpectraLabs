@@ -36,9 +36,9 @@ export function RunReports({ runKind, runId, refreshKey = 0 }: { runKind: RunKin
   }, [runKind, runId, refreshKey]);
 
   return (
-    <div className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs" data-testid="run-reports">
+    <div className="rounded-2xl border border-[#DDE5DF] bg-white p-5 shadow-xs" data-testid="run-reports">
       <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
-        <History className="h-4 w-4 text-accent" />
+        <History className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
         Saved reports
       </h3>
       <p className="text-xs text-ink/50">Every export is saved as a numbered version. Older versions are never overwritten.</p>
@@ -76,7 +76,7 @@ export function RunReports({ runKind, runId, refreshKey = 0 }: { runKind: RunKin
                   <a
                     href={reportHref(v)}
                     download
-                    className="inline-flex items-center gap-1 text-accent hover:underline"
+                    className="inline-flex items-center gap-1 text-emerald-900 dark:text-emerald-400 hover:underline"
                     title={`Download version ${v.version} exactly as it was exported`}
                   >
                     <Download className="h-3.5 w-3.5" />

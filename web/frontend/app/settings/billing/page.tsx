@@ -706,7 +706,9 @@ export default function BillingSettingsPage() {
                       }}
                       className="w-full rounded-lg border border-[#DDE5DF] bg-white px-3.5 py-2 text-xs text-ink focus:border-emerald-900 focus:outline-none"
                     >
-                      {Object.entries(GST_STATE_MAP).map(([code, name]) => (
+                      {Object.entries(GST_STATE_MAP)
+                        .sort(([a], [b]) => Number(a) - Number(b))
+                        .map(([code, name]) => (
                         <option key={code} value={code}>
                           {code} - {name}
                         </option>

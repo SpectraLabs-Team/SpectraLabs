@@ -1228,20 +1228,22 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                     {cat === 'my' ? `${activeListName} (${activeListName === 'My Watchlist' ? watchlist.length : (customLists[activeListName]?.length ?? 0)})` : cat === 'all' ? 'All' : WATCHLIST_CATEGORY_LABELS[cat]}
                   </button>
                 ))}
-                <select
-                  value={activeListName}
-                  onChange={(e) => {
-                    setActiveListName(e.target.value);
-                    setWatchlistCategory('my');
-                  }}
-                  aria-label="Select watchlist"
-                  className="rounded-xl border border-[#DDE5DF] bg-white px-2.5 py-1.5 text-xs font-medium text-ink focus:outline-none focus:ring-1 focus:ring-emerald-900/40"
-                >
-                  <option value="My Watchlist">My Watchlist</option>
-                  {Object.keys(customLists).map((name) => (
-                    <option key={name} value={name}>{name}</option>
-                  ))}
-                </select>
+                {Object.keys(customLists).length > 0 && (
+                  <select
+                    value={activeListName}
+                    onChange={(e) => {
+                      setActiveListName(e.target.value);
+                      setWatchlistCategory('my');
+                    }}
+                    aria-label="Select watchlist"
+                    className="rounded-xl border border-[#DDE5DF] bg-white px-2.5 py-1.5 text-xs font-medium text-ink focus:outline-none focus:ring-1 focus:ring-emerald-900/40"
+                  >
+                    <option value="My Watchlist">My Watchlist</option>
+                    {Object.keys(customLists).map((name) => (
+                      <option key={name} value={name}>{name}</option>
+                    ))}
+                  </select>
+                )}
                 <button
                   type="button"
                   onClick={createCustomList}

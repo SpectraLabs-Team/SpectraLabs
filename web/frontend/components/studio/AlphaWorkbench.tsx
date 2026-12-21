@@ -922,7 +922,7 @@ export function AlphaWorkbench() {
                     <p className="num mt-1 font-mono text-base font-bold text-ink">
                       {(selectedTest.top_bottom_spread * 10_000).toFixed(1)} bps
                     </p>
-                    <p className="mt-0.5 text-[11px] text-ink/40">Spread between top and bottom quintile forward returns</p>
+                    <p className="mt-0.5 text-[11px] text-ink/40">Spread between top and bottom {(quantileReturns.length || quantileCount) === 10 ? 'decile' : 'quintile'} forward returns</p>
                   </div>
                   <div className="rounded-xl border border-ink/[0.06] bg-ink/[0.02] p-3 text-xs">
                     <span className="text-ink/50">

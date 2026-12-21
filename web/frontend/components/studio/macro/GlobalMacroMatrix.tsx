@@ -286,7 +286,7 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
             </div>
             <div>
               <h3 className="font-semibold text-sm text-ink flex flex-wrap items-center gap-2">
-                <span>{data?.regime_classification ?? (error ? 'Macro Regime Unavailable' : 'Loading Macro Regime...')}</span>
+                <span>{data?.regime_classification ?? (error ? 'Institutional Plan Required' : 'Loading Macro Regime...')}</span>
                 <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-[10.5px] font-medium text-emerald-600 dark:text-emerald-400">
                   {data?.fii_capital_bias ?? (error ? 'Unavailable' : 'Evaluating')}
                 </span>

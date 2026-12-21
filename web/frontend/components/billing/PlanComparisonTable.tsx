@@ -75,43 +75,51 @@ export function PlanComparisonTable({
         <table className="w-full text-left text-xs border-collapse">
           <thead>
             <tr className="border-b border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-panel/80 text-ink">
-              <th className="sticky left-0 z-10 bg-white dark:bg-panel py-4 px-5 text-xs font-semibold text-ink/50 uppercase tracking-wider w-1/3">
+              <th className="sticky left-0 z-10 bg-white dark:bg-panel shadow-[4px_0_8px_-4px_rgba(0,0,0,0.08)] py-4 px-5 text-xs font-semibold text-ink/50 uppercase tracking-wider w-1/3">
                 Feature / Quota
               </th>
               <th
+                tabIndex={0}
                 aria-pressed={selectedTier === 'free'}
                 onClick={() => setSelectedTier('free')}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedTier('free'); } }}
                 className={`cursor-pointer py-4 px-4 text-center w-1/6 transition-colors ${selectedTier === 'free' ? 'bg-emerald-50/50 dark:bg-emerald-500/10 border-x border-emerald-900/20 dark:border-emerald-400/25' : 'hover:bg-ink/[0.02]'}`}
               >
                 <div className="font-bold text-ink">Free Starter</div>
-                <div className="text-[11px] text-ink/70 mt-0.5">{annual ? '₹0 / year' : '₹0 / month'}</div>
+                <div className="text-[11px] tabular-nums text-ink/70 mt-0.5">{annual ? '₹0 / year' : '₹0 / month'}</div>
               </th>
               <th
+                tabIndex={0}
                 aria-pressed={selectedTier === 'plus'}
                 onClick={() => setSelectedTier('plus')}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedTier('plus'); } }}
                 className={`cursor-pointer py-4 px-4 text-center w-1/6 transition-colors ${selectedTier === 'plus' ? 'bg-emerald-50/50 dark:bg-emerald-500/10 border-x border-emerald-900/20 dark:border-emerald-400/25' : 'hover:bg-ink/[0.02]'}`}
               >
                 <div className={`font-bold flex items-center justify-center gap-1 ${selectedTier === 'plus' ? 'text-emerald-900 dark:text-emerald-400' : 'text-ink'}`}>
                   Plus Trader
                   <span className="rounded bg-emerald-900/20 px-1.5 py-0.2 text-[9px] font-bold uppercase text-emerald-900 dark:text-emerald-400">New</span>
                 </div>
-                <div className={`text-[11px] font-semibold mt-0.5 ${selectedTier === 'plus' ? 'text-emerald-900 dark:text-emerald-400' : 'text-ink/70'}`}>{annual ? '₹4,990 / year' : '₹499 / month'}</div>
+                <div className={`text-[11px] tabular-nums font-semibold mt-0.5 ${selectedTier === 'plus' ? 'text-emerald-900 dark:text-emerald-400' : 'text-ink/70'}`}>{annual ? '₹4,990 / year' : '₹499 / month'}</div>
               </th>
               <th
+                tabIndex={0}
                 aria-pressed={selectedTier === 'pro'}
                 onClick={() => setSelectedTier('pro')}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedTier('pro'); } }}
                 className={`cursor-pointer py-4 px-4 text-center w-1/6 transition-colors ${selectedTier === 'pro' ? 'bg-emerald-50/50 dark:bg-emerald-500/10 border-x border-emerald-900/20 dark:border-emerald-400/25' : 'hover:bg-ink/[0.02]'}`}
               >
                 <div className="font-bold text-ink">Pro Trader</div>
-                <div className="text-[11px] text-ink/70 mt-0.5">{annual ? '₹11,990 / year' : '₹1,199 / month'}</div>
+                <div className="text-[11px] tabular-nums text-ink/70 mt-0.5">{annual ? '₹11,990 / year' : '₹1,199 / month'}</div>
               </th>
               <th
+                tabIndex={0}
                 aria-pressed={selectedTier === 'institutional'}
                 onClick={() => setSelectedTier('institutional')}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedTier('institutional'); } }}
                 className={`cursor-pointer py-4 px-4 text-center w-1/6 transition-colors ${selectedTier === 'institutional' ? 'bg-emerald-50/50 dark:bg-emerald-500/10 border-x border-emerald-900/20 dark:border-emerald-400/25' : 'hover:bg-ink/[0.02]'}`}
               >
                 <div className="font-bold text-ink">Institutional Quant</div>
-                <div className="text-[11px] text-ink/70 mt-0.5">{annual ? '₹79,990 / year' : '₹7,999 / month'}</div>
+                <div className="text-[11px] tabular-nums text-ink/70 mt-0.5">{annual ? '₹79,990 / year' : '₹7,999 / month'}</div>
               </th>
             </tr>
           </thead>
@@ -144,7 +152,7 @@ export function PlanComparisonTable({
                           idx % 2 === 1 ? 'bg-white dark:bg-panel/40' : ''
                         }`}
                       >
-                        <td className="sticky left-0 z-10 bg-white dark:bg-panel py-3 px-5 text-ink/90 font-medium">
+                        <td className="sticky left-0 z-10 bg-white dark:bg-panel shadow-[4px_0_8px_-4px_rgba(0,0,0,0.08)] py-3 px-5 text-ink/90 font-medium">
                           <div className="flex items-center gap-1.5">
                             <span>{row.feature}</span>
                             {row.tooltip && (
@@ -168,7 +176,7 @@ export function PlanComparisonTable({
 
             {/* Bottom Upgrade Action Row */}
             <tr className="border-t-2 border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-panel/90">
-              <td className="sticky left-0 z-10 bg-white dark:bg-panel py-4 px-5 font-semibold text-ink/60">Choose Plan</td>
+              <td className="sticky left-0 z-10 bg-white dark:bg-panel shadow-[4px_0_8px_-4px_rgba(0,0,0,0.08)] py-4 px-5 font-semibold text-ink/60">Choose Plan</td>
               <td className={`py-4 px-4 text-center transition-colors ${selectedTier === 'free' ? 'bg-emerald-50/50 dark:bg-emerald-500/10 border-x border-emerald-900/20 dark:border-emerald-400/25' : ''}`}>
                 {currentTier === 'free' ? (
                   <span className="text-xs font-semibold text-emerald-900">Current Plan</span>

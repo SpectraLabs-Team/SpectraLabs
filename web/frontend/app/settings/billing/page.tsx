@@ -325,7 +325,7 @@ export default function BillingSettingsPage() {
           </div>
 
           {/* Navigation Tabs */}
-          <div className="mt-6 flex gap-2 overflow-x-auto border-b border-ink/[0.08] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_right,black_90%,transparent)] sm:[mask-image:none]">
+          <div className="mt-6 flex gap-2 overflow-x-auto scroll-smooth snap-x border-b border-ink/[0.08] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_right,black_90%,transparent)] sm:[mask-image:none]">
             <button
               type="button"
               onClick={() => setActiveTab('plans')}
@@ -526,7 +526,7 @@ export default function BillingSettingsPage() {
 
                       <div className="my-6">
                         <div className="flex items-baseline gap-1">
-                          <span className="text-3xl font-extrabold text-ink">
+                          <span className="text-3xl font-extrabold tabular-nums text-ink">
                             ₹{priceInr.toLocaleString('en-IN')}
                           </span>
                           <span className="text-xs text-ink/50">/{billingInterval === 'monthly' ? 'month' : 'year'}</span>

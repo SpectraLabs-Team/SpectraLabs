@@ -1153,7 +1153,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
             {userRole && (
               <span className={cn(
                 'rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider',
-                userRole === 'owner' ? 'bg-accent/15 text-accent' : userRole === 'editor' ? 'bg-profit/15 text-profit' : 'bg-ink/10 text-ink/60'
+                userRole === 'owner' ? 'border border-[#DDE5DF] bg-stone-100 text-ink/75' : userRole === 'editor' ? 'bg-profit/15 text-profit' : 'bg-ink/10 text-ink/60'
               )}>
                 {userRole === 'viewer' ? 'Viewer (Read-Only)' : userRole}
               </span>

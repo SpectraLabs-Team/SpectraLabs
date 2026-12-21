@@ -1211,7 +1211,7 @@ export function StrategyStudio() {
       {/* Sub-tab 4: Parameter Presets */}
       {activeSubTab === 'presets' && (
         <div className="space-y-6">
-          <GlassCard className="p-4 sm:p-6">
+          <GlassCard className="bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15 p-4 sm:p-6">
             <h3 className="text-sm font-bold text-ink">Save Parameter Set</h3>
             <p className="mt-1 text-xs text-ink/60">
               Create a named parameter configuration from the current active values.
@@ -1237,7 +1237,7 @@ export function StrategyStudio() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {paramSets.map((ps) => (
-              <GlassCard key={ps.id} className="p-4">
+              <GlassCard key={ps.id} className="bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15 p-4">
                 <div className="flex items-center justify-between">
                   <h4 className="font-bold text-sm text-ink">{ps.name}</h4>
                   <button

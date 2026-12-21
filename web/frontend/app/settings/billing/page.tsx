@@ -523,7 +523,7 @@ export default function BillingSettingsPage() {
                         </div>
                         {priceInr > 0 && (
                           <p className="mt-1 text-[11px] text-ink/40">
-                            + 18% GST (₹{tax.totalInr.toLocaleString('en-IN')} incl. tax)
+                            + 18% GST (₹{tax.totalInr.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} incl. tax)
                           </p>
                         )}
                       </div>

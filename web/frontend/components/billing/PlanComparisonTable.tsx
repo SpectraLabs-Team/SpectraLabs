@@ -84,11 +84,11 @@ export function PlanComparisonTable({
                 <div className="text-[11px] font-semibold text-emerald-900 dark:text-emerald-400 mt-0.5">₹499 / month</div>
               </th>
               <th className="py-4 px-4 text-center w-1/6">
-                <div className="font-bold text-ink">Pro Quant</div>
+                <div className="font-bold text-ink">Pro Trader</div>
                 <div className="text-[11px] text-ink/50 mt-0.5">₹1,199 / month</div>
               </th>
               <th className="py-4 px-4 text-center w-1/6">
-                <div className="font-bold text-ink">Institutional / PMS</div>
+                <div className="font-bold text-ink">Institutional Quant</div>
                 <div className="text-[11px] text-ink/50 mt-0.5">₹7,999 / month</div>
               </th>
             </tr>
@@ -166,7 +166,7 @@ export function PlanComparisonTable({
                     onClick={() => onUpgrade('plus')}
                     className="w-full rounded-lg bg-emerald-900 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-900/90 transition disabled:opacity-50"
                   >
-                    Upgrade to Plus
+                    Switch to Plus
                   </button>
                 )}
               </td>

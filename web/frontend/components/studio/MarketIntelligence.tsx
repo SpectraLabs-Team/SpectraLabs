@@ -1340,7 +1340,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
           {providers ? (
             <div className="space-y-2.5">
               {providers.providers.map((p) => (
-                <div key={p.id} className={cn('flex flex-wrap items-start justify-between gap-3 rounded-xl border p-3.5 text-xs shadow-sm dark:bg-canvas', p.status === 'active' ? 'border-emerald-300/70 bg-emerald-50/40 dark:border-emerald-500/30' : 'border-[#DDE5DF] bg-white dark:border-ink/15')}>
+                <div key={p.id} className={cn('flex flex-wrap items-start justify-between gap-3 rounded-xl border p-3.5 text-xs shadow-sm dark:bg-canvas', p.status === 'active' ? 'border-emerald-300/70 bg-emerald-100/55 dark:border-emerald-500/30 dark:bg-emerald-500/[0.06]' : 'border-stone-200/80 bg-stone-100/90 dark:border-ink/15')}>
                   <div>
                     <div className="font-semibold text-ink">{p.name}</div>
                     <div className="mt-0.5 text-[11px] text-ink/60">{p.note}</div>
@@ -1354,8 +1354,8 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                     className={cn(
                       'rounded-full border px-2.5 py-0.5 font-mono text-[10.5px]',
                       p.status === 'active' || p.status === 'configured'
-                        ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300'
-                        : 'border-ink/20 bg-ink/[0.04] text-ink/60',
+                        ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-900 dark:text-emerald-300'
+                        : 'border-ink/20 bg-white text-ink/60',
                     )}
                   >
                     {p.status === 'active'

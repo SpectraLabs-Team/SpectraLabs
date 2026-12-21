@@ -622,7 +622,7 @@ export function AlphaWorkbench() {
                         </p>
                       </div>
                       <span className="font-mono text-[10px] text-ink/40">
-                        {new Date(t.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        {new Date(t.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                       </span>
                     </button>
                   );

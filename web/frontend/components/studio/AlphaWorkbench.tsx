@@ -660,8 +660,14 @@ export function AlphaWorkbench() {
               <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-6 shadow-xs">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
                       <h2 className="text-xl font-bold text-ink">{selectedTest.signal_name}</h2>
+                      <span className="rounded-full border border-[#DDE5DF] bg-white px-2 py-0.5 font-mono text-[11px] font-medium text-ink/70">
+                        {primaryHorizon}D Horizon
+                      </span>
+                      <span className="rounded-full border border-[#DDE5DF] bg-white px-2 py-0.5 font-mono text-[11px] font-medium text-ink/70">
+                        Q{quantileReturns.length || quantileCount}
+                      </span>
                       <span
                         className={cn(
                           'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold',

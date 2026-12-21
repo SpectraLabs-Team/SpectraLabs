@@ -604,7 +604,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
           'p-4 transition',
           isHalted
             ? 'border-rose-500/40 bg-rose-500/[0.08] dark:border-rose-500/30 dark:bg-rose-950/20'
-            : '!border-emerald-300/70 !bg-emerald-100/55 shadow-sm dark:!border-emerald-500/30 dark:!bg-emerald-500/[0.06]'
+            : '!border-[#DDE5DF] !bg-white shadow-sm dark:!border-ink/15 dark:!bg-canvas'
         )}
       >
         <div className="flex items-start justify-between">

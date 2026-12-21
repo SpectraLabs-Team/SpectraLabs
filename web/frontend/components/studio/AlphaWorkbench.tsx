@@ -329,15 +329,31 @@ export function AlphaWorkbench() {
 
   return (
     <div className="space-y-6 p-4 sm:p-6 lg:p-8" data-testid="alpha-workbench">
+      {/* Title Card */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-[#DDE5DF] bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <FlaskConical className="h-5 w-5 text-emerald-900 dark:text-emerald-400" aria-hidden />
+            <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Alpha Workbench</h1>
+            <span className="rounded-full bg-emerald-900 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-white">
+              Signal Lab
+            </span>
+          </div>
+          <p className="mt-1 text-xs text-ink/60 sm:text-sm">
+            Evaluate cross-sectional Information Coefficients, multi-horizon decay, and quantile monotonicity.
+          </p>
+        </div>
+      </div>
+
       {/* Prominent Research Disclaimer Banner */}
       <div
         role="note"
         aria-label="Research only disclaimer"
-        className="flex items-start gap-2.5 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-3.5 py-2.5 text-[11.5px] leading-relaxed text-ink/80"
+        className="flex items-start gap-2.5 rounded-xl border border-[#DDE5DF] bg-white px-3.5 py-2.5 text-[11.5px] leading-relaxed text-ink/75 shadow-xs"
       >
-        <FlaskConical className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden />
+        <FlaskConical className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-900 dark:text-emerald-400" aria-hidden />
         <p className="min-w-0">
-          <span className="mr-2 inline-flex items-center rounded border border-amber-600/30 bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-amber-900 dark:border-amber-400/30 dark:text-amber-300">
+          <span className="mr-2 inline-flex items-center rounded bg-ink px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-white">
             RESEARCH ONLY, NOT A PREDICTION
           </span>
           Evaluates historical predictive power via Information Coefficients and decay half-life. Past statistical correlation does not predict future market returns.
@@ -357,7 +373,7 @@ export function AlphaWorkbench() {
           {/* New Signal Evaluation Form */}
           <div data-tour="alpha-form" className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-5 shadow-xs">
             <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
-              <Sparkles className="h-4 w-4 text-accent" />
+              <Sparkles className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
               Evaluate Signal
             </h3>
             <p className="mt-1 text-xs text-ink/50">Run multi-horizon rank IC and decay metrics against point-in-time data.</p>
@@ -372,7 +388,7 @@ export function AlphaWorkbench() {
                       const found = savedSignals.find((s) => s.id === e.target.value);
                       if (found) handleReloadSavedSignal(found);
                     }}
-                    className="mt-1.5 block w-full rounded-lg border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas px-3 py-2 text-xs font-medium text-ink focus:border-accent focus:outline-none"
+                    className="mt-1.5 block w-full rounded-lg border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas px-3 py-2 text-xs font-medium text-ink focus:border-emerald-900 focus:outline-none"
                   >
                     <option value="">-- Choose saved signal to reload --</option>
                     {savedSignals.map((s) => (
@@ -389,7 +405,7 @@ export function AlphaWorkbench() {
                 <select
                   value={signalType}
                   onChange={(e) => setSignalType(e.target.value as typeof signalType)}
-                  className="mt-1.5 block h-9 w-full truncate rounded-lg border border-ink/[0.12] bg-canvas px-3 pr-7 text-xs text-ink focus:border-accent focus:outline-none"
+                  className="mt-1.5 block w-full py-2 rounded-lg border border-[#DDE5DF] bg-white px-3 pr-7 text-xs text-ink focus:border-emerald-900 focus:outline-none"
                 >
                   <option value="momentum_5d">5-Day Momentum (momentum_5d)</option>
                   <option value="mean_reversion_5d">5-Day Mean Reversion (mean_reversion_5d)</option>
@@ -407,7 +423,7 @@ export function AlphaWorkbench() {
                     value={customSignalName}
                     onChange={(e) => setCustomSignalName(e.target.value)}
                     placeholder="e.g. analyst_revisions_score"
-                    className="mt-1.5 block h-9 w-full truncate rounded-lg border border-ink/[0.12] bg-canvas px-3 pr-7 text-xs text-ink focus:border-accent focus:outline-none"
+                    className="mt-1.5 block w-full py-2 rounded-lg border border-[#DDE5DF] bg-white px-3 pr-7 text-xs text-ink focus:border-emerald-900 focus:outline-none"
                     required
                   />
                 </div>
@@ -419,18 +435,18 @@ export function AlphaWorkbench() {
                   type="text"
                   value={universe}
                   onChange={(e) => setUniverse(e.target.value)}
-                  className="mt-1.5 block w-full rounded-lg border border-ink/[0.12] bg-canvas px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
+                  className="mt-1.5 block w-full rounded-lg border border-[#DDE5DF] bg-white px-3 py-2 font-mono text-xs text-ink focus:border-emerald-900 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-ink">Dataset Version ID (Optional)</label>
+                <label className="block text-xs font-medium text-ink">Dataset Version ID <button type="button" onClick={() => { if (datasetVersionId) void navigator.clipboard?.writeText(datasetVersionId); }} className="ml-1.5 font-mono text-[10px] text-emerald-900 hover:underline">Copy</button> (Optional)</label>
                 <input
                   type="text"
                   value={datasetVersionId}
                   onChange={(e) => setDatasetVersionId(e.target.value)}
                   placeholder="UUID binding point-in-time universe"
-                  className="mt-1.5 block w-full rounded-lg border border-ink/[0.12] bg-canvas px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
+                  className="mt-1.5 block w-full rounded-lg border border-[#DDE5DF] bg-white px-3 py-2 font-mono text-xs text-ink focus:border-emerald-900 focus:outline-none"
                 />
                 <div className="mt-2">
                   <LiveMarketRangePicker
@@ -446,7 +462,7 @@ export function AlphaWorkbench() {
                   <select
                     value={primaryHorizon}
                     onChange={(e) => setPrimaryHorizon(parseInt(e.target.value, 10))}
-                    className="mt-1.5 block h-9 w-full truncate rounded-lg border border-ink/[0.12] bg-canvas px-3 pr-7 text-xs text-ink focus:border-accent focus:outline-none"
+                    className="mt-1.5 block w-full py-2 rounded-lg border border-[#DDE5DF] bg-white px-3 pr-7 text-xs text-ink focus:border-emerald-900 focus:outline-none"
                   >
                     <option value={1}>1 Day</option>
                     <option value={5}>5 Days</option>
@@ -459,7 +475,7 @@ export function AlphaWorkbench() {
                   <select
                     value={quantileCount}
                     onChange={(e) => setQuantileCount(parseInt(e.target.value, 10))}
-                    className="mt-1.5 block h-9 w-full truncate rounded-lg border border-ink/[0.12] bg-canvas px-3 pr-7 text-xs text-ink focus:border-accent focus:outline-none"
+                    className="mt-1.5 block w-full py-2 rounded-lg border border-[#DDE5DF] bg-white px-3 pr-7 text-xs text-ink focus:border-emerald-900 focus:outline-none"
                   >
                     <option value={3}>3 (Tertiaries)</option>
                     <option value={5}>5 (Quintiles)</option>
@@ -478,7 +494,7 @@ export function AlphaWorkbench() {
                       step="0.005"
                       value={minMeanIc}
                       onChange={(e) => setMinMeanIc(e.target.value)}
-                      className="mt-1 block w-full rounded-lg border border-ink/[0.12] bg-canvas px-2 py-1.5 text-xs text-ink"
+                      className="mt-1 block w-full rounded-lg border border-[#DDE5DF] bg-white px-2 py-1.5 text-xs text-ink"
                     />
                   </div>
                   <div>
@@ -488,7 +504,7 @@ export function AlphaWorkbench() {
                       step="0.1"
                       value={minTStat}
                       onChange={(e) => setMinTStat(e.target.value)}
-                      className="mt-1 block w-full rounded-lg border border-ink/[0.12] bg-canvas px-2 py-1.5 text-xs text-ink"
+                      className="mt-1 block w-full rounded-lg border border-[#DDE5DF] bg-white px-2 py-1.5 text-xs text-ink"
                     />
                   </div>
                   <div>
@@ -498,7 +514,7 @@ export function AlphaWorkbench() {
                       step="1.0"
                       value={maxHalfLife}
                       onChange={(e) => setMaxHalfLife(e.target.value)}
-                      className="mt-1 block w-full rounded-lg border border-ink/[0.12] bg-canvas px-2 py-1.5 text-xs text-ink"
+                      className="mt-1 block w-full rounded-lg border border-[#DDE5DF] bg-white px-2 py-1.5 text-xs text-ink"
                     />
                   </div>
                 </div>
@@ -530,22 +546,22 @@ export function AlphaWorkbench() {
                     placeholder="Signal Name (e.g. momentum_v1)"
                     value={signalSaveName}
                     onChange={(e) => setSignalSaveName(e.target.value)}
-                    className="block w-full rounded-lg border border-ink/[0.12] bg-canvas px-2.5 py-1.5 text-xs text-ink"
+                    className="block w-full rounded-lg border border-[#DDE5DF] bg-white px-2.5 py-1.5 text-xs text-ink"
                   />
                   <input
                     type="text"
                     placeholder="Description / Hypothesis"
                     value={signalSaveDesc}
                     onChange={(e) => setSignalSaveDesc(e.target.value)}
-                    className="block w-full rounded-lg border border-ink/[0.12] bg-canvas px-2.5 py-1.5 text-xs text-ink"
+                    className="block w-full rounded-lg border border-[#DDE5DF] bg-white px-2.5 py-1.5 text-xs text-ink"
                   />
                   <button
                     type="button"
                     onClick={handleSaveToLibrary}
                     disabled={savingSignal || !signalSaveName.trim()}
-                    className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-ink/[0.12] bg-canvas px-3 py-1.5 text-xs font-medium text-ink hover:bg-ink/[0.04] disabled:opacity-50"
+                    className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-900 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800 transition disabled:border disabled:border-[#DDE5DF] disabled:bg-white disabled:text-ink/40"
                   >
-                    <BookmarkPlus className="h-3.5 w-3.5 text-accent" />
+                    <BookmarkPlus className="h-3.5 w-3.5" />
                     {savingSignal ? 'Saving...' : 'Save New Version to Library'}
                   </button>
                   {saveSuccessMessage && (
@@ -560,16 +576,31 @@ export function AlphaWorkbench() {
           <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-5 shadow-xs">
             <div className="flex items-center justify-between">
               <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
-                <History className="h-4 w-4 text-accent" />
+                <History className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
                 Signal Tests
               </h3>
-              <button
-                type="button"
-                onClick={() => loadTests()}
-                className="text-xs text-accent hover:underline"
-              >
-                Refresh
-              </button>
+              <div className="flex items-center gap-3">
+                {tests.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTests([]);
+                      setSelectedId(null);
+                      void fetch('/api/engine/api/v1/alpha/signal-tests', { method: 'DELETE' }).catch(() => {});
+                    }}
+                    className="text-xs text-ink/50 hover:text-loss hover:underline"
+                  >
+                    Clear
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => loadTests()}
+                  className="text-xs text-emerald-900 dark:text-emerald-400 hover:underline"
+                >
+                  Refresh
+                </button>
+              </div>
             </div>
             {tests.length === 0 ? (
               <p className="mt-3 text-xs text-ink/50">No signal tests recorded yet.</p>
@@ -584,7 +615,7 @@ export function AlphaWorkbench() {
                       onClick={() => selectTestId(t.id)}
                       className={cn(
                         'flex w-full items-center justify-between py-2.5 text-left transition',
-                        active ? 'text-accent' : 'text-ink hover:text-accent',
+                        active ? 'text-emerald-900 dark:text-emerald-400' : 'text-ink hover:text-emerald-900 dark:text-emerald-400',
                       )}
                     >
                       <div className="min-w-0 flex-1">
@@ -606,7 +637,12 @@ export function AlphaWorkbench() {
                         </p>
                       </div>
                       <span className="font-mono text-[10px] text-ink/40">
-                        {new Date(t.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        <div className="shrink-0 text-right leading-tight">
+                        <div>{new Date(t.created_at).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}</div>
+                        <div className="text-[10px] text-ink/45">
+                          {new Date(t.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </div>
+                      </div>
                       </span>
                     </button>
                   );
@@ -621,11 +657,17 @@ export function AlphaWorkbench() {
           {selectedTest ? (
             <>
               {/* Header card with export actions */}
-              <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-6 shadow-xs">
+              <div className="sticky top-2 z-20 rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-6 shadow-md">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
                       <h2 className="text-xl font-bold text-ink">{selectedTest.signal_name}</h2>
+                      <span className="rounded-full border border-[#DDE5DF] bg-white px-2 py-0.5 font-mono text-[11px] font-medium text-ink/70">
+                        {primaryHorizon}D Horizon
+                      </span>
+                      <span className="rounded-full border border-[#DDE5DF] bg-white px-2 py-0.5 font-mono text-[11px] font-medium text-ink/70">
+                        Q{quantileReturns.length || quantileCount}
+                      </span>
                       <span
                         className={cn(
                           'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold',
@@ -656,7 +698,7 @@ export function AlphaWorkbench() {
                       type="button"
                       disabled={exporting !== null}
                       onClick={() => handleExport('pdf')}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDE5DF] bg-white px-3 py-1.5 text-xs font-medium text-ink transition hover:bg-accent/20 disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDE5DF] bg-white px-3 py-1.5 text-xs font-medium text-ink transition hover:bg-emerald-900/20 disabled:opacity-50"
                     >
                       <Download className="h-3.5 w-3.5" />
                       {exporting === 'pdf' ? 'Exporting…' : 'PDF Report'}
@@ -665,7 +707,7 @@ export function AlphaWorkbench() {
                       type="button"
                       disabled={exporting !== null}
                       onClick={() => handleExport('json')}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-ink/[0.12] bg-canvas px-3 py-1.5 text-xs font-medium text-ink transition hover:border-ink/20 disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDE5DF] bg-white px-3 py-1.5 text-xs font-medium text-ink transition hover:border-ink/20 disabled:opacity-50"
                     >
                       <FileCode2 className="h-3.5 w-3.5" />
                       JSON
@@ -674,7 +716,7 @@ export function AlphaWorkbench() {
                       type="button"
                       disabled={exporting !== null}
                       onClick={() => handleExport('csv')}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-ink/[0.12] bg-canvas px-3 py-1.5 text-xs font-medium text-ink transition hover:border-ink/20 disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDE5DF] bg-white px-3 py-1.5 text-xs font-medium text-ink transition hover:border-ink/20 disabled:opacity-50"
                     >
                       <FileSpreadsheet className="h-3.5 w-3.5" />
                       CSV
@@ -715,7 +757,7 @@ export function AlphaWorkbench() {
 
               {/* KPI Summary Grid */}
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-4">
+                <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-4 transition-colors hover:border-emerald-900/25">
                   <p className="text-[11px] uppercase tracking-wider text-ink/50">
                     <MetricLabel metric="mean_ic">Mean IC ({selectedTest.primary_horizon}d)</MetricLabel>
                   </p>
@@ -725,7 +767,7 @@ export function AlphaWorkbench() {
                   <p className="mt-0.5 text-[10px] text-ink/40">Spearman rank corr</p>
                 </div>
 
-                <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-4">
+                <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-4 transition-colors hover:border-emerald-900/25">
                   <p className="text-[11px] uppercase tracking-wider text-ink/50">
                     <MetricLabel metric="ic_t_stat">t-Statistic</MetricLabel>
                   </p>
@@ -735,19 +777,25 @@ export function AlphaWorkbench() {
                   <p className="mt-0.5 text-[10px] text-ink/40">Stdev: {selectedTest.ic_stdev.toFixed(4)}</p>
                 </div>
 
-                <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-4">
-                  <p className="text-[11px] uppercase tracking-wider text-ink/50">
+                <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-4 transition-colors hover:border-emerald-900/25">
+                  <p className="whitespace-nowrap text-[11px] uppercase tracking-wider text-ink/50">
                     <MetricLabel metric="decay_half_life">Decay Half-Life</MetricLabel>
                   </p>
-                  <p className="num mt-1 text-2xl font-bold text-accent">
-                    {selectedTest.half_life_days.toFixed(1)} <span className="text-sm font-normal text-ink/60">days</span>
+                  <p className="num mt-1 text-2xl font-bold text-emerald-900 dark:text-emerald-400">
+                    {selectedTest.half_life_days > 0 ? (
+                      <>
+                        {selectedTest.half_life_days.toFixed(1)} <span className="text-sm font-normal text-ink/60">days</span>
+                      </>
+                    ) : (
+                      'N/A'
+                    )}
                   </p>
                   <p className="mt-0.5 text-[10px] text-ink/40">Exponential fit (t₁/₂)</p>
                 </div>
 
-                <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-4">
+                <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-4 transition-colors hover:border-emerald-900/25">
                   <p className="text-[11px] uppercase tracking-wider text-ink/50">
-                    <MetricLabel metric="quantile_spread">Q{quantileCount} - Q1 Spread</MetricLabel>
+                    <MetricLabel metric="quantile_spread">Q{quantileReturns.length || quantileCount} - Q1 Spread</MetricLabel>
                   </p>
                   <p className={cn('num mt-1 text-2xl font-bold', selectedTest.top_bottom_spread >= 0 ? 'text-profit' : 'text-loss')}>
                     {(selectedTest.top_bottom_spread * 10_000).toFixed(0)} <span className="text-xs font-normal text-ink/60">bps</span>
@@ -761,7 +809,7 @@ export function AlphaWorkbench() {
                 <div className="flex items-center justify-between">
                   <div>
                     <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
-                      <TrendingUp className="h-4 w-4 text-accent" />
+                      <TrendingUp className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
                       Multi-Horizon Decay Curve
                     </h3>
                     <p className="text-xs text-ink/50">
@@ -828,11 +876,11 @@ export function AlphaWorkbench() {
                 <div className="flex items-center justify-between">
                   <div>
                     <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
-                      <Layers className="h-4 w-4 text-accent" />
+                      <Layers className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
                       Quantile Spread & Monotonicity
                     </h3>
                     <p className="text-xs text-ink/50">
-                      Forward return sorting across quantiles (Q1 lowest score to Q{quantileCount} highest score).
+                      Forward return sorting across quantiles (Q1 lowest score to Q{quantileReturns.length || quantileCount} highest score).
                     </p>
                   </div>
                 </div>
@@ -840,7 +888,7 @@ export function AlphaWorkbench() {
                 {quantileReturns.length > 0 && (
                   <div className="mt-6 h-52 w-full">
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={quantileReturns} margin={{ top: 10, right: 20, left: 0, bottom: 5 }}>
+                      <BarChart data={quantileReturns} margin={{ top: 18, right: 20, left: 0, bottom: 5 }}>
                         <CartesianGrid strokeDasharray="3 3" stroke={colors.grid} />
                         <XAxis dataKey="quantile" tickFormatter={(q) => `Q${q}`} stroke={colors.axis} tick={{ fill: colors.tick, fontSize: 11 }} />
                         <YAxis stroke={colors.axis} tick={{ fill: colors.tick, fontSize: 11 }} tickFormatter={(v) => `${(v * 100).toFixed(1)}%`} />
@@ -891,7 +939,7 @@ export function AlphaWorkbench() {
               <SignalTestReportPanel signalTestId={selectedTest.id} refreshKey={reportsRefresh} />
             </>
           ) : (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-ink/10 bg-surface/50 p-12 text-center">
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-ink/10 bg-white p-12 text-center">
               <FlaskConical className="h-10 w-10 text-ink/30" />
               <h3 className="mt-4 text-sm font-semibold text-ink">Ready to evaluate</h3>
               <p className="mt-1 max-w-sm text-xs text-ink/50">
@@ -901,7 +949,7 @@ export function AlphaWorkbench() {
                 <button
                   type="button"
                   onClick={() => selectTestId(tests[0].id)}
-                  className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-canvas px-3 py-1.5 text-xs font-medium text-ink transition hover:border-accent/40 hover:text-accent"
+                  className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-[#DDE5DF] bg-white px-3 py-1.5 text-xs font-medium text-ink transition hover:border-emerald-900/40 hover:text-emerald-900 dark:text-emerald-400"
                 >
                   <History className="h-3.5 w-3.5" />
                   View Latest Run ({tests[0].signal_name})

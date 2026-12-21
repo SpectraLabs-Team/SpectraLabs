@@ -70,12 +70,12 @@ export function LiveMarketRangePicker({
 
   return (
     <div
-      className={`rounded-xl border border-accent/25 bg-accent/[0.04] ${
+      className={`rounded-xl border border-[#DDE5DF] bg-white ${
         compact ? 'p-2.5' : 'p-3'
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-accent">
+        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-900 dark:text-emerald-400">
           <CalendarRange className="h-3.5 w-3.5" />
           <span>Live Market Range (No Dataset File Needed)</span>
         </div>
@@ -93,7 +93,7 @@ export function LiveMarketRangePicker({
           onChange={(e) => setSymbol(e.target.value.toUpperCase())}
           placeholder="Symbol (e.g. AAPL, RELIANCE.NS)"
           aria-label="Market symbol"
-          className="w-32 rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink focus:border-accent/60 focus:outline-none"
+          className="w-32 rounded-lg border border-[#DDE5DF] bg-white px-2.5 py-1.5 font-mono text-xs text-ink focus:border-emerald-900/60 focus:outline-none"
         />
 
         <div className="flex items-center gap-1 text-xs">
@@ -106,7 +106,7 @@ export function LiveMarketRangePicker({
               if (y > toYear) setToYear(y);
             }}
             aria-label="From year"
-            className="rounded-lg border border-ink/15 bg-canvas px-2 py-1.5 font-mono text-xs text-ink focus:border-accent/60 focus:outline-none"
+            className="rounded-lg border border-[#DDE5DF] bg-white px-2 py-1.5 font-mono text-xs text-ink focus:border-emerald-900/60 focus:outline-none"
           >
             {YEAR_OPTIONS.map((y) => (
               <option key={y} value={y}>
@@ -123,7 +123,7 @@ export function LiveMarketRangePicker({
               if (y < fromYear) setFromYear(y);
             }}
             aria-label="To year"
-            className="rounded-lg border border-ink/15 bg-canvas px-2 py-1.5 font-mono text-xs text-ink focus:border-accent/60 focus:outline-none"
+            className="rounded-lg border border-[#DDE5DF] bg-white px-2 py-1.5 font-mono text-xs text-ink focus:border-emerald-900/60 focus:outline-none"
           >
             {YEAR_OPTIONS.map((y) => (
               <option key={y} value={y}>
@@ -137,7 +137,7 @@ export function LiveMarketRangePicker({
           type="button"
           onClick={handleLoad}
           disabled={Boolean(phase) || !symbol.trim()}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-accent/90 disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-900/90 disabled:opacity-50"
         >
           {phase ? (
             <>
@@ -169,7 +169,7 @@ export function LiveMarketRangePicker({
               onClick={() => setSymbol(s)}
               className={`rounded border px-1.5 py-0.5 font-mono text-[10px] transition ${
                 symbol === s
-                  ? 'border-accent/40 bg-accent/15 text-accent'
+                  ? 'border-emerald-900/40 bg-emerald-900/15 text-emerald-900 dark:text-emerald-400'
                   : 'border-ink/10 text-ink/60 hover:border-ink/25'
               }`}
             >

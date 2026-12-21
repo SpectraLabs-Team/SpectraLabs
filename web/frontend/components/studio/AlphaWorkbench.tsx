@@ -405,7 +405,7 @@ export function AlphaWorkbench() {
                 <select
                   value={signalType}
                   onChange={(e) => setSignalType(e.target.value as typeof signalType)}
-                  className="mt-1.5 block h-9 w-full truncate rounded-lg border border-[#DDE5DF] bg-white px-3 pr-7 text-xs text-ink focus:border-emerald-900 focus:outline-none"
+                  className="mt-1.5 block w-full py-2 rounded-lg border border-[#DDE5DF] bg-white px-3 pr-7 text-xs text-ink focus:border-emerald-900 focus:outline-none"
                 >
                   <option value="momentum_5d">5-Day Momentum (momentum_5d)</option>
                   <option value="mean_reversion_5d">5-Day Mean Reversion (mean_reversion_5d)</option>
@@ -423,7 +423,7 @@ export function AlphaWorkbench() {
                     value={customSignalName}
                     onChange={(e) => setCustomSignalName(e.target.value)}
                     placeholder="e.g. analyst_revisions_score"
-                    className="mt-1.5 block h-9 w-full truncate rounded-lg border border-[#DDE5DF] bg-white px-3 pr-7 text-xs text-ink focus:border-emerald-900 focus:outline-none"
+                    className="mt-1.5 block w-full py-2 rounded-lg border border-[#DDE5DF] bg-white px-3 pr-7 text-xs text-ink focus:border-emerald-900 focus:outline-none"
                     required
                   />
                 </div>
@@ -462,7 +462,7 @@ export function AlphaWorkbench() {
                   <select
                     value={primaryHorizon}
                     onChange={(e) => setPrimaryHorizon(parseInt(e.target.value, 10))}
-                    className="mt-1.5 block h-9 w-full truncate rounded-lg border border-[#DDE5DF] bg-white px-3 pr-7 text-xs text-ink focus:border-emerald-900 focus:outline-none"
+                    className="mt-1.5 block w-full py-2 rounded-lg border border-[#DDE5DF] bg-white px-3 pr-7 text-xs text-ink focus:border-emerald-900 focus:outline-none"
                   >
                     <option value={1}>1 Day</option>
                     <option value={5}>5 Days</option>
@@ -475,7 +475,7 @@ export function AlphaWorkbench() {
                   <select
                     value={quantileCount}
                     onChange={(e) => setQuantileCount(parseInt(e.target.value, 10))}
-                    className="mt-1.5 block h-9 w-full truncate rounded-lg border border-[#DDE5DF] bg-white px-3 pr-7 text-xs text-ink focus:border-emerald-900 focus:outline-none"
+                    className="mt-1.5 block w-full py-2 rounded-lg border border-[#DDE5DF] bg-white px-3 pr-7 text-xs text-ink focus:border-emerald-900 focus:outline-none"
                   >
                     <option value={3}>3 (Tertiaries)</option>
                     <option value={5}>5 (Quintiles)</option>
@@ -559,9 +559,9 @@ export function AlphaWorkbench() {
                     type="button"
                     onClick={handleSaveToLibrary}
                     disabled={savingSignal || !signalSaveName.trim()}
-                    className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#DDE5DF] bg-white px-3 py-1.5 text-xs font-medium text-ink hover:bg-ink/[0.04] disabled:opacity-50"
+                    className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-900 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800 transition disabled:opacity-45"
                   >
-                    <BookmarkPlus className="h-3.5 w-3.5 text-emerald-900 dark:text-emerald-400" />
+                    <BookmarkPlus className="h-3.5 w-3.5" />
                     {savingSignal ? 'Saving...' : 'Save New Version to Library'}
                   </button>
                   {saveSuccessMessage && (

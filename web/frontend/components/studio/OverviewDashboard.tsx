@@ -970,35 +970,37 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
                 </div>
 
                 {/* Run Metrics */}
-                <div className="flex shrink-0 items-center gap-4 text-right">
+                <div className="flex shrink-0 items-center gap-5 text-right">
+                  {ret !== undefined && ret !== null && (
+                    <div className="hidden sm:flex items-center gap-2">
+                      <svg viewBox="0 0 36 12" className="h-3 w-9 overflow-visible" aria-hidden="true">
+                        <polyline
+                          fill="none"
+                          stroke={(ret ?? 0) >= 0 ? '#10b981' : '#f43f5e'}
+                          strokeWidth="1.75"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          points={
+                            (ret ?? 0) >= 0
+                              ? '0,10 12,7 24,4 36,2'
+                              : '0,2 12,5 24,8 36,10'
+                          }
+                        />
+                      </svg>
+                      <div className="h-1.5 w-14 overflow-hidden rounded-full bg-ink/10">
+                        <div
+                          className={cn('h-full rounded-full', (ret ?? 0) >= 0 ? 'bg-emerald-500' : 'bg-rose-500')}
+                          style={{ width: `${Math.min(100, Math.max(8, Math.abs(ret ?? 0)))}%` }}
+                        />
+                      </div>
+                    </div>
+                  )}
                   {ret !== undefined && ret !== null && (
                     <div>
                       <p className={cn('num text-xs font-semibold', tone(ret) === 'profit' ? 'text-profit' : tone(ret) === 'loss' ? 'text-loss' : 'text-ink')}>
                         {signedPct(ret, 1)}
                       </p>
                       <p className="text-[10px] text-ink/45"><span onClick={(e) => e.stopPropagation()}><MetricLabel metric="total_return">Return</MetricLabel></span></p>
-                      <div className="mt-1 ml-auto flex items-center justify-end gap-1.5">
-                        <svg viewBox="0 0 28 10" className="h-2.5 w-7 overflow-visible" aria-hidden="true">
-                          <polyline
-                            fill="none"
-                            stroke={(ret ?? 0) >= 0 ? '#10b981' : '#f43f5e'}
-                            strokeWidth="1.75"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            points={
-                              (ret ?? 0) >= 0
-                                ? '0,8 10,6 18,4 28,2'
-                                : '0,2 10,4 18,6 28,8'
-                            }
-                          />
-                        </svg>
-                        <div className="h-1.5 w-12 overflow-hidden rounded-full bg-ink/10">
-                          <div
-                            className={cn('h-full rounded-full', (ret ?? 0) >= 0 ? 'bg-emerald-500' : 'bg-rose-500')}
-                            style={{ width: `${Math.min(100, Math.max(8, Math.abs(ret ?? 0)))}%` }}
-                          />
-                        </div>
-                      </div>
                     </div>
                   )}
                   {sharpe !== undefined && sharpe !== null && (

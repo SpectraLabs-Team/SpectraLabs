@@ -344,7 +344,9 @@ pub(crate) async fn handle_run_signal_test(
     } else {
         let builtin = match signal_name.as_str() {
             "mean_reversion_5d" | "mean_reversion" => BuiltinSignal::MeanReversion { lookback_days: 5 },
+            "sma_crossover_10_30" => BuiltinSignal::SmaCrossover { fast: 10, slow: 30 },
             "sma_crossover" => BuiltinSignal::SmaCrossover { fast: 5, slow: 20 },
+            "sentiment" => BuiltinSignal::Momentum { lookback_days: 20 },
             _ => BuiltinSignal::Momentum { lookback_days: 5 },
         };
         match generate_builtin_signal(&builtin, &bars) {

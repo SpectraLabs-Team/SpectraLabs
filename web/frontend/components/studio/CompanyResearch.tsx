@@ -710,7 +710,7 @@ function Ratios({ profile }: { profile: ProfileView }) {
                 <p className="font-mono text-[10.5px] text-ink/55">= {r.formula}</p>
                 <p className="mt-1 text-[10.5px] text-ink/45">
                   {r.inputs.map((i) => `${fieldLabel(i.name)} ${formatInput(i.name, i.value)}`).join(' · ')}
-                  {r.period && ` · ${r.period}`}
+                  {(profile.period || r.period) && ` · ${profile.period || r.period}`}
                 </p>
               </div>
             </div>

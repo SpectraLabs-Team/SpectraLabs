@@ -637,7 +637,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
           </div>
         </div>
         <div className="mt-2">
-          <p className={cn('text-lg font-bold', isHalted ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400')}>
+          <p className={cn('text-lg font-bold', isHalted ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-900 dark:text-emerald-400')}>
             {isHalted ? 'Trading Halted' : 'Normal Operations'}
           </p>
           <p className="mt-0.5 truncate text-[11px] text-ink/60" title={isHalted ? haltReason : '0 open kill switches'}>

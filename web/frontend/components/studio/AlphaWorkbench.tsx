@@ -835,9 +835,9 @@ export function AlphaWorkbench() {
                           type="monotone"
                           dataKey="mean_ic"
                           name="Observed Mean IC"
-                          stroke={'#064E3B'}
+                          stroke={'#1E293B'}
                           strokeWidth={2.5}
-                          dot={{ fill: '#064E3B', r: 4 }}
+                          dot={{ fill: '#1E293B', r: 4 }}
                           activeDot={{ r: 6 }}
                         />
                       </LineChart>
@@ -905,7 +905,7 @@ export function AlphaWorkbench() {
                           {quantileReturns.map((entry, index) => (
                             <Cell
                               key={`cell-${index}`}
-                              fill={entry.mean_forward_return >= 0 ? '#064E3B' : colors.loss}
+                              fill={entry.mean_forward_return >= 0 ? '#1E293B' : colors.loss}
                             />
                           ))}
                         </Bar>

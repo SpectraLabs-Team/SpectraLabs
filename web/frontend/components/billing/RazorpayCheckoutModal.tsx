@@ -189,9 +189,9 @@ export function RazorpayCheckoutModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="w-full max-w-lg rounded-2xl border border-ink/15 bg-panel shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 max-h-[92vh] overflow-y-auto">
+      <div className="w-full max-w-lg rounded-2xl border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 max-h-[92vh] overflow-y-auto">
         {/* Modal Header */}
-        <div className="border-b border-ink/10 bg-panel/80 px-6 py-4 flex items-center justify-between">
+        <div className="border-b border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-panel/80 px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400">
               {order.gateway_mode === 'upi_direct' ? <QrCode className="h-4 w-4" /> : <CreditCard className="h-4 w-4" />}
@@ -228,7 +228,7 @@ export function RazorpayCheckoutModal({
           )}
 
           {/* Plan & Pricing Summary */}
-          <div className="rounded-xl border border-ink/10 bg-canvas/60 p-4 space-y-3">
+          <div className="rounded-xl border border-[#DDE5DF] bg-white/60 p-4 space-y-3">
             <div className="flex items-center justify-between">
               <div>
                 <span className="text-[10px] uppercase font-bold tracking-wider text-sky-600 dark:text-sky-400">Selected Subscription</span>
@@ -284,7 +284,7 @@ export function RazorpayCheckoutModal({
                     <img src={qrDataUrl} alt="UPI Payment QR Code" className="h-44 w-44" />
                   </div>
                 ) : (
-                  <div className="flex h-44 w-44 items-center justify-center rounded-xl border border-ink/10 bg-canvas">
+                  <div className="flex h-44 w-44 items-center justify-center rounded-xl border border-[#DDE5DF] bg-white">
                     <RefreshCw className="h-5 w-5 animate-spin text-ink/40" />
                   </div>
                 )}
@@ -307,7 +307,7 @@ export function RazorpayCheckoutModal({
                 )}
               </div>
 
-              <div className="border-t border-ink/10 pt-3 space-y-2">
+              <div className="border-t border-[#DDE5DF] dark:border-ink/10 pt-3 space-y-2">
                 <label className="block text-[11px] font-semibold text-ink/80">
                   Enter 12-Digit UPI Transaction Reference / UTR Number
                 </label>
@@ -317,7 +317,7 @@ export function RazorpayCheckoutModal({
                   onChange={(e) => setUtrNumber(e.target.value)}
                   placeholder="e.g. 432198765432"
                   maxLength={24}
-                  className="w-full rounded-lg border border-ink/15 bg-canvas px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
+                  className="w-full rounded-lg border border-[#DDE5DF] bg-white px-3 py-2 font-mono text-xs text-ink focus:border-emerald-900 focus:outline-none"
                 />
                 <p className="text-[10px] text-ink/50">
                   Your plan activates after entering the UTR from your UPI payment receipt.
@@ -328,7 +328,7 @@ export function RazorpayCheckoutModal({
 
           {/* Razorpay Mode Info */}
           {order.gateway_mode === 'razorpay' && (
-            <div className="rounded-xl border border-accent/25 bg-accent/[0.04] p-4 space-y-2">
+            <div className="rounded-xl border border-emerald-900/25 bg-emerald-900/[0.04] p-4 space-y-2">
               <div className="flex items-center gap-2 text-xs font-semibold text-ink">
                 <CheckCircle2 className="h-4 w-4 text-emerald-400" />
                 <span>Live Razorpay Order Ready ({order.razorpay_order_id})</span>
@@ -341,7 +341,7 @@ export function RazorpayCheckoutModal({
 
           {/* Unconfigured Gateway Warning */}
           {order.gateway_mode === 'unconfigured' && (
-            <div className="rounded-xl border border-amber-500/30 bg-amber-500/[0.06] p-4 space-y-2.5">
+            <div className="rounded-xl border border-amber-500/30 bg-emerald-600/[0.06] p-4 space-y-2.5">
               <div className="flex items-center gap-2 text-xs font-semibold text-amber-300">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <span>Merchant Payment Gateway Not Configured</span>
@@ -370,7 +370,7 @@ export function RazorpayCheckoutModal({
           )}
 
           {/* Customer & Billing Details */}
-          <div className="rounded-xl border border-ink/10 bg-canvas/40 p-3.5 space-y-1.5 text-[11px] text-ink/70">
+          <div className="rounded-xl border border-[#DDE5DF] bg-white/40 p-3.5 space-y-1.5 text-[11px] text-ink/70">
             <div className="flex justify-between">
               <span className="text-ink/40">Customer / Entity:</span>
               <span className="font-medium text-ink">{gstProfile.business_name || order.customer_name}</span>
@@ -393,7 +393,7 @@ export function RazorpayCheckoutModal({
         </div>
 
         {/* Modal Footer Actions */}
-        <div className="border-t border-ink/10 bg-panel/80 px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="border-t border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-panel/80 px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-1.5 text-[11px] text-ink/50">
             <ShieldCheck className="h-4 w-4 text-emerald-400" />
             <span>256-Bit SSL Encrypted Checkout</span>
@@ -404,7 +404,7 @@ export function RazorpayCheckoutModal({
               type="button"
               disabled={submitting}
               onClick={onClose}
-              className="w-1/2 sm:w-auto rounded-xl border border-ink/15 px-4 py-2 text-xs font-semibold text-ink/70 hover:bg-ink/[0.05] transition"
+              className="w-1/2 sm:w-auto rounded-xl border border-[#DDE5DF] dark:border-ink/15 px-4 py-2 text-xs font-semibold text-ink/70 hover:bg-ink/[0.05] transition"
             >
               Cancel
             </button>
@@ -413,7 +413,7 @@ export function RazorpayCheckoutModal({
                 type="button"
                 disabled={submitting}
                 onClick={handleOpenRazorpay}
-                className="w-1/2 sm:w-auto flex items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2 text-xs font-semibold text-white shadow-md shadow-accent/25 hover:bg-accent/90 transition disabled:opacity-50"
+                className="w-1/2 sm:w-auto flex items-center justify-center gap-2 rounded-xl bg-emerald-900 px-5 py-2 text-xs font-semibold text-white shadow-md shadow-accent/25 hover:bg-emerald-900/90 transition disabled:opacity-50"
               >
                 {submitting ? (
                   <>

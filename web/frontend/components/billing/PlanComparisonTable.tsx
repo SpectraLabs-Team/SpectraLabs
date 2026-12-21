@@ -46,18 +46,18 @@ export function PlanComparisonTable({
     }
 
     return (
-      <span className={`text-xs ${isHighlighted ? 'font-semibold text-accent' : 'text-ink/80'}`}>
+      <span className={`text-xs ${isHighlighted ? 'font-semibold text-emerald-900 dark:text-emerald-400' : 'text-ink/80'}`}>
         {val}
       </span>
     );
   };
 
   return (
-    <div className="rounded-2xl border border-ink/10 bg-panel shadow-sm overflow-hidden">
-      <div className="border-b border-ink/10 p-6 sm:flex sm:items-center sm:justify-between">
+    <div className="rounded-2xl border border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-panel shadow-sm overflow-hidden">
+      <div className="border-b border-[#DDE5DF] dark:border-ink/10 p-6 sm:flex sm:items-center sm:justify-between">
         <div>
           <h2 className="text-lg font-bold text-ink flex items-center gap-2">
-            <Zap className="h-5 w-5 text-accent" /> Plan & Computation Limits Comparison
+            <Zap className="h-5 w-5 text-emerald-900 dark:text-emerald-400" /> Plan & Computation Limits Comparison
           </h2>
           <p className="mt-1 text-xs text-ink/60">
             Compare daily backtest quotas, historical data depth, Monte Carlo simulation paths, and quant execution capabilities.
@@ -68,7 +68,7 @@ export function PlanComparisonTable({
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs border-collapse">
           <thead>
-            <tr className="border-b border-ink/10 bg-panel/80 text-ink">
+            <tr className="border-b border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-panel/80 text-ink">
               <th className="py-4 px-5 text-xs font-semibold text-ink/50 uppercase tracking-wider w-1/3">
                 Feature / Quota
               </th>
@@ -76,12 +76,12 @@ export function PlanComparisonTable({
                 <div className="font-bold text-ink">Free Starter</div>
                 <div className="text-[11px] text-ink/50 mt-0.5">₹0 / month</div>
               </th>
-              <th className="py-4 px-4 text-center w-1/6 bg-accent/[0.03] border-x border-accent/20">
-                <div className="font-bold text-accent flex items-center justify-center gap-1">
+              <th className="py-4 px-4 text-center w-1/6 bg-emerald-50/40 border-x border-emerald-900/20">
+                <div className="font-bold text-emerald-900 dark:text-emerald-400 flex items-center justify-center gap-1">
                   Plus Trader
-                  <span className="rounded bg-accent/20 px-1.5 py-0.2 text-[9px] font-bold uppercase text-accent">New</span>
+                  <span className="rounded bg-emerald-900/20 px-1.5 py-0.2 text-[9px] font-bold uppercase text-emerald-900 dark:text-emerald-400">New</span>
                 </div>
-                <div className="text-[11px] font-semibold text-accent mt-0.5">₹499 / month</div>
+                <div className="text-[11px] font-semibold text-emerald-900 dark:text-emerald-400 mt-0.5">₹499 / month</div>
               </th>
               <th className="py-4 px-4 text-center w-1/6">
                 <div className="font-bold text-ink">Pro Quant</div>
@@ -103,7 +103,7 @@ export function PlanComparisonTable({
                   {/* Category Header Row */}
                   <tr
                     onClick={() => toggleCategory(category)}
-                    className="border-t border-b border-ink/10 bg-ink/[0.03] cursor-pointer hover:bg-ink/[0.05] transition"
+                    className="border-t border-b border-[#DDE5DF] dark:border-ink/10 bg-ink/[0.03] cursor-pointer hover:bg-ink/[0.05] transition"
                   >
                     <td colSpan={5} className="py-2.5 px-5 font-bold text-ink/80 text-xs">
                       <div className="flex items-center justify-between">
@@ -119,7 +119,7 @@ export function PlanComparisonTable({
                       <tr
                         key={row.feature}
                         className={`border-b border-ink/[0.05] hover:bg-ink/[0.02] transition ${
-                          idx % 2 === 1 ? 'bg-panel/40' : ''
+                          idx % 2 === 1 ? 'bg-white dark:bg-panel/40' : ''
                         }`}
                       >
                         <td className="py-3 px-5 text-ink/90 font-medium">
@@ -133,7 +133,7 @@ export function PlanComparisonTable({
                           </div>
                         </td>
                         <td className="py-3 px-4 text-center">{renderValue(row.free)}</td>
-                        <td className="py-3 px-4 text-center bg-accent/[0.03] border-x border-accent/20 font-medium">
+                        <td className="py-3 px-4 text-center bg-emerald-50/40 border-x border-emerald-900/20 font-medium">
                           {renderValue(row.plus, true)}
                         </td>
                         <td className="py-3 px-4 text-center">{renderValue(row.pro)}</td>
@@ -145,7 +145,7 @@ export function PlanComparisonTable({
             })}
 
             {/* Bottom Upgrade Action Row */}
-            <tr className="border-t-2 border-ink/10 bg-panel/90">
+            <tr className="border-t-2 border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-panel/90">
               <td className="py-4 px-5 font-semibold text-ink/60">Choose Plan</td>
               <td className="py-4 px-4 text-center">
                 {currentTier === 'free' ? (
@@ -154,7 +154,7 @@ export function PlanComparisonTable({
                   <span className="text-[11px] text-ink/40">Free</span>
                 )}
               </td>
-              <td className="py-4 px-4 text-center bg-accent/[0.03] border-x border-accent/20">
+              <td className="py-4 px-4 text-center bg-emerald-50/40 border-x border-emerald-900/20">
                 {currentTier === 'plus' ? (
                   <span className="rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 text-[11px] font-semibold text-emerald-400">
                     Active Plan
@@ -164,7 +164,7 @@ export function PlanComparisonTable({
                     type="button"
                     disabled={actionLoading}
                     onClick={() => onUpgrade('plus')}
-                    className="w-full rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-accent/90 transition disabled:opacity-50"
+                    className="w-full rounded-lg bg-emerald-900 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-900/90 transition disabled:opacity-50"
                   >
                     Upgrade to Plus
                   </button>

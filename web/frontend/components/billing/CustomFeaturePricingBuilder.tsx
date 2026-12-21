@@ -139,11 +139,11 @@ export function CustomFeaturePricingBuilder({
   }, [selectedIds, isAnnual]);
 
   return (
-    <section className="mt-10 rounded-2xl border border-ink/10 bg-panel p-6 shadow-sm">
+    <section className="mt-10 rounded-2xl border border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-panel p-6 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <SlidersHorizontal className="h-4 w-4 text-accent" />
+            <SlidersHorizontal className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
             <h2 className="text-base font-bold text-ink">
               Customize Your Plan · Pay Only for Selected Features
             </h2>
@@ -152,7 +152,7 @@ export function CustomFeaturePricingBuilder({
             Start from the ₹0 Free Starter base and pick only the modules you need. We&apos;ll automatically compute modular pricing and compare against fixed bundles.
           </p>
         </div>
-        <span className="rounded-full border border-accent/30 bg-accent/10 px-3 py-1 font-mono text-[11px] font-semibold text-accent">
+        <span className="rounded-full border border-emerald-900/30 bg-emerald-900/10 px-3 py-1 font-mono text-[11px] font-semibold text-emerald-900 dark:text-emerald-400">
           {summary.chosen.length} {summary.chosen.length === 1 ? 'module' : 'modules'} selected
         </span>
       </div>
@@ -169,8 +169,8 @@ export function CustomFeaturePricingBuilder({
               className={cn(
                 'flex flex-col justify-between rounded-xl border p-3.5 text-left transition',
                 active
-                  ? 'border-accent/60 bg-accent/[0.06] shadow-sm'
-                  : 'border-ink/10 bg-canvas/40 hover:border-ink/25'
+                  ? 'border-emerald-900/60 bg-emerald-900/[0.06] shadow-sm'
+                  : 'border-[#DDE5DF] bg-white/40 hover:border-ink/25'
               )}
             >
               <div>
@@ -179,7 +179,7 @@ export function CustomFeaturePricingBuilder({
                   <span
                     className={cn(
                       'flex h-4 w-4 shrink-0 items-center justify-center rounded border',
-                      active ? 'border-accent bg-accent text-white' : 'border-ink/25'
+                      active ? 'border-emerald-900 bg-emerald-900 text-white' : 'border-ink/25'
                     )}
                   >
                     {active && <Check className="h-3 w-3" />}
@@ -196,7 +196,7 @@ export function CustomFeaturePricingBuilder({
         })}
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-ink/10 bg-canvas/60 p-4">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#DDE5DF] bg-white/60 p-4">
         <div className="space-y-1">
           <p className="text-xs text-ink/60">
             Modular Estimate ({isAnnual ? 'Annual 20% off' : 'Monthly'}):{' '}
@@ -204,7 +204,7 @@ export function CustomFeaturePricingBuilder({
             <span className="text-xs text-ink/50">/mo</span>{' '}
             <span className="text-[11px] text-ink/50">(+ ₹{summary.gst} GST = ₹{summary.totalWithGst})</span>
           </p>
-          <p className="flex items-center gap-1.5 text-[11px] text-accent">
+          <p className="flex items-center gap-1.5 text-[11px] text-emerald-900 dark:text-emerald-400">
             <Sparkles className="h-3.5 w-3.5" />
             Best matching plan for your selection: <strong>{summary.recommendedLabel}</strong>
           </p>
@@ -213,7 +213,7 @@ export function CustomFeaturePricingBuilder({
           type="button"
           disabled={actionLoading || summary.chosen.length === 0}
           onClick={() => onSelectPlan(summary.recommendedTier)}
-          className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-xs font-semibold text-white hover:bg-accent/90 transition disabled:opacity-45"
+          className="inline-flex items-center gap-2 rounded-xl bg-emerald-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-900/90 transition disabled:opacity-45"
         >
           <Zap className="h-3.5 w-3.5" />
           Activate {summary.recommendedTier === 'pro' ? 'Pro Quant' : 'Plus Trader'} for Selection

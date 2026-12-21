@@ -189,7 +189,7 @@ export function LiveAccountConnectModal({
 
             {/* Mandatory Non-Advisory & Loss Liability Agreement */}
             <div className="rounded-xl border border-rose-500/30 bg-rose-500/[0.05] p-4">
-              <div className="flex items-center gap-2 text-xs font-semibold text-rose-300">
+              <div className="flex items-center gap-2 text-xs font-semibold text-rose-700">
                 <AlertTriangle className="h-4 w-4 shrink-0" />
                 Mandatory Live Trading Non-Advisory &amp; Loss Liability Agreement
               </div>
@@ -222,7 +222,7 @@ export function LiveAccountConnectModal({
                     className="mt-0.5 rounded border-ink/25"
                   />
                   <span>
-                    I understand and agree that <strong>MathVest / MathVest is NOT responsible for any financial loss</strong> resulting from live trading.
+                    I understand and agree that <strong>MathVest is NOT responsible for any financial loss</strong> resulting from live trading.
                   </span>
                 </label>
               </div>

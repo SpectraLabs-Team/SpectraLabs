@@ -185,7 +185,7 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-full bg-profit" aria-hidden />
-                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink/55">Paper · Alpaca</span>
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink/55">Paper · Alpaca <span className="ml-1 rounded bg-emerald-50 px-1 py-0.5 text-[9px] font-semibold normal-case tracking-normal text-emerald-900">Simulated</span></span>
               </div>
               <button
                 type="button"
@@ -364,6 +364,12 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
   const [macroMatrixOpen, setMacroMatrixOpen] = useState(false);
   const [askSpectraOpen, setAskSpectraOpen] = useState(false);
   const [customizeOpen, setCustomizeOpen] = useState(false);
+  useEffect(() => {
+    if (!customizeOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setCustomizeOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [customizeOpen]);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [prefs, setPrefs] = useState<WorkspacePrefs>(() => loadWorkspacePrefs());
   const { hidden: hidePnl, toggle: toggleHidePnl } = usePrivacyMask();

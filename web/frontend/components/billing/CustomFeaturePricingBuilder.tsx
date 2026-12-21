@@ -185,7 +185,7 @@ export function CustomFeaturePricingBuilder({
                 'flex flex-col justify-between rounded-xl border p-3.5 text-left transition',
                 active
                   ? 'border-emerald-900/60 bg-emerald-900/[0.06] shadow-sm'
-                  : 'border-[#DDE5DF] bg-white/40 hover:border-ink/25'
+                  : 'border-[#DDE5DF] dark:border-ink/15 bg-white/40 dark:bg-panel/60 hover:border-ink/25'
               )}
             >
               <div>

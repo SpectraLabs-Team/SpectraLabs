@@ -77,14 +77,14 @@ export function PlanComparisonTable({
               </th>
               <th
                 onClick={() => setSelectedTier('free')}
-                className={`cursor-pointer py-4 px-4 text-center w-1/6 transition-colors ${selectedTier === 'free' ? 'bg-emerald-50/50 border-x border-emerald-900/20' : 'hover:bg-ink/[0.02]'}`}
+                className={`cursor-pointer py-4 px-4 text-center w-1/6 transition-colors ${selectedTier === 'free' ? 'bg-emerald-50/50 dark:bg-emerald-500/10 border-x border-emerald-900/20 dark:border-emerald-400/25' : 'hover:bg-ink/[0.02]'}`}
               >
                 <div className="font-bold text-ink">Free Starter</div>
                 <div className="text-[11px] text-ink/50 mt-0.5">{annual ? '₹0 / year' : '₹0 / month'}</div>
               </th>
               <th
                 onClick={() => setSelectedTier('plus')}
-                className={`cursor-pointer py-4 px-4 text-center w-1/6 transition-colors ${selectedTier === 'plus' ? 'bg-emerald-50/50 border-x border-emerald-900/20' : 'hover:bg-ink/[0.02]'}`}
+                className={`cursor-pointer py-4 px-4 text-center w-1/6 transition-colors ${selectedTier === 'plus' ? 'bg-emerald-50/50 dark:bg-emerald-500/10 border-x border-emerald-900/20 dark:border-emerald-400/25' : 'hover:bg-ink/[0.02]'}`}
               >
                 <div className="font-bold text-emerald-900 dark:text-emerald-400 flex items-center justify-center gap-1">
                   Plus Trader
@@ -94,14 +94,14 @@ export function PlanComparisonTable({
               </th>
               <th
                 onClick={() => setSelectedTier('pro')}
-                className={`cursor-pointer py-4 px-4 text-center w-1/6 transition-colors ${selectedTier === 'pro' ? 'bg-emerald-50/50 border-x border-emerald-900/20' : 'hover:bg-ink/[0.02]'}`}
+                className={`cursor-pointer py-4 px-4 text-center w-1/6 transition-colors ${selectedTier === 'pro' ? 'bg-emerald-50/50 dark:bg-emerald-500/10 border-x border-emerald-900/20 dark:border-emerald-400/25' : 'hover:bg-ink/[0.02]'}`}
               >
                 <div className="font-bold text-ink">Pro Trader</div>
                 <div className="text-[11px] text-ink/50 mt-0.5">{annual ? '₹11,990 / year' : '₹1,199 / month'}</div>
               </th>
               <th
                 onClick={() => setSelectedTier('institutional')}
-                className={`cursor-pointer py-4 px-4 text-center w-1/6 transition-colors ${selectedTier === 'institutional' ? 'bg-emerald-50/50 border-x border-emerald-900/20' : 'hover:bg-ink/[0.02]'}`}
+                className={`cursor-pointer py-4 px-4 text-center w-1/6 transition-colors ${selectedTier === 'institutional' ? 'bg-emerald-50/50 dark:bg-emerald-500/10 border-x border-emerald-900/20 dark:border-emerald-400/25' : 'hover:bg-ink/[0.02]'}`}
               >
                 <div className="font-bold text-ink">Institutional Quant</div>
                 <div className="text-[11px] text-ink/50 mt-0.5">{annual ? '₹79,990 / year' : '₹7,999 / month'}</div>
@@ -147,12 +147,12 @@ export function PlanComparisonTable({
                             )}
                           </div>
                         </td>
-                        <td className={`py-3 px-4 text-center transition-colors ${selectedTier === 'free' ? 'bg-emerald-50/50 border-x border-emerald-900/20 font-medium' : ''}`}>{renderValue(row.free, selectedTier === 'free')}</td>
-                        <td className={`py-3 px-4 text-center transition-colors ${selectedTier === 'plus' ? 'bg-emerald-50/50 border-x border-emerald-900/20 font-medium' : ''}`}>
+                        <td className={`py-3 px-4 text-center transition-colors ${selectedTier === 'free' ? 'bg-emerald-50/50 dark:bg-emerald-500/10 border-x border-emerald-900/20 dark:border-emerald-400/25 font-medium' : ''}`}>{renderValue(row.free, selectedTier === 'free')}</td>
+                        <td className={`py-3 px-4 text-center transition-colors ${selectedTier === 'plus' ? 'bg-emerald-50/50 dark:bg-emerald-500/10 border-x border-emerald-900/20 dark:border-emerald-400/25 font-medium' : ''}`}>
                           {renderValue(row.plus, selectedTier === 'plus')}
                         </td>
-                        <td className={`py-3 px-4 text-center transition-colors ${selectedTier === 'pro' ? 'bg-emerald-50/50 border-x border-emerald-900/20 font-medium' : ''}`}>{renderValue(row.pro, selectedTier === 'pro')}</td>
-                        <td className={`py-3 px-4 text-center transition-colors ${selectedTier === 'institutional' ? 'bg-emerald-50/50 border-x border-emerald-900/20 font-medium' : ''}`}>{renderValue(row.institutional, selectedTier === 'institutional')}</td>
+                        <td className={`py-3 px-4 text-center transition-colors ${selectedTier === 'pro' ? 'bg-emerald-50/50 dark:bg-emerald-500/10 border-x border-emerald-900/20 dark:border-emerald-400/25 font-medium' : ''}`}>{renderValue(row.pro, selectedTier === 'pro')}</td>
+                        <td className={`py-3 px-4 text-center transition-colors ${selectedTier === 'institutional' ? 'bg-emerald-50/50 dark:bg-emerald-500/10 border-x border-emerald-900/20 dark:border-emerald-400/25 font-medium' : ''}`}>{renderValue(row.institutional, selectedTier === 'institutional')}</td>
                       </tr>
                     ))}
                 </React.Fragment>
@@ -162,16 +162,16 @@ export function PlanComparisonTable({
             {/* Bottom Upgrade Action Row */}
             <tr className="border-t-2 border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-panel/90">
               <td className="py-4 px-5 font-semibold text-ink/60">Choose Plan</td>
-              <td className={`py-4 px-4 text-center transition-colors ${selectedTier === 'free' ? 'bg-emerald-50/50 border-x border-emerald-900/20' : ''}`}>
+              <td className={`py-4 px-4 text-center transition-colors ${selectedTier === 'free' ? 'bg-emerald-50/50 dark:bg-emerald-500/10 border-x border-emerald-900/20 dark:border-emerald-400/25' : ''}`}>
                 {currentTier === 'free' ? (
                   <span className="text-xs font-semibold text-emerald-900">Current Plan</span>
                 ) : (
                   <span className="text-[11px] text-ink/40">Free</span>
                 )}
               </td>
-              <td className={`py-4 px-4 text-center transition-colors ${selectedTier === 'plus' ? 'bg-emerald-50/50 border-x border-emerald-900/20' : ''}`}>
+              <td className={`py-4 px-4 text-center transition-colors ${selectedTier === 'plus' ? 'bg-emerald-50/50 dark:bg-emerald-500/10 border-x border-emerald-900/20 dark:border-emerald-400/25' : ''}`}>
                 {currentTier === 'plus' ? (
-                  <span className="inline-block whitespace-nowrap rounded-lg border border-emerald-900/20 bg-emerald-900/10 px-3 py-1.5 text-xs font-semibold text-emerald-900">
+                  <span className="inline-block whitespace-nowrap rounded-lg border border-emerald-900/20 dark:border-emerald-400/30 bg-emerald-900/10 dark:bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-900 dark:text-emerald-300">
                     Active Plan
                   </span>
                 ) : (
@@ -185,9 +185,9 @@ export function PlanComparisonTable({
                   </button>
                 )}
               </td>
-              <td className={`py-4 px-4 text-center transition-colors ${selectedTier === 'pro' ? 'bg-emerald-50/50 border-x border-emerald-900/20' : ''}`}>
+              <td className={`py-4 px-4 text-center transition-colors ${selectedTier === 'pro' ? 'bg-emerald-50/50 dark:bg-emerald-500/10 border-x border-emerald-900/20 dark:border-emerald-400/25' : ''}`}>
                 {currentTier === 'pro' ? (
-                  <span className="inline-block whitespace-nowrap rounded-lg border border-emerald-900/20 bg-emerald-900/10 px-3 py-1.5 text-xs font-semibold text-emerald-900">
+                  <span className="inline-block whitespace-nowrap rounded-lg border border-emerald-900/20 dark:border-emerald-400/30 bg-emerald-900/10 dark:bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-900 dark:text-emerald-300">
                     Active Plan
                   </span>
                 ) : (
@@ -201,9 +201,9 @@ export function PlanComparisonTable({
                   </button>
                 )}
               </td>
-              <td className={`py-4 px-4 text-center transition-colors ${selectedTier === 'institutional' ? 'bg-emerald-50/50 border-x border-emerald-900/20' : ''}`}>
+              <td className={`py-4 px-4 text-center transition-colors ${selectedTier === 'institutional' ? 'bg-emerald-50/50 dark:bg-emerald-500/10 border-x border-emerald-900/20 dark:border-emerald-400/25' : ''}`}>
                 {currentTier === 'institutional' ? (
-                  <span className="inline-block whitespace-nowrap rounded-lg border border-emerald-900/20 bg-emerald-900/10 px-3 py-1.5 text-xs font-semibold text-emerald-900">
+                  <span className="inline-block whitespace-nowrap rounded-lg border border-emerald-900/20 dark:border-emerald-400/30 bg-emerald-900/10 dark:bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-900 dark:text-emerald-300">
                     Active Plan
                   </span>
                 ) : (

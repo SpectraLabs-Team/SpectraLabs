@@ -448,7 +448,7 @@ export default function BillingSettingsPage() {
                       type="button"
                       disabled={actionLoading}
                       onClick={handleCancelSubscription}
-                      className="rounded-lg border border-rose-300 bg-rose-50 hover:bg-rose-100 px-4 py-2 text-xs font-semibold text-rose-700 transition hover:bg-red-500/20 disabled:opacity-50"
+                      className="rounded-lg border border-rose-300 dark:border-rose-500/40 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 px-4 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300 transition disabled:opacity-50"
                     >
                       Cancel Recurring Billing
                     </button>

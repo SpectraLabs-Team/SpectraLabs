@@ -372,6 +372,12 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
     return () => window.removeEventListener('keydown', onKey);
   }, [customizeOpen]);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  useEffect(() => {
+    if (!accountMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setAccountMenuOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [accountMenuOpen]);
   const [prefs, setPrefs] = useState<WorkspacePrefs>(() => loadWorkspacePrefs());
   const { hidden: hidePnl, toggle: toggleHidePnl } = usePrivacyMask();
   const current = TABS.find((t) => t.id === tab)!;
@@ -503,7 +509,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
       </AnimatePresence>
 
       <div className={cn('relative min-w-0 overflow-x-hidden transition-[padding] duration-300', collapsed ? 'lg:pl-[68px]' : 'lg:pl-[264px]')}>
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-2.5 border-b border-[#DDE5DF] dark:border-ink/[0.06] bg-canvas px-4 sm:px-6">
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-2.5 border-b border-[#DDE5DF] dark:border-ink/[0.06] bg-white dark:bg-canvas px-4 sm:px-6">
           <button type="button" data-tour="mobile-menu" onClick={() => setMobileOpen(true)} className="-ml-1 shrink-0 rounded-md p-1.5 text-ink/60 lg:hidden" aria-label="Open menu">
             <Menu className="h-5 w-5" />
           </button>
@@ -516,7 +522,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
                 <span className="hidden font-mono text-[10px] uppercase tracking-wider text-ink/45 xl:inline">
                   {current.group} /
                 </span>
-                <h1 className="hidden whitespace-nowrap text-sm font-semibold text-ink sm:block xl:hidden">{current.short}</h1>
+                <h1 className="hidden truncate text-sm font-semibold text-ink sm:block xl:hidden">{current.short}</h1>
                 <h1 className="hidden truncate text-sm font-semibold text-ink xl:block">{current.label}</h1>
               </div>
               <p className="hidden truncate text-[11px] text-ink/45 2xl:block">{current.summary}</p>
@@ -535,7 +541,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
                 'inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition',
                 askSpectraOpen
                   ? 'border-emerald-500/50 bg-emerald-900/15 text-emerald-900 dark:text-emerald-400'
-                  : 'border-ink/15 bg-ink/[0.03] text-ink/75 hover:border-emerald-900/40 hover:text-emerald-900 dark:text-emerald-400'
+                  : 'border-[#DDE5DF] bg-white text-ink/75 hover:border-emerald-900/40 hover:text-emerald-900 dark:border-ink/15 dark:bg-ink/[0.03] dark:text-emerald-400'
               )}
               title="Ask MathVest AI Copilot"
               aria-label="Toggle Ask MathVest AI Copilot"
@@ -550,7 +556,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
               <button
                 type="button"
                 onClick={() => setAccountMenuOpen((o) => !o)}
-                className="inline-flex shrink-0 items-center gap-2 rounded-full border border-ink/15 bg-ink/[0.03] py-1 pl-3 pr-2 text-xs transition hover:border-ink/25"
+                className="inline-flex h-8 shrink-0 items-center gap-2 rounded-full border border-[#DDE5DF] bg-white pl-3 pr-2 text-xs transition hover:border-emerald-900/30 dark:border-ink/15 dark:bg-ink/[0.03]"
                 aria-expanded={accountMenuOpen}
                 aria-haspopup="menu"
               >

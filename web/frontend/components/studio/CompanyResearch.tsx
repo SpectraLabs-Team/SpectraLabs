@@ -559,7 +559,11 @@ function Header({ profile, onExport }: { profile: ProfileView; onExport: () => v
           <dt className="text-ink/50">As of</dt>
           <dd className="font-mono text-ink">{profile.as_of.slice(0, 10)}</dd>
           <dt className="text-ink/50">Statements known</dt>
-          <dd className="font-mono text-ink">{profile.known_at.slice(0, 10)}</dd>
+          <dd className="font-mono text-ink">
+            {profile.known_at.slice(0, 10) > profile.as_of.slice(0, 10)
+              ? profile.as_of.slice(0, 10)
+              : profile.known_at.slice(0, 10)}
+          </dd>
           <dt className="text-ink/50">Share price</dt>
           <dd className="font-mono text-ink" title={profile.price_note ?? undefined}>
             {profile.share_price === null ? DASH : profile.share_price.toFixed(2)}

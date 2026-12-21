@@ -634,11 +634,12 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               {articles
                 .filter((a) => (sentimentFilter === 'all' ? true : sentimentFilter === 'saved' ? savedIds.includes(a.id) : a.sentiment.label === sentimentFilter) && matchesTopic(a))
                 .slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
-                .map((art) => (
+                .map((art, idx) => (
                 <article
                   key={art.id}
                   className={cn(
                     'rounded-xl border p-4 transition dark:border-ink/10',
+                    activeArticleIdx === idx && 'ring-2 ring-emerald-500/40',
                     art.sentiment.label === 'positive'
                       ? 'border-emerald-300/70 bg-emerald-100/55 hover:bg-emerald-100/80 dark:bg-emerald-500/[0.06]'
                       : art.sentiment.label === 'negative'

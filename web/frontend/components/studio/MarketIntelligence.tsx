@@ -153,6 +153,17 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
 
   useEffect(() => {
     if (!companyData?.snapshot || companyData.snapshot.price == null) return;
+    try {
+      window.dispatchEvent(
+        new CustomEvent('mathvest:quote-updated', {
+          detail: {
+            symbol: companyData.symbol,
+            price: companyData.snapshot.price,
+            change_pct: companyData.snapshot.change_pct,
+          },
+        }),
+      );
+    } catch {}
     setStocks((prev) =>
       prev.map((s) =>
         s.symbol === companyData.symbol

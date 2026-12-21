@@ -83,7 +83,7 @@ export function PlanComparisonTable({
                 className={`cursor-pointer py-4 px-4 text-center w-1/6 transition-colors ${selectedTier === 'free' ? 'bg-emerald-50/50 dark:bg-emerald-500/10 border-x border-emerald-900/20 dark:border-emerald-400/25' : 'hover:bg-ink/[0.02]'}`}
               >
                 <div className="font-bold text-ink">Free Starter</div>
-                <div className="text-[11px] text-ink/50 mt-0.5">{annual ? '₹0 / year' : '₹0 / month'}</div>
+                <div className="text-[11px] text-ink/70 mt-0.5">{annual ? '₹0 / year' : '₹0 / month'}</div>
               </th>
               <th
                 onClick={() => setSelectedTier('plus')}
@@ -100,14 +100,14 @@ export function PlanComparisonTable({
                 className={`cursor-pointer py-4 px-4 text-center w-1/6 transition-colors ${selectedTier === 'pro' ? 'bg-emerald-50/50 dark:bg-emerald-500/10 border-x border-emerald-900/20 dark:border-emerald-400/25' : 'hover:bg-ink/[0.02]'}`}
               >
                 <div className="font-bold text-ink">Pro Trader</div>
-                <div className="text-[11px] text-ink/50 mt-0.5">{annual ? '₹11,990 / year' : '₹1,199 / month'}</div>
+                <div className="text-[11px] text-ink/70 mt-0.5">{annual ? '₹11,990 / year' : '₹1,199 / month'}</div>
               </th>
               <th
                 onClick={() => setSelectedTier('institutional')}
                 className={`cursor-pointer py-4 px-4 text-center w-1/6 transition-colors ${selectedTier === 'institutional' ? 'bg-emerald-50/50 dark:bg-emerald-500/10 border-x border-emerald-900/20 dark:border-emerald-400/25' : 'hover:bg-ink/[0.02]'}`}
               >
                 <div className="font-bold text-ink">Institutional Quant</div>
-                <div className="text-[11px] text-ink/50 mt-0.5">{annual ? '₹79,990 / year' : '₹7,999 / month'}</div>
+                <div className="text-[11px] text-ink/70 mt-0.5">{annual ? '₹79,990 / year' : '₹7,999 / month'}</div>
               </th>
             </tr>
           </thead>

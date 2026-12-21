@@ -556,7 +556,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
               <button
                 type="button"
                 onClick={() => setAccountMenuOpen((o) => !o)}
-                className="inline-flex shrink-0 items-center gap-2 rounded-full border border-ink/15 bg-ink/[0.03] py-1 pl-3 pr-2 text-xs transition hover:border-ink/25"
+                className="inline-flex h-8 shrink-0 items-center gap-2 rounded-full border border-[#DDE5DF] bg-white pl-3 pr-2 text-xs transition hover:border-emerald-900/30 dark:border-ink/15 dark:bg-ink/[0.03]"
                 aria-expanded={accountMenuOpen}
                 aria-haspopup="menu"
               >

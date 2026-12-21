@@ -232,7 +232,7 @@ export function CompanyResearch() {
                   setDropdownOpen(true);
                 }}
                 placeholder="Search symbol or company (e.g. AAPL, Nvidia)"
-                className="mt-1 w-full rounded-lg border border-ink/15 bg-surface px-3 py-2 font-mono text-sm uppercase placeholder:normal-case text-ink outline-none focus:border-accent"
+                className="mt-1 w-full rounded-lg border border-ink/15 bg-surface px-3 py-2 font-mono text-sm uppercase placeholder:normal-case text-ink outline-none focus:border-emerald-500"
                 aria-label="Company ticker"
                 autoComplete="off"
               />
@@ -264,7 +264,7 @@ export function CompanyResearch() {
                         }}
                         className={`rounded-md px-2 py-0.5 text-[10.5px] font-semibold transition ${
                           dropdownCat === tab.key
-                            ? 'bg-accent/15 text-accent'
+                            ? 'bg-emerald-600/15 text-emerald-900 dark:text-emerald-400'
                             : 'text-ink/55 hover:bg-ink/[0.04] hover:text-ink'
                         }`}
                       >
@@ -305,7 +305,7 @@ export function CompanyResearch() {
                           setSymbolInput(c.symbol);
                           setDropdownOpen(false);
                         }}
-                        className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-xs transition hover:bg-accent/10"
+                        className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-xs transition hover:bg-emerald-600/10"
                       >
                         <span className="flex min-w-0 items-center gap-3">
                           <span className="min-w-[4.5rem] shrink-0 whitespace-nowrap font-mono font-bold text-ink">{c.symbol}</span>
@@ -327,14 +327,14 @@ export function CompanyResearch() {
               type="date"
               value={asOfInput}
               onChange={(e) => setAsOfInput(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-ink/15 bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-accent"
+              className="mt-1 w-full rounded-lg border border-ink/15 bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-emerald-500"
               aria-label="As of date"
             />
           </label>
           <button
             type="submit"
             disabled={status.kind === 'loading' || !symbolInput.trim()}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-onaccent disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-canvas transition hover:opacity-90 disabled:opacity-50"
           >
             <Search className="h-4 w-4" aria-hidden /> {status.kind === 'loading' ? 'Loading…' : 'Open company'}
           </button>
@@ -350,8 +350,8 @@ export function CompanyResearch() {
               className={cn(
                 'rounded-md border px-2.5 py-1 font-mono text-xs font-medium transition-colors',
                 symbolInput.toUpperCase() === sym
-                  ? 'border-accent bg-accent/10 text-accent font-semibold'
-                  : 'border-ink/15 bg-surface text-ink/75 hover:border-accent hover:text-ink'
+                  ? 'bg-emerald-900 text-white font-semibold'
+                  : 'border-ink/15 bg-surface text-ink/75 hover:border-emerald-500 hover:text-ink'
               )}
             >
               {sym}
@@ -417,7 +417,7 @@ export function CompanyResearch() {
                     setPeerDropdownOpen(true);
                   }}
                   placeholder="Search or list tickers (e.g. MSFT, GOOGL, NVDA)"
-                  className="w-full rounded-lg border border-ink/15 bg-surface px-3 py-2 font-mono text-sm uppercase placeholder:normal-case text-ink outline-none focus:border-accent"
+                  className="w-full rounded-lg border border-ink/15 bg-surface px-3 py-2 font-mono text-sm uppercase placeholder:normal-case text-ink outline-none focus:border-emerald-500"
                   aria-label="Peer tickers"
                   autoComplete="off"
                 />
@@ -461,7 +461,7 @@ export function CompanyResearch() {
                               <span className="font-mono font-semibold text-ink">{item.symbol}</span>
                               <span className="truncate text-ink/60">{item.name}</span>
                             </span>
-                            {already && <span className="text-[10px] font-medium text-accent">Added</span>}
+                            {already && <span className="text-[10px] font-medium text-emerald-900 dark:text-emerald-400">Added</span>}
                           </button>
                         );
                       })}
@@ -469,7 +469,7 @@ export function CompanyResearch() {
                   );
                 })()}
               </div>
-              <button type="submit" className="rounded-lg border border-ink/15 px-4 py-2 text-sm font-semibold text-ink hover:border-accent">
+              <button type="submit" className="rounded-lg border border-ink/15 px-4 py-2 text-sm font-semibold text-ink hover:border-emerald-500">
                 {peersInput.trim() ? 'Compare' : 'Find peers'}
               </button>
             </form>
@@ -527,7 +527,7 @@ function Header({ profile, onExport }: { profile: ProfileView; onExport: () => v
   return (
     <GlassCard className="flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between">
       <div className="flex min-w-0 items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600/10 text-emerald-900 dark:text-emerald-400">
           <Building2 className="h-5 w-5" aria-hidden />
         </span>
         <div className="min-w-0">
@@ -559,7 +559,7 @@ function Header({ profile, onExport }: { profile: ProfileView; onExport: () => v
         <button
           type="button"
           onClick={onExport}
-          className="inline-flex w-full shrink-0 whitespace-nowrap sm:w-auto items-center justify-center gap-2 rounded-lg border border-ink/15 px-3 py-2 text-xs font-semibold text-ink hover:border-accent"
+          className="inline-flex w-full shrink-0 whitespace-nowrap sm:w-auto items-center justify-center gap-2 rounded-lg border border-ink/15 px-3 py-2 text-xs font-semibold text-ink hover:border-emerald-500"
         >
           <Download className="h-4 w-4" aria-hidden /> Export CSV
         </button>
@@ -689,7 +689,7 @@ function Ratios({ profile }: { profile: ProfileView }) {
                 <div className="mt-1 text-sm font-semibold text-ink">{r.label}</div>
                 {pctBar !== null && (
                   <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-ink/[0.07]">
-                    <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${pctBar}%` }} />
+                    <div className="h-full rounded-full bg-emerald-600 transition-all" style={{ width: `${pctBar}%` }} />
                   </div>
                 )}
               </div>
@@ -773,7 +773,7 @@ function PeerTable({ peers }: { peers: PeersView }) {
         </thead>
         <tbody>
           {peers.rows.map((row) => (
-            <tr key={row.symbol} className={cn('border-t border-ink/[0.06]', row.symbol === peers.symbol && 'bg-accent/[0.05]')}>
+            <tr key={row.symbol} className={cn('border-t border-ink/[0.06]', row.symbol === peers.symbol && 'bg-emerald-600/[0.05]')}>
               <td className="sticky left-0 z-10 bg-panel py-2 pr-3">
                 <p className="font-mono font-semibold text-ink">{row.symbol}</p>
                 <p className="text-[11px] text-ink/45">{row.status === 'no_data' ? 'No data' : row.period}</p>
@@ -978,7 +978,7 @@ function HistoryChart({ history }: { history: ValuationHistoryView }) {
         </div>
         <div className="flex items-center gap-4 font-mono text-[11px] text-ink/55">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-0.5 w-3.5 rounded bg-accent" /> {label}
+            <span className="h-0.5 w-3.5 rounded bg-emerald-600" /> {label}
           </span>
           {avgVal !== null && (
             <span className="inline-flex items-center gap-1.5">
@@ -986,7 +986,7 @@ function HistoryChart({ history }: { history: ValuationHistoryView }) {
             </span>
           )}
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-accent ring-2 ring-accent/25" /> Current
+            <span className="h-2 w-2 rounded-full bg-emerald-600 ring-2 ring-accent/25" /> Current
           </span>
         </div>
       </div>
@@ -1046,7 +1046,7 @@ function HistoryChart({ history }: { history: ValuationHistoryView }) {
               />
             )}
             <path d={`${geo.d} L ${geo.lastX} ${height} L 0 ${height} Z`} fill="url(#val-area-grad)" />
-            <path d={geo.d} fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinejoin="round" className="text-accent" vectorEffect="non-scaling-stroke" />
+            <path d={geo.d} fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinejoin="round" className="text-emerald-900 dark:text-emerald-400" vectorEffect="non-scaling-stroke" />
             {hoverIdx !== null && history.points[hoverIdx] && (
               <line
                 x1={(hoverIdx / Math.max(1, history.points.length - 1)) * width}
@@ -1077,7 +1077,7 @@ function HistoryChart({ history }: { history: ValuationHistoryView }) {
               left: `${(geo.lastX / width) * 100}%`,
               top: `${(geo.lastY / height) * 100}%`,
             }}
-            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 h-2.5 w-2.5 rounded-full bg-accent ring-4 ring-accent/20"
+            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 h-2.5 w-2.5 rounded-full bg-emerald-600 ring-4 ring-accent/20"
           />
           {hoverIdx !== null && history.points[hoverIdx] && (
             <div
@@ -1088,7 +1088,7 @@ function HistoryChart({ history }: { history: ValuationHistoryView }) {
             >
               <span className="text-ink/55">{history.points[hoverIdx].date.slice(0, 7)}</span>
               {' · '}
-              <span className="font-semibold text-accent">{formatRatio(history.multiple, history.points[hoverIdx].value)}</span>
+              <span className="font-semibold text-emerald-900 dark:text-emerald-400">{formatRatio(history.multiple, history.points[hoverIdx].value)}</span>
               {history.points[hoverIdx].price != null && (
                 <span className="text-ink/60"> · ${history.points[hoverIdx].price?.toFixed(2)}</span>
               )}

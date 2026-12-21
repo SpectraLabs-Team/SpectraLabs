@@ -665,7 +665,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
                           )}
                         >
                           <div className="text-xs font-bold text-ink">{p.label}</div>
-                          <div className="mt-0.5 text-[10px] text-ink/55">{p.defaultTabs.length} tabs</div>
+                          <div className="mt-0.5 text-[10px] text-ink/55">{p.defaultTabs.filter((id) => TABS.some((t) => t.id === id)).length} tabs</div>
                         </button>
                       );
                     })}

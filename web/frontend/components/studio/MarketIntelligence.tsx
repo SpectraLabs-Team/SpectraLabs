@@ -1279,6 +1279,22 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                                   {w.window_return_pct >= 0 ? '▲ +' : '▼ '}{w.window_return_pct.toFixed(2)}%
                                 </span>
                               ) : '—'}
+                              {w.window_return_pct !== null && w.sentiment !== 'neutral' && (
+                                <span
+                                  className={cn(
+                                    'ml-1.5 rounded px-1 py-0.5 text-[9.5px] font-medium',
+                                    (w.sentiment === 'positive' && w.window_return_pct >= 0) ||
+                                      (w.sentiment === 'negative' && w.window_return_pct < 0)
+                                      ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                                      : 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
+                                  )}
+                                >
+                                  {(w.sentiment === 'positive' && w.window_return_pct >= 0) ||
+                                  (w.sentiment === 'negative' && w.window_return_pct < 0)
+                                    ? 'Aligned'
+                                    : 'Divergent'}
+                                </span>
+                              )}
                             </td>
                             <td className="py-2.5 text-right font-mono text-ink/75">
                               {w.volume_ratio !== null ? `${w.volume_ratio.toFixed(2)}x` : '—'}

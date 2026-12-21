@@ -505,14 +505,15 @@ async fn fetch_yahoo_news(client: &reqwest::Client, query: &str, market_hint: &s
         } else {
             "Global".to_string()
         };
+        let summary = item.get("summary").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
         let has_primary = entities.iter().any(|e| e.role == "primary");
-        let sentiment = analyze_sentiment(&title, "", has_primary);
+        let sentiment = analyze_sentiment(&title, &summary, has_primary);
         let category = categorize_article(&title, "Equities");
 
         out.push(NewsArticle {
             id: uuid,
             title,
-            summary: String::new(),
+            summary,
             source: publisher,
             provider: "yahoo_finance".to_string(),
             url: link,

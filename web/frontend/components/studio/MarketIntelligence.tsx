@@ -119,6 +119,11 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
         setActiveArticleIdx((prev) => Math.min(prev + 1, Math.min(9, articles.length - 1)));
       } else if (e.key === 'k') {
         setActiveArticleIdx((prev) => Math.max(prev - 1, 0));
+      } else if (e.key === 's' && activeArticleIdx >= 0) {
+        const target = articles[(page - 1) * 10 + activeArticleIdx];
+        if (target?.id) {
+          setSavedIds((prev) => (prev.includes(target.id) ? prev.filter((id) => id !== target.id) : [...prev, target.id]));
+        }
       } else if (e.key === 'Enter' && activeArticleIdx >= 0) {
         const target = articles[(page - 1) * 10 + activeArticleIdx];
         if (target?.url) window.open(target.url, '_blank', 'noopener,noreferrer');
@@ -371,6 +376,16 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
     return { points, polyline, hasData, latestScore };
   }, [articles, sentimentHistory]);
 
+  const matchesTopic = (a: NewsArticle) => {
+    if (topicFilter === 'all') return true;
+    const text = `${a.title} ${a.summary}`.toLowerCase();
+    if (topicFilter === 'earnings') return /\b(earnings|eps|revenue|q[1-4]|guidance|profit|quarter)\b/.test(text);
+    if (topicFilter === 'ai') return /\b(ai|artificial intelligence|nvidia|nvda|chip|semiconductor|gpu|llm|openai)\b/.test(text);
+    if (topicFilter === 'macro') return /\b(fed|fomc|inflation|cpi|rate|treasury|gdp|rbi|central bank|macro)\b/.test(text);
+    if (topicFilter === 'ma') return /\b(acquire|acquisition|merger|buyout|deal|stake|m&a)\b/.test(text);
+    return true;
+  };
+
   const drillToCompany = (sym: string) => {
     setSearchResults([]);
     setCompanySymbol(sym);
@@ -609,7 +624,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                 <div key={i} className="h-24 animate-pulse rounded-xl border border-ink/10 bg-ink/[0.04]" />
               ))}
             </div>
-          ) : articles.filter((a) => sentimentFilter === 'all' ? true : sentimentFilter === 'saved' ? savedIds.includes(a.id) : a.sentiment.label === sentimentFilter).length === 0 && !loading ? (
+          ) : articles.filter((a) => (sentimentFilter === 'all' ? true : sentimentFilter === 'saved' ? savedIds.includes(a.id) : a.sentiment.label === sentimentFilter) && matchesTopic(a)).length === 0 && !loading ? (
             <div className="rounded-xl border border-dashed border-ink/15 p-8 text-center text-xs text-ink/70">
               No articles matched your current filters. Try clearing the search query or selecting All Markets.
             </div>
@@ -617,7 +632,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
             <div className="rounded-2xl border border-[#DDE5DF] bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-canvas">
               <div className="space-y-3">
               {articles
-                .filter((a) => sentimentFilter === 'all' ? true : sentimentFilter === 'saved' ? savedIds.includes(a.id) : a.sentiment.label === sentimentFilter)
+                .filter((a) => (sentimentFilter === 'all' ? true : sentimentFilter === 'saved' ? savedIds.includes(a.id) : a.sentiment.label === sentimentFilter) && matchesTopic(a))
                 .slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
                 .map((art) => (
                 <article
@@ -702,7 +717,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               ))}
               </div>
               {(() => {
-                const filteredCount = articles.filter((a) => sentimentFilter === 'all' ? true : sentimentFilter === 'saved' ? savedIds.includes(a.id) : a.sentiment.label === sentimentFilter).length;
+                const filteredCount = articles.filter((a) => (sentimentFilter === 'all' ? true : sentimentFilter === 'saved' ? savedIds.includes(a.id) : a.sentiment.label === sentimentFilter) && matchesTopic(a)).length;
                 const totalPages = Math.max(1, Math.ceil(filteredCount / PAGE_SIZE));
                 if (totalPages <= 1) return null;
                 return (
@@ -747,7 +762,8 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                       onClick={() => {
                         const topMovers = stocks.slice(0, 3).map((s) => `${s.symbol} (${s.mentions})`).join(', ') || 'None';
                         const topHeadlines = articles.slice(0, 5).map((a) => `- [${a.title}](${a.url}) (${a.source})`).join('\n');
-                        const md = `## Market Intelligence Brief\n- **Sentiment**: +${sentimentStats.positive} Pos / ${sentimentStats.neutral} Neu / -${sentimentStats.negative} Neg (${sentimentStats.total} articles)\n- **Top Movers**: ${topMovers}\n\n### Top Headlines\n${topHeadlines}`;
+                        const trendPct = `${sentimentSparkline.latestScore > 0 ? '+' : ''}${Math.round(sentimentSparkline.latestScore * 100)}%`;
+                        const md = `## Market Intelligence Brief\n- **Sentiment**: +${sentimentStats.positive} Pos / ${sentimentStats.neutral} Neu / -${sentimentStats.negative} Neg (${sentimentStats.total} articles)\n- **7-Day Trend**: ${trendPct}\n- **Top Movers**: ${topMovers}\n\n### Top Headlines\n${topHeadlines}`;
                         void navigator.clipboard?.writeText(md);
                         setBriefCopied(true);
                         setTimeout(() => setBriefCopied(false), 2000);

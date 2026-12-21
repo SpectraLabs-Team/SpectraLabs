@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { MetricLabel } from '@/components/ui/MetricInfo';
 import { LiveMarketRangePicker } from './LiveMarketRangePicker';
 import { motion } from 'framer-motion';
@@ -115,15 +115,21 @@ export function AlphaWorkbench() {
   const [signalSaveDesc, setSignalSaveDesc] = useState('');
   const [savingSignal, setSavingSignal] = useState(false);
   const [saveSuccessMessage, setSaveSuccessMessage] = useState<string | null>(null);
+  const [compareTestId, setCompareTestId] = useState<string | null>(null);
+  const loadAbortRef = useRef<AbortController | null>(null);
 
   const effectiveSignalName = signalType === 'custom' ? customSignalName.trim() || 'custom_signal' : signalType;
 
   // Load existing signal tests
   const loadTests = async (selectLatest = false) => {
+    loadAbortRef.current?.abort();
+    const controller = new AbortController();
+    loadAbortRef.current = controller;
     try {
       setLoading(true);
       setError(null);
       const list = await listSignalTests();
+      if (controller.signal.aborted) return;
       const clearedAt = Number(typeof window !== 'undefined' ? localStorage.getItem('spectra_alpha_cleared_at') || '0' : '0');
       const filtered = clearedAt > 0 ? list.filter((t) => new Date(t.created_at).getTime() > clearedAt) : list;
       setTests(filtered);
@@ -694,10 +700,48 @@ export function AlphaWorkbench() {
                     <p className="mt-1 font-mono text-xs text-ink/50">
                       ID: <span title={selectedTest.id}>{selectedTest.id.slice(0, 8)}</span> · Evaluated {new Date(selectedTest.created_at).toLocaleString()}
                     </p>
+                    {compareTestId && (() => {
+                      const other = tests.find((t) => t.id === compareTestId);
+                      if (!other) return null;
+                      const dIc = selectedTest.mean_ic - other.mean_ic;
+                      const dT = selectedTest.ic_t_stat - other.ic_t_stat;
+                      const dSp = (selectedTest.top_bottom_spread - other.top_bottom_spread) * 10_000;
+                      return (
+                        <div className="mt-2.5 flex flex-wrap items-center gap-3 rounded-xl border border-[#DDE5DF] bg-stone-50 px-3 py-1.5 text-xs">
+                          <span className="font-medium text-ink/70">vs {other.signal_name}:</span>
+                          <span className={cn('font-mono font-semibold', dIc >= 0 ? 'text-profit' : 'text-loss')}>
+                            Δ IC {dIc >= 0 ? '+' : ''}{dIc.toFixed(4)}
+                          </span>
+                          <span className={cn('font-mono font-semibold', dT >= 0 ? 'text-profit' : 'text-loss')}>
+                            Δ t {dT >= 0 ? '+' : ''}{dT.toFixed(2)}
+                          </span>
+                          <span className={cn('font-mono font-semibold', dSp >= 0 ? 'text-profit' : 'text-loss')}>
+                            Δ Spread {dSp >= 0 ? '+' : ''}{dSp.toFixed(0)} bps
+                          </span>
+                        </div>
+                      );
+                    })()}
                   </div>
 
                   {/* Export Buttons */}
                   <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
+                    {tests.length > 1 && (
+                      <select
+                        value={compareTestId ?? ''}
+                        onChange={(e) => setCompareTestId(e.target.value || null)}
+                        aria-label="Compare with another test"
+                        className="appearance-none rounded-lg border border-[#DDE5DF] bg-white px-2.5 py-1.5 text-xs font-medium text-ink/75 focus:border-emerald-900 focus:outline-none"
+                      >
+                        <option value="">Compare with...</option>
+                        {tests
+                          .filter((t) => t.id !== selectedTest.id)
+                          .map((t) => (
+                            <option key={t.id} value={t.id}>
+                              {t.signal_name} ({t.mean_ic.toFixed(3)})
+                            </option>
+                          ))}
+                      </select>
+                    )}
                     <button
                       type="button"
                       disabled={exporting !== null}

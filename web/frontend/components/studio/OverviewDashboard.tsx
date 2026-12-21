@@ -700,7 +700,9 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
         <div>
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-accent" />
-            <h2 className="text-sm font-semibold text-ink">Live Risk Limits &amp; Breaches</h2>
+            <h2 className="text-sm font-semibold text-ink">
+              Live Risk Limits &amp; Breaches{(metrics?.gross_exposure ?? 0) === 0 ? ' · Paper Book' : ''}
+            </h2>
             {breachedLimits.length > 0 ? (
               <Badge tone="loss">
                 {breachedLimits.length} BREACHED
@@ -1146,7 +1148,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
   return (
     <div className="space-y-6">
       {/* Overview Top Bar */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 rounded-2xl border border-[#DDE5DF] bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-canvas sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2.5">
             <h1 className="whitespace-nowrap text-xl font-bold tracking-tight text-ink">Workspace Overview</h1>

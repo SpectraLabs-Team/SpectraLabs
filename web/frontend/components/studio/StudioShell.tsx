@@ -61,7 +61,7 @@ export const TABS: { id: StudioTab; label: string; short: string; group: TabGrou
   { id: 'paper', label: 'Paper Trading & Execution', short: 'Paper Trading', group: 'Execution & Infrastructure', summary: 'Live market charts, simulated orders, and gap analysis.', icon: TrendingUp },
   { id: 'data', label: 'Data & Instruments', short: 'Data', group: 'Execution & Infrastructure', summary: 'Datasets, ingest pipelines, options, futures, and bonds.', icon: Database },
   { id: 'benchmark', label: 'Hardware Benchmarks', short: 'Benchmarks', group: 'Execution & Infrastructure', summary: 'Rust vs. NumPy Monte Carlo throughput and latency benchmarks.', icon: Cpu },
-  { id: 'enterprise', label: 'Enterprise Suite (VPC / FIX / Basel)', short: 'Enterprise', group: 'Execution & Infrastructure', summary: 'VPC Helm, RBAC, Maker-Checker, SR 11-7, FIX, Custody, and Basel.', icon: Building2 },
+  { id: 'enterprise', label: 'Enterprise Suite (VPC / FIX)', short: 'Enterprise', group: 'Execution & Infrastructure', summary: 'VPC Helm, RBAC, Maker-Checker, SR 11-7, FIX, Custody, and Basel.', icon: Building2 },
   { id: 'settings', label: 'Market Data & Alpaca Settings', short: 'Settings', group: 'Execution & Infrastructure', summary: 'Broker keys, market data feeds, and workspace preferences.', icon: PlugZap },
 ];
 
@@ -83,7 +83,7 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
 
   return (
     <div className="flex h-full flex-col">
-      <div className={cn('flex h-14 items-center border-b border-ink/[0.06] px-3', collapsed ? 'justify-center' : 'justify-between')}>
+      <div className={cn('flex h-14 items-center border-b border-[#DDE5DF] dark:border-ink/[0.06] px-3', collapsed ? 'justify-center' : 'justify-between')}>
         <Link href="/" aria-label="MathVest home" onClick={onNavigate} className="flex items-center text-left transition hover:opacity-85">
           <Logo compact={collapsed} />
         </Link>
@@ -95,10 +95,10 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
           href="/account"
           data-tour="account-link"
           onClick={onNavigate}
-          className={cn('flex items-center gap-3 rounded-xl border border-ink/[0.07] bg-ink/[0.02] p-2.5 transition hover:border-emerald-500/30 hover:bg-accent/[0.05]', collapsed && 'justify-center p-2')}
+          className={cn('flex items-center gap-3 rounded-xl border border-[#DDE5DF] dark:border-ink/[0.07] bg-ink/[0.02] p-2.5 transition hover:border-emerald-900/25 hover:bg-emerald-900/[0.03]', collapsed && 'justify-center p-2')}
           title={user ? `${displayName(user)} · ${user.email} · Account settings` : 'Account settings'}
         >
-          <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent-gradient font-mono text-xs font-bold text-onaccent shadow-glow">
+          <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-900 font-mono text-xs font-bold text-onaccent shadow-xs">
             {user ? initials(user) : 'SL'}
           </span>
           {!collapsed && (
@@ -125,7 +125,7 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
                   'flex w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left transition',
                   live.tradingMode === 'paper'
                     ? 'border-profit/40 bg-profit/10'
-                    : 'border-ink/[0.07] opacity-75 hover:border-ink/20 hover:opacity-100',
+                    : 'border-[#DDE5DF] dark:border-ink/[0.07] opacity-75 hover:border-ink/20 hover:opacity-100',
                 )}
               >
                 <span className={cn('h-2 w-2 rounded-full', live.tradingMode === 'paper' ? 'bg-profit shadow-[0_0_8px_rgb(var(--profit))]' : 'bg-ink/35')} />
@@ -154,7 +154,7 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
                   'flex w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left transition',
                   live.tradingMode === 'live'
                     ? 'border-rose-500/50 bg-rose-500/15'
-                    : 'border-ink/[0.07] hover:border-rose-500/30 hover:bg-rose-500/[0.05]',
+                    : 'border-[#DDE5DF] dark:border-ink/[0.07] hover:border-rose-500/30 hover:bg-rose-500/[0.05]',
                 )}
               >
                 <span className={cn('h-2 w-2 rounded-full', live.tradingMode === 'live' ? 'bg-rose-500 shadow-[0_0_8px_#f43f5e]' : 'bg-loss/60')} />
@@ -181,7 +181,7 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
 
         {/* Account health */}
         {!collapsed && (
-          <div className="rounded-xl border border-ink/[0.07] bg-ink/[0.02] p-3">
+          <div className="rounded-xl border border-[#DDE5DF] dark:border-ink/[0.07] bg-ink/[0.02] p-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-full bg-profit" aria-hidden />
@@ -256,7 +256,7 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
                         active ? 'bg-emerald-500/12 font-medium text-ink' : 'text-ink/60 hover:bg-ink/[0.04] hover:text-ink',
                       )}
                     >
-                      {active && <motion.span layoutId="studio-nav" className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-accent" />}
+                      {active && <motion.span layoutId="studio-nav" className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-emerald-900" />}
                       <t.icon className={cn('h-4 w-4 shrink-0', active && 'text-emerald-900 dark:text-emerald-400')} />
                       {!collapsed && <span className="truncate leading-tight">{t.label}</span>}
                     </button>
@@ -270,7 +270,7 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
             onClick={onNavigate}
             data-tour="nav-learn"
             title={collapsed ? 'Learning Center' : undefined}
-            className={cn('mt-2 flex w-full items-center gap-3 rounded-lg border border-dashed border-ink/[0.09] px-3 py-2 text-left text-[13px] text-ink/60 transition-colors hover:border-emerald-500/30 hover:bg-accent/[0.04] hover:text-ink', collapsed && 'justify-center px-0')}
+            className={cn('mt-2 flex w-full items-center gap-3 rounded-lg border border-dashed border-ink/[0.09] px-3 py-2 text-left text-[13px] text-ink/60 transition-colors hover:border-emerald-900/25 hover:bg-emerald-900/[0.04] hover:text-ink', collapsed && 'justify-center px-0')}
           >
             <BookOpen className="h-4 w-4 shrink-0" />
             {!collapsed && <span className="leading-tight">Learning Center</span>}
@@ -281,7 +281,7 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
               onClick={onToggleShowAll}
               title={showAllTabs ? 'Show preset tabs only' : `Show all ${TABS.length} tabs`}
               className={cn(
-                'flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-ink/10 bg-ink/[0.03] px-2.5 py-1.5 text-[11px] font-medium text-ink/65 transition hover:border-emerald-500/30 hover:text-ink',
+                'flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-ink/10 bg-ink/[0.03] px-2.5 py-1.5 text-[11px] font-medium text-ink/65 transition hover:border-emerald-900/25 hover:text-ink',
                 collapsed && 'px-0'
               )}
             >
@@ -293,7 +293,7 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
               onClick={onOpenCustomize}
               title="Customize visible sections"
               className={cn(
-                'flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-ink/10 bg-ink/[0.03] px-2.5 py-1.5 text-[11px] font-medium text-ink/65 transition hover:border-emerald-500/30 hover:text-ink',
+                'flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-ink/10 bg-ink/[0.03] px-2.5 py-1.5 text-[11px] font-medium text-ink/65 transition hover:border-emerald-900/25 hover:text-ink',
                 collapsed && 'px-0'
               )}
             >
@@ -305,7 +305,7 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
             href="/settings/billing"
             onClick={onNavigate}
             title={collapsed ? 'Subscription & Billing' : undefined}
-            className={cn('mt-1.5 flex w-full items-center gap-3 rounded-lg border border-dashed border-ink/[0.09] px-3 py-2 text-left text-[13px] text-ink/60 transition-colors hover:border-emerald-500/30 hover:bg-accent/[0.04] hover:text-ink', collapsed && 'justify-center px-0')}
+            className={cn('mt-1.5 flex w-full items-center gap-3 rounded-lg border border-dashed border-ink/[0.09] px-3 py-2 text-left text-[13px] text-ink/60 transition-colors hover:border-emerald-900/25 hover:bg-emerald-900/[0.04] hover:text-ink', collapsed && 'justify-center px-0')}
           >
             <CreditCard className="h-4 w-4 shrink-0 text-emerald-900 dark:text-emerald-400/80" />
             {!collapsed && (
@@ -327,7 +327,7 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
             }}
             data-tour="nav-tour"
             title={collapsed ? 'Guided Tour' : undefined}
-            className={cn('mt-1.5 flex w-full items-center gap-3 rounded-lg border border-dashed border-emerald-500/20 bg-accent/[0.02] px-3 py-2 text-left text-[13px] text-emerald-900 dark:text-emerald-400/80 transition-colors hover:border-emerald-500/40 hover:bg-accent/[0.06] hover:text-emerald-900 dark:text-emerald-400', collapsed && 'justify-center px-0')}
+            className={cn('mt-1.5 flex w-full items-center gap-3 rounded-lg border border-dashed border-emerald-500/20 bg-emerald-900/[0.02] px-3 py-2 text-left text-[13px] text-emerald-900 dark:text-emerald-400/80 transition-colors hover:border-emerald-900/40 hover:bg-emerald-900/[0.06] hover:text-emerald-900 dark:text-emerald-400', collapsed && 'justify-center px-0')}
           >
             <Compass className="h-4 w-4 shrink-0 text-emerald-900 dark:text-emerald-400" />
             {!collapsed && <span className="leading-tight">Guided Tour</span>}
@@ -335,7 +335,7 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
         </nav>
       </div>
 
-      <div className={cn('flex items-center gap-2 border-t border-ink/[0.06] p-3', collapsed ? 'flex-col' : 'justify-between')}>
+      <div className={cn('flex items-center gap-2 border-t border-[#DDE5DF] dark:border-ink/[0.06] p-3', collapsed ? 'flex-col' : 'justify-between')}>
         <span data-tour="engine-status" className="flex items-center gap-2 text-[11px] text-ink/50" title={online ? 'System online' : 'System offline'}>
           <span className={cn('h-2 w-2 rounded-full', online ? 'bg-profit' : engine.status === 'offline' ? 'bg-loss' : 'bg-ink/30')} />
           {!collapsed && (online ? 'Engine online' : engine.status === 'offline' ? 'Engine offline' : 'Connecting…')}
@@ -444,7 +444,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
         <div className="bg-dot-grid pointer-events-none fixed inset-0 opacity-60" />
 
       {/* Desktop sidebar */}
-      <aside className={cn('fixed inset-y-0 left-0 z-30 hidden border-r border-ink/[0.07] bg-panel transition-[width] duration-300 lg:block', collapsed ? 'w-[68px]' : 'w-[264px]')}>
+      <aside className={cn('fixed inset-y-0 left-0 z-30 hidden border-r border-[#DDE5DF] dark:border-ink/[0.07] bg-white dark:bg-panel transition-[width] duration-300 lg:block', collapsed ? 'w-[68px]' : 'w-[264px]')}>
         <Sidebar
           tab={tab}
           onTab={onTab}
@@ -461,7 +461,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
           onClick={toggleCollapse}
           title={collapsed ? 'Expand sidebar ([)' : 'Collapse sidebar ([)'}
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="absolute -right-3.5 top-1/2 z-40 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-ink/25 bg-panel text-ink/75 shadow-lg transition hover:border-emerald-500 hover:bg-accent hover:text-white"
+          className="absolute -right-3.5 top-1/2 z-40 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-ink/25 bg-white dark:bg-panel text-ink/75 shadow-lg transition hover:border-emerald-900 hover:bg-emerald-900 hover:text-white"
         >
           {collapsed ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
         </button>
@@ -472,7 +472,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
         {mobileOpen && (
           <>
             <motion.div className="fixed inset-0 z-40 bg-black/50 lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMobileOpen(false)} />
-            <motion.aside className="fixed inset-y-0 left-0 z-50 w-[280px] border-r border-ink/10 bg-panel lg:hidden" initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }} transition={{ type: 'spring', stiffness: 380, damping: 40 }}>
+            <motion.aside className="fixed inset-y-0 left-0 z-50 w-[280px] border-r border-ink/10 bg-white dark:bg-panel lg:hidden" initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }} transition={{ type: 'spring', stiffness: 380, damping: 40 }}>
               <button type="button" onClick={() => setMobileOpen(false)} className="absolute right-3 top-3.5 rounded-md p-1 text-ink/50" aria-label="Close menu">
                 <X className="h-5 w-5" />
               </button>
@@ -496,7 +496,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
       </AnimatePresence>
 
       <div className={cn('relative min-w-0 overflow-x-hidden transition-[padding] duration-300', collapsed ? 'lg:pl-[68px]' : 'lg:pl-[264px]')}>
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-2.5 border-b border-ink/[0.06] bg-canvas px-4 sm:px-6">
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-2.5 border-b border-[#DDE5DF] dark:border-ink/[0.06] bg-canvas px-4 sm:px-6">
           <button type="button" data-tour="mobile-menu" onClick={() => setMobileOpen(true)} className="-ml-1 shrink-0 rounded-md p-1.5 text-ink/60 lg:hidden" aria-label="Open menu">
             <Menu className="h-5 w-5" />
           </button>
@@ -527,8 +527,8 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
               className={cn(
                 'inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition',
                 askSpectraOpen
-                  ? 'border-emerald-500/50 bg-accent/15 text-emerald-900 dark:text-emerald-400'
-                  : 'border-ink/15 bg-ink/[0.03] text-ink/75 hover:border-emerald-500/40 hover:text-emerald-900 dark:text-emerald-400'
+                  ? 'border-emerald-500/50 bg-emerald-900/15 text-emerald-900 dark:text-emerald-400'
+                  : 'border-ink/15 bg-ink/[0.03] text-ink/75 hover:border-emerald-900/40 hover:text-emerald-900 dark:text-emerald-400'
               )}
               title="Ask MathVest AI Copilot"
               aria-label="Toggle Ask MathVest AI Copilot"
@@ -549,7 +549,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
               >
                 <span className="font-semibold text-ink">{user?.name || user?.email || 'Account'}</span>
                 {user?.role === 'admin' && (
-                  <span className="rounded-full bg-accent/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-900 dark:text-emerald-400">
+                  <span className="rounded-full bg-emerald-900/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-900 dark:text-emerald-400">
                     Admin
                   </span>
                 )}
@@ -560,7 +560,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
                   <div className="fixed inset-0 z-40" onClick={() => setAccountMenuOpen(false)} />
                   <div
                     role="menu"
-                    className="absolute right-0 z-50 mt-2 w-52 rounded-xl border border-ink/15 bg-panel p-1.5 shadow-xl"
+                    className="absolute right-0 z-50 mt-2 w-52 rounded-xl border border-ink/15 bg-white dark:bg-panel p-1.5 shadow-xl"
                   >
                     <button
                       type="button"
@@ -637,7 +637,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
         <AnimatePresence>
           {customizeOpen && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-              <div className="max-h-[88vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-ink/15 bg-panel p-6 shadow-2xl">
+              <div className="max-h-[88vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-ink/15 bg-white dark:bg-panel p-6 shadow-2xl">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h2 className="text-lg font-bold text-ink">Customize Workspace</h2>
@@ -661,7 +661,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
                           onClick={() => applyPersona(pid)}
                           className={cn(
                             'rounded-xl border p-2.5 text-left transition',
-                            active ? 'border-emerald-500 bg-accent/10' : 'border-ink/10 bg-ink/[0.02] hover:border-ink/25'
+                            active ? 'border-emerald-500 bg-emerald-900/10' : 'border-ink/10 bg-ink/[0.02] hover:border-ink/25'
                           )}
                         >
                           <div className="text-xs font-bold text-ink">{p.label}</div>
@@ -692,7 +692,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
                           key={t.id}
                           className={cn(
                             'flex cursor-pointer items-center justify-between rounded-lg border px-3 py-2 text-xs transition',
-                            checked ? 'border-emerald-500/30 bg-accent/[0.06] text-ink' : 'border-ink/10 text-ink/60 hover:bg-ink/[0.03]',
+                            checked ? 'border-emerald-500/30 bg-emerald-900/[0.06] text-ink' : 'border-ink/10 text-ink/60 hover:bg-ink/[0.03]',
                             locked && 'cursor-not-allowed opacity-75'
                           )}
                         >
@@ -718,7 +718,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
                   <button
                     type="button"
                     onClick={() => setCustomizeOpen(false)}
-                    className="rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white hover:brightness-110"
+                    className="rounded-xl bg-emerald-900 px-4 py-2 text-xs font-semibold text-white hover:brightness-110"
                   >
                     Done
                   </button>
@@ -745,7 +745,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
 
         <a
           href="#studio-main"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-canvas"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-emerald-900 focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-canvas"
         >
           Skip to main content
         </a>

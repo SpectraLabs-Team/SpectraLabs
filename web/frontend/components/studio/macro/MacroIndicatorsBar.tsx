@@ -187,14 +187,14 @@ export function MacroIndicatorsBar({ onOpenMatrix, onSelectTicker }: MacroIndica
                     key={`${item.series_id}-${idx}`}
                     type="button"
                     onClick={() => onSelectTicker?.(paperSymbol)}
-                    className="flex shrink-0 cursor-pointer items-center gap-2 rounded-md border border-ink/5 bg-canvas/50 px-2.5 py-0.5 transition-colors hover:border-accent/40 hover:bg-accent/10"
+                    className="flex shrink-0 cursor-pointer items-center gap-2 rounded-md border border-ink/5 bg-canvas/50 px-2.5 py-0.5 transition-colors hover:border-emerald-900/30 hover:bg-emerald-50/40"
                     title={`${item.name} (${item.publisher}) — Click to open ${paperSymbol} chart in Paper Trading`}
                   >
                     <span className="text-[11px] font-semibold text-ink-muted">{shortLabel}</span>
                     <span className="font-mono text-[11.5px] font-bold text-ink">{valStr}</span>
                     <span
                       className={`flex items-center text-[10px] font-medium ${
-                        isPositive ? 'text-emerald-400' : isNegative ? 'text-rose-400' : 'text-ink-muted'
+                        isPositive ? 'text-emerald-700 dark:text-emerald-400' : isNegative ? 'text-rose-600 dark:text-rose-400' : 'text-ink-muted'
                       }`}
                     >
                       {isPositive ? '+' : ''}

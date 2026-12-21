@@ -496,7 +496,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
       </AnimatePresence>
 
       <div className={cn('relative min-w-0 overflow-x-hidden transition-[padding] duration-300', collapsed ? 'lg:pl-[68px]' : 'lg:pl-[264px]')}>
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-2.5 border-b border-ink/[0.06] bg-canvas px-4 sm:px-6">
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-2.5 border-b border-[#DDE5DF] bg-white dark:border-ink/[0.06] dark:bg-canvas px-4 sm:px-6">
           <button type="button" data-tour="mobile-menu" onClick={() => setMobileOpen(true)} className="-ml-1 shrink-0 rounded-md p-1.5 text-ink/60 lg:hidden" aria-label="Open menu">
             <Menu className="h-5 w-5" />
           </button>

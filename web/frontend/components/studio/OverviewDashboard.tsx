@@ -736,9 +736,9 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
                 {breachedLimits.length} BREACHED
               </Badge>
             ) : (
-              <Badge tone="profit">
+              <span className="rounded-full bg-emerald-900 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white dark:bg-emerald-500/25 dark:text-emerald-200">
                 ENFORCED
-              </Badge>
+              </span>
             )}
           </div>
           <p className="text-xs text-ink/50">

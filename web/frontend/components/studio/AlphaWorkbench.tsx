@@ -355,7 +355,7 @@ export function AlphaWorkbench() {
         {/* Left Sidebar: Run Form & Test History */}
         <div className="space-y-6 lg:col-span-4">
           {/* New Signal Evaluation Form */}
-          <div data-tour="alpha-form" className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs">
+          <div data-tour="alpha-form" className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-5 shadow-xs">
             <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
               <Sparkles className="h-4 w-4 text-accent" />
               Evaluate Signal
@@ -372,7 +372,7 @@ export function AlphaWorkbench() {
                       const found = savedSignals.find((s) => s.id === e.target.value);
                       if (found) handleReloadSavedSignal(found);
                     }}
-                    className="mt-1.5 block w-full rounded-lg border border-accent/40 bg-accent/[0.04] px-3 py-2 text-xs font-medium text-ink focus:border-accent focus:outline-none"
+                    className="mt-1.5 block w-full rounded-lg border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas px-3 py-2 text-xs font-medium text-ink focus:border-accent focus:outline-none"
                   >
                     <option value="">-- Choose saved signal to reload --</option>
                     {savedSignals.map((s) => (
@@ -507,7 +507,7 @@ export function AlphaWorkbench() {
               <button
                 type="submit"
                 disabled={running}
-                className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-xs font-medium text-onaccent shadow-glow transition hover:opacity-90 disabled:opacity-50"
+                className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-xs font-medium text-canvas shadow-glow transition hover:opacity-90 disabled:opacity-50"
               >
                 {running ? (
                   <>
@@ -557,7 +557,7 @@ export function AlphaWorkbench() {
           </div>
 
           {/* Test History */}
-          <div className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs">
+          <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-5 shadow-xs">
             <div className="flex items-center justify-between">
               <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
                 <History className="h-4 w-4 text-accent" />
@@ -621,7 +621,7 @@ export function AlphaWorkbench() {
           {selectedTest ? (
             <>
               {/* Header card with export actions */}
-              <div className="rounded-2xl border border-ink/[0.08] bg-surface p-6 shadow-xs">
+              <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-6 shadow-xs">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <div className="flex items-center gap-2.5">
@@ -656,7 +656,7 @@ export function AlphaWorkbench() {
                       type="button"
                       disabled={exporting !== null}
                       onClick={() => handleExport('pdf')}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-accent/30 bg-accent/10 px-3 py-1.5 text-xs font-medium text-accent transition hover:bg-accent/20 disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDE5DF] bg-white px-3 py-1.5 text-xs font-medium text-ink transition hover:bg-accent/20 disabled:opacity-50"
                     >
                       <Download className="h-3.5 w-3.5" />
                       {exporting === 'pdf' ? 'Exporting…' : 'PDF Report'}
@@ -715,7 +715,7 @@ export function AlphaWorkbench() {
 
               {/* KPI Summary Grid */}
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                <div className="rounded-2xl border border-ink/[0.08] bg-surface p-4">
+                <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-4">
                   <p className="text-[11px] uppercase tracking-wider text-ink/50">
                     <MetricLabel metric="mean_ic">Mean IC ({selectedTest.primary_horizon}d)</MetricLabel>
                   </p>
@@ -725,7 +725,7 @@ export function AlphaWorkbench() {
                   <p className="mt-0.5 text-[10px] text-ink/40">Spearman rank corr</p>
                 </div>
 
-                <div className="rounded-2xl border border-ink/[0.08] bg-surface p-4">
+                <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-4">
                   <p className="text-[11px] uppercase tracking-wider text-ink/50">
                     <MetricLabel metric="ic_t_stat">t-Statistic</MetricLabel>
                   </p>
@@ -735,7 +735,7 @@ export function AlphaWorkbench() {
                   <p className="mt-0.5 text-[10px] text-ink/40">Stdev: {selectedTest.ic_stdev.toFixed(4)}</p>
                 </div>
 
-                <div className="rounded-2xl border border-ink/[0.08] bg-surface p-4">
+                <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-4">
                   <p className="text-[11px] uppercase tracking-wider text-ink/50">
                     <MetricLabel metric="decay_half_life">Decay Half-Life</MetricLabel>
                   </p>
@@ -745,7 +745,7 @@ export function AlphaWorkbench() {
                   <p className="mt-0.5 text-[10px] text-ink/40">Exponential fit (t₁/₂)</p>
                 </div>
 
-                <div className="rounded-2xl border border-ink/[0.08] bg-surface p-4">
+                <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-4">
                   <p className="text-[11px] uppercase tracking-wider text-ink/50">
                     <MetricLabel metric="quantile_spread">Q{quantileCount} - Q1 Spread</MetricLabel>
                   </p>
@@ -757,7 +757,7 @@ export function AlphaWorkbench() {
               </div>
 
               {/* Multi-Horizon Decay Section */}
-              <div className="rounded-2xl border border-ink/[0.08] bg-surface p-6 shadow-xs">
+              <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-6 shadow-xs">
                 <div className="flex items-center justify-between">
                   <div>
                     <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
@@ -824,7 +824,7 @@ export function AlphaWorkbench() {
               </div>
 
               {/* Quantile Performance & Turnover */}
-              <div className="rounded-2xl border border-ink/[0.08] bg-surface p-6 shadow-xs">
+              <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-6 shadow-xs">
                 <div className="flex items-center justify-between">
                   <div>
                     <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">

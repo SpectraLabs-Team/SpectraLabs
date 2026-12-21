@@ -550,7 +550,7 @@ function Banner({ tone, icon, title, children }: { tone: 'warn' | 'danger' | 'in
 function Header({ profile, onExport }: { profile: ProfileView; onExport: () => void }) {
   const c = profile.company;
   return (
-    <GlassCard className="sticky top-2 z-20 flex flex-col gap-4 !bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-5 md:flex-row md:items-center md:justify-between">
+    <GlassCard className="sticky top-2 z-20 flex flex-col gap-4 !bg-white !border-[#DDE5DF] shadow-md dark:!bg-canvas dark:!border-ink/15 p-5 md:flex-row md:items-center md:justify-between">
       <div className="flex min-w-0 items-center gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600/10 text-emerald-900 dark:text-emerald-400">
           <Building2 className="h-5 w-5" aria-hidden />
@@ -829,12 +829,15 @@ function PeerTable({ peers, period, onSelectSymbol }: { peers: PeersView; period
               onClick={() => onSelectSymbol?.(row.symbol)}
               title={`Open ${row.symbol}`}
               className={cn(
-                'cursor-pointer border-t border-ink/[0.06] transition-colors hover:bg-emerald-900/[0.03]',
+                'group cursor-pointer border-t border-ink/[0.06] transition-colors hover:bg-emerald-900/[0.03]',
                 row.symbol === peers.symbol && 'bg-emerald-600/[0.05]',
               )}
             >
               <td className="sticky left-0 z-10 bg-white dark:bg-canvas py-2 pr-3">
-                <p className="font-mono font-semibold text-ink">{row.symbol}</p>
+                <p className="font-mono font-semibold text-ink group-hover:underline decoration-emerald-900/40 underline-offset-2">
+                  {row.symbol}
+                  <span className="ml-1 text-[10px] text-emerald-900/60 opacity-0 transition-opacity group-hover:opacity-100">→</span>
+                </p>
                 <p className="text-[11px] text-ink/45">{row.status === 'no_data' ? 'No data' : (period || row.period)}</p>
               </td>
               {columns.map((c) => (

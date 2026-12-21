@@ -769,7 +769,7 @@ export function StrategyStudio() {
                   </div>
 
                   <span className="flex items-center gap-1.5 font-medium">
-                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                    <span className={`h-2 w-2 rounded-full ${!isValid || validationErrors.length > 0 ? 'bg-rose-500' : 'bg-emerald-500'}`} />
                     {isPython ? 'main.py (Python Safe AST)' : 'main.dsl (Restricted Safe AST)'}
                   </span>
                 </div>

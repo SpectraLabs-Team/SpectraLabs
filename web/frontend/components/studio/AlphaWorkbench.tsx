@@ -440,7 +440,7 @@ export function AlphaWorkbench() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-ink">Dataset Version ID (Optional)</label>
+                <label className="block text-xs font-medium text-ink">Dataset Version ID <button type="button" onClick={() => { if (datasetVersionId) void navigator.clipboard?.writeText(datasetVersionId); }} className="ml-1.5 font-mono text-[10px] text-emerald-900 hover:underline">Copy</button> (Optional)</label>
                 <input
                   type="text"
                   value={datasetVersionId}
@@ -657,7 +657,7 @@ export function AlphaWorkbench() {
           {selectedTest ? (
             <>
               {/* Header card with export actions */}
-              <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-6 shadow-xs">
+              <div className="sticky top-2 z-20 rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-6 shadow-md">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -757,7 +757,7 @@ export function AlphaWorkbench() {
 
               {/* KPI Summary Grid */}
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-4">
+                <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-4 transition-colors hover:border-emerald-900/25">
                   <p className="text-[11px] uppercase tracking-wider text-ink/50">
                     <MetricLabel metric="mean_ic">Mean IC ({selectedTest.primary_horizon}d)</MetricLabel>
                   </p>
@@ -767,7 +767,7 @@ export function AlphaWorkbench() {
                   <p className="mt-0.5 text-[10px] text-ink/40">Spearman rank corr</p>
                 </div>
 
-                <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-4">
+                <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-4 transition-colors hover:border-emerald-900/25">
                   <p className="text-[11px] uppercase tracking-wider text-ink/50">
                     <MetricLabel metric="ic_t_stat">t-Statistic</MetricLabel>
                   </p>
@@ -777,7 +777,7 @@ export function AlphaWorkbench() {
                   <p className="mt-0.5 text-[10px] text-ink/40">Stdev: {selectedTest.ic_stdev.toFixed(4)}</p>
                 </div>
 
-                <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-4">
+                <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-4 transition-colors hover:border-emerald-900/25">
                   <p className="whitespace-nowrap text-[11px] uppercase tracking-wider text-ink/50">
                     <MetricLabel metric="decay_half_life">Decay Half-Life</MetricLabel>
                   </p>
@@ -793,7 +793,7 @@ export function AlphaWorkbench() {
                   <p className="mt-0.5 text-[10px] text-ink/40">Exponential fit (t₁/₂)</p>
                 </div>
 
-                <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-4">
+                <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-4 transition-colors hover:border-emerald-900/25">
                   <p className="text-[11px] uppercase tracking-wider text-ink/50">
                     <MetricLabel metric="quantile_spread">Q{quantileReturns.length || quantileCount} - Q1 Spread</MetricLabel>
                   </p>

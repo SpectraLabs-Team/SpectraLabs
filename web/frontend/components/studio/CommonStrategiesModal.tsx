@@ -89,7 +89,7 @@ export function CommonStrategiesModal({
           {/* Header */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/[0.08] px-6 py-4">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent/10 text-accent">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-900/10 text-emerald-900 dark:text-emerald-400">
                 <BookOpen className="h-5 w-5" />
               </div>
               <div>
@@ -120,7 +120,7 @@ export function CommonStrategiesModal({
                 onClick={() => setCategory(cat)}
                 className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
                   category === cat
-                    ? 'bg-accent text-onaccent shadow-sm'
+                    ? 'bg-emerald-900 text-white shadow-sm'
                     : 'bg-ink/[0.05] text-ink/60 hover:bg-ink/[0.1] hover:text-ink'
                 }`}
               >
@@ -146,7 +146,7 @@ export function CommonStrategiesModal({
                       onClick={() => handleSelect(strat)}
                       className={`flex w-full flex-col items-start rounded-xl border p-3 text-left transition ${
                         isSelected
-                          ? 'border-accent bg-accent/10 shadow-sm'
+                          ? 'border-emerald-900 bg-emerald-900/10 shadow-sm'
                           : 'border-ink/10 bg-panel/60 hover:border-ink/20 hover:bg-ink/[0.03]'
                       }`}
                     >
@@ -165,7 +165,7 @@ export function CommonStrategiesModal({
                             Grade {strat.benchmarkMetrics.overfittingGrade}
                           </span>
                         )}
-                        {isSelected && <Sparkles className="h-3.5 w-3.5 text-accent" />}
+                        {isSelected && <Sparkles className="h-3.5 w-3.5 text-emerald-900 dark:text-emerald-400" />}
                       </div>
                       <span className="mt-1.5 text-xs font-semibold text-ink">{strat.name}</span>
                       <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-ink/60">
@@ -195,7 +195,7 @@ export function CommonStrategiesModal({
                           onClick={() => setLanguage('python')}
                           className={`rounded px-2.5 py-0.5 transition ${
                             language === 'python'
-                              ? 'bg-accent text-white shadow-sm'
+                              ? 'bg-emerald-900 text-white shadow-sm'
                               : 'text-ink/60 hover:text-ink'
                           }`}
                         >
@@ -206,7 +206,7 @@ export function CommonStrategiesModal({
                           onClick={() => setLanguage('dsl')}
                           className={`rounded px-2.5 py-0.5 transition ${
                             language === 'dsl'
-                              ? 'bg-accent text-white shadow-sm'
+                              ? 'bg-emerald-900 text-white shadow-sm'
                               : 'text-ink/60 hover:text-ink'
                           }`}
                         >
@@ -257,7 +257,7 @@ export function CommonStrategiesModal({
                 <div className="mt-3 rounded-xl border border-ink/10 bg-canvas/40 p-3">
                   <div className="mb-2 flex items-center justify-between">
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-ink/80">
-                      <Sliders className="h-3.5 w-3.5 text-accent" />
+                      <Sliders className="h-3.5 w-3.5 text-emerald-900 dark:text-emerald-400" />
                       Customize Baseline Parameters
                     </span>
                     <span
@@ -277,7 +277,7 @@ export function CommonStrategiesModal({
                         <div key={p.name} className="space-y-1">
                           <div className="flex justify-between text-[10.5px]">
                             <span className="text-ink/70">{p.label}</span>
-                            <span className="font-mono font-semibold text-accent">
+                            <span className="font-mono font-semibold text-emerald-900 dark:text-emerald-400">
                               {val} {p.unit}
                             </span>
                           </div>
@@ -308,7 +308,7 @@ export function CommonStrategiesModal({
                   <span>{selected.id}.{language === 'python' && selected.pythonCode ? 'py' : 'dsl'}</span>
                   <span>{language === 'python' && selected.pythonCode ? 'Python Safe Strategy' : 'Spectra Restricted DSL'}</span>
                 </div>
-                <pre className="max-h-48 overflow-y-auto p-3 font-mono text-xs leading-relaxed text-ink/80 selection:bg-accent/20">
+                <pre className="max-h-48 overflow-y-auto p-3 font-mono text-xs leading-relaxed text-ink/80 selection:bg-emerald-900/20">
                   <code>{displayCode}</code>
                 </pre>
               </div>
@@ -335,7 +335,7 @@ export function CommonStrategiesModal({
                 <button
                   type="button"
                   onClick={() => handleApply('create')}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-bold text-onaccent shadow-glow transition hover:brightness-110 active:scale-95"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-900 px-4 py-2 text-xs font-bold text-white shadow-glow transition hover:brightness-110 active:scale-95"
                 >
                   <Plus className="h-4 w-4" />
                   1-Click Clone to Studio

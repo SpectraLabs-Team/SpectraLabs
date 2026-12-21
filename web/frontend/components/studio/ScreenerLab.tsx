@@ -126,6 +126,33 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
   const [minMarketCapM, setMinMarketCapM] = useState<string>('1000');
   const [minPe, setMinPe] = useState<string>('');
   const [maxPe, setMaxPe] = useState<string>('35');
+  const [liveQuotes, setLiveQuotes] = useState<Record<string, { price: number; changePct?: number }>>({});
+
+  useEffect(() => {
+    if (activeTab !== 'watchlist' || watchlist.length === 0) return;
+    let cancelled = false;
+    (async () => {
+      const entries = await Promise.allSettled(
+        watchlist.slice(0, 24).map(async (sym) => {
+          const res = await fetch(`/api/paper/market/quote?symbol=${encodeURIComponent(sym)}`);
+          if (!res.ok) return null;
+          const q = await res.json();
+          const price = Number(q?.price ?? q?.last ?? q?.regularMarketPrice);
+          const changePct = q?.changePct != null ? Number(q.changePct) : q?.regularMarketChangePercent != null ? Number(q.regularMarketChangePercent) : undefined;
+          return Number.isFinite(price) && price > 0 ? { sym, price, changePct } : null;
+        })
+      );
+      if (cancelled) return;
+      const next: Record<string, { price: number; changePct?: number }> = {};
+      for (const r of entries) {
+        if (r.status === 'fulfilled' && r.value) {
+          next[r.value.sym] = { price: r.value.price, changePct: r.value.changePct };
+        }
+      }
+      if (Object.keys(next).length > 0) setLiveQuotes((prev) => ({ ...prev, ...next }));
+    })();
+    return () => { cancelled = true; };
+  }, [activeTab, watchlist]);
   const [minMarginPct, setMinMarginPct] = useState<string>('10');
 
   // Ranking weights (Task 5)
@@ -197,7 +224,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
     setWatchlist(newList);
     writeCache(who, 'watchlist', newList);
     if (syncedRef.current && watchlistSaver.current) {
-      watchlistSaver.current.schedule(newList, 1);
+      watchlistSaver.current.schedule(newList, 400);
     }
   };
 
@@ -465,7 +492,13 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
       }
     }
     if (watchlistSort === 'change') return [...filtered].sort((a, b) => b.changePct - a.changePct);
-    if (watchlistSort === 'price') return [...filtered].sort((a, b) => b.defaultPrice - a.defaultPrice);
+    if (watchlistSort === 'price') {
+      const toUsd = (a: CuratedAsset) => {
+        const p = liveQuotes[a.symbol]?.price ?? a.defaultPrice;
+        return a.symbol.endsWith('.NS') || a.symbol.endsWith('.BO') || a.symbol === '^NSEI' ? p / 85 : p;
+      };
+      return [...filtered].sort((a, b) => toUsd(b) - toUsd(a));
+    }
     if (watchlistSort === 'name') return [...filtered].sort((a, b) => a.name.localeCompare(b.name));
     return filtered;
   }, [watchlistCategory, watchlist, debouncedWatchlistSearch, watchlistSort]);
@@ -476,13 +509,15 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
       setLiveWatchlistResults([]);
       return;
     }
-    let cancelled = false;
+    const controller = new AbortController();
     (async () => {
       try {
-        const res = await fetch(`/api/paper/market/search?q=${encodeURIComponent(q)}`);
-        if (!res.ok || cancelled) return;
+        const res = await fetch(`/api/paper/market/search?q=${encodeURIComponent(q)}`, {
+          signal: controller.signal,
+        });
+        if (!res.ok || controller.signal.aborted) return;
         const data = await res.json();
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
         setLiveWatchlistResults(
           (data?.results || []).map((r: { symbol: string; name: string; type?: string }) => ({
             symbol: r.symbol,
@@ -493,10 +528,10 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
           }))
         );
       } catch {
-        // ignore search errors
+        // ignore search/abort errors
       }
     })();
-    return () => { cancelled = true; };
+    return () => { controller.abort(); };
   }, [debouncedWatchlistSearch]);
 
   const reorderWatchlist = (target: string) => {
@@ -519,33 +554,47 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
           <div className="flex items-center gap-2.5">
             <Compass className="h-6 w-6 text-emerald-900 dark:text-emerald-400" />
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Watchlists & Stock Screener</h1>
-            <span className="rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 text-[11px] font-mono font-medium text-emerald-900 dark:text-emerald-400">
-              Screener
+            <span className="rounded-full bg-emerald-900 border border-emerald-900 px-2.5 py-0.5 text-[11px] font-mono font-semibold text-white">
+              {activeTab === 'watchlist' ? 'Watchlist' : 'Screener'}
             </span>
           </div>
           <p className="text-xs sm:text-sm text-ink/60 mt-1">
-            Filter, rank, and export candidate symbols across multi-factor technicals and point-in-time fundamentals.
+            {activeTab === 'watchlist'
+              ? 'Track, sort, and organize your saved symbols across global equities, crypto, ETFs, and commodities.'
+              : 'Filter, rank, and export candidate symbols across multi-factor technicals and point-in-time fundamentals.'}
           </p>
         </div>
 
         {/* View Switcher Tabs */}
-        <div className="flex items-center gap-2">
-          <Segmented
-            label="View"
-            size="sm"
-            value={activeTab}
-            onChange={(v) => setActiveTab(v as 'screener' | 'watchlist')}
-            options={[
-              { value: 'screener', label: <span className="flex items-center gap-1.5"><Sliders className="h-3.5 w-3.5" /> Screener</span> },
-              { value: 'watchlist', label: <span className="flex items-center gap-1.5"><Star className="h-3.5 w-3.5" /> Watchlist ({watchlist.length})</span> },
-            ]}
-          />
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="inline-flex items-center rounded-xl border border-[#DDE5DF] bg-white p-1 shadow-sm">
+            <button
+              type="button"
+              onClick={() => setActiveTab('screener')}
+              className={cn(
+                'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition',
+                activeTab === 'screener' ? 'bg-ink text-white' : 'text-ink/70 hover:text-ink'
+              )}
+            >
+              <Sliders className="h-3.5 w-3.5" /> Screener
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('watchlist')}
+              className={cn(
+                'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition',
+                activeTab === 'watchlist' ? 'bg-ink text-white' : 'text-ink/70 hover:text-ink'
+              )}
+            >
+              <Star className="h-3.5 w-3.5" /> Watchlist ({watchlist.length})
+            </button>
+          </div>
           {onNavigateTab && (
             <button
               type="button"
               onClick={() => onNavigateTab('paper')}
               title="Open Paper Trading"
-              className="hidden sm:flex items-center gap-1.5 rounded-lg border border-ink/10 px-2.5 py-1 text-xs font-medium text-ink/70 hover:text-ink hover:bg-ink/[0.04] transition"
+              className="hidden sm:flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl border border-[#DDE5DF] bg-white px-3 py-1.5 text-xs font-semibold text-ink/70 hover:text-ink hover:border-emerald-900/30 transition"
             >
               Paper Lab →
             </button>
@@ -573,7 +622,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
         <div className="flex flex-col lg:grid lg:grid-cols-[340px_1fr] gap-5 items-start">
           {/* LEFT COLUMN: FILTERS & RANKING SIDEBAR (Responsive drawer for mobile) */}
           <div className="w-full space-y-4">
-            <GlassCard data-tour="screener-filters" className="p-4 rounded-2xl border border-ink/10">
+            <GlassCard data-tour="screener-filters" className="p-4 rounded-2xl !bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
                   <Sliders className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
@@ -675,7 +724,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                         ? 'Save updated filters as a new version of this screen'
                         : 'Save current filters as a new reusable screen in the dropdown'
                     }
-                    className="shrink-0 whitespace-nowrap flex items-center gap-1 rounded-xl bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1.5 text-xs font-semibold text-emerald-900 dark:text-emerald-400 hover:bg-cyan-500/20 transition"
+                    className="shrink-0 whitespace-nowrap flex items-center gap-1 rounded-xl bg-emerald-900 border border-emerald-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 transition"
                   >
                     <Save className="h-3.5 w-3.5" />
                     <span>{isSavedUserScreen ? 'Save Version' : 'Save as New'}</span>
@@ -748,7 +797,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                   </div>
 
                   {/* Penny Stock Guardrail */}
-                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-amber-500/20 bg-amber-500/[0.05] px-2.5 py-1.5 text-[11px] text-ink/75">
+                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-[#DDE5DF] bg-stone-50 px-2.5 py-1.5 text-[11px] text-ink/75">
                     <input
                       type="checkbox"
                       checked={excludePennyStocks}
@@ -887,7 +936,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                       step="0.05"
                       value={peWeight}
                       onChange={(e) => setPeWeight(parseFloat(e.target.value))}
-                      className="w-full accent-cyan-400"
+                      className="w-full accent-emerald-900"
                     />
 
                     <div className="flex items-center justify-between text-[11px] pt-1">
@@ -901,7 +950,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                       step="0.05"
                       value={marginWeight}
                       onChange={(e) => setMarginWeight(parseFloat(e.target.value))}
-                      className="w-full accent-cyan-400"
+                      className="w-full accent-emerald-900"
                     />
 
                     <div className="flex items-center justify-between text-[11px] pt-1">
@@ -915,7 +964,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                       step="0.05"
                       value={rsiWeight}
                       onChange={(e) => setRsiWeight(parseFloat(e.target.value))}
-                      className="w-full accent-cyan-400"
+                      className="w-full accent-emerald-900"
                     />
                   </div>
                 </div>
@@ -938,7 +987,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
 
           {/* RIGHT COLUMN: CANDIDATE RESULTS TABLE & ACTIONS (Task 5, 6, 7) */}
           <div className="w-full space-y-4">
-            <GlassCard data-tour="screener-filters" className="p-4 rounded-2xl border border-ink/10">
+            <GlassCard data-tour="screener-filters" className="p-4 rounded-2xl !bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                 <div>
                   <h2 className="text-base font-bold flex items-center gap-2">
@@ -959,7 +1008,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
 
                 {/* CSV Export Button (Task 7) */}
                 <div className="flex items-center gap-2">
-                  <button type="button" onClick={handleExecuteRun} disabled={isRunning || !screenResult} className="flex items-center gap-1.5 rounded-xl border border-cyan-500/20 bg-cyan-500/10 px-3 py-1.5 text-xs font-semibold text-cyan-500 hover:bg-cyan-500/20 transition disabled:opacity-40">
+                  <button type="button" onClick={handleExecuteRun} disabled={isRunning || !screenResult} className="flex items-center gap-1.5 rounded-xl border border-[#DDE5DF] bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:border-emerald-900/30 transition disabled:opacity-40">
                     <RefreshCw className={cn('h-3.5 w-3.5', isRunning && 'animate-spin')} /> Rerun
                   </button>
                   <button type="button" onClick={handleExportCsv} disabled={!screenResult || screenResult.matches.length === 0} className="flex items-center gap-1.5 rounded-xl border border-ink/10 bg-canvas/70 px-3 py-1.5 text-xs font-semibold text-ink/80 hover:text-ink hover:bg-ink/[0.05] transition disabled:opacity-40">
@@ -996,6 +1045,10 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                     </thead>
                     <tbody className="divide-y divide-ink/[0.06]">
                       {screenResult.matches
+                        .filter((m) => {
+                          const maxPeNum = parseFloat(maxPe);
+                          return Number.isNaN(maxPeNum) || m.pe_ratio == null || m.pe_ratio <= maxPeNum;
+                        })
                         .slice((matchPage - 1) * MATCHES_PER_PAGE, matchPage * MATCHES_PER_PAGE)
                         .map((m) => {
                         const isStarred = watchlist.includes(m.symbol);
@@ -1021,7 +1074,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                             <td className="py-2.5 px-3 font-mono">
                               {formatMetric(m.net_margin, (v) => (v * 100).toFixed(1) + '%')}
                             </td>
-                            <td className="py-2.5 px-3 font-mono font-bold text-accent">
+                            <td className="py-2.5 px-3 font-mono font-bold text-emerald-900 dark:text-emerald-400">
                               {m.composite_rank_score.toFixed(3)}
                             </td>
                             <td className="py-2.5 px-3 text-right">
@@ -1083,7 +1136,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                                   onClick={() => setMatchPage(item)}
                                   className={`rounded-lg px-2.5 py-1 font-mono text-[11px] font-semibold transition ${
                                     item === matchPage
-                                      ? 'bg-cyan-500/20 text-accent border border-cyan-500/30'
+                                      ? 'bg-emerald-900 text-white border border-emerald-900'
                                       : 'border border-ink/10 hover:bg-ink/[0.05]'
                                   }`}
                                 >
@@ -1114,10 +1167,10 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
       {/* TAB 2: WATCHLIST MANAGER (Task 8) */}
       {activeTab === 'watchlist' && (
         <div className="flex flex-col gap-4">
-          <GlassCard className="p-4 rounded-2xl border border-ink/10">
+          <GlassCard className="p-4 rounded-2xl !bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15">
             {/* Category Filter Pills & Search Toolbar */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {(['my', 'all', 'stocks', 'india', 'crypto', 'etfs', 'commodities'] as const).map((cat) => (
                   <button
                     key={cat}
@@ -1126,8 +1179,8 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                     className={cn(
                       'rounded-xl px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition',
                       watchlistCategory === cat
-                        ? 'bg-cyan-500/20 text-emerald-900 dark:text-emerald-400 border border-cyan-500/30'
-                        : 'border border-ink/10 text-ink/60 hover:text-ink hover:bg-ink/[0.04]'
+                        ? 'bg-emerald-900 text-white border border-emerald-900'
+                        : 'border border-[#DDE5DF] bg-white text-ink/70 hover:text-ink hover:border-emerald-900/30'
                     )}
                   >
                     {cat === 'my' ? `My Watchlist (${watchlist.length})` : cat === 'all' ? 'All' : WATCHLIST_CATEGORY_LABELS[cat]}
@@ -1136,20 +1189,30 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
               </div>
 
               {/* Symbol Search */}
-              <div className="relative w-full sm:w-64">
+              <div className="relative w-full sm:w-64 shrink-0">
                 <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-ink/40" />
                 <input
                   type="text"
                   placeholder="Search symbols or names..."
                   value={watchlistSearch}
                   onChange={(e) => setWatchlistSearch(e.target.value)}
-                  className="w-full rounded-xl border border-ink/10 bg-canvas/60 pl-8 pr-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                  className="w-full rounded-xl border border-[#DDE5DF] bg-white pl-8 pr-7 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-emerald-900/40"
                 />
+                {watchlistSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setWatchlistSearch('')}
+                    aria-label="Clear search"
+                    className="absolute right-2 top-1.5 rounded px-1 text-xs text-ink/40 hover:text-ink"
+                  >
+                    ×
+                  </button>
+                )}
               </div>
               <select
                 value={watchlistSort}
                 onChange={(e) => setWatchlistSort(e.target.value as typeof watchlistSort)}
-                className="rounded-xl border border-ink/10 bg-canvas/60 px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                className="shrink-0 whitespace-nowrap rounded-xl border border-[#DDE5DF] bg-white px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-emerald-900/40"
                 aria-label="Sort watchlist"
               >
                 <option value="default">Sort: Default</option>
@@ -1170,32 +1233,46 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                     onDragStart={() => setDraggedSymbol(asset.symbol)}
                     onDragOver={(e) => e.preventDefault()}
                     onDrop={() => reorderWatchlist(asset.symbol)}
-                    className="flex items-center justify-between p-3 rounded-xl border border-ink/10 bg-canvas/40 hover:bg-ink/[0.03] transition"
+                    onClick={() => {
+                      try { sessionStorage.setItem('spectra_research_symbol', asset.symbol); } catch {}
+                      onNavigateTab?.('research');
+                    }}
+                    title={onNavigateTab ? `Open ${asset.symbol} in Company Research` : undefined}
+                    className={cn(
+                      'flex items-center justify-between p-3 rounded-xl border border-[#DDE5DF] bg-white hover:border-emerald-900/25 transition',
+                      onNavigateTab && 'cursor-pointer'
+                    )}
                   >
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="font-mono font-bold text-sm text-emerald-900 dark:text-emerald-400">{asset.symbol}</span>
-                        <span
-                          className={cn(
-                            'text-[10px] font-mono font-semibold',
-                            asset.changePct >= 0 ? 'text-profit' : 'text-loss'
-                          )}
-                        >
-                          {asset.changePct >= 0 ? '+' : ''}
-                          {asset.changePct.toFixed(2)}%
-                        </span>
+                        {(liveQuotes[asset.symbol]?.price ?? asset.defaultPrice) > 0 && (
+                          <span
+                            className={cn(
+                              'text-[10px] font-mono font-semibold',
+                              (liveQuotes[asset.symbol]?.changePct ?? asset.changePct) >= 0 ? 'text-profit' : 'text-loss'
+                            )}
+                          >
+                            {(liveQuotes[asset.symbol]?.changePct ?? asset.changePct) >= 0 ? '+' : ''}
+                            {(liveQuotes[asset.symbol]?.changePct ?? asset.changePct).toFixed(2)}%
+                          </span>
+                        )}
                       </div>
                       <div className="text-[11px] text-ink/60 truncate max-w-[140px]">{asset.name}</div>
                       <div className="text-xs font-mono mt-1">
-                        {asset.symbol.endsWith('.NS') || asset.symbol.endsWith('.BO') || asset.symbol === '^NSEI' ? '₹' : '$'}
-                        {asset.defaultPrice.toFixed(2)}
+                        {(liveQuotes[asset.symbol]?.price ?? asset.defaultPrice) > 0
+                          ? `${asset.symbol.endsWith('.NS') || asset.symbol.endsWith('.BO') || asset.symbol === '^NSEI' ? '₹' : '$'}${(liveQuotes[asset.symbol]?.price ?? asset.defaultPrice).toFixed(2)}`
+                          : '—'}
                       </div>
                     </div>
 
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
-                        onClick={() => toggleWatchlistSymbol(asset.symbol)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleWatchlistSymbol(asset.symbol);
+                        }}
                         className={cn(
                           'p-2 rounded-lg transition',
                           isStarred ? 'text-amber-400 hover:text-amber-300' : 'text-ink/30 hover:text-ink'
@@ -1229,7 +1306,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
           }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
         >
-          <GlassCard className="w-full max-w-md p-5 rounded-2xl border border-ink/15 shadow-2xl">
+          <GlassCard className="w-full max-w-md p-5 rounded-2xl !bg-white !border-[#DDE5DF] shadow-2xl dark:!bg-canvas dark:!border-ink/15">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-bold">
                 {isSavedUserScreen ? 'Save New Screen Version' : 'Save as New Screen Template'}

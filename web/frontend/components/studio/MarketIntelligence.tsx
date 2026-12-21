@@ -76,6 +76,9 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   const [companyPage, setCompanyPage] = useState(1);
   const COMPANY_PAGE_SIZE = 10;
   const [autoRefresh, setAutoRefresh] = useState(false);
+  const [topicFilter, setTopicFilter] = useState<'all' | 'earnings' | 'ai' | 'macro' | 'ma'>('all');
+  const [briefCopied, setBriefCopied] = useState(false);
+  const [activeArticleIdx, setActiveArticleIdx] = useState<number>(-1);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [sentimentHistory, setSentimentHistory] = useState<
     { date: string; positive: number; neutral: number; negative: number; total: number; net_score: number }[]
@@ -699,7 +702,25 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
             <div className="rounded-xl border border-[#DDE5DF] bg-white dark:bg-canvas p-4 shadow-sm">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-ink/70">Market Sentiment</h3>
-                <span className="font-mono text-[11px] text-ink/65">{sentimentStats.total} articles</span>
+                <div className="flex items-center gap-2">
+                  {sentimentStats.total > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const topMovers = stocks.slice(0, 3).map((s) => `${s.symbol} (${s.mentions})`).join(', ') || 'None';
+                        const topHeadlines = articles.slice(0, 5).map((a) => `- [${a.title}](${a.url}) (${a.source})`).join('\n');
+                        const md = `## Market Intelligence Brief\n- **Sentiment**: +${sentimentStats.positive} Pos / ${sentimentStats.neutral} Neu / -${sentimentStats.negative} Neg (${sentimentStats.total} articles)\n- **Top Movers**: ${topMovers}\n\n### Top Headlines\n${topHeadlines}`;
+                        void navigator.clipboard?.writeText(md);
+                        setBriefCopied(true);
+                        setTimeout(() => setBriefCopied(false), 2000);
+                      }}
+                      className="rounded border border-ink/15 px-1.5 py-0.5 text-[10px] font-medium text-ink/70 transition hover:bg-ink/[0.04] hover:text-ink"
+                    >
+                      {briefCopied ? '✓ Copied' : 'Copy Brief'}
+                    </button>
+                  )}
+                  <span className="font-mono text-[11px] text-ink/65">{sentimentStats.total} articles</span>
+                </div>
               </div>
               {sentimentStats.total > 0 ? (
                 <>

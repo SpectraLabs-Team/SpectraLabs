@@ -224,7 +224,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
     setWatchlist(newList);
     writeCache(who, 'watchlist', newList);
     if (syncedRef.current && watchlistSaver.current) {
-      watchlistSaver.current.schedule(newList, 1);
+      watchlistSaver.current.schedule(newList, 400);
     }
   };
 

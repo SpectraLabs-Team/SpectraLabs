@@ -171,7 +171,7 @@ function ShareLayoutModal({
             )}
           </div>
 
-          <div className="rounded-xl border border-ink/[0.08] bg-ink/[0.02] p-3 text-xs space-y-2">
+          <div className="rounded-xl border border-[#DDE5DF] bg-white p-3 text-xs space-y-2 shadow-sm dark:border-ink/15 dark:bg-canvas">
             <div className="flex items-center gap-2 text-ink/80 font-medium">
               <Users className="h-3.5 w-3.5 text-accent" />
               <span>Workspace & Role Access</span>
@@ -659,7 +659,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
         </div>
         <div className="mt-2">
           <p className="num text-lg font-bold text-ink">
-            {verdicts.length} Decisions
+            Latest {verdicts.length} Decisions
           </p>
           <p className="mt-0.5 text-[11px] text-ink/60">
             <span className="text-profit">{approvedCount} approved</span> ·{' '}
@@ -712,6 +712,15 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
             Real-time pre-trade risk thresholds. Any limit exceeding 100% blocks or throttles new orders.
           </p>
           <RiskSourceNote grossExposure={metrics?.gross_exposure} className="mt-2" />
+          {(metrics?.gross_exposure ?? 0) === 0 && (
+            <button
+              type="button"
+              onClick={() => onTab('risk-center')}
+              className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-emerald-800 hover:underline dark:text-emerald-400"
+            >
+              View active portfolio exposure in Risk Center →
+            </button>
+          )}
         </div>
         <button
           type="button"
@@ -789,7 +798,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
           onClick={() => onTab('backtests')}
           disabled={!canRun}
           className={cn(
-            'flex flex-col items-start gap-1 rounded-xl border border-ink/[0.07] bg-ink/[0.02] p-3 text-left transition',
+            'flex flex-col items-start gap-1 rounded-xl border border-[#DDE5DF] bg-white p-3 text-left shadow-sm transition dark:border-ink/15 dark:bg-canvas',
             canRun ? 'hover:border-accent/40 hover:bg-accent/[0.05]' : 'opacity-60 cursor-not-allowed'
           )}
           title={canRun ? 'Run strategy on datasets' : 'Viewer role has read-only access'}
@@ -807,7 +816,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
             window.history.replaceState(null, '', '/studio?tab=risk-center&section=limits');
             onTab('risk-center');
           }}
-          className="flex flex-col items-start gap-1 rounded-xl border border-ink/[0.07] bg-ink/[0.02] p-3 text-left transition hover:border-rose-500/40 hover:bg-rose-500/[0.05]"
+          className="flex flex-col items-start gap-1 rounded-xl border border-[#DDE5DF] bg-white p-3 text-left shadow-sm transition hover:border-rose-500/40 hover:bg-rose-500/[0.05] dark:border-ink/15 dark:bg-canvas"
         >
           <ShieldAlert className="h-4 w-4 text-rose-500" />
           <span className="text-xs font-semibold text-ink">Risk Center</span>
@@ -816,7 +825,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
         <button
           type="button"
           onClick={() => onTab('registry')}
-          className="flex flex-col items-start gap-1 rounded-xl border border-ink/[0.07] bg-ink/[0.02] p-3 text-left transition hover:border-accent/40 hover:bg-accent/[0.05]"
+          className="flex flex-col items-start gap-1 rounded-xl border border-[#DDE5DF] bg-white p-3 text-left shadow-sm transition hover:border-accent/40 hover:bg-accent/[0.05] dark:border-ink/15 dark:bg-canvas"
         >
           <Beaker className="h-4 w-4 text-accent" />
           <span className="text-xs font-semibold text-ink">Experiment Registry</span>
@@ -825,7 +834,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
         <button
           type="button"
           onClick={() => onTab('data')}
-          className="flex flex-col items-start gap-1 rounded-xl border border-ink/[0.07] bg-ink/[0.02] p-3 text-left transition hover:border-accent/40 hover:bg-accent/[0.05]"
+          className="flex flex-col items-start gap-1 rounded-xl border border-[#DDE5DF] bg-white p-3 text-left shadow-sm transition hover:border-accent/40 hover:bg-accent/[0.05] dark:border-ink/15 dark:bg-canvas"
         >
           <Database className="h-4 w-4 text-accent" />
           <span className="text-xs font-semibold text-ink">Data Lab</span>
@@ -905,7 +914,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
                     </span>
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-ink/45">
-                    <span className="font-mono">{r.id.slice(0, 8)}</span>
+                    <span className="font-mono">{r.id.slice(0, 12)}</span>
                     <span>•</span>
                     <span className="flex items-center gap-1">
                       <Clock className="h-3 w-3" /> {ago(r.created_at)}
@@ -931,7 +940,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
                           className="inline-flex items-center gap-1 rounded bg-accent/10 px-1.5 py-0.5 font-mono text-[10.5px] text-accent transition hover:bg-accent/20"
                         >
                           <Beaker className="h-2.5 w-2.5" />
-                          <span>run {r.run_id.slice(0, 8)}</span>
+                          <span>run {r.run_id.slice(0, 12)}</span>
                           <ExternalLink className="h-2.5 w-2.5 opacity-60" />
                         </button>
                       </>

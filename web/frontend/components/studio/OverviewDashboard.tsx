@@ -523,7 +523,10 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
     setLoading(false);
   }, []);
 
+  const didMountRef = useRef(false);
   useEffect(() => {
+    if (didMountRef.current) return;
+    didMountRef.current = true;
     loadData();
   }, [loadData]);
 
@@ -964,6 +967,12 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
                         {ratio(sharpe, 2)}
                       </p>
                       <p className="text-[10px] text-ink/45"><span onClick={(e) => e.stopPropagation()}><MetricLabel metric="sharpe_ratio">Sharpe</MetricLabel></span></p>
+                      <div className="mt-1 ml-auto h-1 w-14 overflow-hidden rounded-full bg-ink/10">
+                        <div
+                          className={cn('h-full rounded-full', (ret ?? 0) >= 0 ? 'bg-emerald-500' : 'bg-rose-500')}
+                          style={{ width: `${Math.min(100, Math.max(8, Math.abs(ret ?? 0)))}%` }}
+                        />
+                      </div>
                     </div>
                   )}
                   <ArrowRight className="h-3.5 w-3.5 text-ink/30 transition group-hover:translate-x-0.5 group-hover:text-accent" />

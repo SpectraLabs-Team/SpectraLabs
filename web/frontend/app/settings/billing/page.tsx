@@ -600,6 +600,7 @@ export default function BillingSettingsPage() {
 
             {/* Custom Feature-Based Modular Pricing Builder */}
             <CustomFeaturePricingBuilder
+              currentTier={currentTier}
               billingInterval={billingInterval}
               actionLoading={actionLoading}
               onSelectPlan={handleUpgrade}

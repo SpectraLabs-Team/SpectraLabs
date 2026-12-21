@@ -18,6 +18,9 @@ export function PlanComparisonTable({
   annual,
 }: PlanComparisonTableProps) {
   const [selectedTier, setSelectedTier] = useState<PlanTier>(currentTier);
+  React.useEffect(() => {
+    setSelectedTier(currentTier);
+  }, [currentTier]);
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({
     'Computation & Engine Limits': true,
     'Market Data & Feeds': true,

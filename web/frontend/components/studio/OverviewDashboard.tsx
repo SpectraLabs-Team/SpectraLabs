@@ -108,7 +108,7 @@ function ShareLayoutModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg overflow-hidden rounded-2xl border border-ink/10 bg-panel shadow-2xl transition"
+        className="w-full max-w-lg overflow-hidden rounded-2xl border border-[#DDE5DF] bg-white shadow-2xl transition dark:border-ink/15 dark:bg-canvas"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-ink/[0.08] px-6 py-4">
@@ -230,7 +230,7 @@ function CustomizeLayoutModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl overflow-hidden rounded-2xl border border-ink/10 bg-panel shadow-2xl transition"
+        className="w-full max-w-xl overflow-hidden rounded-2xl border border-[#DDE5DF] bg-white shadow-2xl transition dark:border-ink/15 dark:bg-canvas"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-ink/[0.08] px-6 py-4">
@@ -255,7 +255,7 @@ function CustomizeLayoutModal({
             Reorder widgets and toggle their visibility. Changes are saved automatically in your browser for this workspace.
           </p>
 
-          <div className="mt-4 divide-y divide-ink/[0.06] rounded-xl border border-ink/[0.08] bg-ink/[0.015]">
+          <div className="mt-4 divide-y divide-ink/[0.06] rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-canvas">
             {layout.map((item, idx) => {
               return (
                 <div key={item.id} className="flex items-center justify-between p-3.5 transition hover:bg-ink/[0.02]">
@@ -628,7 +628,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
       </GlassCard>
 
       {/* Recent Backtests KPI */}
-      <GlassCard className="p-4">
+      <GlassCard className="!bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-4">
         <div className="flex items-start justify-between">
           <span className="font-mono text-[10px] uppercase tracking-wider text-ink/50">
             Backtests
@@ -648,7 +648,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
       </GlassCard>
 
       {/* Pre-Trade Checks KPI */}
-      <GlassCard className="p-4">
+      <GlassCard className="!bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-4">
         <div className="flex items-start justify-between">
           <span className="font-mono text-[10px] uppercase tracking-wider text-ink/50">
             Pre-Trade Audit
@@ -659,7 +659,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
         </div>
         <div className="mt-2">
           <p className="num text-lg font-bold text-ink">
-            Latest {verdicts.length} Decisions
+            {loading ? 'Loading…' : `Latest ${verdicts.length} Decisions`}
           </p>
           <p className="mt-0.5 text-[11px] text-ink/60">
             <span className="text-profit">{approvedCount} approved</span> ·{' '}
@@ -670,7 +670,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
       </GlassCard>
 
       {/* Portfolio / Engine Balance */}
-      <GlassCard className="p-4">
+      <GlassCard className="!bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-4">
         <div className="flex items-start justify-between">
           <span className="font-mono text-[10px] uppercase tracking-wider text-ink/50">
             Capital & Day P&L
@@ -692,7 +692,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
   );
 
   const renderRiskGauges = () => (
-    <GlassCard key="risk_gauges" as="section" data-tour="overview-risk" className="overflow-hidden">
+    <GlassCard key="risk_gauges" as="section" data-tour="overview-risk" className="overflow-hidden !bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15">
       <div className="flex items-start justify-between gap-4 border-b border-ink/[0.06] px-5 py-4">
         <div>
           <div className="flex items-center gap-2">
@@ -783,7 +783,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
   );
 
   const renderQuickActions = () => (
-    <GlassCard key="quick_actions" as="section" data-tour="overview-quick" className="overflow-hidden p-5">
+    <GlassCard key="quick_actions" as="section" data-tour="overview-quick" className="overflow-hidden !bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-5">
       <div className="flex items-center justify-between border-b border-ink/[0.06] pb-3.5">
         <div>
           <h2 className="text-sm font-semibold text-ink flex items-center gap-2">
@@ -845,7 +845,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
   );
 
   const renderRecentRuns = () => (
-    <GlassCard key="recent_runs" as="section" data-tour="overview-runs" className="overflow-hidden">
+    <GlassCard key="recent_runs" as="section" data-tour="overview-runs" className="overflow-hidden !bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15">
       <div className="flex items-center justify-between border-b border-ink/[0.06] px-5 py-4">
         <div>
           <h2 className="text-sm font-semibold text-ink">Recent Backtests</h2>
@@ -935,7 +935,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
                             } catch {
                               /* ignore */
                             }
-                            onTab('registry');
+                            onTab('backtests');
                           }}
                           className="inline-flex items-center gap-1 rounded bg-accent/10 px-1.5 py-0.5 font-mono text-[10.5px] text-accent transition hover:bg-accent/20"
                         >
@@ -977,7 +977,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
   );
 
   const renderKillSwitches = () => (
-    <GlassCard key="kill_switches" as="section" data-tour="overview-kills" className="overflow-hidden">
+    <GlassCard key="kill_switches" as="section" data-tour="overview-kills" className="overflow-hidden !bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15">
       <div className="flex items-center justify-between border-b border-ink/[0.06] px-5 py-4">
         <div>
           <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
@@ -1033,7 +1033,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
   );
 
   const renderAuditDecisions = () => (
-    <GlassCard key="audit_decisions" as="section" className="overflow-hidden">
+    <GlassCard key="audit_decisions" as="section" className="overflow-hidden !bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15">
       <div className="flex items-center justify-between border-b border-ink/[0.06] px-5 py-4">
         <div>
           <h2 className="text-sm font-semibold text-ink">Latest Risk Verdicts</h2>
@@ -1080,7 +1080,19 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
             const isReduced = v.verdict.toLowerCase() === 'reduced';
 
             return (
-              <div key={v.id} className="flex items-center justify-between p-3.5 text-xs">
+              <div
+                key={v.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => onTab('risk-center')}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onTab('risk-center');
+                  }
+                }}
+                className="flex cursor-pointer items-center justify-between p-3.5 text-xs transition hover:bg-ink/[0.03]"
+              >
                 <div className="min-w-0 pr-3">
                   <div className="flex items-center gap-2">
                     <span className={cn(
@@ -1159,7 +1171,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
           <button
             type="button"
             onClick={() => setShareModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-ink/10 bg-surface px-3 py-1.5 text-xs font-medium text-ink/70 transition hover:bg-ink/5"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDE5DF] bg-white px-3 py-1.5 text-xs font-medium text-ink/75 transition hover:bg-ink/[0.04] dark:border-ink/15 dark:bg-canvas"
             aria-label="Share current dashboard layout"
           >
             <Share2 className="h-3.5 w-3.5 text-accent" />
@@ -1180,7 +1192,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
             <button
               type="button"
               onClick={() => setCustomizing(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/10 bg-surface px-3 py-1.5 text-xs font-medium text-ink/70 transition hover:bg-ink/5"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDE5DF] bg-white px-3 py-1.5 text-xs font-medium text-ink/75 transition hover:bg-ink/[0.04] dark:border-ink/15 dark:bg-canvas"
               aria-label="Customize dashboard layout"
             >
               <SlidersHorizontal className="h-3.5 w-3.5 text-accent" />
@@ -1191,7 +1203,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
             type="button"
             onClick={loadData}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-ink/10 bg-surface px-3 py-1.5 text-xs font-medium text-ink/70 transition hover:bg-ink/5"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDE5DF] bg-white px-3 py-1.5 text-xs font-medium text-ink/75 transition hover:bg-ink/[0.04] dark:border-ink/15 dark:bg-canvas"
             aria-label="Refresh overview data"
           >
             <RotateCcw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
@@ -1201,7 +1213,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
             <button
               type="button"
               onClick={() => onTab('backtests')}
-              className="btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-ink px-3.5 py-1.5 text-xs font-medium text-canvas transition hover:opacity-90"
             >
               <Play className="h-3.5 w-3.5" />
               New Backtest
@@ -1340,7 +1352,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
             <button
               type="button"
               onClick={() => setShowSecondaryWidgets((s) => !s)}
-              className="inline-flex items-center gap-2 rounded-full border border-ink/15 bg-panel/70 px-5 py-2 text-xs font-medium text-ink/75 transition hover:border-accent/40 hover:text-accent"
+              className="inline-flex items-center gap-2 rounded-full border border-[#DDE5DF] bg-white px-5 py-2 text-xs font-medium text-ink/75 shadow-sm transition hover:border-emerald-500/40 hover:text-emerald-900 dark:border-ink/15 dark:bg-canvas"
             >
               {showSecondaryWidgets
                 ? 'Hide Pre-Market Cues, Kill Switches & Audit Decisions'

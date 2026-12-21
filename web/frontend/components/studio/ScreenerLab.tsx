@@ -133,7 +133,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
     let cancelled = false;
     (async () => {
       const entries = await Promise.allSettled(
-        watchlist.slice(0, 12).map(async (sym) => {
+        watchlist.slice(0, 24).map(async (sym) => {
           const res = await fetch(`/api/paper/market/quote?symbol=${encodeURIComponent(sym)}`);
           if (!res.ok) return null;
           const q = await res.json();
@@ -492,7 +492,13 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
       }
     }
     if (watchlistSort === 'change') return [...filtered].sort((a, b) => b.changePct - a.changePct);
-    if (watchlistSort === 'price') return [...filtered].sort((a, b) => b.defaultPrice - a.defaultPrice);
+    if (watchlistSort === 'price') {
+      const toUsd = (a: CuratedAsset) => {
+        const p = liveQuotes[a.symbol]?.price ?? a.defaultPrice;
+        return a.symbol.endsWith('.NS') || a.symbol.endsWith('.BO') || a.symbol === '^NSEI' ? p / 85 : p;
+      };
+      return [...filtered].sort((a, b) => toUsd(b) - toUsd(a));
+    }
     if (watchlistSort === 'name') return [...filtered].sort((a, b) => a.name.localeCompare(b.name));
     return filtered;
   }, [watchlistCategory, watchlist, debouncedWatchlistSearch, watchlistSort]);
@@ -1068,7 +1074,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                             <td className="py-2.5 px-3 font-mono">
                               {formatMetric(m.net_margin, (v) => (v * 100).toFixed(1) + '%')}
                             </td>
-                            <td className="py-2.5 px-3 font-mono font-bold text-accent">
+                            <td className="py-2.5 px-3 font-mono font-bold text-emerald-900 dark:text-emerald-400">
                               {m.composite_rank_score.toFixed(3)}
                             </td>
                             <td className="py-2.5 px-3 text-right">
@@ -1227,7 +1233,10 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                     onDragStart={() => setDraggedSymbol(asset.symbol)}
                     onDragOver={(e) => e.preventDefault()}
                     onDrop={() => reorderWatchlist(asset.symbol)}
-                    onClick={() => onNavigateTab?.('research')}
+                    onClick={() => {
+                      try { sessionStorage.setItem('spectra_research_symbol', asset.symbol); } catch {}
+                      onNavigateTab?.('research');
+                    }}
                     title={onNavigateTab ? `Open ${asset.symbol} in Company Research` : undefined}
                     className={cn(
                       'flex items-center justify-between p-3 rounded-xl border border-[#DDE5DF] bg-white hover:border-emerald-900/25 transition',

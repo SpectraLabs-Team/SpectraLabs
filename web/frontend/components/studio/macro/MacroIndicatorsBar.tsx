@@ -110,7 +110,7 @@ export function MacroIndicatorsBar({ onOpenMatrix, onSelectTicker }: MacroIndica
 
   if (loading && items.length === 0) {
     return (
-      <div className="flex h-9 w-full items-center justify-between border-b border-ink/5 bg-canvas px-3 text-[11px] text-ink-muted">
+      <div className="flex h-9 w-full items-center justify-between border-b border-ink/5 bg-white dark:bg-canvas px-3 text-[11px] text-ink-muted">
         <div className="flex items-center gap-2">
           <Spinner className="h-3 w-3" />
           <span>Ingesting point-in-time FRED macro series...</span>
@@ -120,7 +120,7 @@ export function MacroIndicatorsBar({ onOpenMatrix, onSelectTicker }: MacroIndica
   }
 
   return (
-    <div className="flex min-h-[38px] w-full items-center justify-between gap-2 border-b border-ink/10 bg-canvas px-3 py-1 text-xs">
+    <div className="flex min-h-[38px] w-full items-center justify-between gap-2 border-b border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-canvas px-3 py-1 text-xs">
       <div className="flex min-w-0 flex-1 items-center gap-3">
 
         {/* Continuous Macro Ticker Tape (pauses on hover) */}
@@ -215,7 +215,7 @@ export function MacroIndicatorsBar({ onOpenMatrix, onSelectTicker }: MacroIndica
           <button
             type="button"
             onClick={onOpenMatrix}
-            className="flex items-center gap-1 rounded border border-accent/20 bg-accent/10 px-2 py-0.5 text-[11px] font-medium text-accent hover:bg-accent/20 transition-colors"
+            className="flex items-center gap-1 rounded border border-emerald-900 bg-emerald-900 text-white hover:bg-emerald-800 px-2 py-0.5 text-[11px] font-medium   transition-colors"
           >
             <Layers className="h-3 w-3" />
             <span>Sensitivity Matrix</span>

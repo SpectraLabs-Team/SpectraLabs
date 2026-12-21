@@ -257,7 +257,7 @@ export function CompanyResearch() {
 
   return (
     <div className="space-y-5">
-      <GlassCard data-tour="research-search" className="relative z-20 overflow-visible !bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-5">
+      <GlassCard data-tour="research-search" className="relative z-30 overflow-visible !bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-5">
         <form onSubmit={open} className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="relative flex-1">
             <label className="block text-xs font-medium text-ink/60">

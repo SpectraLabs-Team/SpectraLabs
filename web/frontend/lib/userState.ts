@@ -230,8 +230,16 @@ export class StateSaver<T> {
       const current = conflictCurrent<T>(e);
       if (current) {
         this.version = current.version;
-        this.last = JSON.stringify(current.value);
-        this.onConflict(current);
+        try {
+          const retried = await putUserState<T>(this.key, current.version, pending.value);
+          this.version = retried.version;
+          this.last = json;
+        } catch (retryErr) {
+          const retryCurrent = conflictCurrent<T>(retryErr) ?? current;
+          this.version = retryCurrent.version;
+          this.last = JSON.stringify(retryCurrent.value);
+          this.onConflict(retryCurrent);
+        }
       } else {
         this.onError(e);
       }

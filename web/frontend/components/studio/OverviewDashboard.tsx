@@ -79,6 +79,7 @@ function ShareLayoutModal({
   onClose,
   layout,
 }: {
+  showSecondaryWidgets?: boolean;
   isOpen: boolean;
   onClose: () => void;
   layout: WidgetLayoutItem[];
@@ -199,6 +200,7 @@ function ShareLayoutModal({
 }
 
 function CustomizeLayoutModal({
+  showSecondaryWidgets = true,
   layout,
   isOpen,
   onClose,
@@ -210,6 +212,7 @@ function CustomizeLayoutModal({
   publishingDefault,
 }: {
   layout: WidgetLayoutItem[];
+  showSecondaryWidgets?: boolean;
   isOpen: boolean;
   onClose: () => void;
   onToggle: (id: WidgetId) => void;
@@ -290,7 +293,7 @@ function CustomizeLayoutModal({
                           'rounded-full px-1.5 py-0.2 font-mono text-[9px] uppercase tracking-wider',
                           item.visible ? 'bg-emerald-500/15 text-emerald-900 dark:text-emerald-300' : 'bg-ink/10 text-ink/40'
                         )}>
-                          {item.visible ? 'Visible' : 'Hidden'}
+                          {item.visible ? (!showSecondaryWidgets && !['summary_kpis', 'risk_gauges', 'quick_actions', 'recent_runs'].includes(item.id) ? 'Collapsed' : 'Visible') : 'Hidden'}
                         </span>
                       </div>
                       <p className="mt-0.5 truncate text-[11px] text-ink/45">
@@ -1395,6 +1398,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
 
       {/* Customize Layout Modal */}
       <CustomizeLayoutModal
+        showSecondaryWidgets={showSecondaryWidgets}
         layout={layout}
         isOpen={customizing}
         onClose={() => setCustomizing(false)}

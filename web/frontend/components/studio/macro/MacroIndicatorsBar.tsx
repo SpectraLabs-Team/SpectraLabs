@@ -75,6 +75,13 @@ export function MacroIndicatorsBar({ onOpenMatrix, onSelectTicker }: MacroIndica
   const [items, setItems] = useState<MacroSeriesItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
+  const [synced, setSynced] = useState(false);
+  const [tabHidden, setTabHidden] = useState(false);
+  useEffect(() => {
+    const onVis = () => setTabHidden(document.hidden);
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
   const [error, setError] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
@@ -105,12 +112,14 @@ export function MacroIndicatorsBar({ onOpenMatrix, onSelectTicker }: MacroIndica
       // keep existing
     } finally {
       setSyncing(false);
+      setSynced(true);
+      setTimeout(() => setSynced(false), 1500);
     }
   };
 
   if (loading && items.length === 0) {
     return (
-      <div className="flex h-9 w-full items-center justify-between border-b border-ink/5 bg-canvas px-3 text-[11px] text-ink-muted">
+      <div className="flex h-9 w-full items-center justify-between border-b border-ink/5 bg-white dark:bg-canvas px-3 text-[11px] text-ink-muted">
         <div className="flex items-center gap-2">
           <Spinner className="h-3 w-3" />
           <span>Ingesting point-in-time FRED macro series...</span>
@@ -120,7 +129,7 @@ export function MacroIndicatorsBar({ onOpenMatrix, onSelectTicker }: MacroIndica
   }
 
   return (
-    <div className="flex min-h-[38px] w-full items-center justify-between gap-2 border-b border-ink/10 bg-canvas px-3 py-1 text-xs">
+    <div className="flex min-h-[38px] w-full items-center justify-between gap-2 border-b border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-canvas px-3 py-1 text-xs">
       <div className="flex min-w-0 flex-1 items-center gap-3">
 
         {/* Continuous Macro Ticker Tape (pauses on hover) */}
@@ -187,14 +196,14 @@ export function MacroIndicatorsBar({ onOpenMatrix, onSelectTicker }: MacroIndica
                     key={`${item.series_id}-${idx}`}
                     type="button"
                     onClick={() => onSelectTicker?.(paperSymbol)}
-                    className="flex shrink-0 cursor-pointer items-center gap-2 rounded-md border border-ink/5 bg-canvas/50 px-2.5 py-0.5 transition-colors hover:border-accent/40 hover:bg-accent/10"
+                    className="flex shrink-0 cursor-pointer items-center gap-2 rounded-md border border-ink/5 bg-canvas/50 px-2.5 py-0.5 transition-colors hover:border-emerald-900/30 hover:bg-emerald-50/40"
                     title={`${item.name} (${item.publisher}) — Click to open ${paperSymbol} chart in Paper Trading`}
                   >
                     <span className="text-[11px] font-semibold text-ink-muted">{shortLabel}</span>
                     <span className="font-mono text-[11.5px] font-bold text-ink">{valStr}</span>
                     <span
                       className={`flex items-center text-[10px] font-medium ${
-                        isPositive ? 'text-emerald-400' : isNegative ? 'text-rose-400' : 'text-ink-muted'
+                        isPositive ? 'text-emerald-700 dark:text-emerald-400' : isNegative ? 'text-rose-600 dark:text-rose-400' : 'text-ink-muted'
                       }`}
                     >
                       {isPositive ? '+' : ''}
@@ -215,7 +224,7 @@ export function MacroIndicatorsBar({ onOpenMatrix, onSelectTicker }: MacroIndica
           <button
             type="button"
             onClick={onOpenMatrix}
-            className="flex items-center gap-1 rounded border border-accent/20 bg-accent/10 px-2 py-0.5 text-[11px] font-medium text-accent hover:bg-accent/20 transition-colors"
+            className="flex items-center gap-1 rounded border border-emerald-900 bg-emerald-900 text-white hover:bg-emerald-800 px-2 py-0.5 text-[11px] font-medium   transition-colors"
           >
             <Layers className="h-3 w-3" />
             <span>Sensitivity Matrix</span>
@@ -226,11 +235,11 @@ export function MacroIndicatorsBar({ onOpenMatrix, onSelectTicker }: MacroIndica
           type="button"
           onClick={handleSync}
           disabled={syncing}
-          className="flex items-center gap-1 rounded border border-ink/10 bg-canvas/70 px-1.5 py-0.5 text-[10.5px] text-ink-muted hover:text-ink hover:border-ink/20 transition-colors"
+          className="flex items-center gap-1 rounded border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas px-2 py-0.5 text-[10.5px] font-medium text-ink/75 hover:text-emerald-900 hover:border-emerald-900/30 transition-colors disabled:opacity-50"
           title="Sync latest public FRED observations"
         >
           <RefreshCw className={`h-3 w-3 ${syncing ? 'animate-spin' : ''}`} />
-          <span className="hidden sm:inline">FRED Sync</span>
+          <span className="hidden sm:inline">{syncing ? 'Syncing...' : synced ? 'Synced' : 'FRED Sync'}</span>
         </button>
       </div>
     </div>

@@ -128,6 +128,26 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
   const [maxPe, setMaxPe] = useState<string>('35');
   const [liveQuotes, setLiveQuotes] = useState<Record<string, { price: number; changePct?: number }>>({});
   const [isSearchingRemote, setIsSearchingRemote] = useState(false);
+  const [activeListName, setActiveListName] = useState<string>('My Watchlist');
+  const [customLists, setCustomLists] = useState<Record<string, string[]>>(() => {
+    try {
+      const raw = typeof window !== 'undefined' ? localStorage.getItem('spectra_custom_watchlists') : null;
+      return raw ? (JSON.parse(raw) as Record<string, string[]>) : {};
+    } catch {
+      return {};
+    }
+  });
+  const saveCustomLists = (next: Record<string, string[]>) => {
+    setCustomLists(next);
+    try { localStorage.setItem('spectra_custom_watchlists', JSON.stringify(next)); } catch {}
+  };
+  const createCustomList = () => {
+    const name = typeof window !== 'undefined' ? window.prompt('New watchlist name:')?.trim() : '';
+    if (!name || name === 'My Watchlist' || customLists[name]) return;
+    saveCustomLists({ ...customLists, [name]: [] });
+    setActiveListName(name);
+    setWatchlistCategory('my');
+  };
 
   useEffect(() => {
     if (activeTab !== 'watchlist' || watchlist.length === 0) return;
@@ -1205,9 +1225,30 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                         : 'border border-[#DDE5DF] bg-white text-ink/70 hover:text-ink hover:border-emerald-900/30'
                     )}
                   >
-                    {cat === 'my' ? `My Watchlist (${watchlist.length})` : cat === 'all' ? 'All' : WATCHLIST_CATEGORY_LABELS[cat]}
+                    {cat === 'my' ? `${activeListName} (${activeListName === 'My Watchlist' ? watchlist.length : (customLists[activeListName]?.length ?? 0)})` : cat === 'all' ? 'All' : WATCHLIST_CATEGORY_LABELS[cat]}
                   </button>
                 ))}
+                <select
+                  value={activeListName}
+                  onChange={(e) => {
+                    setActiveListName(e.target.value);
+                    setWatchlistCategory('my');
+                  }}
+                  aria-label="Select watchlist"
+                  className="rounded-xl border border-[#DDE5DF] bg-white px-2.5 py-1.5 text-xs font-medium text-ink focus:outline-none focus:ring-1 focus:ring-emerald-900/40"
+                >
+                  <option value="My Watchlist">My Watchlist</option>
+                  {Object.keys(customLists).map((name) => (
+                    <option key={name} value={name}>{name}</option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={createCustomList}
+                  className="rounded-xl border border-[#DDE5DF] bg-white px-2.5 py-1.5 text-xs font-semibold text-emerald-900 hover:border-emerald-900/30 transition"
+                >
+                  + New List
+                </button>
               </div>
 
               {/* Symbol Search */}

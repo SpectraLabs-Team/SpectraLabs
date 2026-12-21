@@ -574,7 +574,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
   return (
     <div className="flex flex-col gap-5 p-3 md:p-6 text-ink max-w-[1600px] mx-auto min-h-screen">
       {/* Top Header & Navigation */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-ink/10 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[#DDE5DF] bg-white p-5 shadow-sm">
         <div>
           <div className="flex items-center gap-2.5">
             <Compass className="h-6 w-6 text-emerald-900 dark:text-emerald-400" />

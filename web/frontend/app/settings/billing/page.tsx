@@ -423,9 +423,11 @@ export default function BillingSettingsPage() {
                     <span className="rounded bg-emerald-900/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-900 dark:text-emerald-400 uppercase tracking-wider">
                       Current Subscription
                     </span>
-                    <h2 className="text-lg font-bold text-ink mt-1 capitalize">MathVest {subscription.plan_tier} Plan</h2>
+                    <h2 className="text-lg font-bold text-ink mt-1">
+                      MathVest {PLANS_CATALOG.find((p) => p.tier === subscription.plan_tier)?.name ?? subscription.plan_tier} Plan
+                    </h2>
                     <p className="text-xs text-ink/60">
-                      Billing Cycle: <span className="capitalize font-medium text-ink">{subscription.billing_interval}</span> &bull; Renewal / Period End:{' '}
+                      Billing Cycle: <span className="font-medium text-ink">{subscription.billing_interval === 'yearly' ? 'Annual' : 'Monthly'}</span> &bull; Renewal / Period End:{' '}
                       <span className="font-medium text-ink">
                         {new Date(subscription.current_period_end).toLocaleDateString('en-IN', {
                           day: '2-digit',

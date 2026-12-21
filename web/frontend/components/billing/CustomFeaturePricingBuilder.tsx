@@ -89,14 +89,14 @@ export const CUSTOM_PRICING_MODULES: CustomFeatureModule[] = [
     label: 'Institutional Risk Suite (Credit, CCR & Spread)',
     description: 'Credit Risk (PD/LGD/ECL), Counterparty PFE/WWR, and Credit Spread CS01.',
     monthlyInr: 499,
-    minEquivalentTier: 'pro',
+    minEquivalentTier: 'institutional',
   },
   {
     id: 'enterprise_suite',
     label: 'Enterprise Governance & Basel Reporting',
     description: 'RBAC, Maker-Checker approvals, EOD VaR batch, and Basel backtesting.',
     monthlyInr: 499,
-    minEquivalentTier: 'pro',
+    minEquivalentTier: 'institutional',
   },
 ];
 
@@ -123,17 +123,25 @@ export function CustomFeaturePricingBuilder({
     const rawMonthly = chosen.reduce((acc, m) => acc + m.monthlyInr, 0);
     const effectiveMonthly = isAnnual ? Math.round(rawMonthly * 0.83) : rawMonthly;
     const gst = Math.round(effectiveMonthly * 0.18);
+    const needsInstitutional = chosen.some((m) => m.minEquivalentTier === 'institutional');
     const needsPro = chosen.some((m) => m.minEquivalentTier === 'pro');
-    const recommendedTier: Exclude<PlanTier, 'free'> =
-      needsPro || rawMonthly > 550 ? 'pro' : 'plus';
+    const recommendedTier: Exclude<PlanTier, 'free'> = needsInstitutional
+      ? 'institutional'
+      : needsPro || rawMonthly > 550
+        ? 'pro'
+        : 'plus';
     const recommendedLabel =
-      recommendedTier === 'pro'
+      recommendedTier === 'institutional'
         ? isAnnual
-          ? 'Pro Trader (₹11,990/yr)'
-          : 'Pro Trader (₹1,199/mo)'
-        : isAnnual
-          ? 'Plus Trader (₹4,990/yr)'
-          : 'Plus Trader (₹499/mo)';
+          ? 'Institutional Quant (₹79,990/yr)'
+          : 'Institutional Quant (₹7,999/mo)'
+        : recommendedTier === 'pro'
+          ? isAnnual
+            ? 'Pro Trader (₹11,990/yr)'
+            : 'Pro Trader (₹1,199/mo)'
+          : isAnnual
+            ? 'Plus Trader (₹4,990/yr)'
+            : 'Plus Trader (₹499/mo)';
     return {
       chosen,
       rawMonthly,
@@ -227,7 +235,7 @@ export function CustomFeaturePricingBuilder({
           className="inline-flex items-center gap-2 rounded-xl bg-emerald-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-900/90 transition disabled:opacity-45"
         >
           <Zap className="h-3.5 w-3.5" />
-          Activate {summary.recommendedTier === 'pro' ? 'Pro Trader' : 'Plus Trader'} for Selection
+          Activate {summary.recommendedTier === 'institutional' ? 'Institutional Quant' : summary.recommendedTier === 'pro' ? 'Pro Trader' : 'Plus Trader'} for Selection
         </button>
       </div>
     </section>

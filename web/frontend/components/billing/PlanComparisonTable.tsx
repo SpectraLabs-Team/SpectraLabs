@@ -75,7 +75,7 @@ export function PlanComparisonTable({
         <table className="w-full text-left text-xs border-collapse">
           <thead>
             <tr className="border-b border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-panel/80 text-ink">
-              <th className="sticky left-0 z-10 bg-white dark:bg-panel shadow-[4px_0_8px_-4px_rgba(0,0,0,0.08)] py-4 px-5 text-xs font-semibold text-ink/50 uppercase tracking-wider w-1/3">
+              <th className="sticky left-0 z-10 bg-white dark:bg-panel shadow-[4px_0_8px_-4px_rgba(0,0,0,0.08)] dark:shadow-[4px_0_12px_-4px_rgba(0,0,0,0.45)] dark:border-r dark:border-ink/10 py-4 px-5 text-xs font-semibold text-ink/50 uppercase tracking-wider w-1/3">
                 Feature / Quota
               </th>
               <th
@@ -137,7 +137,7 @@ export function PlanComparisonTable({
                   >
                     <td colSpan={5} className="py-2.5 px-5 font-bold text-ink/80 text-xs">
                       <div className="flex items-center justify-between">
-                        <span>{category}</span>
+                        <span className="sticky left-5">{category}</span>
                         {isExpanded ? <ChevronUp className="h-3.5 w-3.5 text-ink/40" /> : <ChevronDown className="h-3.5 w-3.5 text-ink/40" />}
                       </div>
                     </td>
@@ -152,7 +152,7 @@ export function PlanComparisonTable({
                           idx % 2 === 1 ? 'bg-white dark:bg-panel/40' : ''
                         }`}
                       >
-                        <td className="sticky left-0 z-10 bg-white dark:bg-panel shadow-[4px_0_8px_-4px_rgba(0,0,0,0.08)] py-3 px-5 text-ink/90 font-medium">
+                        <td className="sticky left-0 z-10 bg-white dark:bg-panel shadow-[4px_0_8px_-4px_rgba(0,0,0,0.08)] dark:shadow-[4px_0_12px_-4px_rgba(0,0,0,0.45)] dark:border-r dark:border-ink/10 py-3 px-5 text-ink/90 font-medium">
                           <div className="flex items-center gap-1.5">
                             <span>{row.feature}</span>
                             {row.tooltip && (
@@ -176,7 +176,7 @@ export function PlanComparisonTable({
 
             {/* Bottom Upgrade Action Row */}
             <tr className="border-t-2 border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-panel/90">
-              <td className="sticky left-0 z-10 bg-white dark:bg-panel shadow-[4px_0_8px_-4px_rgba(0,0,0,0.08)] py-4 px-5 font-semibold text-ink/60">Choose Plan</td>
+              <td className="sticky left-0 z-10 bg-white dark:bg-panel shadow-[4px_0_8px_-4px_rgba(0,0,0,0.08)] dark:shadow-[4px_0_12px_-4px_rgba(0,0,0,0.45)] dark:border-r dark:border-ink/10 py-4 px-5 font-semibold text-ink/60">Choose Plan</td>
               <td className={`py-4 px-4 text-center transition-colors ${selectedTier === 'free' ? 'bg-emerald-50/50 dark:bg-emerald-500/10 border-x border-emerald-900/20 dark:border-emerald-400/25' : ''}`}>
                 {currentTier === 'free' ? (
                   <span className="text-xs font-semibold text-emerald-900">Current Plan</span>

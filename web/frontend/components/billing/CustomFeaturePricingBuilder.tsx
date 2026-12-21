@@ -207,7 +207,7 @@ export function CustomFeaturePricingBuilder({
                 </div>
                 <p className="mt-1.5 text-[11px] leading-4 text-ink/55">{mod.description}</p>
               </div>
-              <div className="mt-3 flex items-center justify-between border-t border-ink/[0.08] pt-2 font-mono text-[11px]">
+              <div className="mt-3 flex items-center justify-between border-t border-ink/[0.08] pt-2 font-mono tabular-nums text-[11px]">
                 <span className="text-ink/45 uppercase">{mod.minEquivalentTier}</span>
                 <span className="font-semibold text-ink">₹{price}/mo</span>
               </div>

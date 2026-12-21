@@ -631,9 +631,21 @@ export function PreMarketIntelligenceCard() {
               </div>
 
               {/* Key Drivers List */}
-              <div className="mt-3 rounded-lg border border-ink/5 bg-canvas/30 p-2.5 text-xs text-ink/75">
-                <span className="font-semibold text-ink">Catalysts: </span>
-                {data.gap_prediction.key_drivers.join(' • ')}
+              <div className="mt-3 rounded-lg border border-[#DDE5DF] bg-white p-3 text-xs shadow-xs dark:border-ink/10 dark:bg-canvas">
+                <div className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-900 dark:text-emerald-400">
+                  Catalysts
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {data.gap_prediction.key_drivers.map((driver, idx) => (
+                    <span
+                      key={idx}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-[#DDE5DF] bg-stone-50/80 px-2 py-1 text-[11px] text-ink/80 dark:border-ink/10 dark:bg-ink/[0.04]"
+                    >
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600" />
+                      {driver}
+                    </span>
+                  ))}
+                </div>
               </div>
             </div>
 

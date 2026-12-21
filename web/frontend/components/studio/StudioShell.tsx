@@ -114,7 +114,7 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
         {/* Compact Portfolio Account & Execution Mode Summary */}
         {!collapsed ? (
           <div>
-            <p className="mb-2 px-1 font-mono text-[10px] uppercase tracking-[0.16em] text-ink/40">Trading mode</p>
+            <p className="mb-2 px-1 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-ink/65">Trading mode</p>
             <div className="space-y-1.5" role="radiogroup" aria-label="Trading mode">
               <button
                 type="button"
@@ -233,7 +233,7 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
             return (
               <div key={group} className="space-y-0.5">
                 {!collapsed && (
-                  <p className="mb-1.5 px-2 font-mono text-[10px] uppercase tracking-[0.16em] text-ink/40">
+                  <p className="mb-1.5 px-2 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-ink/65">
                     {group}
                   </p>
                 )}

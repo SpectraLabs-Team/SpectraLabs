@@ -357,7 +357,7 @@ export default function BillingSettingsPage() {
             className={`mb-6 flex items-center justify-between rounded-xl border p-4 text-xs font-medium ${
               statusMessage.type === 'success'
                 ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
-                : 'border-red-500/30 bg-red-500/10 text-red-400'
+                : 'border-red-500/30 bg-red-500/10 text-rose-700'
             }`}
           >
             <div className="flex items-center gap-2">
@@ -417,7 +417,7 @@ export default function BillingSettingsPage() {
 
             {/* Active Subscription Overview Card */}
             {subscription && currentTier !== 'free' && (
-              <div className="rounded-2xl border border-emerald-900/20 bg-emerald-50/40 p-6 ">
+              <div className="rounded-2xl border border-emerald-900/20 bg-white shadow-sm p-6 ">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <span className="rounded bg-emerald-900/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-900 dark:text-emerald-400 uppercase tracking-wider">
@@ -446,7 +446,7 @@ export default function BillingSettingsPage() {
                       type="button"
                       disabled={actionLoading}
                       onClick={handleCancelSubscription}
-                      className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-400 transition hover:bg-red-500/20 disabled:opacity-50"
+                      className="rounded-lg border border-rose-300 bg-rose-50 hover:bg-rose-100 px-4 py-2 text-xs font-semibold text-rose-700 transition hover:bg-red-500/20 disabled:opacity-50"
                     >
                       Cancel Recurring Billing
                     </button>
@@ -624,7 +624,7 @@ export default function BillingSettingsPage() {
               <form onSubmit={handleSaveProfile} className="space-y-4">
                 <div>
                   <label className="block text-xs font-medium text-ink/70 mb-1">
-                    Legal Business / Individual Name <span className="text-red-400">*</span>
+                    Legal Business / Individual Name <span className="text-rose-700">*</span>
                   </label>
                   <input
                     type="text"
@@ -650,7 +650,7 @@ export default function BillingSettingsPage() {
                       className="w-full rounded-lg border border-[#DDE5DF] bg-white px-3.5 py-2 text-xs font-mono uppercase text-ink focus:border-emerald-900 focus:outline-none"
                     />
                     {gstinValidation && (
-                      <p className={`mt-1 text-[11px] ${gstinValidation.valid ? 'text-emerald-400' : 'text-red-400'}`}>
+                      <p className={`mt-1 text-[11px] ${gstinValidation.valid ? 'text-emerald-400' : 'text-rose-700'}`}>
                         {gstinValidation.valid ? `✓ Valid GSTIN &bull; ${gstinValidation.stateName}` : gstinValidation.error}
                       </p>
                     )}

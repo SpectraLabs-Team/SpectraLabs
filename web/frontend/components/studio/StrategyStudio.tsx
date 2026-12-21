@@ -534,7 +534,7 @@ export function StrategyStudio() {
   if (loading && strategies.length === 0) {
     return (
       <div className="flex h-96 items-center justify-center">
-        <Spinner className="h-8 w-8 text-accent" />
+        <Spinner className="h-8 w-8 text-emerald-900 dark:text-emerald-400" />
       </div>
     );
   }
@@ -548,7 +548,7 @@ export function StrategyStudio() {
       <GlassCard data-tour="strategies-editor" className="p-4 sm:p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-900/10 text-accent">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-900/10 text-emerald-900 dark:text-emerald-400">
               <FileCode2 className="h-6 w-6" />
             </div>
             <div>
@@ -603,7 +603,7 @@ export function StrategyStudio() {
             <div className="flex items-center gap-1.5 rounded-full border border-ink/10 bg-ink/[0.03] px-3 py-1 text-xs font-mono text-ink/70">
               {draftStatus === 'saving' && (
                 <>
-                  <RefreshCw className="h-3 w-3 animate-spin text-accent" />
+                  <RefreshCw className="h-3 w-3 animate-spin text-emerald-900 dark:text-emerald-400" />
                   <span>Autosaving draft...</span>
                 </>
               )}
@@ -788,7 +788,7 @@ export function StrategyStudio() {
                         );
                       }
                     }}
-                    className="rounded-md border border-ink/10 bg-panel px-2 py-0.5 text-[11px] font-sans text-ink/80 transition hover:border-accent/40 focus:outline-none"
+                    className="rounded-md border border-ink/10 bg-panel px-2 py-0.5 text-[11px] font-sans text-ink/80 transition hover:border-emerald-900/40 focus:outline-none"
                   >
                     <option value="" disabled>Load Strategy Template…</option>
                     {COMMON_STRATEGY_TEMPLATES.map((t) => (
@@ -962,7 +962,7 @@ export function StrategyStudio() {
                 <h3 className="text-xs font-bold uppercase tracking-wider text-ink/70">
                   Inferred Parameters ({inferredParams.length})
                 </h3>
-                <span className="rounded bg-emerald-900/10 px-2 py-0.5 text-[10px] font-semibold text-accent">
+                <span className="rounded bg-emerald-900/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-900 dark:text-emerald-400">
                   Live Bindings
                 </span>
               </div>
@@ -995,7 +995,7 @@ export function StrategyStudio() {
                             }
                             className={`w-full rounded border px-3 py-1.5 text-xs font-semibold ${
                               currentVal
-                                ? 'border-accent bg-emerald-900/10 text-accent'
+                                ? 'border-emerald-900 bg-emerald-900/10 text-emerald-900 dark:text-emerald-400'
                                 : 'border-ink/15 bg-ink/5 text-ink/70'
                             }`}
                           >
@@ -1067,7 +1067,7 @@ export function StrategyStudio() {
                 ) : (
                   versions.map((v) => (
                     <tr key={v.id} className="hover:bg-ink/[0.02]">
-                      <td className="px-4 py-3 font-bold text-accent">v{v.version_num}</td>
+                      <td className="px-4 py-3 font-bold text-emerald-900 dark:text-emerald-400">v{v.version_num}</td>
                       <td className="px-4 py-3 text-ink/70" title={v.code_sha256}>
                         {v.code_sha256.slice(0, 12)}...
                       </td>
@@ -1147,9 +1147,9 @@ export function StrategyStudio() {
             <div className="space-y-4">
               {/* Parameter Differences */}
               {diffResult.parameters_changed.length > 0 && (
-                <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 text-xs">
-                  <h4 className="font-bold text-amber-700 dark:text-amber-400">Parameter Changes</h4>
-                  <div className="mt-2 divide-y divide-amber-500/10 font-mono">
+                <div className="rounded-xl border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel shadow-sm p-4 text-xs">
+                  <h4 className="font-bold text-emerald-900 dark:text-emerald-400">Parameter Changes</h4>
+                  <div className="mt-2 divide-y divide-[#DDE5DF] dark:divide-ink/10 font-mono">
                     {diffResult.parameters_changed.map((pc, idx) => (
                       <div key={idx} className="flex items-center justify-between py-1">
                         <span className="font-semibold">{pc.name}</span>
@@ -1246,7 +1246,7 @@ export function StrategyStudio() {
                       setParameters(ps.parameters);
                       setActiveSubTab('code');
                     }}
-                    className="rounded border border-accent/30 bg-emerald-900/10 px-2 py-1 text-xs font-semibold text-accent hover:bg-emerald-900/20"
+                    className="rounded border border-emerald-900/30 bg-emerald-900/10 px-2 py-1 text-xs font-semibold text-emerald-900 dark:text-emerald-400 hover:bg-emerald-900/20"
                   >
                     Apply
                   </button>
@@ -1304,7 +1304,7 @@ export function StrategyStudio() {
       {/* New Strategy Modal */}
       {showNewStrategyModal && (
         <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-lg rounded-2xl border border-ink/15 bg-panel p-6 shadow-2xl">
+          <div className="w-full max-w-lg rounded-2xl border border-ink/15 bg-white dark:bg-panel p-6 shadow-2xl">
             <h3 className="text-base font-bold text-ink">Create New Strategy</h3>
             <p className="mt-1 text-xs text-ink/60">
               Start with a battle-tested common strategy template or build your own custom rule set.
@@ -1325,7 +1325,7 @@ export function StrategyStudio() {
                     }}
                     className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
                       !selectedTemplateForNew
-                        ? 'bg-emerald-900/20 text-accent font-semibold'
+                        ? 'bg-emerald-900/20 text-emerald-900 dark:text-emerald-400 font-semibold'
                         : 'bg-ink/[0.04] text-ink/70 hover:text-ink'
                     }`}
                   >
@@ -1344,7 +1344,7 @@ export function StrategyStudio() {
                         }}
                         className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
                           isSel
-                            ? 'bg-emerald-900/20 text-accent font-semibold'
+                            ? 'bg-emerald-900/20 text-emerald-900 dark:text-emerald-400 font-semibold'
                             : 'bg-ink/[0.04] text-ink/70 hover:text-ink'
                         }`}
                       >
@@ -1456,7 +1456,7 @@ export function StrategyStudio() {
               </div>
 
               {runMessage && (
-                <div className="rounded-lg bg-emerald-900/10 p-2 text-xs font-medium text-accent">
+                <div className="rounded-lg bg-emerald-900/10 p-2 text-xs font-medium text-emerald-900 dark:text-emerald-400">
                   {runMessage}
                 </div>
               )}
@@ -1493,7 +1493,7 @@ export function StrategyStudio() {
           <div className="w-full max-w-md rounded-2xl border border-ink/15 bg-white p-6 shadow-2xl dark:bg-zinc-900">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-ink">Strategy Sharing</h3>
-              <span className="rounded-full bg-emerald-900/10 px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+              <span className="rounded-full bg-emerald-900/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-900 dark:text-emerald-400">
                 Workspace Scope
               </span>
             </div>

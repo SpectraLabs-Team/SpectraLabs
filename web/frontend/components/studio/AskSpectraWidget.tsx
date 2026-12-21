@@ -18,6 +18,7 @@ interface ChatMessage {
   action?: { label: string; tab?: StudioTab; href?: string };
   sources?: ChatSource[];
   poweredBy?: string;
+  errorNote?: string;
 }
 
 const QUICK_PROMPTS = [
@@ -224,6 +225,7 @@ export function AskSpectraWidget({
     setSending(true);
     scrollToBottom();
 
+    let errorNote: string | undefined;
     try {
       const res = await fetch('/api/ai/ask', {
         method: 'POST',
@@ -260,13 +262,18 @@ export function AskSpectraWidget({
       } else {
         try {
           const errData = (await res.json()) as { error?: string };
-          if (errData?.error) console.warn('[Ask MathVest]', res.status, errData.error);
+          if (errData?.error) {
+            errorNote = `Live AI unavailable (${res.status}): ${errData.error.slice(0, 120)}`;
+            console.warn('[Ask MathVest]', res.status, errData.error);
+          }
         } catch {
+          errorNote = `Live AI unavailable (HTTP ${res.status}).`;
           console.warn('[Ask MathVest]', res.status);
         }
       }
       setAiStatus('fallback');
     } catch (err) {
+      errorNote = 'Live AI unreachable (network error).';
       console.warn('[Ask MathVest] network error', err);
       setAiStatus('fallback');
     } finally {
@@ -278,6 +285,7 @@ export function AskSpectraWidget({
       id: `a-${Date.now() + 1}`,
       role: 'assistant',
       ...reply,
+      errorNote,
     };
     setMessages((prev) => [...prev, fallbackMsg]);
     scrollToBottom();
@@ -387,6 +395,11 @@ export function AskSpectraWidget({
                 >
                   {msg.text}
                 </div>
+                {msg.errorNote && (
+                  <p className="mt-1 max-w-[88%] text-[10px] text-amber-500/90">
+                    {msg.errorNote}
+                  </p>
+                )}
                 {msg.sources && msg.sources.length > 0 && (
                   <div className="mt-1 flex max-w-[88%] flex-wrap gap-1">
                     {msg.sources.map((src) => (

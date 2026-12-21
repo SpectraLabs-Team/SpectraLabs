@@ -723,7 +723,7 @@ export function PreMarketIntelligenceCard() {
                                 onClick={(e) => e.preventDefault()}
                               />
                             ) : (
-                              <span className={checked ? 'line-through text-ink/50 truncate' : 'text-ink truncate'}>
+                              <span className={checked ? 'line-through text-ink/50 leading-snug' : 'text-ink leading-snug'}>
                                 {item.label}
                               </span>
                             )}

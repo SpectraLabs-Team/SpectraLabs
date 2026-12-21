@@ -210,7 +210,7 @@ export function MacroIndicatorsBar({ onOpenMatrix, onSelectTicker }: MacroIndica
       </div>
 
       {/* Action Controls */}
-      <div className="flex items-center gap-1.5 ml-auto">
+      <div className="flex shrink-0 items-center gap-1.5 ml-auto pl-2">
         {onOpenMatrix && (
           <button
             type="button"

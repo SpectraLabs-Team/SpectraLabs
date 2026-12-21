@@ -151,6 +151,21 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   const [companySearchResults, setCompanySearchResults] = useState<{ symbol: string; name?: string; exchange?: string }[]>([]);
   const [companyData, setCompanyData] = useState<CompanyIntelligenceResponse | null>(null);
 
+  useEffect(() => {
+    if (!companyData?.snapshot || companyData.snapshot.price == null) return;
+    setStocks((prev) =>
+      prev.map((s) =>
+        s.symbol === companyData.symbol
+          ? {
+              ...s,
+              price: companyData.snapshot?.price ?? s.price,
+              change_pct: companyData.snapshot?.change_pct ?? s.change_pct,
+            }
+          : s,
+      ),
+    );
+  }, [companyData]);
+
   // Corporate Events state
   const [eventsSymbol, setEventsSymbol] = useState('AAPL');
   const [events, setEvents] = useState<CorporateEventItem[]>([]);

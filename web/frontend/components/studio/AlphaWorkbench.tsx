@@ -692,7 +692,7 @@ export function AlphaWorkbench() {
                       </span>
                     </div>
                     <p className="mt-1 font-mono text-xs text-ink/50">
-                      ID: {selectedTest.id} · Evaluated {new Date(selectedTest.created_at).toLocaleString()}
+                      ID: <span title={selectedTest.id}>{selectedTest.id.slice(0, 8)}</span> · Evaluated {new Date(selectedTest.created_at).toLocaleString()}
                     </p>
                   </div>
 
@@ -746,7 +746,7 @@ export function AlphaWorkbench() {
                     </span>
                   </div>
                   {selectedTest.tests_run_count > 5 && (
-                    <div className="mt-2.5 flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-600 dark:text-amber-400">
+                    <div className="mt-2.5 flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-ink dark:text-amber-400">
                       <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                       <div>
                         <p className="font-semibold">Elevated Test Count Notice</p>

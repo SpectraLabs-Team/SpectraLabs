@@ -284,13 +284,13 @@ export default function BillingSettingsPage() {
   return (
     <div className="min-h-screen bg-canvas text-ink">
       {/* Top Header */}
-      <div className="border-b border-ink/10 bg-panel/70 backdrop-blur-xl">
+      <div className="border-b border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-white dark:bg-panel ">
         <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
               <Link
                 href="/studio"
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-ink/10 text-ink/60 transition hover:bg-ink/[0.05] hover:text-ink"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#DDE5DF] dark:border-ink/10 text-ink/60 transition hover:bg-ink/[0.05] hover:text-ink"
                 title="Back to Studio"
               >
                 <ArrowLeft className="h-4 w-4" />
@@ -306,44 +306,52 @@ export default function BillingSettingsPage() {
             {/* Current Tier Pill + Theme Toggle */}
             <div className="flex items-center gap-3">
               <ThemeToggle className="h-9 w-9" />
-              <div className="rounded-xl border border-ink/10 bg-panel px-4 py-2 text-right">
+              <div className="shrink-0 whitespace-nowrap rounded-xl border border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-panel px-4 py-2 text-right">
                 <p className="text-[11px] font-medium text-ink/50 uppercase tracking-wider">Active Plan</p>
                 <div className="flex items-center gap-2">
-                  <span className="font-semibold text-accent capitalize">{currentTier} Tier</span>
-                  <span className={`inline-block h-2 w-2 rounded-full ${subscription?.status === 'active' ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                  {loading ? (
+                    <span className="inline-block h-4 w-20 animate-pulse rounded bg-ink/10" />
+                  ) : (
+                    <>
+                      <span className="font-semibold text-emerald-900 dark:text-emerald-400">
+                        {PLANS_CATALOG.find((p) => p.tier === currentTier)?.name ?? currentTier}
+                      </span>
+                      <span className={`inline-block h-2 w-2 rounded-full ${subscription?.status === 'active' ? 'bg-emerald-500' : 'bg-emerald-600'}`} />
+                    </>
+                  )}
                 </div>
               </div>
             </div>
           </div>
 
           {/* Navigation Tabs */}
-          <div className="mt-6 flex gap-2 border-b border-ink/[0.08]">
+          <div className="mt-6 flex gap-2 overflow-x-auto scroll-smooth snap-x border-b border-ink/[0.08] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_right,black_90%,transparent)] sm:[mask-image:none]">
             <button
               type="button"
               onClick={() => setActiveTab('plans')}
-              className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
-                activeTab === 'plans' ? 'border-accent text-accent' : 'border-transparent text-ink/60 hover:text-ink'
+              className={`flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-3 sm:px-4 py-2.5 text-xs font-semibold transition ${
+                activeTab === 'plans' ? 'border-emerald-900 text-emerald-900 dark:text-emerald-400' : 'border-transparent text-ink/60 hover:text-ink'
               }`}
             >
-              <Zap className="h-4 w-4" /> Subscription Plans
+              <Zap className="h-4 w-4 shrink-0" /> Subscription Plans
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('profile')}
-              className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
-                activeTab === 'profile' ? 'border-accent text-accent' : 'border-transparent text-ink/60 hover:text-ink'
+              className={`flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-3 sm:px-4 py-2.5 text-xs font-semibold transition ${
+                activeTab === 'profile' ? 'border-emerald-900 text-emerald-900 dark:text-emerald-400' : 'border-transparent text-ink/60 hover:text-ink'
               }`}
             >
-              <Building2 className="h-4 w-4" /> GST Profile & Tax Details
+              <Building2 className="h-4 w-4 shrink-0" /> GST Profile & Tax Details
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('invoices')}
-              className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
-                activeTab === 'invoices' ? 'border-accent text-accent' : 'border-transparent text-ink/60 hover:text-ink'
+              className={`flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-3 sm:px-4 py-2.5 text-xs font-semibold transition ${
+                activeTab === 'invoices' ? 'border-emerald-900 text-emerald-900 dark:text-emerald-400' : 'border-transparent text-ink/60 hover:text-ink'
               }`}
             >
-              <FileText className="h-4 w-4" /> Tax Invoices ({invoices.length})
+              <FileText className="h-4 w-4 shrink-0" /> Tax Invoices ({invoices.length})
             </button>
           </div>
         </div>
@@ -357,7 +365,7 @@ export default function BillingSettingsPage() {
             className={`mb-6 flex items-center justify-between rounded-xl border p-4 text-xs font-medium ${
               statusMessage.type === 'success'
                 ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
-                : 'border-red-500/30 bg-red-500/10 text-red-400'
+                : 'border-red-500/30 bg-red-500/10 text-rose-700'
             }`}
           >
             <div className="flex items-center gap-2">
@@ -375,7 +383,7 @@ export default function BillingSettingsPage() {
           <div className="space-y-8">
             {/* 7-Day Free Trial Banner (when eligible on Free tier) */}
             {trialEligible && currentTier === 'free' && (
-              <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] p-5 backdrop-blur-md">
+              <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] p-5 ">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-start gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/15 text-emerald-400">
@@ -398,7 +406,7 @@ export default function BillingSettingsPage() {
                       type="button"
                       disabled={actionLoading}
                       onClick={() => handleStartTrial('plus')}
-                      className="rounded-xl border border-emerald-500/35 bg-panel px-3.5 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/10 transition disabled:opacity-50"
+                      className="rounded-xl border border-emerald-500/35 bg-white dark:bg-panel px-3.5 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/10 transition disabled:opacity-50"
                     >
                       Try Plus (7 Days Free)
                     </button>
@@ -417,15 +425,17 @@ export default function BillingSettingsPage() {
 
             {/* Active Subscription Overview Card */}
             {subscription && currentTier !== 'free' && (
-              <div className="rounded-2xl border border-accent/20 bg-accent/[0.03] p-6 backdrop-blur-md">
+              <div className="rounded-2xl border border-emerald-900/20 dark:border-emerald-500/20 bg-white dark:bg-panel shadow-sm p-6">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <span className="rounded bg-accent/15 px-2.5 py-0.5 text-[11px] font-semibold text-accent uppercase tracking-wider">
+                    <span className="rounded bg-emerald-900/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-900 dark:text-emerald-400 uppercase tracking-wider">
                       Current Subscription
                     </span>
-                    <h2 className="text-lg font-bold text-ink mt-1 capitalize">MathVest {subscription.plan_tier} Plan</h2>
+                    <h2 className="text-lg font-bold text-ink mt-1">
+                      MathVest {PLANS_CATALOG.find((p) => p.tier === subscription.plan_tier)?.name ?? subscription.plan_tier} Plan
+                    </h2>
                     <p className="text-xs text-ink/60">
-                      Billing Cycle: <span className="capitalize font-medium text-ink">{subscription.billing_interval}</span> &bull; Renewal / Period End:{' '}
+                      Billing Cycle: <span className="font-medium text-ink">{subscription.billing_interval === 'yearly' ? 'Annual' : 'Monthly'}</span> &bull; Renewal / Period End:{' '}
                       <span className="font-medium text-ink">
                         {new Date(subscription.current_period_end).toLocaleDateString('en-IN', {
                           day: '2-digit',
@@ -446,7 +456,7 @@ export default function BillingSettingsPage() {
                       type="button"
                       disabled={actionLoading}
                       onClick={handleCancelSubscription}
-                      className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-400 transition hover:bg-red-500/20 disabled:opacity-50"
+                      className="rounded-lg border border-rose-300 dark:border-rose-500/40 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 px-4 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300 transition disabled:opacity-50"
                     >
                       Cancel Recurring Billing
                     </button>
@@ -457,12 +467,12 @@ export default function BillingSettingsPage() {
 
             {/* Interval Toggle */}
             <div className="flex flex-col items-center justify-center gap-3">
-              <div className="inline-flex rounded-xl border border-ink/10 bg-panel p-1">
+              <div className="inline-flex rounded-xl border border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-panel p-1">
                 <button
                   type="button"
                   onClick={() => setBillingInterval('monthly')}
                   className={`rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
-                    billingInterval === 'monthly' ? 'bg-accent text-white shadow-sm' : 'text-ink/60 hover:text-ink'
+                    billingInterval === 'monthly' ? 'bg-emerald-900 text-white shadow-sm' : 'text-ink/60 hover:text-ink'
                   }`}
                 >
                   Monthly Billing
@@ -471,7 +481,7 @@ export default function BillingSettingsPage() {
                   type="button"
                   onClick={() => setBillingInterval('yearly')}
                   className={`flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
-                    billingInterval === 'yearly' ? 'bg-accent text-white shadow-sm' : 'text-ink/60 hover:text-ink'
+                    billingInterval === 'yearly' ? 'bg-emerald-900 text-white shadow-sm' : 'text-ink/60 hover:text-ink'
                   }`}
                 >
                   Annual Billing
@@ -493,12 +503,12 @@ export default function BillingSettingsPage() {
                     key={plan.tier}
                     className={`relative flex flex-col justify-between rounded-2xl border p-6 transition-all ${
                       plan.recommended
-                        ? 'border-accent bg-panel shadow-lg shadow-accent/5'
-                        : 'border-ink/10 bg-panel/50 hover:border-ink/20'
+                        ? 'border-emerald-900 bg-white dark:bg-panel shadow-lg shadow-accent/5'
+                        : 'border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-white dark:bg-panel hover:border-ink/20'
                     }`}
                   >
                     {plan.recommended && (
-                      <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-accent px-3 py-0.5 text-[10px] font-bold tracking-wider text-white uppercase shadow-sm">
+                      <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-emerald-900 px-3 py-0.5 text-[10px] font-bold tracking-wider text-white uppercase shadow-sm">
                         Most Popular for Traders
                       </span>
                     )}
@@ -512,18 +522,18 @@ export default function BillingSettingsPage() {
                           </span>
                         )}
                       </div>
-                      <p className="mt-1 text-xs text-ink/60 min-h-[32px]">{plan.tagline}</p>
+                      <p className="mt-1 text-xs text-ink/60 min-h-[48px]">{plan.tagline}</p>
 
                       <div className="my-6">
                         <div className="flex items-baseline gap-1">
-                          <span className="text-3xl font-extrabold text-ink">
+                          <span className="text-3xl font-extrabold tabular-nums text-ink">
                             ₹{priceInr.toLocaleString('en-IN')}
                           </span>
                           <span className="text-xs text-ink/50">/{billingInterval === 'monthly' ? 'month' : 'year'}</span>
                         </div>
                         {priceInr > 0 && (
                           <p className="mt-1 text-[11px] text-ink/40">
-                            + 18% GST (₹{tax.totalInr.toLocaleString('en-IN')} incl. tax)
+                            + 18% GST (₹{tax.totalInr.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} incl. tax)
                           </p>
                         )}
                       </div>
@@ -532,7 +542,7 @@ export default function BillingSettingsPage() {
                       <ul className="space-y-3 border-t border-ink/[0.08] pt-6 text-xs text-ink/80">
                         {plan.features.map((feat) => (
                           <li key={feat} className="flex items-start gap-2.5">
-                            <CheckCircle2 className="h-4 w-4 shrink-0 text-accent mt-0.5" />
+                            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-900 dark:text-emerald-400 mt-0.5" />
                             <span>{feat}</span>
                           </li>
                         ))}
@@ -544,7 +554,7 @@ export default function BillingSettingsPage() {
                         <button
                           type="button"
                           disabled
-                          className="w-full rounded-xl border border-ink/10 bg-ink/[0.03] py-2.5 text-xs font-semibold text-ink/40 cursor-default"
+                          className="w-full rounded-xl border border-[#DDE5DF] dark:border-ink/15 bg-ink/[0.06] py-2.5 text-xs font-semibold text-ink/70 cursor-default"
                         >
                           {isTrial ? 'Active 7-Day Trial' : 'Current Active Tier'}
                         </button>
@@ -552,7 +562,7 @@ export default function BillingSettingsPage() {
                         <button
                           type="button"
                           disabled
-                          className="w-full rounded-xl border border-ink/10 bg-ink/[0.03] py-2.5 text-xs font-semibold text-ink/60"
+                          className="w-full rounded-xl border border-[#DDE5DF] dark:border-ink/15 bg-ink/[0.06] py-2.5 text-xs font-semibold text-ink/70 cursor-default"
                         >
                           Default Tier
                         </button>
@@ -575,7 +585,7 @@ export default function BillingSettingsPage() {
                             onClick={() => handleUpgrade(plan.tier)}
                             className={`w-full rounded-xl py-2.5 text-xs font-semibold transition flex items-center justify-center gap-2 ${
                               plan.recommended
-                                ? 'bg-accent text-white hover:bg-accent/90 shadow-md shadow-accent/20'
+                                ? 'bg-emerald-900 text-white hover:bg-emerald-900/90 shadow-md shadow-accent/20'
                                 : 'border border-ink/20 bg-ink/[0.05] text-ink hover:bg-ink/10'
                             }`}
                           >
@@ -592,6 +602,7 @@ export default function BillingSettingsPage() {
 
             {/* Custom Feature-Based Modular Pricing Builder */}
             <CustomFeaturePricingBuilder
+              currentTier={currentTier}
               billingInterval={billingInterval}
               actionLoading={actionLoading}
               onSelectPlan={handleUpgrade}
@@ -603,6 +614,7 @@ export default function BillingSettingsPage() {
                 currentTier={currentTier as PlanTier}
                 actionLoading={actionLoading}
                 onUpgrade={handleUpgrade}
+                annual={billingInterval === 'yearly'}
               />
             </div>
           </div>
@@ -611,9 +623,9 @@ export default function BillingSettingsPage() {
         {/* Tab 2: GST Billing Profile */}
         {activeTab === 'profile' && (
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-            <div className="lg:col-span-2 rounded-2xl border border-ink/10 bg-panel p-6">
+            <div className="lg:col-span-2 rounded-2xl border border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-panel p-6">
               <div className="flex items-center gap-2 mb-6">
-                <Building2 className="h-5 w-5 text-accent" />
+                <Building2 className="h-5 w-5 text-emerald-900 dark:text-emerald-400" />
                 <h2 className="text-base font-bold text-ink">Statutory GST & Business Details</h2>
               </div>
               <p className="text-xs text-ink/60 -mt-4 mb-6">
@@ -623,7 +635,7 @@ export default function BillingSettingsPage() {
               <form onSubmit={handleSaveProfile} className="space-y-4">
                 <div>
                   <label className="block text-xs font-medium text-ink/70 mb-1">
-                    Legal Business / Individual Name <span className="text-red-400">*</span>
+                    Legal Business / Individual Name <span className="text-rose-700">*</span>
                   </label>
                   <input
                     type="text"
@@ -631,7 +643,7 @@ export default function BillingSettingsPage() {
                     value={gstProfile.business_name}
                     onChange={(e) => setGstProfile({ ...gstProfile, business_name: e.target.value })}
                     placeholder="e.g. Acme Capital Partners LLP or John Doe"
-                    className="w-full rounded-lg border border-ink/15 bg-canvas px-3.5 py-2 text-xs text-ink focus:border-accent focus:outline-none"
+                    className="w-full rounded-lg border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel px-3.5 py-2 text-xs text-ink focus:border-emerald-900 focus:outline-none"
                   />
                 </div>
 
@@ -646,10 +658,10 @@ export default function BillingSettingsPage() {
                       value={gstProfile.gstin || ''}
                       onChange={handleGstinChange}
                       placeholder="e.g. 27AAPCS1234F1Z5"
-                      className="w-full rounded-lg border border-ink/15 bg-canvas px-3.5 py-2 text-xs font-mono uppercase text-ink focus:border-accent focus:outline-none"
+                      className="w-full rounded-lg border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel px-3.5 py-2 text-xs font-mono uppercase placeholder:normal-case text-ink focus:border-emerald-900 focus:outline-none"
                     />
                     {gstinValidation && (
-                      <p className={`mt-1 text-[11px] ${gstinValidation.valid ? 'text-emerald-400' : 'text-red-400'}`}>
+                      <p className={`mt-1 text-[11px] ${gstinValidation.valid ? 'text-emerald-400' : 'text-rose-700'}`}>
                         {gstinValidation.valid ? `✓ Valid GSTIN &bull; ${gstinValidation.stateName}` : gstinValidation.error}
                       </p>
                     )}
@@ -663,7 +675,7 @@ export default function BillingSettingsPage() {
                       value={gstProfile.pan || ''}
                       onChange={(e) => setGstProfile({ ...gstProfile, pan: e.target.value.toUpperCase() })}
                       placeholder="e.g. AAPCS1234F"
-                      className="w-full rounded-lg border border-ink/15 bg-canvas px-3.5 py-2 text-xs font-mono uppercase text-ink focus:border-accent focus:outline-none"
+                      className="w-full rounded-lg border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel px-3.5 py-2 text-xs font-mono uppercase placeholder:normal-case text-ink focus:border-emerald-900 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -675,7 +687,7 @@ export default function BillingSettingsPage() {
                     value={gstProfile.billing_address}
                     onChange={(e) => setGstProfile({ ...gstProfile, billing_address: e.target.value })}
                     placeholder="Street address, building, floor or suite"
-                    className="w-full rounded-lg border border-ink/15 bg-canvas px-3.5 py-2 text-xs text-ink focus:border-accent focus:outline-none"
+                    className="w-full rounded-lg border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel px-3.5 py-2 text-xs text-ink focus:border-emerald-900 focus:outline-none"
                   />
                 </div>
 
@@ -687,7 +699,7 @@ export default function BillingSettingsPage() {
                       value={gstProfile.city}
                       onChange={(e) => setGstProfile({ ...gstProfile, city: e.target.value })}
                       placeholder="e.g. Mumbai"
-                      className="w-full rounded-lg border border-ink/15 bg-canvas px-3.5 py-2 text-xs text-ink focus:border-accent focus:outline-none"
+                      className="w-full rounded-lg border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel px-3.5 py-2 text-xs text-ink focus:border-emerald-900 focus:outline-none"
                     />
                   </div>
 
@@ -703,9 +715,11 @@ export default function BillingSettingsPage() {
                           state: GST_STATE_MAP[code] || 'Maharashtra',
                         });
                       }}
-                      className="w-full rounded-lg border border-ink/15 bg-canvas px-3.5 py-2 text-xs text-ink focus:border-accent focus:outline-none"
+                      className="w-full rounded-lg border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel px-3.5 py-2 text-xs text-ink focus:border-emerald-900 focus:outline-none"
                     >
-                      {Object.entries(GST_STATE_MAP).map(([code, name]) => (
+                      {Object.entries(GST_STATE_MAP)
+                        .sort(([a], [b]) => Number(a) - Number(b))
+                        .map(([code, name]) => (
                         <option key={code} value={code}>
                           {code} - {name}
                         </option>
@@ -721,7 +735,7 @@ export default function BillingSettingsPage() {
                       value={gstProfile.pincode}
                       onChange={(e) => setGstProfile({ ...gstProfile, pincode: e.target.value })}
                       placeholder="e.g. 400051"
-                      className="w-full rounded-lg border border-ink/15 bg-canvas px-3.5 py-2 text-xs font-mono text-ink focus:border-accent focus:outline-none"
+                      className="w-full rounded-lg border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel px-3.5 py-2 text-xs font-mono text-ink focus:border-emerald-900 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -730,7 +744,7 @@ export default function BillingSettingsPage() {
                   <button
                     type="submit"
                     disabled={profileSaving}
-                    className="rounded-xl bg-accent px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-accent/90 disabled:opacity-50"
+                    className="rounded-xl bg-emerald-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-900/90 disabled:opacity-50"
                   >
                     {profileSaving ? 'Saving Profile...' : 'Save GST Billing Profile'}
                   </button>
@@ -740,9 +754,9 @@ export default function BillingSettingsPage() {
 
             {/* Statutory Tax Summary Panel */}
             <div className="space-y-6">
-              <div className="rounded-2xl border border-ink/10 bg-panel/70 p-6 text-xs">
+              <div className="rounded-2xl border border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-white dark:bg-panel p-6 text-xs">
                 <h3 className="font-bold text-ink mb-3 flex items-center gap-1.5">
-                  <ShieldCheck className="h-4 w-4 text-accent" /> Tax Nexus & Classification
+                  <ShieldCheck className="h-4 w-4 text-emerald-900 dark:text-emerald-400" /> Tax Nexus & Classification
                 </h3>
                 <div className="space-y-2 text-ink/70">
                   <p>
@@ -754,9 +768,9 @@ export default function BillingSettingsPage() {
                   <p>
                     <span className="text-ink/40">Applicable Tax:</span>{' '}
                     {gstProfile.state_code === SELLER_METADATA.stateCode ? (
-                      <span className="font-semibold text-accent">CGST (9%) + SGST (9%) [Intra-state]</span>
+                      <span className="whitespace-nowrap font-semibold text-emerald-900 dark:text-emerald-400">CGST (9%) + SGST (9%) [Intra-state]</span>
                     ) : (
-                      <span className="font-semibold text-accent">IGST (18%) [Inter-state]</span>
+                      <span className="font-semibold text-emerald-900 dark:text-emerald-400">IGST (18%) [Inter-state]</span>
                     )}
                   </p>
                   <p>
@@ -765,7 +779,7 @@ export default function BillingSettingsPage() {
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-ink/10 bg-panel/40 p-6 text-xs text-ink/60 space-y-2">
+              <div className="rounded-2xl border border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-panel/40 p-6 text-xs text-ink/60 space-y-2">
                 <p className="font-semibold text-ink/80">Input Tax Credit (ITC) Note:</p>
                 <p>
                   If you provide a valid GSTIN registered to your entity, GST invoices will reflect your GSTIN and will be reported to the GSTN portal under GSTR-1, enabling monthly ITC reconciliation.
@@ -777,8 +791,8 @@ export default function BillingSettingsPage() {
 
         {/* Tab 3: Tax Invoices History */}
         {activeTab === 'invoices' && (
-          <div className="rounded-2xl border border-ink/10 bg-panel overflow-hidden">
-            <div className="p-6 border-b border-ink/10 flex items-center justify-between">
+          <div className="rounded-2xl border border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-panel overflow-hidden">
+            <div className="p-6 border-b border-[#DDE5DF] dark:border-ink/10 flex items-center justify-between">
               <div>
                 <h2 className="text-base font-bold text-ink">Tax Invoices History</h2>
                 <p className="text-xs text-ink/60 mt-0.5">Official GST-compliant invoices with sequential numbering</p>
@@ -786,7 +800,7 @@ export default function BillingSettingsPage() {
               <button
                 type="button"
                 onClick={fetchBillingData}
-                className="flex items-center gap-1.5 rounded-lg border border-ink/15 px-3 py-1.5 text-xs text-ink/70 transition hover:bg-ink/[0.05]"
+                className="flex items-center gap-1.5 rounded-lg border border-[#DDE5DF] dark:border-ink/15 px-3 py-1.5 text-xs text-ink/70 transition hover:bg-ink/[0.05]"
               >
                 <RefreshCw className="h-3.5 w-3.5" /> Refresh
               </button>
@@ -802,7 +816,7 @@ export default function BillingSettingsPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="border-b border-ink/10 bg-panel/70 text-ink/60 font-semibold">
+                    <tr className="border-b border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-white dark:bg-panel text-ink/60 font-semibold">
                       <th className="py-3 px-4">Invoice No</th>
                       <th className="py-3 px-4">Date</th>
                       <th className="py-3 px-4">Plan</th>
@@ -832,7 +846,7 @@ export default function BillingSettingsPage() {
                           <td className="py-3.5 px-4 capitalize text-ink/80">{inv.plan_tier}</td>
                           <td className="py-3.5 px-4 text-right font-mono text-ink">₹{subtotal.toLocaleString('en-IN')}</td>
                           <td className="py-3.5 px-4 text-right font-mono text-ink/60">₹{gstTotal.toLocaleString('en-IN')}</td>
-                          <td className="py-3.5 px-4 text-right font-mono font-bold text-accent">₹{total.toLocaleString('en-IN')}</td>
+                          <td className="py-3.5 px-4 text-right font-mono font-bold text-emerald-900 dark:text-emerald-400">₹{total.toLocaleString('en-IN')}</td>
                           <td className="py-3.5 px-4 text-center">
                             <span className="rounded bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-400 uppercase">
                               {inv.status}
@@ -842,7 +856,7 @@ export default function BillingSettingsPage() {
                             <button
                               type="button"
                               onClick={() => setSelectedInvoice(inv)}
-                              className="rounded-lg border border-ink/15 bg-ink/[0.03] px-2.5 py-1 text-[11px] font-medium text-ink transition hover:bg-ink/10"
+                              className="rounded-lg border border-[#DDE5DF] dark:border-ink/15 bg-ink/[0.03] px-2.5 py-1 text-[11px] font-medium text-ink transition hover:bg-ink/10"
                             >
                               View / PDF
                             </button>

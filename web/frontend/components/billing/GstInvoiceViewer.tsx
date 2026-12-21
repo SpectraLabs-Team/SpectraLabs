@@ -32,11 +32,11 @@ export function GstInvoiceViewer({ invoice, onClose }: GstInvoiceViewerProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <div className="flex max-h-[92vh] w-full max-w-3xl flex-col rounded-2xl border border-ink/10 bg-canvas shadow-2xl overflow-hidden">
+      <div className="flex max-h-[92vh] w-full max-w-3xl flex-col rounded-2xl border border-[#DDE5DF] bg-white shadow-2xl overflow-hidden">
         {/* Modal Toolbar */}
-        <div className="flex items-center justify-between border-b border-ink/10 bg-panel px-6 py-4">
+        <div className="flex items-center justify-between border-b border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-panel px-6 py-4">
           <div className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/10 text-accent">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-900/10 text-emerald-900 dark:text-emerald-400">
               <Building2 className="h-4 w-4" />
             </span>
             <div>
@@ -48,7 +48,7 @@ export function GstInvoiceViewer({ invoice, onClose }: GstInvoiceViewerProps) {
             <button
               type="button"
               onClick={handlePrint}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-ink/[0.03] px-3 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/[0.08]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDE5DF] dark:border-ink/15 bg-ink/[0.03] px-3 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/[0.08]"
             >
               <Printer className="h-3.5 w-3.5" /> Print / PDF
             </button>
@@ -66,11 +66,11 @@ export function GstInvoiceViewer({ invoice, onClose }: GstInvoiceViewerProps) {
         {/* Printable Invoice Container */}
         <div ref={printRef} className="overflow-y-auto p-8 text-ink text-sm bg-canvas">
           {/* Header */}
-          <div className="flex justify-between items-start border-b border-ink/10 pb-6">
+          <div className="flex justify-between items-start border-b border-[#DDE5DF] dark:border-ink/10 pb-6">
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-xl font-bold tracking-tight text-accent">MathVest</span>
-                <span className="rounded bg-accent/10 px-2 py-0.5 text-[10px] font-semibold text-accent uppercase">
+                <span className="text-xl font-bold tracking-tight text-emerald-900 dark:text-emerald-400">MathVest</span>
+                <span className="rounded bg-emerald-900/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-900 dark:text-emerald-400 uppercase">
                   Tax Invoice
                 </span>
               </div>
@@ -100,7 +100,7 @@ export function GstInvoiceViewer({ invoice, onClose }: GstInvoiceViewerProps) {
           </div>
 
           {/* Customer / Billed To */}
-          <div className="grid grid-cols-2 gap-6 my-6 border-b border-ink/10 pb-6">
+          <div className="grid grid-cols-2 gap-6 my-6 border-b border-[#DDE5DF] dark:border-ink/10 pb-6">
             <div>
               <p className="text-xs font-semibold text-ink/40 uppercase tracking-wider mb-1">Billed To (Customer Details)</p>
               <p className="font-bold text-ink text-base">{invoice.customer_business_name}</p>
@@ -109,7 +109,7 @@ export function GstInvoiceViewer({ invoice, onClose }: GstInvoiceViewerProps) {
               </p>
               <div className="mt-2 text-xs">
                 {invoice.customer_gstin ? (
-                  <div className="inline-flex items-center gap-1.5 rounded bg-accent/5 px-2 py-1 text-accent font-mono text-[11px] border border-accent/20">
+                  <div className="inline-flex items-center gap-1.5 rounded bg-emerald-900/5 px-2 py-1 text-emerald-900 dark:text-emerald-400 font-mono text-[11px] border border-emerald-900/20">
                     <ShieldCheck className="h-3.5 w-3.5" />
                     GSTIN: {invoice.customer_gstin} (B2B Tax Invoice)
                   </div>
@@ -119,7 +119,7 @@ export function GstInvoiceViewer({ invoice, onClose }: GstInvoiceViewerProps) {
               </div>
             </div>
 
-            <div className="rounded-xl border border-ink/10 bg-panel/50 p-4 text-xs">
+            <div className="rounded-xl border border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-white dark:bg-panel p-4 text-xs">
               <p className="font-semibold text-ink/80 mb-2">Statutory Service Classification</p>
               <div className="space-y-1 text-ink/70">
                 <p><span className="text-ink/50">Service Category:</span> Software as a Service (SaaS)</p>
@@ -134,7 +134,7 @@ export function GstInvoiceViewer({ invoice, onClose }: GstInvoiceViewerProps) {
           <div className="mb-6">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-ink/10 bg-panel/70 text-ink/60 font-semibold">
+                <tr className="border-b border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-white dark:bg-panel text-ink/60 font-semibold">
                   <th className="py-2.5 px-3">Description</th>
                   <th className="py-2.5 px-3">SAC Code</th>
                   <th className="py-2.5 px-3">Billing Cycle</th>
@@ -185,13 +185,13 @@ export function GstInvoiceViewer({ invoice, onClose }: GstInvoiceViewerProps) {
 
               <div className="flex justify-between py-2 border-b-2 border-ink text-sm font-bold text-ink">
                 <span>Total Amount Paid (INR)</span>
-                <span className="font-mono text-accent">₹{totalInr.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                <span className="font-mono text-emerald-900 dark:text-emerald-400">₹{totalInr.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
               </div>
             </div>
           </div>
 
           {/* Terms & Footer Note */}
-          <div className="rounded-xl border border-ink/10 bg-panel/30 p-4 text-[11px] text-ink/60 space-y-1">
+          <div className="rounded-xl border border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-panel/30 p-4 text-[11px] text-ink/60 space-y-1">
             <p className="font-semibold text-ink/80">Notes & Declaration:</p>
             <p>1. We declare that this invoice shows the actual price of the services described and that all particulars are true and correct.</p>
             <p>2. Input Tax Credit (ITC) can be claimed against this invoice by registered B2B entities in accordance with GSTR-2B matching rules.</p>

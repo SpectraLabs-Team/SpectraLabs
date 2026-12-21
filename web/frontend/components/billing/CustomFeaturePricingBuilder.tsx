@@ -73,7 +73,7 @@ export const CUSTOM_PRICING_MODULES: CustomFeatureModule[] = [
   {
     id: 'stock_price_alerts',
     label: 'Stock Watch & Price Alerts ("Notify Me")',
-    description: 'Track stocks for instant price/move alerts (up to 2 stocks on Plus/Pro; 25 on Institutional).',
+    description: 'Track stocks for instant price/move alerts (up to 2 on Plus, 10 on Pro, 25 on Institutional).',
     monthlyInr: 99,
     minEquivalentTier: 'plus',
   },
@@ -89,24 +89,26 @@ export const CUSTOM_PRICING_MODULES: CustomFeatureModule[] = [
     label: 'Institutional Risk Suite (Credit, CCR & Spread)',
     description: 'Credit Risk (PD/LGD/ECL), Counterparty PFE/WWR, and Credit Spread CS01.',
     monthlyInr: 499,
-    minEquivalentTier: 'pro',
+    minEquivalentTier: 'institutional',
   },
   {
     id: 'enterprise_suite',
     label: 'Enterprise Governance & Basel Reporting',
     description: 'RBAC, Maker-Checker approvals, EOD VaR batch, and Basel backtesting.',
     monthlyInr: 499,
-    minEquivalentTier: 'pro',
+    minEquivalentTier: 'institutional',
   },
 ];
 
 export function CustomFeaturePricingBuilder({
   billingInterval,
   actionLoading,
+  currentTier = 'free',
   onSelectPlan,
 }: {
   billingInterval: 'monthly' | 'yearly' | 'annual' | 'month' | 'year';
   actionLoading: boolean;
+  currentTier?: PlanTier;
   onSelectPlan: (tier: Exclude<PlanTier, 'free'>) => void;
 }) {
   const isAnnual = billingInterval === 'year' || billingInterval === 'yearly' || billingInterval === 'annual';
@@ -121,12 +123,29 @@ export function CustomFeaturePricingBuilder({
   const summary = useMemo(() => {
     const chosen = CUSTOM_PRICING_MODULES.filter((m) => selectedIds.includes(m.id));
     const rawMonthly = chosen.reduce((acc, m) => acc + m.monthlyInr, 0);
-    const effectiveMonthly = isAnnual ? Math.round(rawMonthly * 0.8) : rawMonthly;
+    const effectiveMonthly = isAnnual ? Math.round(rawMonthly * 0.83) : rawMonthly;
     const gst = Math.round(effectiveMonthly * 0.18);
+    const needsInstitutional = chosen.some((m) => m.minEquivalentTier === 'institutional');
     const needsPro = chosen.some((m) => m.minEquivalentTier === 'pro');
-    const recommendedTier: Exclude<PlanTier, 'free'> =
-      needsPro || rawMonthly > 550 ? 'pro' : 'plus';
-    const recommendedLabel = recommendedTier === 'pro' ? 'Pro Quant (₹1,199/mo)' : 'Plus Trader (₹499/mo)';
+    const recommendedTier: Exclude<PlanTier, 'free'> = needsInstitutional
+      ? 'institutional'
+      : needsPro || rawMonthly > 550
+        ? 'pro'
+        : 'plus';
+    const recommendedLabel =
+      recommendedTier === 'institutional'
+        ? isAnnual
+          ? 'Institutional Quant (₹79,990/yr)'
+          : 'Institutional Quant (₹7,999/mo)'
+        : recommendedTier === 'pro'
+          ? isAnnual
+            ? 'Pro Trader (₹11,990/yr)'
+            : 'Pro Trader (₹1,199/mo)'
+          : isAnnual
+            ? 'Plus Trader (₹4,990/yr)'
+            : 'Plus Trader (₹499/mo)';
+    const tierRank: Record<PlanTier, number> = { free: 0, plus: 1, pro: 2, institutional: 3 };
+    const alreadyCovered = tierRank[currentTier] >= tierRank[recommendedTier];
     return {
       chosen,
       rawMonthly,
@@ -135,15 +154,16 @@ export function CustomFeaturePricingBuilder({
       totalWithGst: effectiveMonthly + gst,
       recommendedTier,
       recommendedLabel,
+      alreadyCovered,
     };
-  }, [selectedIds, isAnnual]);
+  }, [selectedIds, isAnnual, currentTier]);
 
   return (
-    <section className="mt-10 rounded-2xl border border-ink/10 bg-panel p-6 shadow-sm">
+    <section className="mt-10 rounded-2xl border border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-panel p-6 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <SlidersHorizontal className="h-4 w-4 text-accent" />
+            <SlidersHorizontal className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
             <h2 className="text-base font-bold text-ink">
               Customize Your Plan · Pay Only for Selected Features
             </h2>
@@ -152,7 +172,7 @@ export function CustomFeaturePricingBuilder({
             Start from the ₹0 Free Starter base and pick only the modules you need. We&apos;ll automatically compute modular pricing and compare against fixed bundles.
           </p>
         </div>
-        <span className="rounded-full border border-accent/30 bg-accent/10 px-3 py-1 font-mono text-[11px] font-semibold text-accent">
+        <span className="rounded-full border border-emerald-900/30 bg-emerald-900/10 px-3 py-1 font-mono text-[11px] font-semibold text-emerald-900 dark:text-emerald-400">
           {summary.chosen.length} {summary.chosen.length === 1 ? 'module' : 'modules'} selected
         </span>
       </div>
@@ -169,8 +189,8 @@ export function CustomFeaturePricingBuilder({
               className={cn(
                 'flex flex-col justify-between rounded-xl border p-3.5 text-left transition',
                 active
-                  ? 'border-accent/60 bg-accent/[0.06] shadow-sm'
-                  : 'border-ink/10 bg-canvas/40 hover:border-ink/25'
+                  ? 'border-emerald-900/60 bg-emerald-900/[0.06] shadow-sm'
+                  : 'border-[#DDE5DF] dark:border-ink/15 bg-white/40 dark:bg-panel/60 hover:border-ink/25'
               )}
             >
               <div>
@@ -179,7 +199,7 @@ export function CustomFeaturePricingBuilder({
                   <span
                     className={cn(
                       'flex h-4 w-4 shrink-0 items-center justify-center rounded border',
-                      active ? 'border-accent bg-accent text-white' : 'border-ink/25'
+                      active ? 'border-emerald-900 bg-emerald-900 text-white' : 'border-ink/25'
                     )}
                   >
                     {active && <Check className="h-3 w-3" />}
@@ -187,7 +207,7 @@ export function CustomFeaturePricingBuilder({
                 </div>
                 <p className="mt-1.5 text-[11px] leading-4 text-ink/55">{mod.description}</p>
               </div>
-              <div className="mt-3 flex items-center justify-between border-t border-ink/[0.08] pt-2 font-mono text-[11px]">
+              <div className="mt-3 flex items-center justify-between border-t border-ink/[0.08] pt-2 font-mono tabular-nums text-[11px]">
                 <span className="text-ink/45 uppercase">{mod.minEquivalentTier}</span>
                 <span className="font-semibold text-ink">₹{price}/mo</span>
               </div>
@@ -196,27 +216,40 @@ export function CustomFeaturePricingBuilder({
         })}
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-ink/10 bg-canvas/60 p-4">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#DDE5DF] dark:border-ink/10 bg-white/60 dark:bg-panel/60 p-4">
         <div className="space-y-1">
           <p className="text-xs text-ink/60">
-            Modular Estimate ({isAnnual ? 'Annual 20% off' : 'Monthly'}):{' '}
-            <span className="font-mono text-lg font-bold text-ink">₹{summary.effectiveMonthly}</span>
+            Modular Estimate ({isAnnual ? 'Annual 17% off' : 'Monthly'}):{' '}
+            <span className="font-mono text-lg font-bold tabular-nums text-ink">₹{summary.effectiveMonthly.toLocaleString('en-IN')}</span>
             <span className="text-xs text-ink/50">/mo</span>{' '}
-            <span className="text-[11px] text-ink/50">(+ ₹{summary.gst} GST = ₹{summary.totalWithGst})</span>
+            <span className="inline-block whitespace-nowrap text-[11px] text-ink/70">
+              (+ ₹{summary.gst.toLocaleString('en-IN')} GST = ₹{summary.totalWithGst.toLocaleString('en-IN')}
+              {isAnnual ? ` · ₹${(summary.totalWithGst * 12).toLocaleString('en-IN')}/yr` : ''})
+            </span>
           </p>
-          <p className="flex items-center gap-1.5 text-[11px] text-accent">
+          <p className="flex items-center gap-1.5 text-[11px] text-emerald-900 dark:text-emerald-400">
             <Sparkles className="h-3.5 w-3.5" />
-            Best matching plan for your selection: <strong>{summary.recommendedLabel}</strong>
+            {summary.chosen.length === 0 ? (
+              <span>Select at least 1 module to get a plan recommendation</span>
+            ) : summary.alreadyCovered ? (
+              <span>Already covered by your active <strong>{currentTier === 'institutional' ? 'Institutional Quant' : currentTier === 'pro' ? 'Pro Trader' : 'Plus Trader'}</strong> plan</span>
+            ) : (
+              <span>Best matching plan for your selection: <strong>{summary.recommendedLabel}</strong></span>
+            )}
           </p>
         </div>
         <button
           type="button"
-          disabled={actionLoading || summary.chosen.length === 0}
+          disabled={actionLoading || summary.chosen.length === 0 || summary.alreadyCovered}
           onClick={() => onSelectPlan(summary.recommendedTier)}
-          className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-xs font-semibold text-white hover:bg-accent/90 transition disabled:opacity-45"
+          className="inline-flex items-center gap-2 rounded-xl bg-emerald-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-900/90 transition disabled:border disabled:border-[#DDE5DF] dark:disabled:border-ink/15 disabled:bg-ink/10 disabled:text-ink/70"
         >
           <Zap className="h-3.5 w-3.5" />
-          Activate {summary.recommendedTier === 'pro' ? 'Pro Quant' : 'Plus Trader'} for Selection
+          {summary.chosen.length === 0
+            ? 'Select Modules'
+            : summary.alreadyCovered
+              ? 'Current Plan Covers Selection'
+              : `Activate ${summary.recommendedTier === 'institutional' ? 'Institutional Quant' : summary.recommendedTier === 'pro' ? 'Pro Trader' : 'Plus Trader'} for Selection`}
         </button>
       </div>
     </section>

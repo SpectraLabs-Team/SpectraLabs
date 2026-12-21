@@ -77,7 +77,7 @@ export const PLANS_CATALOG: PlanItem[] = [
       '1-minute real-time tick & bar data',
       'Formula-based alerts via Webhook & Telegram',
       'Live broker account integration (with non-advisory risk agreement)',
-      'Track up to 2 stocks in Notification Alerts ("Notify me on this")',
+      'Track up to 10 stocks in Notification Alerts ("Notify me on this")',
       'Interactive Portfolio Lab & rebalancing',
       'Priority engine computation nodes',
     ],

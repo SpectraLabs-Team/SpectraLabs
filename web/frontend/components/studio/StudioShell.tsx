@@ -372,6 +372,12 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
     return () => window.removeEventListener('keydown', onKey);
   }, [customizeOpen]);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  useEffect(() => {
+    if (!accountMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setAccountMenuOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [accountMenuOpen]);
   const [prefs, setPrefs] = useState<WorkspacePrefs>(() => loadWorkspacePrefs());
   const { hidden: hidePnl, toggle: toggleHidePnl } = usePrivacyMask();
   const current = TABS.find((t) => t.id === tab)!;

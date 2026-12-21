@@ -976,12 +976,29 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
               </div>
 
               {/* Action Button */}
-              <div className="mt-4 pt-3 border-t border-ink/10">
+              <div className="mt-4 pt-3 border-t border-ink/10 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMinPrice('10');
+                    setMaxPrice('');
+                    setMinAvgVol('500000');
+                    setRsiMin('30');
+                    setRsiMax('70');
+                    setMinMarketCapM('1000');
+                    setMinPe('');
+                    setMaxPe('35');
+                    setMinMarginPct('10');
+                  }}
+                  className="shrink-0 rounded-xl border border-[#DDE5DF] bg-white px-3 py-2 text-xs font-semibold text-ink/70 hover:text-ink hover:border-emerald-900/30 transition"
+                >
+                  Reset
+                </button>
                 <button
                   type="button"
                   onClick={handleExecuteRun}
                   disabled={isRunning}
-                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-ink px-4 py-2 text-xs font-bold text-canvas hover:opacity-90 transition shadow-sm disabled:opacity-50"
+                  className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-ink px-4 py-2 text-xs font-bold text-canvas hover:opacity-90 transition shadow-sm disabled:opacity-50"
                 >
                   {isRunning ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4 fill-current" />}
                   <span>{isRunning ? 'Running Screener Job...' : 'Run Screener'}</span>
@@ -1275,6 +1292,23 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                     </div>
 
                     <div className="flex items-center gap-1.5">
+                      {(liveQuotes[asset.symbol]?.price ?? asset.defaultPrice) > 0 && (() => {
+                        const pct = liveQuotes[asset.symbol]?.changePct ?? asset.changePct;
+                        const up = pct >= 0;
+                        const pts = up ? '0,14 10,12 20,13 30,7 40,3' : '0,3 10,5 20,4 30,11 40,14';
+                        return (
+                          <svg width="40" height="18" viewBox="0 0 40 18" className="shrink-0" aria-hidden>
+                            <polyline
+                              fill="none"
+                              stroke={up ? '#059669' : '#e11d48'}
+                              strokeWidth="1.75"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              points={pts}
+                            />
+                          </svg>
+                        );
+                      })()}
                       <button
                         type="button"
                         onClick={(e) => {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { MetricLabel } from '@/components/ui/MetricInfo';
 import { LiveMarketRangePicker } from './LiveMarketRangePicker';
 import { motion } from 'framer-motion';
@@ -101,6 +101,7 @@ export function AlphaWorkbench() {
   const [universe, setUniverse] = useState('AAPL, MSFT, GOOG, AMZN, NVDA, META, TSLA, JPM, UNH, V');
   const [datasetVersionId, setDatasetVersionId] = useState('');
   const [primaryHorizon, setPrimaryHorizon] = useState(5);
+  const [copiedDatasetId, setCopiedDatasetId] = useState(false);
   const [quantileCount, setQuantileCount] = useState(5);
   // Owner approved default gate thresholds: Mean IC >= 0.05, t-stat >= 2.0, Half-life <= 20 days.
   const [minMeanIc, setMinMeanIc] = useState('0.05');
@@ -114,16 +115,24 @@ export function AlphaWorkbench() {
   const [signalSaveDesc, setSignalSaveDesc] = useState('');
   const [savingSignal, setSavingSignal] = useState(false);
   const [saveSuccessMessage, setSaveSuccessMessage] = useState<string | null>(null);
+  const [compareTestId, setCompareTestId] = useState<string | null>(null);
+  const loadAbortRef = useRef<AbortController | null>(null);
 
   const effectiveSignalName = signalType === 'custom' ? customSignalName.trim() || 'custom_signal' : signalType;
 
   // Load existing signal tests
   const loadTests = async (selectLatest = false) => {
+    loadAbortRef.current?.abort();
+    const controller = new AbortController();
+    loadAbortRef.current = controller;
     try {
       setLoading(true);
       setError(null);
       const list = await listSignalTests();
-      setTests(list);
+      if (controller.signal.aborted) return;
+      const clearedAt = Number(typeof window !== 'undefined' ? localStorage.getItem('spectra_alpha_cleared_at') || '0' : '0');
+      const filtered = clearedAt > 0 ? list.filter((t) => new Date(t.created_at).getTime() > clearedAt) : list;
+      setTests(filtered);
       if (selectLatest && list.length > 0) {
         selectTestId(list[0].id);
       } else if (selectedId && !list.some((item) => item.id === selectedId)) {
@@ -349,14 +358,14 @@ export function AlphaWorkbench() {
       <div
         role="note"
         aria-label="Research only disclaimer"
-        className="flex items-start gap-2.5 rounded-xl border border-[#DDE5DF] bg-white px-3.5 py-2.5 text-[11.5px] leading-relaxed text-ink/75 shadow-xs"
+        className="flex items-start gap-2.5 rounded-xl border border-rose-300 bg-rose-100/70 px-3.5 py-2.5 text-[11.5px] leading-relaxed text-ink shadow-xs"
       >
-        <FlaskConical className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-900 dark:text-emerald-400" aria-hidden />
+        <FlaskConical className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-700" aria-hidden />
         <p className="min-w-0">
-          <span className="mr-2 inline-flex items-center rounded bg-ink px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-white">
+          <span className="mr-2 inline-flex items-center rounded border border-rose-700 bg-rose-700 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-white">
             RESEARCH ONLY, NOT A PREDICTION
           </span>
-          Evaluates historical predictive power via Information Coefficients and decay half-life. Past statistical correlation does not predict future market returns.
+          Evaluates historical IC and decay half-life. Past correlation does not predict future returns.
         </p>
       </div>
 
@@ -405,7 +414,7 @@ export function AlphaWorkbench() {
                 <select
                   value={signalType}
                   onChange={(e) => setSignalType(e.target.value as typeof signalType)}
-                  className="mt-1.5 block w-full py-2 rounded-lg border border-[#DDE5DF] bg-white px-3 pr-7 text-xs text-ink focus:border-emerald-900 focus:outline-none"
+                  className="mt-1.5 block w-full appearance-none py-2 rounded-lg border border-[#DDE5DF] bg-white px-3 pr-7 text-xs text-ink focus:border-emerald-900 focus:outline-none"
                 >
                   <option value="momentum_5d">5-Day Momentum (momentum_5d)</option>
                   <option value="mean_reversion_5d">5-Day Mean Reversion (mean_reversion_5d)</option>
@@ -423,7 +432,7 @@ export function AlphaWorkbench() {
                     value={customSignalName}
                     onChange={(e) => setCustomSignalName(e.target.value)}
                     placeholder="e.g. analyst_revisions_score"
-                    className="mt-1.5 block w-full py-2 rounded-lg border border-[#DDE5DF] bg-white px-3 pr-7 text-xs text-ink focus:border-emerald-900 focus:outline-none"
+                    className="mt-1.5 block w-full appearance-none py-2 rounded-lg border border-[#DDE5DF] bg-white px-3 pr-7 text-xs text-ink focus:border-emerald-900 focus:outline-none"
                     required
                   />
                 </div>
@@ -440,7 +449,7 @@ export function AlphaWorkbench() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-ink">Dataset Version ID <button type="button" onClick={() => { if (datasetVersionId) void navigator.clipboard?.writeText(datasetVersionId); }} className="ml-1.5 font-mono text-[10px] text-emerald-900 hover:underline">Copy</button> (Optional)</label>
+                <label className="block text-xs font-medium text-ink">Dataset Version ID <button type="button" onClick={() => { if (datasetVersionId) { void navigator.clipboard?.writeText(datasetVersionId); setCopiedDatasetId(true); setTimeout(() => setCopiedDatasetId(false), 1500); } }} className="ml-1.5 font-mono text-[10px] text-emerald-900 hover:underline">{copiedDatasetId ? 'Copied!' : 'Copy'}</button> (Optional)</label>
                 <input
                   type="text"
                   value={datasetVersionId}
@@ -462,7 +471,7 @@ export function AlphaWorkbench() {
                   <select
                     value={primaryHorizon}
                     onChange={(e) => setPrimaryHorizon(parseInt(e.target.value, 10))}
-                    className="mt-1.5 block w-full py-2 rounded-lg border border-[#DDE5DF] bg-white px-3 pr-7 text-xs text-ink focus:border-emerald-900 focus:outline-none"
+                    className="mt-1.5 block w-full appearance-none py-2 rounded-lg border border-[#DDE5DF] bg-white px-3 pr-7 text-xs text-ink focus:border-emerald-900 focus:outline-none"
                   >
                     <option value={1}>1 Day</option>
                     <option value={5}>5 Days</option>
@@ -475,7 +484,7 @@ export function AlphaWorkbench() {
                   <select
                     value={quantileCount}
                     onChange={(e) => setQuantileCount(parseInt(e.target.value, 10))}
-                    className="mt-1.5 block w-full py-2 rounded-lg border border-[#DDE5DF] bg-white px-3 pr-7 text-xs text-ink focus:border-emerald-900 focus:outline-none"
+                    className="mt-1.5 block w-full appearance-none py-2 rounded-lg border border-[#DDE5DF] bg-white px-3 pr-7 text-xs text-ink focus:border-emerald-900 focus:outline-none"
                   >
                     <option value={3}>3 (Tertiaries)</option>
                     <option value={5}>5 (Quintiles)</option>
@@ -584,6 +593,7 @@ export function AlphaWorkbench() {
                   <button
                     type="button"
                     onClick={() => {
+                      try { localStorage.setItem('spectra_alpha_cleared_at', String(Date.now())); } catch {}
                       setTests([]);
                       setSelectedId(null);
                       void fetch('/api/engine/api/v1/alpha/signal-tests', { method: 'DELETE' }).catch(() => {});
@@ -614,7 +624,7 @@ export function AlphaWorkbench() {
                       type="button"
                       onClick={() => selectTestId(t.id)}
                       className={cn(
-                        'flex w-full items-center justify-between py-2.5 text-left transition',
+                        'flex w-full items-center justify-between rounded-lg px-2 py-2.5 text-left transition-colors hover:bg-ink/[0.03]',
                         active ? 'text-emerald-900 dark:text-emerald-400' : 'text-ink hover:text-emerald-900 dark:text-emerald-400',
                       )}
                     >
@@ -688,12 +698,50 @@ export function AlphaWorkbench() {
                       </span>
                     </div>
                     <p className="mt-1 font-mono text-xs text-ink/50">
-                      ID: {selectedTest.id} · Evaluated {new Date(selectedTest.created_at).toLocaleString()}
+                      ID: <span title={selectedTest.id}>{selectedTest.id.slice(0, 8)}</span> · Evaluated {new Date(selectedTest.created_at).toLocaleString()}
                     </p>
+                    {compareTestId && (() => {
+                      const other = tests.find((t) => t.id === compareTestId);
+                      if (!other) return null;
+                      const dIc = selectedTest.mean_ic - other.mean_ic;
+                      const dT = selectedTest.ic_t_stat - other.ic_t_stat;
+                      const dSp = (selectedTest.top_bottom_spread - other.top_bottom_spread) * 10_000;
+                      return (
+                        <div className="mt-2.5 flex flex-wrap items-center gap-3 rounded-xl border border-[#DDE5DF] bg-stone-50 px-3 py-1.5 text-xs">
+                          <span className="font-medium text-ink/70">vs {other.signal_name}:</span>
+                          <span className={cn('font-mono font-semibold', dIc >= 0 ? 'text-profit' : 'text-loss')}>
+                            Δ IC {dIc >= 0 ? '+' : ''}{dIc.toFixed(4)}
+                          </span>
+                          <span className={cn('font-mono font-semibold', dT >= 0 ? 'text-profit' : 'text-loss')}>
+                            Δ t {dT >= 0 ? '+' : ''}{dT.toFixed(2)}
+                          </span>
+                          <span className={cn('font-mono font-semibold', dSp >= 0 ? 'text-profit' : 'text-loss')}>
+                            Δ Spread {dSp >= 0 ? '+' : ''}{dSp.toFixed(0)} bps
+                          </span>
+                        </div>
+                      );
+                    })()}
                   </div>
 
                   {/* Export Buttons */}
                   <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
+                    {tests.length > 1 && (
+                      <select
+                        value={compareTestId ?? ''}
+                        onChange={(e) => setCompareTestId(e.target.value || null)}
+                        aria-label="Compare with another test"
+                        className="appearance-none rounded-lg border border-[#DDE5DF] bg-white px-2.5 py-1.5 text-xs font-medium text-ink/75 focus:border-emerald-900 focus:outline-none"
+                      >
+                        <option value="">Compare with...</option>
+                        {tests
+                          .filter((t) => t.id !== selectedTest.id)
+                          .map((t) => (
+                            <option key={t.id} value={t.id}>
+                              {t.signal_name} ({t.mean_ic.toFixed(3)})
+                            </option>
+                          ))}
+                      </select>
+                    )}
                     <button
                       type="button"
                       disabled={exporting !== null}
@@ -734,7 +782,7 @@ export function AlphaWorkbench() {
                       className={cn(
                         'num font-mono text-xs font-semibold px-2 py-0.5 rounded-md',
                         selectedTest.tests_run_count > 5
-                          ? 'bg-amber-500/10 text-amber-500 border border-amber-500/30'
+                          ? 'bg-amber-500/10 text-rose-700 border border-amber-500/30'
                           : 'bg-ink/[0.05] text-ink/80',
                       )}
                     >
@@ -742,7 +790,7 @@ export function AlphaWorkbench() {
                     </span>
                   </div>
                   {selectedTest.tests_run_count > 5 && (
-                    <div className="mt-2.5 flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-600 dark:text-amber-400">
+                    <div className="mt-2.5 flex items-start gap-2 rounded-xl border border-[#DDE5DF] bg-stone-50 p-3 text-xs text-ink/75">
                       <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                       <div>
                         <p className="font-semibold">Elevated Test Count Notice</p>
@@ -834,9 +882,9 @@ export function AlphaWorkbench() {
                           type="monotone"
                           dataKey="mean_ic"
                           name="Observed Mean IC"
-                          stroke={colors.accent}
+                          stroke={'#F59E0B'}
                           strokeWidth={2.5}
-                          dot={{ fill: colors.accent, r: 4 }}
+                          dot={{ fill: '#F59E0B', r: 4 }}
                           activeDot={{ r: 6 }}
                         />
                       </LineChart>
@@ -904,7 +952,7 @@ export function AlphaWorkbench() {
                           {quantileReturns.map((entry, index) => (
                             <Cell
                               key={`cell-${index}`}
-                              fill={entry.mean_forward_return >= 0 ? colors.accent : colors.loss}
+                              fill={entry.mean_forward_return >= 0 ? '#F59E0B' : colors.loss}
                             />
                           ))}
                         </Bar>
@@ -921,7 +969,7 @@ export function AlphaWorkbench() {
                     <p className="num mt-1 font-mono text-base font-bold text-ink">
                       {(selectedTest.top_bottom_spread * 10_000).toFixed(1)} bps
                     </p>
-                    <p className="mt-0.5 text-[11px] text-ink/40">Spread between top and bottom quintile forward returns</p>
+                    <p className="mt-0.5 text-[11px] text-ink/40">Spread between top and bottom {(quantileReturns.length || quantileCount) === 10 ? 'decile' : 'quintile'} forward returns</p>
                   </div>
                   <div className="rounded-xl border border-ink/[0.06] bg-ink/[0.02] p-3 text-xs">
                     <span className="text-ink/50">

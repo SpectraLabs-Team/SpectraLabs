@@ -661,7 +661,7 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
   }
 
   const modal = (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 animate-in fade-in duration-200 dark:bg-black/65">
+    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 animate-in fade-in duration-200 dark:bg-black/65">
       <div className="relative flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-ink/15 bg-panel shadow-2xl ring-1 ring-white/10">
         <div className="flex shrink-0 items-center justify-between border-b border-ink/10 bg-panel px-5 py-4 sm:px-6">
           <div className="flex items-center gap-2">

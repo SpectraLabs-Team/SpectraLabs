@@ -403,6 +403,25 @@ export function CompanyResearch() {
       {profile && (
         <>
           <Header profile={profile} onExport={exportCsv} />
+          <nav aria-label="Jump to section" className="flex flex-wrap items-center gap-1.5 px-1">
+            {[
+              { id: 'research-events', label: 'Events' },
+              { id: 'research-tieout', label: 'Tie-Out' },
+              { id: 'research-statements', label: 'Statements' },
+              { id: 'research-snapshot', label: 'Snapshot' },
+              { id: 'research-ratios', label: 'Ratios' },
+              { id: 'research-scorecard', label: 'Scorecard' },
+              { id: 'research-peers', label: 'Peers' },
+            ].map((item) => (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                className="rounded-full border border-[#DDE5DF] bg-white px-3 py-1 text-xs font-medium text-ink/70 transition-colors hover:border-emerald-900/30 hover:text-emerald-900"
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
           {listingWarning(profile.company) && (
             <Banner tone="warn" icon={<CircleSlash className="h-4 w-4" aria-hidden />} title="No longer listed">
               {listingWarning(profile.company)}
@@ -413,14 +432,26 @@ export function CompanyResearch() {
               {staleWarning(profile)}
             </Banner>
           )}
-          <CompanyEventsPanel symbol={profile.symbol} asOf={asOfInput || undefined} />
-          <TieOut profile={profile} />
-          <Statements profile={profile} />
-          <FinancialSnapshot profile={profile} />
-          <Ratios profile={profile} />
-          <Scorecard profile={profile} />
+          <div id="research-events" className="scroll-mt-28">
+            <CompanyEventsPanel symbol={profile.symbol} asOf={asOfInput || undefined} />
+          </div>
+          <div id="research-tieout" className="scroll-mt-28">
+            <TieOut profile={profile} />
+          </div>
+          <div id="research-statements" className="scroll-mt-28">
+            <Statements profile={profile} />
+          </div>
+          <div id="research-snapshot" className="scroll-mt-28">
+            <FinancialSnapshot profile={profile} />
+          </div>
+          <div id="research-ratios" className="scroll-mt-28">
+            <Ratios profile={profile} />
+          </div>
+          <div id="research-scorecard" className="scroll-mt-28">
+            <Scorecard profile={profile} />
+          </div>
 
-          <GlassCard data-tour="research-search" className="relative z-30 overflow-visible !bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-5">
+          <GlassCard id="research-peers" data-tour="research-search" className="scroll-mt-28 relative z-30 overflow-visible !bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-5">
             <SectionTitle>Peer table</SectionTitle>
             <form onSubmit={comparePeers} className="mt-3 flex flex-col gap-2 sm:flex-row">
               <div className="relative flex-1">

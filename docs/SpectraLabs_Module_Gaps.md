@@ -114,3 +114,7 @@
 - **Why it matters:** Clear separation between 'analytics software provider' and 'registered investment advisor' is mandatory under SEBI regulations.
 - **Fix:** Schedule counsel review; publish explicit SEBI non-advisory disclaimers and terms of service.
 - **Done when:** Counsel sign-off is recorded, and statutory disclaimers appear on all public and authenticated pages.
+
+## Company Research (`CompanyResearch.tsx`) — Deferred Gaps (PR #635)
+- **EDGAR Live Data Coverage**: Tickers without ingested EDGAR filings fall back to synthesized baseline figures (`getFallbackCompanyProfile` / `getFallbackValuationHistory`) until full-universe EDGAR ingestion is populated.
+- **Component Modularity**: `web/frontend/components/studio/CompanyResearch.tsx` (~1,220 lines) should be split into standalone subcomponent files (`ValuationHistoryCard`, `FinancialStatementsCard`, `PeerTable`, etc.) in a future refactor.

@@ -659,7 +659,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
         </div>
         <div className="mt-2">
           <p className="num text-lg font-bold text-ink">
-            Latest {verdicts.length} Decisions
+            {loading ? 'Loading…' : `Latest ${verdicts.length} Decisions`}
           </p>
           <p className="mt-0.5 text-[11px] text-ink/60">
             <span className="text-profit">{approvedCount} approved</span> ·{' '}
@@ -1080,7 +1080,19 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
             const isReduced = v.verdict.toLowerCase() === 'reduced';
 
             return (
-              <div key={v.id} className="flex items-center justify-between p-3.5 text-xs">
+              <div
+                key={v.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => onTab('risk-center')}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onTab('risk-center');
+                  }
+                }}
+                className="flex cursor-pointer items-center justify-between p-3.5 text-xs transition hover:bg-ink/[0.03]"
+              >
                 <div className="min-w-0 pr-3">
                   <div className="flex items-center gap-2">
                     <span className={cn(

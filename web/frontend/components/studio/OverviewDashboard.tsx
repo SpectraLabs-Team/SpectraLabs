@@ -1159,7 +1159,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
               </span>
             )}
             {isSharedView && (
-              <span className="rounded-full bg-accent/20 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-accent animate-pulse">
+              <span className="rounded-full border border-[#DDE5DF] bg-stone-100 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-ink/75">
                 Shared View
               </span>
             )}

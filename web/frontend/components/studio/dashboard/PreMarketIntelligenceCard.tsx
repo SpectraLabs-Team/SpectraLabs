@@ -388,7 +388,7 @@ export function PreMarketIntelligenceCard() {
       {/* Header bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 pb-4">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent/10 text-emerald-900 dark:text-emerald-400">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-900 dark:text-emerald-400">
             <Clock className="h-5 w-5 animate-pulse" />
           </div>
           <div>
@@ -411,7 +411,7 @@ export function PreMarketIntelligenceCard() {
                   ? 'border-profit/40 bg-profit/10 text-profit'
                   : data.market_hours.session_phase === 'overnight'
                   ? 'border-ink/15 bg-ink/[0.04] text-ink/75'
-                  : 'border-accent/40 bg-accent/10 text-emerald-900 dark:text-emerald-400'
+                  : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-900 dark:text-emerald-400'
               }`}
             >
               <span className="relative flex h-2 w-2">
@@ -719,7 +719,7 @@ export function PreMarketIntelligenceCard() {
                                   if (e.key === 'Escape') { setEditingId(null); }
                                 }}
                                 maxLength={120}
-                                className="h-6 flex-1 min-w-0 rounded border border-accent/40 bg-canvas/80 px-1.5 text-xs text-ink focus:outline-none focus:border-accent"
+                                className="h-6 flex-1 min-w-0 rounded border border-emerald-500/30 bg-canvas/80 px-1.5 text-xs text-ink focus:outline-none focus:border-accent"
                                 onClick={(e) => e.preventDefault()}
                               />
                             ) : (
@@ -766,7 +766,7 @@ export function PreMarketIntelligenceCard() {
                   <button
                     type="submit"
                     disabled={!newChecklistLabel.trim()}
-                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-accent/30 bg-accent/10 px-2.5 text-xs font-semibold text-emerald-900 dark:text-emerald-400 transition hover:bg-accent/20 disabled:opacity-40"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-accent/30 bg-emerald-500/10 px-2.5 text-xs font-semibold text-emerald-900 dark:text-emerald-400 transition hover:bg-accent/20 disabled:opacity-40"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Add

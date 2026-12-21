@@ -238,7 +238,7 @@ export function CompanyResearch() {
               />
             </label>
             {dropdownOpen && (
-              <div className="absolute left-0 right-0 top-full z-50 mt-1 rounded-xl border border-ink/15 bg-panel p-1.5 shadow-2xl">
+              <div className="absolute left-0 right-0 top-full z-50 mt-1 rounded-xl border border-ink/15 bg-white dark:bg-canvas p-1.5 shadow-2xl">
                 <div className="mb-1.5 flex flex-wrap gap-1 border-b border-ink/10 px-1 pb-1.5">
                   {(
                     [
@@ -433,13 +433,13 @@ export function CompanyResearch() {
                   if (matches.length === 0) {
                     if (!lastToken) return null;
                     return (
-                      <div className="absolute left-0 right-0 top-full z-50 mt-1 rounded-xl border border-ink/15 bg-panel p-2 text-xs text-ink/60 shadow-2xl">
+                      <div className="absolute left-0 right-0 top-full z-50 mt-1 rounded-xl border border-ink/15 bg-white dark:bg-canvas p-2 text-xs text-ink/60 shadow-2xl">
                         No curated match for <span className="font-mono font-semibold text-ink">{lastToken.toUpperCase()}</span> — press <strong className="text-ink">Compare</strong> to look it up.
                       </div>
                     );
                   }
                   return (
-                    <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-60 overflow-y-auto rounded-xl border border-ink/15 bg-panel p-1.5 shadow-2xl">
+                    <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-60 overflow-y-auto rounded-xl border border-ink/15 bg-white dark:bg-canvas p-1.5 shadow-2xl">
                       {matches.map((item) => {
                         const already = existing.has(item.symbol);
                         return (
@@ -763,7 +763,7 @@ function PeerTable({ peers }: { peers: PeersView }) {
       <table className="w-full min-w-[720px] text-sm">
         <thead className="text-left text-xs text-ink/50">
           <tr>
-            <th className="sticky left-0 z-10 bg-panel py-2 pr-3 font-medium">Company</th>
+            <th className="sticky left-0 z-10 bg-white dark:bg-canvas py-2 pr-3 font-medium">Company</th>
             {columns.map((c) => (
               <th key={c.key} className="py-2 pr-3 text-right font-medium" title={c.formula}>
                 {c.label}
@@ -774,7 +774,7 @@ function PeerTable({ peers }: { peers: PeersView }) {
         <tbody>
           {peers.rows.map((row) => (
             <tr key={row.symbol} className={cn('border-t border-ink/[0.06]', row.symbol === peers.symbol && 'bg-emerald-600/[0.05]')}>
-              <td className="sticky left-0 z-10 bg-panel py-2 pr-3">
+              <td className="sticky left-0 z-10 bg-white dark:bg-canvas py-2 pr-3">
                 <p className="font-mono font-semibold text-ink">{row.symbol}</p>
                 <p className="text-[11px] text-ink/45">{row.status === 'no_data' ? 'No data' : row.period}</p>
               </td>
@@ -824,7 +824,7 @@ function FinancialSnapshot({ profile }: { profile: ProfileView }) {
   ].filter((b): b is { label: string; val: number; color: string } => b.val !== null && b.val >= 0);
 
   return (
-    <section className="rounded-xl border border-ink/10 bg-panel p-5 shadow-sm">
+    <section className="rounded-xl border border-ink/10 bg-white dark:bg-canvas p-5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <SectionTitle>Financial Snapshot</SectionTitle>
         <span className="font-mono text-[11px] text-ink/50">Visual breakdown · {profile.period}</span>
@@ -900,15 +900,15 @@ function FinancialSnapshot({ profile }: { profile: ProfileView }) {
                   <span className="font-mono text-[11px] text-ink/50">OCF {formatAmount(ocf)}</span>
                 </div>
                 <div className="mt-2.5 grid grid-cols-3 gap-2 font-mono text-xs">
-                  <div className="rounded-md border border-ink/10 bg-panel px-2.5 py-2">
+                  <div className="rounded-md border border-ink/10 bg-white dark:bg-canvas px-2.5 py-2">
                     <div className="text-[10px] text-ink/50">Operating CF</div>
                     <div className="mt-0.5 font-semibold text-sky-500">{formatAmount(ocf)}</div>
                   </div>
-                  <div className="rounded-md border border-ink/10 bg-panel px-2.5 py-2">
+                  <div className="rounded-md border border-ink/10 bg-white dark:bg-canvas px-2.5 py-2">
                     <div className="text-[10px] text-ink/50">CapEx</div>
                     <div className="mt-0.5 font-semibold text-amber-500">{formatAmount(capex)}</div>
                   </div>
-                  <div className="rounded-md border border-ink/10 bg-panel px-2.5 py-2">
+                  <div className="rounded-md border border-ink/10 bg-white dark:bg-canvas px-2.5 py-2">
                     <div className="text-[10px] text-ink/50">Free CF</div>
                     <div className="mt-0.5 font-semibold text-emerald-500">{formatAmount(fcf)}</div>
                   </div>
@@ -1015,8 +1015,8 @@ function HistoryChart({ history }: { history: ValuationHistoryView }) {
           <svg viewBox={`0 0 ${width} ${height}`} className="h-48 w-full overflow-visible" role="img" aria-label={`${label} over ${history.window_years} years`} preserveAspectRatio="none">
             <defs>
               <linearGradient id="val-area-grad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="rgb(var(--accent))" stopOpacity="0.24" />
-                <stop offset="100%" stopColor="rgb(var(--accent))" stopOpacity="0.01" />
+                <stop offset="0%" stopColor="#10b981" stopOpacity="0.22" />
+                <stop offset="100%" stopColor="#10b981" stopOpacity="0.01" />
               </linearGradient>
             </defs>
             {yTicks.map((t) => (
@@ -1065,7 +1065,7 @@ function HistoryChart({ history }: { history: ValuationHistoryView }) {
             <span
               aria-hidden
               style={{ top: `${avgYFrac * 100}%` }}
-              className="pointer-events-none absolute right-1 -translate-y-1/2 rounded bg-panel/90 px-1.5 py-0.5 font-mono text-[10px] text-amber-600 dark:text-amber-400 border border-amber-500/30"
+              className="pointer-events-none absolute right-1 -translate-y-1/2 rounded bg-white dark:bg-canvas/90 px-1.5 py-0.5 font-mono text-[10px] text-amber-600 dark:text-amber-400 border border-amber-500/30"
             >
               Avg {formatRatio(history.multiple, avgVal)}
             </span>
@@ -1084,7 +1084,7 @@ function HistoryChart({ history }: { history: ValuationHistoryView }) {
               style={{
                 left: `${Math.min(82, Math.max(18, (hoverIdx / Math.max(1, history.points.length - 1)) * 100))}%`,
               }}
-              className="pointer-events-none absolute top-1 -translate-x-1/2 rounded-lg border border-ink/15 bg-panel/95 px-2.5 py-1 font-mono text-[11px] text-ink shadow-lg backdrop-blur-md"
+              className="pointer-events-none absolute top-1 -translate-x-1/2 rounded-lg border border-ink/15 bg-white dark:bg-canvas/95 px-2.5 py-1 font-mono text-[11px] text-ink shadow-lg backdrop-blur-md"
             >
               <span className="text-ink/55">{history.points[hoverIdx].date.slice(0, 7)}</span>
               {' · '}

@@ -546,7 +546,7 @@ export function StrategyStudio() {
     <div className="space-y-6">
       {/* Top Header: Strategy Switcher & Primary Actions */}
       <GlassCard data-tour="strategies-editor" className="bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15 p-4 sm:p-6">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-900/10 text-emerald-900 dark:text-emerald-400">
               <FileCode2 className="h-6 w-6" />
@@ -574,14 +574,14 @@ export function StrategyStudio() {
                 <button
                   type="button"
                   onClick={() => setShowNewStrategyModal(true)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-ink/15 bg-ink/5 px-2.5 py-1.5 text-xs font-medium text-ink transition hover:bg-ink/10"
+                  className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-lg border border-ink/15 bg-ink/5 px-2.5 py-1.5 text-xs font-medium text-ink transition hover:bg-ink/10"
                 >
                   <Plus className="h-3.5 w-3.5" /> New Strategy
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowCommonStrategiesModal(true)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-emerald-900/30 bg-emerald-900/10 px-2.5 py-1.5 text-xs font-semibold text-emerald-900 dark:text-emerald-400 transition hover:bg-emerald-900/20"
+                  className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-lg border border-emerald-900/30 bg-emerald-900/10 px-2.5 py-1.5 text-xs font-semibold text-emerald-900 dark:text-emerald-400 transition hover:bg-emerald-900/20"
                 >
                   <BookOpen className="h-3.5 w-3.5" /> Common Strategies
                 </button>
@@ -592,7 +592,7 @@ export function StrategyStudio() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             {isReadOnly && (
               <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-600 dark:text-amber-400">
                 Shared · Read-only (Viewer)

@@ -460,7 +460,7 @@ export function PreMarketIntelligenceCard() {
             <div className="flex flex-col justify-between rounded-xl border border-ink/10 bg-gradient-to-br from-panel/70 via-panel/40 to-canvas/40 p-4">
               <div>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-ink/60">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-ink">
                     GIFT Nifty (Overnight)
                   </span>
                   <span className="rounded bg-profit/15 px-1.5 py-0.5 text-[10px] font-semibold text-profit">
@@ -493,7 +493,7 @@ export function PreMarketIntelligenceCard() {
             {/* Opening Gap Probability Gauge */}
             <div className="rounded-xl border border-[#DDE5DF] bg-stone-50/80 dark:border-ink/15 dark:bg-canvas p-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-ink/60">
+                <span className="text-xs font-semibold uppercase tracking-wider text-ink">
                   Predicted Opening Sentiment
                 </span>
                 <span className="shrink-0 whitespace-nowrap font-mono text-xs font-bold text-emerald-900 dark:text-emerald-400">
@@ -530,7 +530,7 @@ export function PreMarketIntelligenceCard() {
             <div className="flex flex-col justify-between rounded-xl border border-[#DDE5DF] bg-stone-50/80 dark:border-ink/15 dark:bg-canvas p-4">
               <div>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-ink/60">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-ink">
                     India Cue (GIFT Nifty) Gap P&L
                   </span>
                   <span className="text-[11px] text-ink/50">Beta ~{portfolioBetaAnalysis.avgBeta.toFixed(2)}</span>
@@ -560,7 +560,7 @@ export function PreMarketIntelligenceCard() {
             {/* Global Macro Matrix (2 Cols) */}
             <div className="rounded-xl border border-[#DDE5DF] bg-stone-50/80 dark:border-ink/15 dark:bg-canvas p-4 lg:col-span-2">
               <div className="flex items-center justify-between border-b border-ink/10 pb-2.5">
-                <span className="text-xs font-semibold uppercase tracking-wider text-ink/60">
+                <span className="text-xs font-semibold uppercase tracking-wider text-ink">
                   Global Macro & Overnight Cues (FRED API Benchmark)
                 </span>
                 <button
@@ -653,7 +653,7 @@ export function PreMarketIntelligenceCard() {
             <div className="flex flex-col justify-between rounded-xl border border-[#DDE5DF] bg-stone-50/80 dark:border-ink/15 dark:bg-canvas p-4">
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="whitespace-nowrap text-xs font-semibold uppercase tracking-wider text-ink/60">
+                  <span className="whitespace-nowrap text-xs font-semibold uppercase tracking-wider text-ink">
                     9:00 AM Open Checklist
                   </span>
                   <div className="flex shrink-0 items-center gap-2 whitespace-nowrap text-[10px]">

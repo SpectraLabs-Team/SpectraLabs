@@ -624,7 +624,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
         )}
       >
         <div className="flex items-start justify-between">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-ink/50">
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink">
             Risk Controls
           </span>
           <div
@@ -649,7 +649,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
       {/* Recent Backtests KPI */}
       <GlassCard className="!bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-4">
         <div className="flex items-start justify-between">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-ink/50">
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink">
             Backtests
           </span>
           <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600/15 text-emerald-900 dark:text-emerald-400">
@@ -669,7 +669,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
       {/* Pre-Trade Checks KPI */}
       <GlassCard className="!bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-4">
         <div className="flex items-start justify-between">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-ink/50">
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink">
             Pre-Trade Audit
           </span>
           <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-purple-500/15 text-purple-600 dark:text-purple-400">
@@ -691,7 +691,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
       {/* Portfolio / Engine Balance */}
       <GlassCard className="!bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-4">
         <div className="flex items-start justify-between">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-ink/50">
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink">
             Capital & Day P&L
           </span>
           <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-profit/15 text-profit">

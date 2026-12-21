@@ -579,13 +579,28 @@ export function AlphaWorkbench() {
                 <History className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
                 Signal Tests
               </h3>
-              <button
-                type="button"
-                onClick={() => loadTests()}
-                className="text-xs text-emerald-900 dark:text-emerald-400 hover:underline"
-              >
-                Refresh
-              </button>
+              <div className="flex items-center gap-3">
+                {tests.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTests([]);
+                      setSelectedId(null);
+                      void fetch('/api/engine/api/v1/alpha/signal-tests', { method: 'DELETE' }).catch(() => {});
+                    }}
+                    className="text-xs text-ink/50 hover:text-loss hover:underline"
+                  >
+                    Clear
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => loadTests()}
+                  className="text-xs text-emerald-900 dark:text-emerald-400 hover:underline"
+                >
+                  Refresh
+                </button>
+              </div>
             </div>
             {tests.length === 0 ? (
               <p className="mt-3 text-xs text-ink/50">No signal tests recorded yet.</p>

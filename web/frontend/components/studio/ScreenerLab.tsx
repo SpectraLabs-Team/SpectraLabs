@@ -476,13 +476,15 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
       setLiveWatchlistResults([]);
       return;
     }
-    let cancelled = false;
+    const controller = new AbortController();
     (async () => {
       try {
-        const res = await fetch(`/api/paper/market/search?q=${encodeURIComponent(q)}`);
-        if (!res.ok || cancelled) return;
+        const res = await fetch(`/api/paper/market/search?q=${encodeURIComponent(q)}`, {
+          signal: controller.signal,
+        });
+        if (!res.ok || controller.signal.aborted) return;
         const data = await res.json();
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
         setLiveWatchlistResults(
           (data?.results || []).map((r: { symbol: string; name: string; type?: string }) => ({
             symbol: r.symbol,
@@ -493,10 +495,10 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
           }))
         );
       } catch {
-        // ignore search errors
+        // ignore search/abort errors
       }
     })();
-    return () => { cancelled = true; };
+    return () => { controller.abort(); };
   }, [debouncedWatchlistSearch]);
 
   const reorderWatchlist = (target: string) => {
@@ -529,23 +531,35 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
         </div>
 
         {/* View Switcher Tabs */}
-        <div className="flex items-center gap-2">
-          <Segmented
-            label="View"
-            size="sm"
-            value={activeTab}
-            onChange={(v) => setActiveTab(v as 'screener' | 'watchlist')}
-            options={[
-              { value: 'screener', label: <span className="flex items-center gap-1.5"><Sliders className="h-3.5 w-3.5" /> Screener</span> },
-              { value: 'watchlist', label: <span className="flex items-center gap-1.5"><Star className="h-3.5 w-3.5" /> Watchlist ({watchlist.length})</span> },
-            ]}
-          />
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="inline-flex items-center rounded-xl border border-[#DDE5DF] bg-white p-1 shadow-sm">
+            <button
+              type="button"
+              onClick={() => setActiveTab('screener')}
+              className={cn(
+                'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition',
+                activeTab === 'screener' ? 'bg-emerald-900 text-white' : 'text-ink/70 hover:text-ink'
+              )}
+            >
+              <Sliders className="h-3.5 w-3.5" /> Screener
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('watchlist')}
+              className={cn(
+                'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition',
+                activeTab === 'watchlist' ? 'bg-emerald-900 text-white' : 'text-ink/70 hover:text-ink'
+              )}
+            >
+              <Star className="h-3.5 w-3.5" /> Watchlist ({watchlist.length})
+            </button>
+          </div>
           {onNavigateTab && (
             <button
               type="button"
               onClick={() => onNavigateTab('paper')}
               title="Open Paper Trading"
-              className="hidden sm:flex items-center gap-1.5 rounded-lg border border-ink/10 px-2.5 py-1 text-xs font-medium text-ink/70 hover:text-ink hover:bg-ink/[0.04] transition"
+              className="hidden sm:flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl border border-[#DDE5DF] bg-white px-3 py-1.5 text-xs font-semibold text-ink/70 hover:text-ink hover:border-emerald-900/30 transition"
             >
               Paper Lab →
             </button>
@@ -748,7 +762,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                   </div>
 
                   {/* Penny Stock Guardrail */}
-                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-amber-500/20 bg-amber-500/[0.05] px-2.5 py-1.5 text-[11px] text-ink/75">
+                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-[#DDE5DF] bg-stone-50 px-2.5 py-1.5 text-[11px] text-ink/75">
                     <input
                       type="checkbox"
                       checked={excludePennyStocks}
@@ -887,7 +901,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                       step="0.05"
                       value={peWeight}
                       onChange={(e) => setPeWeight(parseFloat(e.target.value))}
-                      className="w-full accent-cyan-400"
+                      className="w-full accent-emerald-900"
                     />
 
                     <div className="flex items-center justify-between text-[11px] pt-1">
@@ -901,7 +915,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                       step="0.05"
                       value={marginWeight}
                       onChange={(e) => setMarginWeight(parseFloat(e.target.value))}
-                      className="w-full accent-cyan-400"
+                      className="w-full accent-emerald-900"
                     />
 
                     <div className="flex items-center justify-between text-[11px] pt-1">
@@ -915,7 +929,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                       step="0.05"
                       value={rsiWeight}
                       onChange={(e) => setRsiWeight(parseFloat(e.target.value))}
-                      className="w-full accent-cyan-400"
+                      className="w-full accent-emerald-900"
                     />
                   </div>
                 </div>
@@ -959,7 +973,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
 
                 {/* CSV Export Button (Task 7) */}
                 <div className="flex items-center gap-2">
-                  <button type="button" onClick={handleExecuteRun} disabled={isRunning || !screenResult} className="flex items-center gap-1.5 rounded-xl border border-cyan-500/20 bg-cyan-500/10 px-3 py-1.5 text-xs font-semibold text-cyan-500 hover:bg-cyan-500/20 transition disabled:opacity-40">
+                  <button type="button" onClick={handleExecuteRun} disabled={isRunning || !screenResult} className="flex items-center gap-1.5 rounded-xl border border-[#DDE5DF] bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:border-emerald-900/30 transition disabled:opacity-40">
                     <RefreshCw className={cn('h-3.5 w-3.5', isRunning && 'animate-spin')} /> Rerun
                   </button>
                   <button type="button" onClick={handleExportCsv} disabled={!screenResult || screenResult.matches.length === 0} className="flex items-center gap-1.5 rounded-xl border border-ink/10 bg-canvas/70 px-3 py-1.5 text-xs font-semibold text-ink/80 hover:text-ink hover:bg-ink/[0.05] transition disabled:opacity-40">
@@ -1083,7 +1097,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                                   onClick={() => setMatchPage(item)}
                                   className={`rounded-lg px-2.5 py-1 font-mono text-[11px] font-semibold transition ${
                                     item === matchPage
-                                      ? 'bg-cyan-500/20 text-accent border border-cyan-500/30'
+                                      ? 'bg-emerald-900 text-white border border-emerald-900'
                                       : 'border border-ink/10 hover:bg-ink/[0.05]'
                                   }`}
                                 >
@@ -1117,7 +1131,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
           <GlassCard className="p-4 rounded-2xl border border-ink/10">
             {/* Category Filter Pills & Search Toolbar */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {(['my', 'all', 'stocks', 'india', 'crypto', 'etfs', 'commodities'] as const).map((cat) => (
                   <button
                     key={cat}
@@ -1126,8 +1140,8 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                     className={cn(
                       'rounded-xl px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition',
                       watchlistCategory === cat
-                        ? 'bg-cyan-500/20 text-emerald-900 dark:text-emerald-400 border border-cyan-500/30'
-                        : 'border border-ink/10 text-ink/60 hover:text-ink hover:bg-ink/[0.04]'
+                        ? 'bg-emerald-900 text-white border border-emerald-900'
+                        : 'border border-[#DDE5DF] bg-white text-ink/70 hover:text-ink hover:border-emerald-900/30'
                     )}
                   >
                     {cat === 'my' ? `My Watchlist (${watchlist.length})` : cat === 'all' ? 'All' : WATCHLIST_CATEGORY_LABELS[cat]}
@@ -1136,20 +1150,20 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
               </div>
 
               {/* Symbol Search */}
-              <div className="relative w-full sm:w-64">
+              <div className="relative w-full sm:w-64 shrink-0">
                 <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-ink/40" />
                 <input
                   type="text"
                   placeholder="Search symbols or names..."
                   value={watchlistSearch}
                   onChange={(e) => setWatchlistSearch(e.target.value)}
-                  className="w-full rounded-xl border border-ink/10 bg-canvas/60 pl-8 pr-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                  className="w-full rounded-xl border border-[#DDE5DF] bg-white pl-8 pr-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-emerald-900/40"
                 />
               </div>
               <select
                 value={watchlistSort}
                 onChange={(e) => setWatchlistSort(e.target.value as typeof watchlistSort)}
-                className="rounded-xl border border-ink/10 bg-canvas/60 px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                className="shrink-0 whitespace-nowrap rounded-xl border border-[#DDE5DF] bg-white px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-emerald-900/40"
                 aria-label="Sort watchlist"
               >
                 <option value="default">Sort: Default</option>
@@ -1170,25 +1184,28 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                     onDragStart={() => setDraggedSymbol(asset.symbol)}
                     onDragOver={(e) => e.preventDefault()}
                     onDrop={() => reorderWatchlist(asset.symbol)}
-                    className="flex items-center justify-between p-3 rounded-xl border border-ink/10 bg-canvas/40 hover:bg-ink/[0.03] transition"
+                    className="flex items-center justify-between p-3 rounded-xl border border-[#DDE5DF] bg-white hover:border-emerald-900/25 transition"
                   >
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="font-mono font-bold text-sm text-emerald-900 dark:text-emerald-400">{asset.symbol}</span>
-                        <span
-                          className={cn(
-                            'text-[10px] font-mono font-semibold',
-                            asset.changePct >= 0 ? 'text-profit' : 'text-loss'
-                          )}
-                        >
-                          {asset.changePct >= 0 ? '+' : ''}
-                          {asset.changePct.toFixed(2)}%
-                        </span>
+                        {asset.defaultPrice > 0 && (
+                          <span
+                            className={cn(
+                              'text-[10px] font-mono font-semibold',
+                              asset.changePct >= 0 ? 'text-profit' : 'text-loss'
+                            )}
+                          >
+                            {asset.changePct >= 0 ? '+' : ''}
+                            {asset.changePct.toFixed(2)}%
+                          </span>
+                        )}
                       </div>
                       <div className="text-[11px] text-ink/60 truncate max-w-[140px]">{asset.name}</div>
                       <div className="text-xs font-mono mt-1">
-                        {asset.symbol.endsWith('.NS') || asset.symbol.endsWith('.BO') || asset.symbol === '^NSEI' ? '₹' : '$'}
-                        {asset.defaultPrice.toFixed(2)}
+                        {asset.defaultPrice > 0
+                          ? `${asset.symbol.endsWith('.NS') || asset.symbol.endsWith('.BO') || asset.symbol === '^NSEI' ? '₹' : '$'}${asset.defaultPrice.toFixed(2)}`
+                          : '—'}
                       </div>
                     </div>
 

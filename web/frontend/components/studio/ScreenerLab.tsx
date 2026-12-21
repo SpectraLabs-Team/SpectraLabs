@@ -1089,7 +1089,12 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                       {screenResult.matches
                         .filter((m) => {
                           const maxPeNum = parseFloat(maxPe);
-                          return Number.isNaN(maxPeNum) || m.pe_ratio == null || m.pe_ratio <= maxPeNum;
+                          const rsiMinNum = parseFloat(rsiMin);
+                          const rsiMaxNum = parseFloat(rsiMax);
+                          if (!Number.isNaN(maxPeNum) && m.pe_ratio != null && m.pe_ratio > maxPeNum) return false;
+                          if (!Number.isNaN(rsiMinNum) && m.rsi_14 != null && m.rsi_14 < rsiMinNum) return false;
+                          if (!Number.isNaN(rsiMaxNum) && m.rsi_14 != null && m.rsi_14 > rsiMaxNum) return false;
+                          return true;
                         })
                         .slice((matchPage - 1) * MATCHES_PER_PAGE, matchPage * MATCHES_PER_PAGE)
                         .map((m) => {

@@ -782,7 +782,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                 {/* 1. Technical Criteria */}
                 <div className="space-y-2.5 border-t border-ink/10 pt-3">
                   <div className="flex items-center gap-1.5 text-xs font-bold text-ink/80 uppercase tracking-wider">
-                    <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" /> Technical Criteria
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-900" /> Technical Criteria
                   </div>
 
                   {/* Price Min / Max */}
@@ -827,7 +827,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                       type="checkbox"
                       checked={excludePennyStocks}
                       onChange={(e) => setExcludePennyStocks(e.target.checked)}
-                      className="rounded border-ink/20 text-amber-500 focus:ring-0"
+                      className="rounded border-ink/20 accent-emerald-900 focus:ring-0"
                     />
                     <span>Exclude penny stocks (&lt; $5 / ₹50)</span>
                   </label>
@@ -996,7 +996,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
               </div>
 
               {/* Action Button */}
-              <div className="mt-4 pt-3 border-t border-ink/10 flex items-center gap-2">
+              <div className="sticky bottom-2 mt-4 pt-3 border-t border-ink/10 bg-white flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -1234,20 +1234,38 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                   </button>
                 ))}
                 {Object.keys(customLists).length > 0 && (
-                  <select
-                    value={activeListName}
-                    onChange={(e) => {
-                      setActiveListName(e.target.value);
-                      setWatchlistCategory('my');
-                    }}
-                    aria-label="Select watchlist"
-                    className="rounded-xl border border-[#DDE5DF] bg-white px-2.5 py-1.5 text-xs font-medium text-ink focus:outline-none focus:ring-1 focus:ring-emerald-900/40"
-                  >
-                    <option value="My Watchlist">My Watchlist</option>
-                    {Object.keys(customLists).map((name) => (
-                      <option key={name} value={name}>{name}</option>
-                    ))}
-                  </select>
+                  <div className="flex items-center gap-1">
+                    <select
+                      value={activeListName}
+                      onChange={(e) => {
+                        setActiveListName(e.target.value);
+                        setWatchlistCategory('my');
+                      }}
+                      aria-label="Select watchlist"
+                      className="rounded-xl border border-[#DDE5DF] bg-white px-2.5 py-1.5 text-xs font-medium text-ink focus:outline-none focus:ring-1 focus:ring-emerald-900/40"
+                    >
+                      <option value="My Watchlist">My Watchlist</option>
+                      {Object.keys(customLists).map((name) => (
+                        <option key={name} value={name}>{name}</option>
+                      ))}
+                    </select>
+                    {activeListName !== 'My Watchlist' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = { ...customLists };
+                          delete next[activeListName];
+                          saveCustomLists(next);
+                          setActiveListName('My Watchlist');
+                        }}
+                        title={`Delete ${activeListName}`}
+                        aria-label={`Delete ${activeListName}`}
+                        className="rounded-xl border border-[#DDE5DF] bg-white px-2 py-1.5 text-xs text-ink/50 hover:text-loss hover:border-loss/30 transition"
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
                 )}
                 <button
                   type="button"

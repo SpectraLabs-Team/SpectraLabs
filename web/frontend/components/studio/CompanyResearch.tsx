@@ -199,7 +199,15 @@ export function CompanyResearch() {
   useEffect(() => {
     if (didMountRef.current) return;
     didMountRef.current = true;
-    void openCompany('AAPL');
+    let initialSymbol = 'AAPL';
+    try {
+      const queued = sessionStorage.getItem('spectra_research_symbol');
+      if (queued) {
+        initialSymbol = queued;
+        sessionStorage.removeItem('spectra_research_symbol');
+      }
+    } catch {}
+    void openCompany(initialSymbol);
   }, []);
 
   const exportCsv = () => {

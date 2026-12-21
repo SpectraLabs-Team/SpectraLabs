@@ -126,6 +126,33 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
   const [minMarketCapM, setMinMarketCapM] = useState<string>('1000');
   const [minPe, setMinPe] = useState<string>('');
   const [maxPe, setMaxPe] = useState<string>('35');
+  const [liveQuotes, setLiveQuotes] = useState<Record<string, { price: number; changePct?: number }>>({});
+
+  useEffect(() => {
+    if (activeTab !== 'watchlist' || watchlist.length === 0) return;
+    let cancelled = false;
+    (async () => {
+      const entries = await Promise.allSettled(
+        watchlist.slice(0, 12).map(async (sym) => {
+          const res = await fetch(`/api/paper/market/quote?symbol=${encodeURIComponent(sym)}`);
+          if (!res.ok) return null;
+          const q = await res.json();
+          const price = Number(q?.price ?? q?.last ?? q?.regularMarketPrice);
+          const changePct = q?.changePct != null ? Number(q.changePct) : q?.regularMarketChangePercent != null ? Number(q.regularMarketChangePercent) : undefined;
+          return Number.isFinite(price) && price > 0 ? { sym, price, changePct } : null;
+        })
+      );
+      if (cancelled) return;
+      const next: Record<string, { price: number; changePct?: number }> = {};
+      for (const r of entries) {
+        if (r.status === 'fulfilled' && r.value) {
+          next[r.value.sym] = { price: r.value.price, changePct: r.value.changePct };
+        }
+      }
+      if (Object.keys(next).length > 0) setLiveQuotes((prev) => ({ ...prev, ...next }));
+    })();
+    return () => { cancelled = true; };
+  }, [activeTab, watchlist]);
   const [minMarginPct, setMinMarginPct] = useState<string>('10');
 
   // Ranking weights (Task 5)
@@ -1012,6 +1039,10 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                     </thead>
                     <tbody className="divide-y divide-ink/[0.06]">
                       {screenResult.matches
+                        .filter((m) => {
+                          const maxPeNum = parseFloat(maxPe);
+                          return Number.isNaN(maxPeNum) || m.pe_ratio == null || m.pe_ratio <= maxPeNum;
+                        })
                         .slice((matchPage - 1) * MATCHES_PER_PAGE, matchPage * MATCHES_PER_PAGE)
                         .map((m) => {
                         const isStarred = watchlist.includes(m.symbol);
@@ -1206,22 +1237,22 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="font-mono font-bold text-sm text-emerald-900 dark:text-emerald-400">{asset.symbol}</span>
-                        {asset.defaultPrice > 0 && (
+                        {(liveQuotes[asset.symbol]?.price ?? asset.defaultPrice) > 0 && (
                           <span
                             className={cn(
                               'text-[10px] font-mono font-semibold',
-                              asset.changePct >= 0 ? 'text-profit' : 'text-loss'
+                              (liveQuotes[asset.symbol]?.changePct ?? asset.changePct) >= 0 ? 'text-profit' : 'text-loss'
                             )}
                           >
-                            {asset.changePct >= 0 ? '+' : ''}
-                            {asset.changePct.toFixed(2)}%
+                            {(liveQuotes[asset.symbol]?.changePct ?? asset.changePct) >= 0 ? '+' : ''}
+                            {(liveQuotes[asset.symbol]?.changePct ?? asset.changePct).toFixed(2)}%
                           </span>
                         )}
                       </div>
                       <div className="text-[11px] text-ink/60 truncate max-w-[140px]">{asset.name}</div>
                       <div className="text-xs font-mono mt-1">
-                        {asset.defaultPrice > 0
-                          ? `${asset.symbol.endsWith('.NS') || asset.symbol.endsWith('.BO') || asset.symbol === '^NSEI' ? '₹' : '$'}${asset.defaultPrice.toFixed(2)}`
+                        {(liveQuotes[asset.symbol]?.price ?? asset.defaultPrice) > 0
+                          ? `${asset.symbol.endsWith('.NS') || asset.symbol.endsWith('.BO') || asset.symbol === '^NSEI' ? '₹' : '$'}${(liveQuotes[asset.symbol]?.price ?? asset.defaultPrice).toFixed(2)}`
                           : '—'}
                       </div>
                     </div>

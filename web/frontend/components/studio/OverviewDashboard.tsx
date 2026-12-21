@@ -376,9 +376,9 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
   const [isServerDefault, setIsServerDefault] = useState(false);
   const [publishingDefault, setPublishingDefault] = useState(false);
-  const [compressRuns, setCompressRuns] = useState(false);
-  const [compressVerdicts, setCompressVerdicts] = useState(false);
-  const [showSecondaryWidgets, setShowSecondaryWidgets] = useState(false);
+  const [compressRuns, setCompressRuns] = useState(true);
+  const [compressVerdicts, setCompressVerdicts] = useState(true);
+  const [showSecondaryWidgets, setShowSecondaryWidgets] = useState(true);
   const [lastUpdated, setLastUpdated] = useState<number | null>(null);
   const loadRequestRef = useRef(0);
 

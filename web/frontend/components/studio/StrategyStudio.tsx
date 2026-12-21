@@ -1024,7 +1024,7 @@ export function StrategyStudio() {
                                   const n = Number(e.target.value);
                                   setParameters((prev) => ({ ...prev, [p.name]: n }));
                                 }}
-                                className="w-full accent-accent"
+                                className="w-full accent-emerald-900"
                               />
                             )}
                           </div>

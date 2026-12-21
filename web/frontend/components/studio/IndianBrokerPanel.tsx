@@ -33,6 +33,7 @@ import {
 } from '@/lib/indianBroker';
 import { GlassCard } from '@/components/ui/primitives';
 import { useToast } from '@/components/ui/StudioToast';
+import { maskValue, usePrivacyMask } from '@/lib/usePrivacyMask';
 import { cn } from '@/lib/utils';
 
 const UNDERLYINGS: Array<{ id: 'NIFTY' | 'BANKNIFTY' | 'FINNIFTY' | 'SENSEX'; defaultSpot: number; lot: number }> = [
@@ -44,6 +45,7 @@ const UNDERLYINGS: Array<{ id: 'NIFTY' | 'BANKNIFTY' | 'FINNIFTY' | 'SENSEX'; de
 
 export function IndianBrokerPanel() {
   const { success, error: toastError, info } = useToast();
+  const { hidden: hideSensitive } = usePrivacyMask();
   const [status, setStatus] = useState<IndianBrokerStatus | null>(null);
   const [activeBroker, setActiveBroker] = useState<IndianBrokerId>('zerodha_kite');
   const [keyId, setKeyId] = useState('');
@@ -349,7 +351,10 @@ export function IndianBrokerPanel() {
                 {activeBroker === 'zerodha_kite' ? 'Kite API Key' : 'Dhan Client ID'}
               </label>
               <input
-                type="text"
+                type={hideSensitive ? 'password' : 'text'}
+                name="byok-key-id"
+                autoComplete="off"
+                data-1p-ignore="true"
                 value={keyId}
                 onChange={(e) => setKeyId(e.target.value)}
                 placeholder={activeBroker === 'zerodha_kite' ? 'e.g. kite_api_key_xxxx' : 'e.g. 1100xxxx'}
@@ -362,6 +367,9 @@ export function IndianBrokerPanel() {
               <label className="block text-[11px] font-medium text-ink/60">Access Token (BYOK)</label>
               <input
                 type="password"
+                name="byok-access-token"
+                autoComplete="new-password"
+                data-1p-ignore="true"
                 value={accessToken}
                 onChange={(e) => setAccessToken(e.target.value)}
                 placeholder="Paste daily session access token"
@@ -407,7 +415,7 @@ export function IndianBrokerPanel() {
                         <span className="text-sm font-medium text-ink">{v.label}</span>
                         {v.info?.connected ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
-                            <CheckCircle2 className="h-3 w-3" /> Connected ({v.info.masked_id})
+                            <CheckCircle2 className="h-3 w-3" /> Connected ({maskValue(v.info.masked_id || '', hideSensitive)})
                           </span>
                         ) : (
                           <span className="whitespace-nowrap rounded-full bg-ink/[0.05] px-2 py-0.5 text-[10px] text-ink/60">
@@ -444,15 +452,15 @@ export function IndianBrokerPanel() {
                     <div className="grid grid-cols-3 gap-2 rounded-lg border border-ink/10/80 bg-panel p-2.5 text-xs">
                       <div>
                         <span className="text-[10px] uppercase text-ink/60 font-semibold">Total Equity</span>
-                        <p className="font-mono text-emerald-400 font-bold mt-0.5">₹{acc.equity.toLocaleString('en-IN')}</p>
+                        <p className="font-mono text-emerald-400 font-bold mt-0.5">{maskValue(`₹${acc.equity.toLocaleString('en-IN')}`, hideSensitive)}</p>
                       </div>
                       <div>
                         <span className="text-[10px] uppercase text-ink/60 font-semibold">Available Cash</span>
-                        <p className="font-mono text-cyan-700 dark:text-cyan-300 font-bold mt-0.5">₹{acc.available_cash.toLocaleString('en-IN')}</p>
+                        <p className="font-mono text-cyan-700 dark:text-cyan-300 font-bold mt-0.5">{maskValue(`₹${acc.available_cash.toLocaleString('en-IN')}`, hideSensitive)}</p>
                       </div>
                       <div>
                         <span className="text-[10px] uppercase text-ink/60 font-semibold">Margin Utilised</span>
-                        <p className="font-mono text-amber-400 font-bold mt-0.5">₹{acc.utilised_margin.toLocaleString('en-IN')}</p>
+                        <p className="font-mono text-amber-400 font-bold mt-0.5">{maskValue(`₹${acc.utilised_margin.toLocaleString('en-IN')}`, hideSensitive)}</p>
                       </div>
                     </div>
                   )}

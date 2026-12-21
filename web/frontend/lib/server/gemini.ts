@@ -64,7 +64,7 @@ interface RawGroundingChunk {
 interface RawGeminiResponse {
   candidates?: Array<{
     content?: {
-      parts?: Array<{ text?: string }>;
+      parts?: Array<{ text?: string; thought?: boolean }>;
     };
     groundingMetadata?: {
       groundingChunks?: RawGroundingChunk[];
@@ -76,116 +76,130 @@ interface RawGeminiResponse {
   };
 }
 
+const FALLBACK_MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-helium'];
+
 export async function callGemini(options: GeminiCallOptions): Promise<GeminiCallResult> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     throw new GeminiError('Gemini API key is not configured on this server.', 'not_configured', 503);
   }
 
-  const model = getGeminiModel();
+  const primaryModel = getGeminiModel();
   const timeoutMs = options.timeoutMs ?? 15_000;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const candidateModels = [
+    primaryModel,
+    ...FALLBACK_MODELS.filter((m) => m !== primaryModel),
+  ];
 
-  const body: Record<string, unknown> = {
+  const baseBody: Record<string, unknown> = {
     contents: options.contents,
     generationConfig: {
       temperature: options.temperature ?? 0.4,
-      maxOutputTokens: options.maxOutputTokens ?? 900,
+      maxOutputTokens: Math.max(options.maxOutputTokens ?? 2048, 2048),
       ...(options.responseMimeType ? { responseMimeType: options.responseMimeType } : {}),
     },
   };
 
   if (options.systemInstruction) {
-    body.systemInstruction = {
+    baseBody.systemInstruction = {
       parts: [{ text: options.systemInstruction }],
     };
   }
 
-  if (options.useGoogleSearch) {
-    body.tools = [{ google_search: {} }];
-  }
-
-  const url = `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent`;
-
-  const doRequest = async (includeSearch: boolean): Promise<GeminiCallResult> => {
-    const reqBody: Record<string, unknown> = {
-      ...body,
-    };
+  const doRequest = async (model: string, includeSearch: boolean): Promise<GeminiCallResult> => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const reqBody: Record<string, unknown> = { ...baseBody };
     if (includeSearch) {
       reqBody.tools = [{ google_search: {} }];
-    } else {
-      delete reqBody.tools;
     }
 
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey,
-      },
-      body: JSON.stringify(reqBody),
-      signal: controller.signal,
-    });
+    const url = `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent`;
 
-    if (!res.ok) {
-      let detail = `Gemini API error (${res.status})`;
-      try {
-        const errJson = (await res.json()) as RawGeminiResponse;
-        if (errJson?.error?.message) {
-          detail = errJson.error.message;
-        }
-      } catch {
-        // ignore non-JSON upstream error body
-      }
-      throw new GeminiError(detail, 'upstream_error', res.status === 429 ? 429 : 502);
-    }
-
-    const data = (await res.json()) as RawGeminiResponse;
-    const candidate = data.candidates?.[0];
-    const text = (candidate?.content?.parts ?? [])
-      .map((p) => p.text ?? '')
-      .join('')
-      .trim();
-
-    if (!text) {
-      throw new GeminiError('Gemini returned an empty response.', 'empty_response', 502);
-    }
-
-    const seen = new Set<string>();
-    const sources: GeminiSource[] = [];
-    for (const chunk of candidate?.groundingMetadata?.groundingChunks ?? []) {
-      const uri = chunk.web?.uri?.trim();
-      if (!uri || !/^https?:\/\//i.test(uri) || seen.has(uri)) continue;
-      seen.add(uri);
-      sources.push({
-        title: (chunk.web?.title || uri).trim().slice(0, 80),
-        url: uri,
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+        },
+        body: JSON.stringify(reqBody),
+        signal: controller.signal,
       });
-      if (sources.length >= 5) break;
-    }
 
-    return { text, model, sources };
+      if (!res.ok) {
+        let detail = `Gemini API error (${res.status})`;
+        try {
+          const errJson = (await res.json()) as RawGeminiResponse;
+          if (errJson?.error?.message) {
+            detail = errJson.error.message;
+          }
+        } catch {
+          // ignore non-JSON upstream error body
+        }
+        throw new GeminiError(detail, 'upstream_error', res.status === 401 || res.status === 403 ? 401 : res.status === 429 ? 429 : 502);
+      }
+
+      const data = (await res.json()) as RawGeminiResponse;
+      const candidate = data.candidates?.[0];
+      const text = (candidate?.content?.parts ?? [])
+        .filter((p) => !p.thought && typeof p.text === 'string')
+        .map((p) => p.text ?? '')
+        .join('')
+        .trim();
+
+      if (!text) {
+        throw new GeminiError(`Gemini (${model}) returned an empty response.`, 'empty_response', 502);
+      }
+
+      const seen = new Set<string>();
+      const sources: GeminiSource[] = [];
+      for (const chunk of candidate?.groundingMetadata?.groundingChunks ?? []) {
+        const uri = chunk.web?.uri?.trim();
+        if (!uri || !/^https?:\/\//i.test(uri) || seen.has(uri)) continue;
+        seen.add(uri);
+        sources.push({
+          title: (chunk.web?.title || uri).trim().slice(0, 80),
+          url: uri,
+        });
+        if (sources.length >= 5) break;
+      }
+
+      return { text, model, sources };
+    } catch (err) {
+      if (err instanceof GeminiError) throw err;
+      if (err instanceof Error && err.name === 'AbortError') {
+        throw new GeminiError('Gemini request timed out. Please try again.', 'timeout', 504);
+      }
+      throw new GeminiError('Unable to reach Gemini service.', 'upstream_error', 502);
+    } finally {
+      clearTimeout(timer);
+    }
   };
 
-  try {
+  let lastError: GeminiError | null = null;
+  for (const model of candidateModels) {
     try {
-      return await doRequest(Boolean(options.useGoogleSearch));
+      return await doRequest(model, Boolean(options.useGoogleSearch));
     } catch (err) {
-      // If Google Search grounding fails (e.g. unsupported on model/tier or quota), retry once without it.
-      if (options.useGoogleSearch && err instanceof GeminiError && err.code === 'upstream_error') {
-        console.warn('[gemini] Retrying without google_search grounding:', err.message);
-        return await doRequest(false);
+      const gErr = err instanceof GeminiError ? err : new GeminiError('Unable to reach Gemini service.', 'upstream_error', 502);
+      lastError = gErr;
+      // Do not retry other models on auth failure (invalid API key).
+      if (gErr.status === 401) throw gErr;
+      // Retry the same model without google_search grounding if it failed upstream.
+      if (options.useGoogleSearch && gErr.code === 'upstream_error') {
+        try {
+          console.warn(`[gemini] ${model} failed with google_search (${gErr.message}); retrying without search.`);
+          return await doRequest(model, false);
+        } catch (retryErr) {
+          const rErr = retryErr instanceof GeminiError ? retryErr : new GeminiError('Unable to reach Gemini service.', 'upstream_error', 502);
+          lastError = rErr;
+          if (rErr.status === 401) throw rErr;
+        }
       }
-      throw err;
+      console.warn(`[gemini] Falling back from ${model}: ${lastError.message}`);
     }
-  } catch (err) {
-    if (err instanceof GeminiError) throw err;
-    if (err instanceof Error && err.name === 'AbortError') {
-      throw new GeminiError('Gemini request timed out. Please try again.', 'timeout', 504);
-    }
-    throw new GeminiError('Unable to reach Gemini service.', 'upstream_error', 502);
-  } finally {
-    clearTimeout(timer);
   }
+
+  throw lastError ?? new GeminiError('Unable to reach Gemini service.', 'upstream_error', 502);
 }

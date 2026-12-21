@@ -744,7 +744,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
           <p className="text-xs text-ink/50">
             Real-time pre-trade risk thresholds. Any limit exceeding 100% blocks or throttles new orders.
           </p>
-          <RiskSourceNote grossExposure={effectiveMetrics?.gross_exposure} className="mt-2" />
+          {!usingActivePortfolio && <RiskSourceNote grossExposure={effectiveMetrics?.gross_exposure} className="mt-2" />}
           {(metrics?.gross_exposure ?? 0) === 0 && (
             <button
               type="button"
@@ -974,8 +974,8 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
                             } catch {
                               /* ignore */
                             }
-                            window.history.replaceState(null, '', `/studio?tab=backtests&run=${r.id}`);
                             onTab('backtests');
+                            window.setTimeout(() => window.history.replaceState(null, '', `/studio?tab=backtests&run=${r.id}`), 0);
                           }}
                           className="inline-flex items-center gap-1 rounded bg-emerald-600/10 px-1.5 py-0.5 font-mono text-[10.5px] text-emerald-900 dark:text-emerald-400 transition hover:bg-emerald-600/20"
                         >
@@ -1149,8 +1149,8 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
                 role="button"
                 tabIndex={0}
                 onClick={() => {
-                  window.history.replaceState(null, '', '/studio?tab=risk-center&section=audit');
                   onTab('risk-center');
+                  window.setTimeout(() => window.history.replaceState(null, '', '/studio?tab=risk-center&section=audit'), 0);
                 }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {

@@ -75,7 +75,7 @@ export function LiveAccountConnectModal({
       aria-modal="true"
       aria-labelledby="live-connect-title"
     >
-      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-ink/15 bg-panel p-6 shadow-2xl">
+      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-panel p-6 shadow-2xl">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-400">

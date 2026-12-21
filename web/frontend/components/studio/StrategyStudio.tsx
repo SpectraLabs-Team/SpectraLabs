@@ -1172,8 +1172,18 @@ export function StrategyStudio() {
 
               {/* Code Unified Diff */}
               <div className="overflow-hidden rounded-xl border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel font-mono text-xs shadow-sm">
-                <div className="border-b border-ink/10 bg-ink/[0.04] px-4 py-2 text-[11px] text-ink/60">
-                  Unified Code Diff (v{diffResult.from_version} → v{diffResult.to_version})
+                <div className="flex items-center justify-between border-b border-[#DDE5DF] dark:border-ink/10 bg-ink/[0.02] px-4 py-2 text-[11px] text-ink/70">
+                  <span className="font-semibold">
+                    Unified Code Diff (v{diffResult.from_version} → v{diffResult.to_version})
+                  </span>
+                  <div className="flex items-center gap-2 font-mono text-[10px] font-semibold">
+                    <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-emerald-700 dark:text-emerald-300">
+                      +{diffResult.lines.filter((l) => l.change_type === 'added').length}
+                    </span>
+                    <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-rose-700 dark:text-rose-300">
+                      -{diffResult.lines.filter((l) => l.change_type === 'deleted').length}
+                    </span>
+                  </div>
                 </div>
                 <div className="max-h-[500px] overflow-y-auto">
                   {diffResult.lines.map((l, idx) => {
@@ -1182,20 +1192,18 @@ export function StrategyStudio() {
                     return (
                       <div
                         key={idx}
-                        className={`flex px-3 py-0.5 leading-5 ${
+                        className={`flex items-start px-3 py-0.5 leading-5 border-l-2 ${
                           isAdded
-                            ? 'bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300'
+                            ? 'border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-300'
                             : isDeleted
-                            ? 'bg-rose-50/70 dark:bg-rose-950/30 text-rose-800 dark:text-rose-300'
-                            : 'text-ink/80'
+                            ? 'border-rose-500 bg-rose-50/50 dark:bg-rose-950/30 text-rose-900 dark:text-rose-300'
+                            : 'border-transparent text-ink/80'
                         }`}
                       >
-                        <span className="w-8 shrink-0 select-none text-ink/30">
-                          {l.line_num_from ?? ''}
-                        </span>
-                        <span className="w-8 shrink-0 select-none text-ink/30">
-                          {l.line_num_to ?? ''}
-                        </span>
+                        <div className="flex shrink-0 select-none border-r border-[#DDE5DF] dark:border-ink/10 pr-2.5 mr-3 text-right tabular-nums text-ink/35">
+                          <span className="w-7">{l.line_num_from ?? ''}</span>
+                          <span className="w-7">{l.line_num_to ?? ''}</span>
+                        </div>
                         <span className="mr-2 select-none font-bold">
                           {isAdded ? '+' : isDeleted ? '-' : ' '}
                         </span>

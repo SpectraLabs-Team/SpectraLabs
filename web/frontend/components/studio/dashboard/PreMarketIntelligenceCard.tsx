@@ -531,7 +531,7 @@ export function PreMarketIntelligenceCard() {
               <div>
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold uppercase tracking-wider text-ink/60">
-                    Portfolio Opening Gap P&L
+                    India Cue (GIFT Nifty) Gap P&L
                   </span>
                   <span className="text-[11px] text-ink/50">Beta ~{portfolioBetaAnalysis.avgBeta.toFixed(2)}</span>
                 </div>

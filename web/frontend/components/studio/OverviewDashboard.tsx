@@ -659,7 +659,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
         </div>
         <div className="mt-2">
           <p className="num text-lg font-bold text-ink">
-            {verdicts.length} Decisions
+            Latest {verdicts.length} Decisions
           </p>
           <p className="mt-0.5 text-[11px] text-ink/60">
             <span className="text-profit">{approvedCount} approved</span> ·{' '}
@@ -905,7 +905,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
                     </span>
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-ink/45">
-                    <span className="font-mono">{r.id.slice(0, 8)}</span>
+                    <span className="font-mono">{r.id.slice(0, 12)}</span>
                     <span>•</span>
                     <span className="flex items-center gap-1">
                       <Clock className="h-3 w-3" /> {ago(r.created_at)}
@@ -931,7 +931,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
                           className="inline-flex items-center gap-1 rounded bg-accent/10 px-1.5 py-0.5 font-mono text-[10.5px] text-accent transition hover:bg-accent/20"
                         >
                           <Beaker className="h-2.5 w-2.5" />
-                          <span>run {r.run_id.slice(0, 8)}</span>
+                          <span>run {r.run_id.slice(0, 12)}</span>
                           <ExternalLink className="h-2.5 w-2.5 opacity-60" />
                         </button>
                       </>

@@ -548,7 +548,7 @@ export function StrategyStudio() {
       <GlassCard data-tour="strategies-editor" className="p-4 sm:p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent/10 text-accent">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-900/10 text-accent">
               <FileCode2 className="h-6 w-6" />
             </div>
             <div>
@@ -581,7 +581,7 @@ export function StrategyStudio() {
                 <button
                   type="button"
                   onClick={() => setShowCommonStrategiesModal(true)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-accent/30 bg-accent/10 px-2.5 py-1.5 text-xs font-semibold text-accent transition hover:bg-accent/20"
+                  className="inline-flex items-center gap-1 rounded-lg border border-emerald-900/30 bg-emerald-900/10 px-2.5 py-1.5 text-xs font-semibold text-emerald-900 dark:text-emerald-400 transition hover:bg-emerald-900/20"
                 >
                   <BookOpen className="h-3.5 w-3.5" /> Common Strategies
                 </button>
@@ -627,7 +627,7 @@ export function StrategyStudio() {
               onClick={() => setShowSaveModal(true)}
               disabled={isReadOnly}
               title={isReadOnly ? 'Viewers cannot modify or save strategy versions' : 'Save Version'}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 text-xs font-semibold text-onaccent shadow-sm transition hover:brightness-110 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-900 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:brightness-110 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Save className="h-4 w-4" /> Save Version
             </button>
@@ -636,7 +636,7 @@ export function StrategyStudio() {
               type="button"
               onClick={() => setShowRunModal(true)}
               disabled={versions.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-accent/30 bg-accent/10 px-3.5 py-2 text-xs font-semibold text-accent transition hover:bg-accent/20 active:scale-95 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-900/30 bg-emerald-900/10 px-3.5 py-2 text-xs font-semibold text-emerald-900 dark:text-emerald-400 transition hover:bg-emerald-900/20 active:scale-95 disabled:opacity-50"
             >
               <Play className="h-4 w-4 fill-current" /> Run Backtest
             </button>
@@ -685,7 +685,7 @@ export function StrategyStudio() {
           onClick={() => setActiveSubTab('code')}
           className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
             activeSubTab === 'code'
-              ? 'border-accent text-accent'
+              ? 'border-emerald-900 text-emerald-900 dark:text-emerald-400'
               : 'border-transparent text-ink/60 hover:text-ink'
           }`}
         >
@@ -696,7 +696,7 @@ export function StrategyStudio() {
           onClick={() => setActiveSubTab('history')}
           className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
             activeSubTab === 'history'
-              ? 'border-accent text-accent'
+              ? 'border-emerald-900 text-emerald-900 dark:text-emerald-400'
               : 'border-transparent text-ink/60 hover:text-ink'
           }`}
         >
@@ -710,7 +710,7 @@ export function StrategyStudio() {
           }}
           className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
             activeSubTab === 'diff'
-              ? 'border-accent text-accent'
+              ? 'border-emerald-900 text-emerald-900 dark:text-emerald-400'
               : 'border-transparent text-ink/60 hover:text-ink'
           }`}
         >
@@ -721,7 +721,7 @@ export function StrategyStudio() {
           onClick={() => setActiveSubTab('presets')}
           className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
             activeSubTab === 'presets'
-              ? 'border-accent text-accent'
+              ? 'border-emerald-900 text-emerald-900 dark:text-emerald-400'
               : 'border-transparent text-ink/60 hover:text-ink'
           }`}
         >
@@ -748,7 +748,7 @@ export function StrategyStudio() {
                         }
                       }}
                       className={`rounded px-2.5 py-0.5 transition ${
-                        isPython ? 'bg-accent text-white shadow-sm' : 'text-ink/60 hover:text-ink'
+                        isPython ? 'bg-emerald-900 text-white shadow-sm' : 'text-ink/60 hover:text-ink'
                       }`}
                     >
                       Python
@@ -761,7 +761,7 @@ export function StrategyStudio() {
                         }
                       }}
                       className={`rounded px-2.5 py-0.5 transition ${
-                        !isPython ? 'bg-accent text-white shadow-sm' : 'text-ink/60 hover:text-ink'
+                        !isPython ? 'bg-emerald-900 text-white shadow-sm' : 'text-ink/60 hover:text-ink'
                       }`}
                     >
                       DSL
@@ -865,7 +865,7 @@ export function StrategyStudio() {
                       ? '# Type Python strategy code here (def on_bar(): ...)'
                       : '// Type restricted strategy code here...'
                   }
-                  className="flex-1 resize-y bg-transparent p-3 font-mono leading-5 text-ink outline-none selection:bg-accent/20 dark:text-zinc-200"
+                  className="flex-1 resize-y bg-transparent p-3 font-mono leading-5 text-ink outline-none selection:bg-emerald-900/20 dark:text-zinc-200"
                   rows={20}
                 />
               </div>
@@ -962,7 +962,7 @@ export function StrategyStudio() {
                 <h3 className="text-xs font-bold uppercase tracking-wider text-ink/70">
                   Inferred Parameters ({inferredParams.length})
                 </h3>
-                <span className="rounded bg-accent/10 px-2 py-0.5 text-[10px] font-semibold text-accent">
+                <span className="rounded bg-emerald-900/10 px-2 py-0.5 text-[10px] font-semibold text-accent">
                   Live Bindings
                 </span>
               </div>
@@ -995,7 +995,7 @@ export function StrategyStudio() {
                             }
                             className={`w-full rounded border px-3 py-1.5 text-xs font-semibold ${
                               currentVal
-                                ? 'border-accent bg-accent/10 text-accent'
+                                ? 'border-accent bg-emerald-900/10 text-accent'
                                 : 'border-ink/15 bg-ink/5 text-ink/70'
                             }`}
                           >
@@ -1046,7 +1046,7 @@ export function StrategyStudio() {
       {/* Sub-tab 2: Version History */}
       {activeSubTab === 'history' && (
         <div className="space-y-4">
-          <div className="overflow-x-auto rounded-xl border border-ink/10 bg-white/60 shadow-sm dark:bg-ink/[0.02]">
+          <div className="overflow-x-auto rounded-xl border border-ink/10 bg-white shadow-sm dark:bg-panel">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-ink/10 bg-ink/[0.03] text-[11px] font-semibold uppercase tracking-wider text-ink/60">
                 <tr>
@@ -1137,7 +1137,7 @@ export function StrategyStudio() {
             <button
               type="button"
               onClick={handleFetchDiff}
-              className="inline-flex items-center gap-1 rounded-lg bg-accent px-3 py-1.5 font-semibold text-onaccent hover:brightness-110"
+              className="inline-flex items-center gap-1 rounded-lg bg-emerald-900 px-3 py-1.5 font-semibold text-white hover:brightness-110"
             >
               <RefreshCw className={`h-3 w-3 ${diffLoading ? 'animate-spin' : ''}`} /> Refresh Diff
             </button>
@@ -1228,7 +1228,7 @@ export function StrategyStudio() {
                 type="button"
                 onClick={handleCreatePreset}
                 disabled={!newPresetName.trim()}
-                className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-onaccent hover:brightness-110 disabled:opacity-50"
+                className="rounded-lg bg-emerald-900 px-4 py-2 text-xs font-semibold text-white hover:brightness-110 disabled:opacity-50"
               >
                 Save Preset
               </button>
@@ -1246,7 +1246,7 @@ export function StrategyStudio() {
                       setParameters(ps.parameters);
                       setActiveSubTab('code');
                     }}
-                    className="rounded border border-accent/30 bg-accent/10 px-2 py-1 text-xs font-semibold text-accent hover:bg-accent/20"
+                    className="rounded border border-accent/30 bg-emerald-900/10 px-2 py-1 text-xs font-semibold text-accent hover:bg-emerald-900/20"
                   >
                     Apply
                   </button>
@@ -1291,7 +1291,7 @@ export function StrategyStudio() {
                 type="button"
                 onClick={handleSaveVersion}
                 disabled={isSavingVersion}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-1.5 text-xs font-semibold text-onaccent hover:brightness-110 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-900 px-4 py-1.5 text-xs font-semibold text-white hover:brightness-110 disabled:opacity-50"
               >
                 {isSavingVersion ? <Spinner className="h-3.5 w-3.5" /> : <Save className="h-3.5 w-3.5" />}
                 Confirm & Save
@@ -1325,7 +1325,7 @@ export function StrategyStudio() {
                     }}
                     className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
                       !selectedTemplateForNew
-                        ? 'bg-accent/20 text-accent font-semibold'
+                        ? 'bg-emerald-900/20 text-accent font-semibold'
                         : 'bg-ink/[0.04] text-ink/70 hover:text-ink'
                     }`}
                   >
@@ -1344,7 +1344,7 @@ export function StrategyStudio() {
                         }}
                         className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
                           isSel
-                            ? 'bg-accent/20 text-accent font-semibold'
+                            ? 'bg-emerald-900/20 text-accent font-semibold'
                             : 'bg-ink/[0.04] text-ink/70 hover:text-ink'
                         }`}
                       >
@@ -1392,7 +1392,7 @@ export function StrategyStudio() {
                 type="button"
                 onClick={handleCreateStrategy}
                 disabled={!newStrategyName.trim()}
-                className="rounded-lg bg-accent px-4 py-1.5 text-xs font-semibold text-onaccent hover:brightness-110 disabled:opacity-50"
+                className="rounded-lg bg-emerald-900 px-4 py-1.5 text-xs font-semibold text-white hover:brightness-110 disabled:opacity-50"
               >
                 Create Strategy
               </button>
@@ -1456,7 +1456,7 @@ export function StrategyStudio() {
               </div>
 
               {runMessage && (
-                <div className="rounded-lg bg-accent/10 p-2 text-xs font-medium text-accent">
+                <div className="rounded-lg bg-emerald-900/10 p-2 text-xs font-medium text-accent">
                   {runMessage}
                 </div>
               )}
@@ -1477,7 +1477,7 @@ export function StrategyStudio() {
                 type="button"
                 onClick={handleRunBacktest}
                 disabled={isRunning || !selectedDatasetId || !selectedVersionForRun}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-1.5 text-xs font-semibold text-onaccent hover:brightness-110 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-900 px-4 py-1.5 text-xs font-semibold text-white hover:brightness-110 disabled:opacity-50"
               >
                 {isRunning ? <Spinner className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5 fill-current" />}
                 {isRunning ? 'Queueing...' : 'Queue Run'}
@@ -1493,7 +1493,7 @@ export function StrategyStudio() {
           <div className="w-full max-w-md rounded-2xl border border-ink/15 bg-white p-6 shadow-2xl dark:bg-zinc-900">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-ink">Strategy Sharing</h3>
-              <span className="rounded-full bg-accent/10 px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+              <span className="rounded-full bg-emerald-900/10 px-2.5 py-0.5 text-[11px] font-semibold text-accent">
                 Workspace Scope
               </span>
             </div>

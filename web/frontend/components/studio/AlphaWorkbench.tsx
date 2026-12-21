@@ -618,7 +618,7 @@ export function AlphaWorkbench() {
                       type="button"
                       onClick={() => selectTestId(t.id)}
                       className={cn(
-                        'flex w-full items-center justify-between py-2.5 text-left transition',
+                        'flex w-full items-center justify-between rounded-lg px-2 py-2.5 text-left transition-colors hover:bg-ink/[0.03]',
                         active ? 'text-emerald-900 dark:text-emerald-400' : 'text-ink hover:text-emerald-900 dark:text-emerald-400',
                       )}
                     >

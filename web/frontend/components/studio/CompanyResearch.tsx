@@ -483,14 +483,23 @@ export function CompanyResearch() {
           <GlassCard data-tour="research-search" className="relative z-10 overflow-visible !bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <SectionTitle>Valuation history</SectionTitle>
-              <Segmented
-                label="Multiple"
-                size="sm"
-                value={multiple}
-                options={VALUATION_MULTIPLES.map((m) => ({ value: m.key, label: m.label }))}
-                onChange={changeMultiple}
-                className="max-w-full overflow-x-auto"
-              />
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Multiple">
+                {VALUATION_MULTIPLES.map((m) => (
+                  <button
+                    key={m.key}
+                    type="button"
+                    onClick={() => changeMultiple(m.key)}
+                    className={cn(
+                      'rounded-full px-3 py-1 text-xs font-semibold transition',
+                      multiple === m.key
+                        ? 'bg-emerald-900 text-white dark:bg-emerald-500/25 dark:text-emerald-200'
+                        : 'border border-[#DDE5DF] bg-white text-ink/70 hover:text-ink dark:border-ink/15 dark:bg-canvas',
+                    )}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
             </div>
             {historyError && <p className="mt-3 text-sm text-rose-500">{historyError}</p>}
             {history && <HistoryChart history={history} />}

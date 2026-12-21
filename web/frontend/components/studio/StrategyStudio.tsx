@@ -734,7 +734,7 @@ export function StrategyStudio() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           {/* Editor Workspace (2 cols) */}
           <div className="space-y-4 lg:col-span-2">
-            <div className="overflow-hidden rounded-xl border border-ink/15 bg-ink/[0.02] shadow-inner dark:bg-black/30">
+            <div className="overflow-hidden rounded-xl border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel shadow-sm">
               {/* Editor Bar */}
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/10 bg-ink/[0.04] px-4 py-2 text-xs font-mono text-ink/60">
                 <div className="flex items-center gap-2.5">
@@ -865,7 +865,7 @@ export function StrategyStudio() {
                       ? '# Type Python strategy code here (def on_bar(): ...)'
                       : '// Type restricted strategy code here...'
                   }
-                  className="flex-1 resize-y bg-transparent p-3 font-mono leading-5 text-ink outline-none selection:bg-emerald-900/20 dark:text-zinc-200"
+                  className="flex-1 resize-y bg-transparent p-3 font-mono leading-5 text-ink outline-none focus:outline-none focus:ring-0 selection:bg-emerald-900/20 dark:text-zinc-200"
                   rows={20}
                 />
               </div>
@@ -907,7 +907,7 @@ export function StrategyStudio() {
             </div>
 
             {/* Diagnostics Panel */}
-            <div className="rounded-xl border border-ink/10 bg-ink/[0.02] p-4 text-xs">
+            <div className="rounded-xl border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel shadow-sm p-4 text-xs">
               <div className="mb-2 flex items-center justify-between font-semibold">
                 <span className="flex items-center gap-1.5">
                   {isValid ? (

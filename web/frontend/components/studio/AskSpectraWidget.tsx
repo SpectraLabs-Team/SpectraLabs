@@ -257,9 +257,17 @@ export function AskSpectraWidget({
           scrollToBottom();
           return;
         }
+      } else {
+        try {
+          const errData = (await res.json()) as { error?: string };
+          if (errData?.error) console.warn('[Ask MathVest]', res.status, errData.error);
+        } catch {
+          console.warn('[Ask MathVest]', res.status);
+        }
       }
       setAiStatus('fallback');
-    } catch {
+    } catch (err) {
+      console.warn('[Ask MathVest] network error', err);
       setAiStatus('fallback');
     } finally {
       setSending(false);

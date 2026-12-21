@@ -135,12 +135,12 @@ export function PlanComparisonTable({
                             )}
                           </div>
                         </td>
-                        <td className="py-3 px-4 text-center">{renderValue(row.free, selectedTier === 'free')}</td>
-                        <td className="py-3 px-4 text-center bg-emerald-50/40 border-x border-emerald-900/20 font-medium">
+                        <td className={`py-3 px-4 text-center transition-colors ${selectedTier === 'free' ? 'bg-emerald-50/50 border-x border-emerald-900/20 font-medium' : ''}`}>{renderValue(row.free, selectedTier === 'free')}</td>
+                        <td className={`py-3 px-4 text-center transition-colors ${selectedTier === 'plus' ? 'bg-emerald-50/50 border-x border-emerald-900/20 font-medium' : ''}`}>
                           {renderValue(row.plus, selectedTier === 'plus')}
                         </td>
-                        <td className="py-3 px-4 text-center">{renderValue(row.pro, selectedTier === 'pro')}</td>
-                        <td className="py-3 px-4 text-center">{renderValue(row.institutional, selectedTier === 'institutional')}</td>
+                        <td className={`py-3 px-4 text-center transition-colors ${selectedTier === 'pro' ? 'bg-emerald-50/50 border-x border-emerald-900/20 font-medium' : ''}`}>{renderValue(row.pro, selectedTier === 'pro')}</td>
+                        <td className={`py-3 px-4 text-center transition-colors ${selectedTier === 'institutional' ? 'bg-emerald-50/50 border-x border-emerald-900/20 font-medium' : ''}`}>{renderValue(row.institutional, selectedTier === 'institutional')}</td>
                       </tr>
                     ))}
                 </React.Fragment>

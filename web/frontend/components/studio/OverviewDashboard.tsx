@@ -702,9 +702,21 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
           <p className="num text-lg font-bold text-ink">
             ${cash(account.equity || 100_000, 0)}
           </p>
-          <p className="mt-0.5 text-[11px] text-ink/60">
-            Cash: ${cash(account.cash || 100_000, 0)} · Lev: {account.grossLeverage.toFixed(2)}x · Day P&amp;L: $0
-          </p>
+          <div className="mt-0.5 flex items-center justify-between gap-2 text-[11px] text-ink/60">
+            <span>
+              Cash: ${cash(account.cash || 100_000, 0)} · Lev: {account.grossLeverage.toFixed(2)}x · Day P&amp;L: $0
+            </span>
+            <svg viewBox="0 0 36 12" className="h-3 w-9 shrink-0 overflow-visible" aria-hidden="true">
+              <polyline
+                fill="none"
+                stroke="#10b981"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                points="0,8 12,6 24,4 36,2"
+              />
+            </svg>
+          </div>
         </div>
       </GlassCard>
     </div>

@@ -141,13 +141,22 @@ export function CompanyEventsPanel({ symbol, asOf }: { symbol: string; asOf?: st
         </div>
       ) : (
         <>
-          <div className="divide-y divide-ink/[0.06]">
+          <div className="space-y-2.5">
             {pagedEvents.map((ev) => {
             const ret = ev.return_1d;
             const hasRet = typeof ret === 'number' && Number.isFinite(ret);
             const isPos = hasRet && ret >= 0;
             return (
-              <div key={ev.id} className="py-3 flex items-start justify-between gap-4">
+              <div
+                key={ev.id}
+                className={`rounded-xl border p-4 flex items-start justify-between gap-4 transition ${
+                  hasRet
+                    ? isPos
+                      ? 'border-emerald-300/70 bg-emerald-100/55 hover:bg-emerald-100/80 dark:bg-emerald-500/[0.06]'
+                      : 'border-rose-300/70 bg-rose-100/55 hover:bg-rose-100/80 dark:bg-rose-500/[0.06]'
+                    : 'border-stone-200/80 bg-stone-100/90 hover:bg-stone-200/60 dark:bg-ink/[0.04]'
+                }`}
+              >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2 mb-1">
                     <span className="inline-flex items-center gap-1 font-mono text-[11px] text-ink/55">
@@ -178,7 +187,7 @@ export function CompanyEventsPanel({ symbol, asOf }: { symbol: string; asOf?: st
                         href={ev.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="hover:underline inline-flex items-center gap-1"
+                        className="underline decoration-ink/30 underline-offset-2 hover:decoration-ink inline-flex items-center gap-1"
                       >
                         <span>{ev.title}</span>
                         <ExternalLink className="h-3 w-3 shrink-0 opacity-60" />

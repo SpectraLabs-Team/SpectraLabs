@@ -1169,7 +1169,7 @@ export function StrategyStudio() {
               )}
 
               {/* Code Unified Diff */}
-              <div className="overflow-hidden rounded-xl border border-ink/15 bg-ink/[0.02] font-mono text-xs shadow-inner">
+              <div className="overflow-hidden rounded-xl border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel font-mono text-xs shadow-sm">
                 <div className="border-b border-ink/10 bg-ink/[0.04] px-4 py-2 text-[11px] text-ink/60">
                   Unified Code Diff (v{diffResult.from_version} → v{diffResult.to_version})
                 </div>
@@ -1182,9 +1182,9 @@ export function StrategyStudio() {
                         key={idx}
                         className={`flex px-3 py-0.5 leading-5 ${
                           isAdded
-                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                            ? 'bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300'
                             : isDeleted
-                            ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 line-through'
+                            ? 'bg-rose-50/70 dark:bg-rose-950/30 text-rose-800 dark:text-rose-300'
                             : 'text-ink/80'
                         }`}
                       >

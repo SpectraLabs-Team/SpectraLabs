@@ -679,14 +679,14 @@ export function StrategyStudio() {
       </GlassCard>
 
       {/* Sub-tabs: Code Editor | Versions & History | Diff Inspector | Parameter Presets */}
-      <div className="flex overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border-b border-ink/10">
+      <div className="inline-flex max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-xl border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel p-1 shadow-sm gap-1">
         <button
           type="button"
           onClick={() => setActiveSubTab('code')}
-          className={`flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
+          className={`flex shrink-0 whitespace-nowrap items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
             activeSubTab === 'code'
-              ? 'border-emerald-900 text-emerald-900 dark:text-emerald-400'
-              : 'border-transparent text-ink/60 hover:text-ink'
+              ? 'bg-emerald-900 text-white shadow-sm'
+              : 'text-ink/70 hover:text-ink hover:bg-ink/[0.04]'
           }`}
         >
           <Code2 className="h-4 w-4" /> Code Editor & AST Validation
@@ -694,10 +694,10 @@ export function StrategyStudio() {
         <button
           type="button"
           onClick={() => setActiveSubTab('history')}
-          className={`flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
+          className={`flex shrink-0 whitespace-nowrap items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
             activeSubTab === 'history'
-              ? 'border-emerald-900 text-emerald-900 dark:text-emerald-400'
-              : 'border-transparent text-ink/60 hover:text-ink'
+              ? 'bg-emerald-900 text-white shadow-sm'
+              : 'text-ink/70 hover:text-ink hover:bg-ink/[0.04]'
           }`}
         >
           <History className="h-4 w-4" /> Version History ({versions.length})
@@ -708,10 +708,10 @@ export function StrategyStudio() {
             setActiveSubTab('diff');
             handleFetchDiff();
           }}
-          className={`flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
+          className={`flex shrink-0 whitespace-nowrap items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
             activeSubTab === 'diff'
-              ? 'border-emerald-900 text-emerald-900 dark:text-emerald-400'
-              : 'border-transparent text-ink/60 hover:text-ink'
+              ? 'bg-emerald-900 text-white shadow-sm'
+              : 'text-ink/70 hover:text-ink hover:bg-ink/[0.04]'
           }`}
         >
           <GitCompare className="h-4 w-4" /> Version Diff
@@ -719,10 +719,10 @@ export function StrategyStudio() {
         <button
           type="button"
           onClick={() => setActiveSubTab('presets')}
-          className={`flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
+          className={`flex shrink-0 whitespace-nowrap items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
             activeSubTab === 'presets'
-              ? 'border-emerald-900 text-emerald-900 dark:text-emerald-400'
-              : 'border-transparent text-ink/60 hover:text-ink'
+              ? 'bg-emerald-900 text-white shadow-sm'
+              : 'text-ink/70 hover:text-ink hover:bg-ink/[0.04]'
           }`}
         >
           <Sliders className="h-4 w-4" /> Parameter Sets ({paramSets.length})

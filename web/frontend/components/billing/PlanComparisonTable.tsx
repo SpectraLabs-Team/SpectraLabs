@@ -179,7 +179,7 @@ export function PlanComparisonTable({
                     type="button"
                     disabled={actionLoading}
                     onClick={() => onUpgrade('plus')}
-                    className="w-full rounded-lg bg-emerald-900 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-900/90 transition disabled:opacity-50"
+                    className={`w-full rounded-lg px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${selectedTier === 'plus' ? 'bg-emerald-900 text-white shadow-sm hover:bg-emerald-800' : 'border border-[#DDE5DF] bg-white text-ink hover:border-emerald-900/30'}`}
                   >
                     Switch to Plus
                   </button>
@@ -195,7 +195,7 @@ export function PlanComparisonTable({
                     type="button"
                     disabled={actionLoading}
                     onClick={() => onUpgrade('pro')}
-                    className="w-full rounded-lg border border-ink/20 bg-ink/[0.05] px-3 py-1.5 text-xs font-semibold text-ink hover:bg-ink/10 transition disabled:opacity-50"
+                    className={`w-full rounded-lg px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${selectedTier === 'pro' ? 'bg-emerald-900 text-white shadow-sm hover:bg-emerald-800' : 'border border-[#DDE5DF] bg-white text-ink hover:border-emerald-900/30'}`}
                   >
                     Upgrade to Pro
                   </button>
@@ -211,7 +211,7 @@ export function PlanComparisonTable({
                     type="button"
                     disabled={actionLoading}
                     onClick={() => onUpgrade('institutional')}
-                    className="w-full rounded-lg border border-ink/20 bg-ink/[0.05] px-3 py-1.5 text-xs font-semibold text-ink hover:bg-ink/10 transition disabled:opacity-50"
+                    className={`w-full rounded-lg px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${selectedTier === 'institutional' ? 'bg-emerald-900 text-white shadow-sm hover:bg-emerald-800' : 'border border-[#DDE5DF] bg-white text-ink hover:border-emerald-900/30'}`}
                   >
                     Upgrade
                   </button>

@@ -384,17 +384,17 @@ export function PreMarketIntelligenceCard() {
   }, [positions.length, stats.netValue, data]);
 
   return (
-    <GlassCard className="overflow-hidden border-accent/20 p-5">
+    <GlassCard className="overflow-hidden !bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-5">
       {/* Header bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 pb-4">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent/10 text-accent">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-900 dark:text-emerald-400">
             <Clock className="h-5 w-5 animate-pulse" />
           </div>
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-base font-semibold text-ink">9:00 AM Pre-Market Intelligence</h2>
-              <Badge tone="accent">GIFT Nifty & Macro Cues</Badge>
+              <Badge tone="profit">GIFT Nifty & Macro Cues</Badge>
             </div>
             <p className="mt-0.5 text-xs text-ink/60">
               Overnight sentiment, indicative opening gap probability, global macro cues, and portfolio beta impact
@@ -411,7 +411,7 @@ export function PreMarketIntelligenceCard() {
                   ? 'border-profit/40 bg-profit/10 text-profit'
                   : data.market_hours.session_phase === 'overnight'
                   ? 'border-ink/15 bg-ink/[0.04] text-ink/75'
-                  : 'border-accent/40 bg-accent/10 text-accent'
+                  : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-900 dark:text-emerald-400'
               }`}
             >
               <span className="relative flex h-2 w-2">
@@ -491,12 +491,12 @@ export function PreMarketIntelligenceCard() {
             </div>
 
             {/* Opening Gap Probability Gauge */}
-            <div className="rounded-xl border border-ink/10 bg-panel/40 p-4">
+            <div className="rounded-xl border border-[#DDE5DF] bg-stone-50/80 dark:border-ink/15 dark:bg-canvas p-4">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-ink/60">
                   Predicted Opening Sentiment
                 </span>
-                <span className="shrink-0 whitespace-nowrap font-mono text-xs font-bold text-accent">
+                <span className="shrink-0 whitespace-nowrap font-mono text-xs font-bold text-emerald-900 dark:text-emerald-400">
                   {data.gap_prediction.probability_pct.toFixed(1)}% Confidence
                 </span>
               </div>
@@ -527,7 +527,7 @@ export function PreMarketIntelligenceCard() {
             </div>
 
             {/* Portfolio Opening Gap Exposure */}
-            <div className="flex flex-col justify-between rounded-xl border border-ink/10 bg-panel/40 p-4">
+            <div className="flex flex-col justify-between rounded-xl border border-[#DDE5DF] bg-stone-50/80 dark:border-ink/15 dark:bg-canvas p-4">
               <div>
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold uppercase tracking-wider text-ink/60">
@@ -558,7 +558,7 @@ export function PreMarketIntelligenceCard() {
           {/* Middle Row: Global Macro Matrix & Pre-Market Checklist */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             {/* Global Macro Matrix (2 Cols) */}
-            <div className="rounded-xl border border-ink/10 bg-panel/40 p-4 lg:col-span-2">
+            <div className="rounded-xl border border-[#DDE5DF] bg-stone-50/80 dark:border-ink/15 dark:bg-canvas p-4 lg:col-span-2">
               <div className="flex items-center justify-between border-b border-ink/10 pb-2.5">
                 <span className="text-xs font-semibold uppercase tracking-wider text-ink/60">
                   Global Macro & Overnight Cues (FRED API Benchmark)
@@ -575,7 +575,7 @@ export function PreMarketIntelligenceCard() {
               </div>
 
               <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <div className="rounded-lg border border-ink/5 bg-canvas/40 p-2.5">
+                <div className="rounded-lg border border-[#DDE5DF] bg-white shadow-xs dark:border-ink/10 dark:bg-canvas p-2.5">
                   <span className="text-[10.5px] font-medium text-ink/60">US 10-Yr Yield</span>
                   <div className="mt-0.5 font-mono text-sm font-semibold text-ink">
                     {data.global_macro.us_10y_yield.toFixed(2)}%
@@ -586,7 +586,7 @@ export function PreMarketIntelligenceCard() {
                   </span>
                 </div>
 
-                <div className="rounded-lg border border-ink/5 bg-canvas/40 p-2.5">
+                <div className="rounded-lg border border-[#DDE5DF] bg-white shadow-xs dark:border-ink/10 dark:bg-canvas p-2.5">
                   <span className="text-[10.5px] font-medium text-ink/60">Brent Crude Oil</span>
                   <div className="mt-0.5 font-mono text-sm font-semibold text-ink">
                     ${data.global_macro.brent_crude.toFixed(2)}
@@ -601,7 +601,7 @@ export function PreMarketIntelligenceCard() {
                   </span>
                 </div>
 
-                <div className="rounded-lg border border-ink/5 bg-canvas/40 p-2.5">
+                <div className="rounded-lg border border-[#DDE5DF] bg-white shadow-xs dark:border-ink/10 dark:bg-canvas p-2.5">
                   <span className="text-[10.5px] font-medium text-ink/60">US Dollar Index (DXY)</span>
                   <div className="mt-0.5 font-mono text-sm font-semibold text-ink">
                     {data.global_macro.dxy_index.toFixed(2)}
@@ -616,7 +616,7 @@ export function PreMarketIntelligenceCard() {
                   </span>
                 </div>
 
-                <div className="rounded-lg border border-ink/5 bg-canvas/40 p-2.5">
+                <div className="rounded-lg border border-[#DDE5DF] bg-white shadow-xs dark:border-ink/10 dark:bg-canvas p-2.5">
                   <span className="text-[10.5px] font-medium text-ink/60">S&P 500 Futures</span>
                   <div className="mt-0.5 font-mono text-sm font-semibold text-ink">E-Mini</div>
                   <span
@@ -638,7 +638,7 @@ export function PreMarketIntelligenceCard() {
             </div>
 
             {/* Interactive Pre-Market Operational Checklist */}
-            <div className="flex flex-col justify-between rounded-xl border border-ink/10 bg-panel/40 p-4">
+            <div className="flex flex-col justify-between rounded-xl border border-[#DDE5DF] bg-stone-50/80 dark:border-ink/15 dark:bg-canvas p-4">
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="whitespace-nowrap text-xs font-semibold uppercase tracking-wider text-ink/60">
@@ -648,7 +648,7 @@ export function PreMarketIntelligenceCard() {
                     <button
                       type="button"
                       onClick={toggleHideDone}
-                      className={`rounded px-1.5 py-0.5 font-semibold transition ${hideDone ? 'bg-accent/15 text-accent' : 'text-ink/50 hover:text-ink'}`}
+                      className={`rounded px-1.5 py-0.5 font-semibold transition ${hideDone ? 'bg-accent/15 text-emerald-900 dark:text-emerald-400' : 'text-ink/50 hover:text-ink'}`}
                       title={hideDone ? 'Show all items' : 'Hide completed items'}
                     >
                       {hideDone ? 'Show All' : 'Hide Done'}
@@ -657,7 +657,7 @@ export function PreMarketIntelligenceCard() {
                     <button
                       type="button"
                       onClick={() => markAllChecklist(true)}
-                      className="text-accent hover:underline"
+                      className="text-emerald-900 dark:text-emerald-400 hover:underline"
                     >
                       All Done
                     </button>
@@ -698,14 +698,14 @@ export function PreMarketIntelligenceCard() {
                       return (
                         <div
                           key={item.id}
-                          className="group flex items-center gap-2 rounded-lg border border-ink/5 bg-canvas/40 p-2 transition hover:bg-canvas/70"
+                          className="group flex items-center gap-2 rounded-lg border border-[#DDE5DF] bg-white shadow-xs dark:border-ink/10 dark:bg-canvas p-2 transition hover:bg-canvas/70"
                         >
                           <label className="flex flex-1 cursor-pointer items-center gap-2 min-w-0">
                             <input
                               type="checkbox"
                               checked={checked}
                               onChange={() => toggleChecklist(item.id)}
-                              className="rounded border-ink/20 text-accent focus:ring-0 shrink-0"
+                              className="rounded border-ink/20 text-emerald-900 dark:text-emerald-400 focus:ring-0 shrink-0"
                             />
                             {isEditing ? (
                               <input
@@ -719,7 +719,7 @@ export function PreMarketIntelligenceCard() {
                                   if (e.key === 'Escape') { setEditingId(null); }
                                 }}
                                 maxLength={120}
-                                className="h-6 flex-1 min-w-0 rounded border border-accent/40 bg-canvas/80 px-1.5 text-xs text-ink focus:outline-none focus:border-accent"
+                                className="h-6 flex-1 min-w-0 rounded border border-emerald-500/30 bg-canvas/80 px-1.5 text-xs text-ink focus:outline-none focus:border-accent"
                                 onClick={(e) => e.preventDefault()}
                               />
                             ) : (
@@ -732,7 +732,7 @@ export function PreMarketIntelligenceCard() {
                             <button
                               type="button"
                               onClick={() => startEdit(item.id, item.label)}
-                              className="rounded p-0.5 text-ink/0 transition group-hover:text-ink/40 hover:!text-accent hover:bg-ink/10"
+                              className="rounded p-0.5 text-ink/0 transition group-hover:text-ink/40 hover:!text-emerald-900 dark:text-emerald-400 hover:bg-ink/10"
                               aria-label={`Rename ${item.label}`}
                               title="Rename"
                             >
@@ -766,7 +766,7 @@ export function PreMarketIntelligenceCard() {
                   <button
                     type="submit"
                     disabled={!newChecklistLabel.trim()}
-                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-accent/30 bg-accent/10 px-2.5 text-xs font-semibold text-accent transition hover:bg-accent/20 disabled:opacity-40"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-accent/30 bg-emerald-500/10 px-2.5 text-xs font-semibold text-emerald-900 dark:text-emerald-400 transition hover:bg-accent/20 disabled:opacity-40"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Add
@@ -783,7 +783,7 @@ export function PreMarketIntelligenceCard() {
                     <button
                       type="button"
                       onClick={restoreDefaults}
-                      className="flex items-center gap-0.5 text-ink/40 transition hover:text-accent"
+                      className="flex items-center gap-0.5 text-ink/40 transition hover:text-emerald-900 dark:text-emerald-400"
                       title="Restore original default items and labels"
                     >
                       <RotateCcw className="h-2.5 w-2.5" />

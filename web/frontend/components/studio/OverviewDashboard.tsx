@@ -376,9 +376,9 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
   const [isServerDefault, setIsServerDefault] = useState(false);
   const [publishingDefault, setPublishingDefault] = useState(false);
-  const [compressRuns, setCompressRuns] = useState(false);
-  const [compressVerdicts, setCompressVerdicts] = useState(false);
-  const [showSecondaryWidgets, setShowSecondaryWidgets] = useState(false);
+  const [compressRuns, setCompressRuns] = useState(true);
+  const [compressVerdicts, setCompressVerdicts] = useState(true);
+  const [showSecondaryWidgets, setShowSecondaryWidgets] = useState(true);
   const [lastUpdated, setLastUpdated] = useState<number | null>(null);
   const loadRequestRef = useRef(0);
 
@@ -523,7 +523,10 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
     setLoading(false);
   }, []);
 
+  const didMountRef = useRef(false);
   useEffect(() => {
+    if (didMountRef.current) return;
+    didMountRef.current = true;
     loadData();
   }, [loadData]);
 
@@ -601,7 +604,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
           'p-4 transition',
           isHalted
             ? 'border-rose-500/40 bg-rose-500/[0.08] dark:border-rose-500/30 dark:bg-rose-950/20'
-            : 'border-emerald-500/20 bg-emerald-500/[0.03] dark:border-emerald-500/20'
+            : '!border-[#DDE5DF] !bg-white shadow-sm dark:!border-ink/15 dark:!bg-canvas'
         )}
       >
         <div className="flex items-start justify-between">
@@ -964,6 +967,12 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
                         {ratio(sharpe, 2)}
                       </p>
                       <p className="text-[10px] text-ink/45"><span onClick={(e) => e.stopPropagation()}><MetricLabel metric="sharpe_ratio">Sharpe</MetricLabel></span></p>
+                      <div className="mt-1 ml-auto h-1 w-14 overflow-hidden rounded-full bg-ink/10">
+                        <div
+                          className={cn('h-full rounded-full', (ret ?? 0) >= 0 ? 'bg-emerald-500' : 'bg-rose-500')}
+                          style={{ width: `${Math.min(100, Math.max(8, Math.abs(ret ?? 0)))}%` }}
+                        />
+                      </div>
                     </div>
                   )}
                   <ArrowRight className="h-3.5 w-3.5 text-ink/30 transition group-hover:translate-x-0.5 group-hover:text-accent" />
@@ -1144,13 +1153,13 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
             {userRole && (
               <span className={cn(
                 'rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider',
-                userRole === 'owner' ? 'bg-accent/15 text-accent' : userRole === 'editor' ? 'bg-profit/15 text-profit' : 'bg-ink/10 text-ink/60'
+                userRole === 'owner' ? 'border border-emerald-500/35 bg-emerald-500/10 text-emerald-900 dark:text-emerald-300' : userRole === 'editor' ? 'bg-profit/15 text-profit' : 'bg-ink/10 text-ink/60'
               )}>
                 {userRole === 'viewer' ? 'Viewer (Read-Only)' : userRole}
               </span>
             )}
             {isSharedView && (
-              <span className="rounded-full bg-accent/20 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-accent animate-pulse">
+              <span className="rounded-full border border-[#DDE5DF] bg-stone-100 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-ink/75">
                 Shared View
               </span>
             )}

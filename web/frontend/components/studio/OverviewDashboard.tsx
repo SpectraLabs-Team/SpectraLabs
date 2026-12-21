@@ -800,7 +800,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
           <p className="text-xs text-ink/50">Direct shortcuts into research, risk, and data labs.</p>
         </div>
       </div>
-      <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      <div className="mt-4 grid grid-cols-2 gap-2.5">
         <button
           type="button"
           onClick={() => onTab('backtests')}

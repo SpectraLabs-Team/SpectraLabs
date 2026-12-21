@@ -293,7 +293,7 @@ export function CommonStrategiesModal({
                                 [p.name]: Number(e.target.value),
                               }))
                             }
-                            className="w-full accent-cyan-400"
+                            className="w-full accent-emerald-900"
                           />
                         </div>
                       );

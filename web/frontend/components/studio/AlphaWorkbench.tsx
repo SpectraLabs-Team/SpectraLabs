@@ -124,7 +124,9 @@ export function AlphaWorkbench() {
       setLoading(true);
       setError(null);
       const list = await listSignalTests();
-      setTests(list);
+      const clearedAt = Number(typeof window !== 'undefined' ? localStorage.getItem('spectra_alpha_cleared_at') || '0' : '0');
+      const filtered = clearedAt > 0 ? list.filter((t) => new Date(t.created_at).getTime() > clearedAt) : list;
+      setTests(filtered);
       if (selectLatest && list.length > 0) {
         selectTestId(list[0].id);
       } else if (selectedId && !list.some((item) => item.id === selectedId)) {

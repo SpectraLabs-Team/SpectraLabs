@@ -505,14 +505,15 @@ async fn fetch_yahoo_news(client: &reqwest::Client, query: &str, market_hint: &s
         } else {
             "Global".to_string()
         };
+        let summary = item.get("summary").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
         let has_primary = entities.iter().any(|e| e.role == "primary");
-        let sentiment = analyze_sentiment(&title, "", has_primary);
+        let sentiment = analyze_sentiment(&title, &summary, has_primary);
         let category = categorize_article(&title, "Equities");
 
         out.push(NewsArticle {
             id: uuid,
             title,
-            summary: String::new(),
+            summary,
             source: publisher,
             provider: "yahoo_finance".to_string(),
             url: link,
@@ -841,13 +842,29 @@ async fn get_market_articles(
                 raw.extend(r6);
             }
             _ => {
-                let (r1, r2, r3, r4, r5, r6) = tokio::join!(
+                let (r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12) = tokio::join!(
                     fetch_yahoo_news(&client, "AAPL", "US"),
                     fetch_yahoo_news(&client, "MSFT", "US"),
                     fetch_yahoo_news(&client, "NVDA", "US"),
                     fetch_yahoo_news(&client, "Reliance Industries", "India"),
                     fetch_yahoo_news(&client, "TCS", "India"),
+                    fetch_yahoo_news(&client, "SPY", "Global"),
+                    fetch_yahoo_news(&client, "GC=F", "Global"),
+                    fetch_yahoo_news(&client, "CL=F", "Global"),
+                    fetch_yahoo_news(&client, "EURUSD=X", "Global"),
                     fetch_finnhub_news(&client, None),
+                    fetch_rss_news(
+                        &client,
+                        "https://www.cnbc.com/id/100003114/device/rss/rss.html",
+                        "CNBC",
+                        "US",
+                    ),
+                    fetch_rss_news(
+                        &client,
+                        "https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms",
+                        "Economic Times",
+                        "India",
+                    ),
                 );
                 raw.extend(r1);
                 raw.extend(r2);
@@ -855,6 +872,12 @@ async fn get_market_articles(
                 raw.extend(r4);
                 raw.extend(r5);
                 raw.extend(r6);
+                raw.extend(r7);
+                raw.extend(r8);
+                raw.extend(r9);
+                raw.extend(r10);
+                raw.extend(r11);
+                raw.extend(r12);
             }
         }
     }
@@ -900,6 +923,7 @@ pub async fn providers_status() -> Response {
                 "name": "Yahoo Finance Market Search & Chart API",
                 "status": "active",
                 "delivery": "polling",
+                "last_fetch_ok": news_cache().read().is_ok_and(|g| !g.is_empty()),
                 "coverage": ["US Equities", "Indian Equities (NSE/BSE)", "Global Indices & Commodities"],
                 "note": "Active without additional API key; headlines and excerpts attributed to original publishers."
             },
@@ -908,6 +932,7 @@ pub async fn providers_status() -> Response {
                 "name": "Economic Times & CNBC RSS Feeds",
                 "status": "active",
                 "delivery": "polling",
+                "last_fetch_ok": news_cache().read().is_ok_and(|g| !g.is_empty()),
                 "coverage": ["Indian Markets (Economic Times)", "US Markets (CNBC)"],
                 "note": "Active live RSS fallback for regional market headlines."
             },

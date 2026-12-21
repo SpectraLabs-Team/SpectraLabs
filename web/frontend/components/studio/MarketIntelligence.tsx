@@ -76,6 +76,9 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   const [companyPage, setCompanyPage] = useState(1);
   const COMPANY_PAGE_SIZE = 10;
   const [autoRefresh, setAutoRefresh] = useState(false);
+  const [topicFilter, setTopicFilter] = useState<'all' | 'earnings' | 'ai' | 'macro' | 'ma'>('all');
+  const [briefCopied, setBriefCopied] = useState(false);
+  const [activeArticleIdx, setActiveArticleIdx] = useState<number>(-1);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [sentimentHistory, setSentimentHistory] = useState<
     { date: string; positive: number; neutral: number; negative: number; total: number; net_score: number }[]
@@ -107,6 +110,28 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   const [searchQuery, setSearchQuery] = useState('');
   searchQueryRef.current = searchQuery;
   const [articles, setArticles] = useState<NewsArticle[]>([]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || area !== 'pulse') return;
+      if (e.key === 'j') {
+        setActiveArticleIdx((prev) => Math.min(prev + 1, Math.min(9, articles.length - 1)));
+      } else if (e.key === 'k') {
+        setActiveArticleIdx((prev) => Math.max(prev - 1, 0));
+      } else if (e.key === 's' && activeArticleIdx >= 0) {
+        const target = articles[(page - 1) * 10 + activeArticleIdx];
+        if (target?.id) {
+          setSavedIds((prev) => (prev.includes(target.id) ? prev.filter((id) => id !== target.id) : [...prev, target.id]));
+        }
+      } else if (e.key === 'Enter' && activeArticleIdx >= 0) {
+        const target = articles[(page - 1) * 10 + activeArticleIdx];
+        if (target?.url) window.open(target.url, '_blank', 'noopener,noreferrer');
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [area, articles, activeArticleIdx, page]);
   const [retrievedAt, setRetrievedAt] = useState<string | null>(null);
   const [dedupedRemoved, setDedupedRemoved] = useState(0);
 
@@ -125,6 +150,32 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   const [companyInput, setCompanyInput] = useState('AAPL');
   const [companySearchResults, setCompanySearchResults] = useState<{ symbol: string; name?: string; exchange?: string }[]>([]);
   const [companyData, setCompanyData] = useState<CompanyIntelligenceResponse | null>(null);
+
+  useEffect(() => {
+    if (!companyData?.snapshot || companyData.snapshot.price == null) return;
+    try {
+      window.dispatchEvent(
+        new CustomEvent('mathvest:quote-updated', {
+          detail: {
+            symbol: companyData.symbol,
+            price: companyData.snapshot.price,
+            change_pct: companyData.snapshot.change_pct,
+          },
+        }),
+      );
+    } catch {}
+    setStocks((prev) =>
+      prev.map((s) =>
+        s.symbol === companyData.symbol
+          ? {
+              ...s,
+              price: companyData.snapshot?.price ?? s.price,
+              change_pct: companyData.snapshot?.change_pct ?? s.change_pct,
+            }
+          : s,
+      ),
+    );
+  }, [companyData]);
 
   // Corporate Events state
   const [eventsSymbol, setEventsSymbol] = useState('AAPL');
@@ -223,6 +274,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   useEffect(() => {
     if (!autoRefresh || area !== 'pulse') return;
     const id = window.setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       void loadTrending();
       void loadStocks();
     }, 60_000);
@@ -350,6 +402,16 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
     const latestScore = points[points.length - 1]?.score ?? 0;
     return { points, polyline, hasData, latestScore };
   }, [articles, sentimentHistory]);
+
+  const matchesTopic = (a: NewsArticle) => {
+    if (topicFilter === 'all') return true;
+    const text = `${a.title} ${a.summary}`.toLowerCase();
+    if (topicFilter === 'earnings') return /\b(earnings|eps|revenue|q[1-4]|guidance|profit|quarter)\b/.test(text);
+    if (topicFilter === 'ai') return /\b(ai|artificial intelligence|nvidia|nvda|chip|semiconductor|gpu|llm|openai)\b/.test(text);
+    if (topicFilter === 'macro') return /\b(fed|fomc|inflation|cpi|rate|treasury|gdp|rbi|central bank|macro)\b/.test(text);
+    if (topicFilter === 'ma') return /\b(acquire|acquisition|merger|buyout|deal|stake|m&a)\b/.test(text);
+    return true;
+  };
 
   const drillToCompany = (sym: string) => {
     setSearchResults([]);
@@ -562,13 +624,34 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
             ))}
           </div>
 
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(['all', 'earnings', 'ai', 'macro', 'ma'] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => {
+                  setTopicFilter(t);
+                  setPage(1);
+                }}
+                className={cn(
+                  'rounded-full px-2.5 py-0.5 text-[10.5px] font-medium transition',
+                  topicFilter === t
+                    ? 'bg-emerald-900 text-white dark:bg-emerald-500/25 dark:text-emerald-200'
+                    : 'border border-ink/15 bg-white text-ink/65 hover:text-ink dark:bg-canvas',
+                )}
+              >
+                {t === 'all' ? 'All Topics' : t === 'earnings' ? 'Earnings' : t === 'ai' ? 'AI & Semis' : t === 'macro' ? 'Macro / Fed' : 'M&A'}
+              </button>
+            ))}
+          </div>
+
           {loading && articles.length === 0 ? (
             <div className="space-y-3 rounded-2xl border border-[#DDE5DF] bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-canvas">
               {[0, 1, 2].map((i) => (
                 <div key={i} className="h-24 animate-pulse rounded-xl border border-ink/10 bg-ink/[0.04]" />
               ))}
             </div>
-          ) : articles.filter((a) => sentimentFilter === 'all' ? true : sentimentFilter === 'saved' ? savedIds.includes(a.id) : a.sentiment.label === sentimentFilter).length === 0 && !loading ? (
+          ) : articles.filter((a) => (sentimentFilter === 'all' ? true : sentimentFilter === 'saved' ? savedIds.includes(a.id) : a.sentiment.label === sentimentFilter) && matchesTopic(a)).length === 0 && !loading ? (
             <div className="rounded-xl border border-dashed border-ink/15 p-8 text-center text-xs text-ink/70">
               No articles matched your current filters. Try clearing the search query or selecting All Markets.
             </div>
@@ -576,13 +659,14 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
             <div className="rounded-2xl border border-[#DDE5DF] bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-canvas">
               <div className="space-y-3">
               {articles
-                .filter((a) => sentimentFilter === 'all' ? true : sentimentFilter === 'saved' ? savedIds.includes(a.id) : a.sentiment.label === sentimentFilter)
+                .filter((a) => (sentimentFilter === 'all' ? true : sentimentFilter === 'saved' ? savedIds.includes(a.id) : a.sentiment.label === sentimentFilter) && matchesTopic(a))
                 .slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
-                .map((art) => (
+                .map((art, idx) => (
                 <article
                   key={art.id}
                   className={cn(
                     'rounded-xl border p-4 transition dark:border-ink/10',
+                    activeArticleIdx === idx && 'ring-2 ring-emerald-500/40',
                     art.sentiment.label === 'positive'
                       ? 'border-emerald-300/70 bg-emerald-100/55 hover:bg-emerald-100/80 dark:bg-emerald-500/[0.06]'
                       : art.sentiment.label === 'negative'
@@ -661,7 +745,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               ))}
               </div>
               {(() => {
-                const filteredCount = articles.filter((a) => sentimentFilter === 'all' ? true : sentimentFilter === 'saved' ? savedIds.includes(a.id) : a.sentiment.label === sentimentFilter).length;
+                const filteredCount = articles.filter((a) => (sentimentFilter === 'all' ? true : sentimentFilter === 'saved' ? savedIds.includes(a.id) : a.sentiment.label === sentimentFilter) && matchesTopic(a)).length;
                 const totalPages = Math.max(1, Math.ceil(filteredCount / PAGE_SIZE));
                 if (totalPages <= 1) return null;
                 return (
@@ -699,7 +783,26 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
             <div className="rounded-xl border border-[#DDE5DF] bg-white dark:bg-canvas p-4 shadow-sm">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-ink/70">Market Sentiment</h3>
-                <span className="font-mono text-[11px] text-ink/65">{sentimentStats.total} articles</span>
+                <div className="flex items-center gap-2">
+                  {sentimentStats.total > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const topMovers = stocks.slice(0, 3).map((s) => `${s.symbol} (${s.mentions})`).join(', ') || 'None';
+                        const topHeadlines = articles.slice(0, 5).map((a) => `- [${a.title}](${a.url}) (${a.source})`).join('\n');
+                        const trendPct = `${sentimentSparkline.latestScore > 0 ? '+' : ''}${Math.round(sentimentSparkline.latestScore * 100)}%`;
+                        const md = `## Market Intelligence Brief\n- **Sentiment**: +${sentimentStats.positive} Pos / ${sentimentStats.neutral} Neu / -${sentimentStats.negative} Neg (${sentimentStats.total} articles)\n- **7-Day Trend**: ${trendPct}\n- **Top Movers**: ${topMovers}\n\n### Top Headlines\n${topHeadlines}`;
+                        void navigator.clipboard?.writeText(md);
+                        setBriefCopied(true);
+                        setTimeout(() => setBriefCopied(false), 2000);
+                      }}
+                      className="rounded border border-ink/15 px-1.5 py-0.5 text-[10px] font-medium text-ink/70 transition hover:bg-ink/[0.04] hover:text-ink"
+                    >
+                      {briefCopied ? '✓ Copied' : 'Copy Brief'}
+                    </button>
+                  )}
+                  <span className="font-mono text-[11px] text-ink/65">{sentimentStats.total} articles</span>
+                </div>
               </div>
               {sentimentStats.total > 0 ? (
                 <>
@@ -1177,6 +1280,22 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                                   {w.window_return_pct >= 0 ? '▲ +' : '▼ '}{w.window_return_pct.toFixed(2)}%
                                 </span>
                               ) : '—'}
+                              {w.window_return_pct !== null && w.sentiment !== 'neutral' && (
+                                <span
+                                  className={cn(
+                                    'ml-1.5 rounded px-1 py-0.5 text-[9.5px] font-medium',
+                                    (w.sentiment === 'positive' && w.window_return_pct >= 0) ||
+                                      (w.sentiment === 'negative' && w.window_return_pct < 0)
+                                      ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                                      : 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
+                                  )}
+                                >
+                                  {(w.sentiment === 'positive' && w.window_return_pct >= 0) ||
+                                  (w.sentiment === 'negative' && w.window_return_pct < 0)
+                                    ? 'Aligned'
+                                    : 'Divergent'}
+                                </span>
+                              )}
                             </td>
                             <td className="py-2.5 text-right font-mono text-ink/75">
                               {w.volume_ratio !== null ? `${w.volume_ratio.toFixed(2)}x` : '—'}
@@ -1342,7 +1461,18 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               {providers.providers.map((p) => (
                 <div key={p.id} className={cn('flex flex-wrap items-start justify-between gap-3 rounded-xl border p-3.5 text-xs shadow-sm dark:bg-canvas', p.status === 'active' ? 'border-emerald-300/70 bg-emerald-100/55 dark:border-emerald-500/30 dark:bg-emerald-500/[0.06]' : 'border-stone-200/80 bg-stone-100/90 dark:border-ink/15')}>
                   <div>
-                    <div className="font-semibold text-ink">{p.name}</div>
+                    <div className="flex items-center gap-1.5 font-semibold text-ink">
+                      {(p as { last_fetch_ok?: boolean }).last_fetch_ok !== undefined && (
+                        <span
+                          className={cn(
+                            'h-2 w-2 rounded-full',
+                            (p as { last_fetch_ok?: boolean }).last_fetch_ok ? 'bg-emerald-500' : 'bg-amber-500',
+                          )}
+                          title={(p as { last_fetch_ok?: boolean }).last_fetch_ok ? 'Last fetch succeeded' : 'No cached fetch yet'}
+                        />
+                      )}
+                      {p.name}
+                    </div>
                     <div className="mt-0.5 text-[11px] text-ink/60">{p.note}</div>
                     <div className="mt-1.5 flex flex-wrap gap-1">
                       {p.coverage.map((c) => (

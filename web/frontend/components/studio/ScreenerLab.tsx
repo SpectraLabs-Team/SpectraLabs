@@ -522,11 +522,13 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
             <Compass className="h-6 w-6 text-emerald-900 dark:text-emerald-400" />
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Watchlists & Stock Screener</h1>
             <span className="rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 text-[11px] font-mono font-medium text-emerald-900 dark:text-emerald-400">
-              Screener
+              {activeTab === 'watchlist' ? 'Watchlist' : 'Screener'}
             </span>
           </div>
           <p className="text-xs sm:text-sm text-ink/60 mt-1">
-            Filter, rank, and export candidate symbols across multi-factor technicals and point-in-time fundamentals.
+            {activeTab === 'watchlist'
+              ? 'Track, sort, and organize your saved symbols across global equities, crypto, ETFs, and commodities.'
+              : 'Filter, rank, and export candidate symbols across multi-factor technicals and point-in-time fundamentals.'}
           </p>
         </div>
 
@@ -538,7 +540,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
               onClick={() => setActiveTab('screener')}
               className={cn(
                 'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition',
-                activeTab === 'screener' ? 'bg-emerald-900 text-white' : 'text-ink/70 hover:text-ink'
+                activeTab === 'screener' ? 'bg-ink text-white' : 'text-ink/70 hover:text-ink'
               )}
             >
               <Sliders className="h-3.5 w-3.5" /> Screener
@@ -548,7 +550,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
               onClick={() => setActiveTab('watchlist')}
               className={cn(
                 'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition',
-                activeTab === 'watchlist' ? 'bg-emerald-900 text-white' : 'text-ink/70 hover:text-ink'
+                activeTab === 'watchlist' ? 'bg-ink text-white' : 'text-ink/70 hover:text-ink'
               )}
             >
               <Star className="h-3.5 w-3.5" /> Watchlist ({watchlist.length})
@@ -1184,7 +1186,12 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                     onDragStart={() => setDraggedSymbol(asset.symbol)}
                     onDragOver={(e) => e.preventDefault()}
                     onDrop={() => reorderWatchlist(asset.symbol)}
-                    className="flex items-center justify-between p-3 rounded-xl border border-[#DDE5DF] bg-white hover:border-emerald-900/25 transition"
+                    onClick={() => onNavigateTab?.('research')}
+                    title={onNavigateTab ? `Open ${asset.symbol} in Company Research` : undefined}
+                    className={cn(
+                      'flex items-center justify-between p-3 rounded-xl border border-[#DDE5DF] bg-white hover:border-emerald-900/25 transition',
+                      onNavigateTab && 'cursor-pointer'
+                    )}
                   >
                     <div>
                       <div className="flex items-center gap-2">
@@ -1212,7 +1219,10 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
-                        onClick={() => toggleWatchlistSymbol(asset.symbol)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleWatchlistSymbol(asset.symbol);
+                        }}
                         className={cn(
                           'p-2 rounded-lg transition',
                           isStarred ? 'text-amber-400 hover:text-amber-300' : 'text-ink/30 hover:text-ink'

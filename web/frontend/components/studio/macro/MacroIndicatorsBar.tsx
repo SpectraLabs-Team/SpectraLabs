@@ -75,6 +75,7 @@ export function MacroIndicatorsBar({ onOpenMatrix, onSelectTicker }: MacroIndica
   const [items, setItems] = useState<MacroSeriesItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
+  const [synced, setSynced] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
@@ -105,6 +106,8 @@ export function MacroIndicatorsBar({ onOpenMatrix, onSelectTicker }: MacroIndica
       // keep existing
     } finally {
       setSyncing(false);
+      setSynced(true);
+      setTimeout(() => setSynced(false), 1500);
     }
   };
 
@@ -230,7 +233,7 @@ export function MacroIndicatorsBar({ onOpenMatrix, onSelectTicker }: MacroIndica
           title="Sync latest public FRED observations"
         >
           <RefreshCw className={`h-3 w-3 ${syncing ? 'animate-spin' : ''}`} />
-          <span className="hidden sm:inline">{syncing ? 'Syncing...' : 'FRED Sync'}</span>
+          <span className="hidden sm:inline">{syncing ? 'Syncing...' : synced ? 'Synced' : 'FRED Sync'}</span>
         </button>
       </div>
     </div>

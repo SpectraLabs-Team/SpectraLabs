@@ -1046,7 +1046,7 @@ export function StrategyStudio() {
       {/* Sub-tab 2: Version History */}
       {activeSubTab === 'history' && (
         <div className="space-y-4">
-          <div className="overflow-hidden rounded-xl border border-ink/10 bg-white/60 shadow-sm dark:bg-ink/[0.02]">
+          <div className="overflow-x-auto rounded-xl border border-ink/10 bg-white/60 shadow-sm dark:bg-ink/[0.02]">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-ink/10 bg-ink/[0.03] text-[11px] font-semibold uppercase tracking-wider text-ink/60">
                 <tr>

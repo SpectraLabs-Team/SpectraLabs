@@ -592,7 +592,7 @@ export function StrategyStudio() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 border-t border-[#DDE5DF] dark:border-ink/10 pt-3">
             {isReadOnly && (
               <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-600 dark:text-amber-400">
                 Shared · Read-only (Viewer)
@@ -679,11 +679,11 @@ export function StrategyStudio() {
       </GlassCard>
 
       {/* Sub-tabs: Code Editor | Versions & History | Diff Inspector | Parameter Presets */}
-      <div className="flex border-b border-ink/10">
+      <div className="flex overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border-b border-ink/10">
         <button
           type="button"
           onClick={() => setActiveSubTab('code')}
-          className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
+          className={`flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
             activeSubTab === 'code'
               ? 'border-emerald-900 text-emerald-900 dark:text-emerald-400'
               : 'border-transparent text-ink/60 hover:text-ink'
@@ -694,7 +694,7 @@ export function StrategyStudio() {
         <button
           type="button"
           onClick={() => setActiveSubTab('history')}
-          className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
+          className={`flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
             activeSubTab === 'history'
               ? 'border-emerald-900 text-emerald-900 dark:text-emerald-400'
               : 'border-transparent text-ink/60 hover:text-ink'
@@ -708,7 +708,7 @@ export function StrategyStudio() {
             setActiveSubTab('diff');
             handleFetchDiff();
           }}
-          className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
+          className={`flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
             activeSubTab === 'diff'
               ? 'border-emerald-900 text-emerald-900 dark:text-emerald-400'
               : 'border-transparent text-ink/60 hover:text-ink'
@@ -719,7 +719,7 @@ export function StrategyStudio() {
         <button
           type="button"
           onClick={() => setActiveSubTab('presets')}
-          className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
+          className={`flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
             activeSubTab === 'presets'
               ? 'border-emerald-900 text-emerald-900 dark:text-emerald-400'
               : 'border-transparent text-ink/60 hover:text-ink'

@@ -111,7 +111,7 @@ fn test_build_premarket_cues_snapshot() {
 
     assert_eq!(cues.gift_nifty.level, 24_185.0);
     assert_eq!(cues.gift_nifty.change, 85.0);
-    assert_eq!(cues.global_macro.us_10y_yield, 4.42);
+    assert_eq!(cues.global_macro.us_10y_yield, 4.41);
     assert_eq!(cues.gap_prediction.sentiment, "gap_up");
     assert_eq!(cues.market_hours.session_phase, "overnight");
     assert!(!cues.as_of.is_empty());

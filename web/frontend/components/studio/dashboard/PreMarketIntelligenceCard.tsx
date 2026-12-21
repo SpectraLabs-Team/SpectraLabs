@@ -568,7 +568,7 @@ export function PreMarketIntelligenceCard() {
                 <button
                   type="button"
                   onClick={() => setShowMacroMatrix(true)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/30 bg-sky-500/10 px-2 py-1 text-[11px] font-semibold text-sky-400 hover:bg-sky-500/20 transition"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-900 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:opacity-90 dark:bg-emerald-500/25 dark:text-emerald-200"
                   title="Open Global Macro Sensitivity Matrix"
                 >
                   <Layers className="h-3 w-3" />

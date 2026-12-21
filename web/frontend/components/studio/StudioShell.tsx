@@ -89,7 +89,7 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
         </Link>
       </div>
 
-      <div className="flex-1 space-y-5 overflow-y-auto p-3">
+      <div className="flex-1 space-y-5 overflow-y-auto p-3 pb-6">
         {/* Profile → Account page */}
         <Link
           href="/account"
@@ -174,7 +174,7 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
             />
           </div>
         ) : (
-          <div className="flex justify-center" title="Paper trading (simulated)">
+          <div className="flex justify-center" title="Paper trading (simulated) · Engine online">
             <span className="h-2.5 w-2.5 rounded-full bg-profit shadow-[0_0_8px_rgb(var(--profit))]" />
           </div>
         )}
@@ -637,7 +637,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
         <AnimatePresence>
           {customizeOpen && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-              <div className="max-h-[88vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-ink/15 bg-white dark:bg-panel p-6 shadow-2xl">
+              <div role="dialog" aria-modal="true" className="max-h-[88vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-panel p-6 shadow-2xl">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h2 className="text-lg font-bold text-ink">Customize Workspace</h2>

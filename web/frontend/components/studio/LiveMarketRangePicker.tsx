@@ -70,7 +70,7 @@ export function LiveMarketRangePicker({
 
   return (
     <div
-      className={`rounded-xl border border-[#DDE5DF] bg-white ${
+      className={`rounded-xl border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel ${
         compact ? 'p-2.5' : 'p-3'
       }`}
     >

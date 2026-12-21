@@ -738,7 +738,7 @@ export function AlphaWorkbench() {
                       className={cn(
                         'num font-mono text-xs font-semibold px-2 py-0.5 rounded-md',
                         selectedTest.tests_run_count > 5
-                          ? 'bg-amber-500/10 text-amber-500 border border-amber-500/30'
+                          ? 'bg-amber-500/10 text-rose-700 border border-amber-500/30'
                           : 'bg-ink/[0.05] text-ink/80',
                       )}
                     >

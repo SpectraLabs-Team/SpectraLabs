@@ -1158,7 +1158,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
                   <div className="flex items-center gap-2">
                     <span className={cn(
                       'rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase',
-                      v.side.toLowerCase() === 'buy' ? 'bg-profit/15 text-profit' : 'bg-loss/15 text-loss'
+                      v.side.toLowerCase() === 'buy' ? 'bg-emerald-900 text-white dark:bg-emerald-500/25 dark:text-emerald-200' : 'bg-loss/15 text-loss'
                     )}>
                       {v.side}
                     </span>

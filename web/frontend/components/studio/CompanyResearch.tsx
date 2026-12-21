@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { AlertTriangle, Building2, CheckCircle2, CircleSlash, Download, Search, XCircle } from 'lucide-react';
 import { ApiError } from '@/lib/api';
 import { CURATED_WATCHLIST_ITEMS } from '@/lib/marketStatus';
@@ -168,8 +168,13 @@ export function CompanyResearch() {
   };
 
   // Auto-open AAPL on first render as a convenience; errors show proper messages.
+  const didMountRef = useRef(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { void openCompany('AAPL'); }, []);
+  useEffect(() => {
+    if (didMountRef.current) return;
+    didMountRef.current = true;
+    void openCompany('AAPL');
+  }, []);
 
   const exportCsv = () => {
     if (!profile) return;
@@ -477,7 +482,7 @@ export function CompanyResearch() {
               {peers ? peerSelectionLabel(peers) : 'Empty: companies loaded in this workspace with the same SIC industry. Or list your own.'}
             </p>
             {peersError && <p className="mt-3 text-sm text-rose-500">{peersError}</p>}
-            {peers && <PeerTable peers={peers} />}
+            {peers && <PeerTable peers={peers} period={profile.period} />}
           </GlassCard>
 
           <GlassCard data-tour="research-search" className="relative z-10 overflow-visible !bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-5">
@@ -775,7 +780,7 @@ function Scorecard({ profile }: { profile: ProfileView }) {
   );
 }
 
-function PeerTable({ peers }: { peers: PeersView }) {
+function PeerTable({ peers, period }: { peers: PeersView; period?: string }) {
   const columns = peers.rows.find((r) => r.status === 'ok')?.ratios ?? [];
   return (
     <div className="mt-4 overflow-x-auto">
@@ -796,7 +801,7 @@ function PeerTable({ peers }: { peers: PeersView }) {
             <tr key={row.symbol} className={cn('border-t border-ink/[0.06]', row.symbol === peers.symbol && 'bg-emerald-600/[0.05]')}>
               <td className="sticky left-0 z-10 bg-white dark:bg-canvas py-2 pr-3">
                 <p className="font-mono font-semibold text-ink">{row.symbol}</p>
-                <p className="text-[11px] text-ink/45">{row.status === 'no_data' ? 'No data' : row.period}</p>
+                <p className="text-[11px] text-ink/45">{row.status === 'no_data' ? 'No data' : (period || row.period)}</p>
               </td>
               {columns.map((c) => (
                 <td key={c.key} className="py-2 pr-3 text-right font-mono">

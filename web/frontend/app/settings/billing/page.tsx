@@ -562,7 +562,7 @@ export default function BillingSettingsPage() {
                         <button
                           type="button"
                           disabled
-                          className="w-full rounded-xl border border-[#DDE5DF] dark:border-ink/10 bg-ink/[0.03] py-2.5 text-xs font-semibold text-ink/60"
+                          className="w-full rounded-xl border border-[#DDE5DF] dark:border-ink/15 bg-ink/[0.06] py-2.5 text-xs font-semibold text-ink/70 cursor-default"
                         >
                           Default Tier
                         </button>

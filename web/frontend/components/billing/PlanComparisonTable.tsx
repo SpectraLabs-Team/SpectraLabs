@@ -17,6 +17,7 @@ export function PlanComparisonTable({
   onUpgrade,
   annual,
 }: PlanComparisonTableProps) {
+  const [selectedTier, setSelectedTier] = useState<PlanTier>(currentTier);
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({
     'Computation & Engine Limits': true,
     'Market Data & Feeds': true,
@@ -134,12 +135,12 @@ export function PlanComparisonTable({
                             )}
                           </div>
                         </td>
-                        <td className="py-3 px-4 text-center">{renderValue(row.free)}</td>
+                        <td className="py-3 px-4 text-center">{renderValue(row.free, selectedTier === 'free')}</td>
                         <td className="py-3 px-4 text-center bg-emerald-50/40 border-x border-emerald-900/20 font-medium">
-                          {renderValue(row.plus, true)}
+                          {renderValue(row.plus, selectedTier === 'plus')}
                         </td>
-                        <td className="py-3 px-4 text-center">{renderValue(row.pro)}</td>
-                        <td className="py-3 px-4 text-center">{renderValue(row.institutional)}</td>
+                        <td className="py-3 px-4 text-center">{renderValue(row.pro, selectedTier === 'pro')}</td>
+                        <td className="py-3 px-4 text-center">{renderValue(row.institutional, selectedTier === 'institutional')}</td>
                       </tr>
                     ))}
                 </React.Fragment>

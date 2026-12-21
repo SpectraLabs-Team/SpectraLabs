@@ -234,7 +234,7 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
       <div className="rounded-xl border border-ink/10 bg-canvas/80 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent/10 text-accent border border-accent/20">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/10 text-accent border border-emerald-500/20">
               <Globe className="h-5 w-5" />
             </div>
             <div>
@@ -288,7 +288,7 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
                 setSimYieldDeltaBps(newsAnalysis.macroShocks.yieldBps);
                 setSimDxyDeltaPct(newsAnalysis.macroShocks.dxyPct);
               }}
-              className="rounded bg-accent/15 px-2.5 py-1 text-[10.5px] font-semibold text-accent hover:bg-accent/25 transition"
+              className="rounded bg-emerald-500/15 px-2.5 py-1 text-[10.5px] font-semibold text-accent hover:bg-accent/25 transition"
             >
               Apply Shock to Matrix
             </button>
@@ -300,7 +300,7 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
             value={newsHeadline}
             onChange={(e) => setNewsHeadline(e.target.value)}
             placeholder="Paste a market news headline (e.g. OPEC cuts oil supply, Fed signals rate cut, AI chip boom)..."
-            className="flex-1 rounded-lg border border-ink/15 bg-panel px-3 py-1.5 text-xs text-ink placeholder:text-ink/40 focus:border-accent focus:outline-none"
+            className="flex-1 rounded-lg border border-ink/15 bg-panel px-3 py-1.5 text-xs text-ink placeholder:text-ink/40 focus:border-emerald-500 focus:outline-none"
           />
         </div>
         <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
@@ -310,7 +310,7 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
               key={ex}
               type="button"
               onClick={() => setNewsHeadline(ex)}
-              className="rounded border border-ink/10 bg-ink/[0.03] px-2 py-0.5 text-ink/70 hover:border-accent/40 hover:text-ink transition"
+              className="rounded border border-ink/10 bg-ink/[0.03] px-2 py-0.5 text-ink/70 hover:border-emerald-500/40 hover:text-ink transition"
             >
               {ex.slice(0, 40)}...
             </button>
@@ -498,7 +498,7 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
               onClick={() => setSelectedSector(sec)}
               className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
                 selectedSector === sec
-                  ? 'bg-accent/20 text-accent border border-accent/30'
+                  ? 'bg-emerald-900 text-white border border-emerald-500/30'
                   : 'bg-canvas/50 text-ink-muted hover:text-ink border border-ink/5'
               }`}
             >
@@ -514,7 +514,7 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
                 placeholder="Search ticker or sector..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="h-8 w-52 rounded-lg border border-ink/10 bg-canvas/60 pl-8 pr-2.5 text-[11.5px] text-ink placeholder:text-ink-muted focus:border-accent/40 focus:outline-none"
+                className="h-8 w-52 rounded-lg border border-ink/10 bg-canvas/60 pl-8 pr-2.5 text-[11.5px] text-ink placeholder:text-ink-muted focus:border-emerald-500/40 focus:outline-none"
               />
             </div>
             <span className="font-mono text-[11px] text-ink-muted">{simulatedImpactRows.length === 1 ? '1 stock' : `${simulatedImpactRows.length} stocks`}</span>

@@ -354,12 +354,12 @@ export function AlphaWorkbench() {
         aria-label="Research only disclaimer"
         className="flex items-start gap-2.5 rounded-xl border border-[#DDE5DF] bg-white px-3.5 py-2.5 text-[11.5px] leading-relaxed text-ink/75 shadow-xs"
       >
-        <FlaskConical className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-900 dark:text-emerald-400" aria-hidden />
+        <FlaskConical className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600" aria-hidden />
         <p className="min-w-0">
-          <span className="mr-2 inline-flex items-center rounded bg-ink px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-white">
+          <span className="mr-2 inline-flex items-center rounded border border-rose-200 bg-rose-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-rose-700">
             RESEARCH ONLY, NOT A PREDICTION
           </span>
-          Evaluates historical predictive power via Information Coefficients and decay half-life. Past statistical correlation does not predict future market returns.
+          Evaluates historical IC and decay half-life. Past correlation does not predict future returns.
         </p>
       </div>
 

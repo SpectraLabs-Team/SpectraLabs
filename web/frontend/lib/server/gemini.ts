@@ -108,14 +108,23 @@ export async function callGemini(options: GeminiCallOptions): Promise<GeminiCall
 
   const url = `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent`;
 
-  try {
+  const doRequest = async (includeSearch: boolean): Promise<GeminiCallResult> => {
+    const reqBody: Record<string, unknown> = {
+      ...body,
+    };
+    if (includeSearch) {
+      reqBody.tools = [{ google_search: {} }];
+    } else {
+      delete reqBody.tools;
+    }
+
     const res = await fetch(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'x-goog-api-key': apiKey,
       },
-      body: JSON.stringify(body),
+      body: JSON.stringify(reqBody),
       signal: controller.signal,
     });
 
@@ -157,6 +166,19 @@ export async function callGemini(options: GeminiCallOptions): Promise<GeminiCall
     }
 
     return { text, model, sources };
+  };
+
+  try {
+    try {
+      return await doRequest(Boolean(options.useGoogleSearch));
+    } catch (err) {
+      // If Google Search grounding fails (e.g. unsupported on model/tier or quota), retry once without it.
+      if (options.useGoogleSearch && err instanceof GeminiError && err.code === 'upstream_error') {
+        console.warn('[gemini] Retrying without google_search grounding:', err.message);
+        return await doRequest(false);
+      }
+      throw err;
+    }
   } catch (err) {
     if (err instanceof GeminiError) throw err;
     if (err instanceof Error && err.name === 'AbortError') {

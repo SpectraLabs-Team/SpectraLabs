@@ -76,6 +76,12 @@ export function MacroIndicatorsBar({ onOpenMatrix, onSelectTicker }: MacroIndica
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [synced, setSynced] = useState(false);
+  const [tabHidden, setTabHidden] = useState(false);
+  useEffect(() => {
+    const onVis = () => setTabHidden(document.hidden);
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
   const [error, setError] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {

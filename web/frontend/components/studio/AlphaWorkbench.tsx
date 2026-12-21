@@ -352,7 +352,7 @@ export function AlphaWorkbench() {
       <div
         role="note"
         aria-label="Research only disclaimer"
-        className="flex items-start gap-2.5 rounded-xl border border-[#DDE5DF] bg-white px-3.5 py-2.5 text-[11.5px] leading-relaxed text-ink/75 shadow-xs"
+        className="flex items-start gap-2.5 rounded-xl border border-rose-200/80 bg-rose-50/40 px-3.5 py-2.5 text-[11.5px] leading-relaxed text-ink/75 shadow-xs"
       >
         <FlaskConical className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600" aria-hidden />
         <p className="min-w-0">

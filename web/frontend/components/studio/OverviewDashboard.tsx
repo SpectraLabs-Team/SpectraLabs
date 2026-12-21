@@ -941,7 +941,13 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
               >
                 <div className="min-w-0 flex-1 pr-3">
                   <div className="flex items-center gap-2">
-                    <StatusBadge status={r.status} cancelling={r.cancel_requested} />
+                    {r.status === 'succeeded' ? (
+                      <span className="rounded-full bg-emerald-900 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-white dark:bg-emerald-500/25 dark:text-emerald-200">
+                        SUCCEEDED
+                      </span>
+                    ) : (
+                      <StatusBadge status={r.status} cancelling={r.cancel_requested} />
+                    )}
                     <span className="truncate font-sans text-xs font-semibold text-ink group-hover:text-emerald-900 dark:text-emerald-400">
                       {stratName}
                     </span>

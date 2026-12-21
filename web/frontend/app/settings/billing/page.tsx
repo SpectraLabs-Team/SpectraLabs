@@ -309,8 +309,14 @@ export default function BillingSettingsPage() {
               <div className="shrink-0 whitespace-nowrap rounded-xl border border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-panel px-4 py-2 text-right">
                 <p className="text-[11px] font-medium text-ink/50 uppercase tracking-wider">Active Plan</p>
                 <div className="flex items-center gap-2">
-                  <span className="font-semibold text-emerald-900 dark:text-emerald-400 capitalize">{currentTier} Tier</span>
-                  <span className={`inline-block h-2 w-2 rounded-full ${subscription?.status === 'active' ? 'bg-emerald-500' : 'bg-emerald-600'}`} />
+                  {loading ? (
+                    <span className="inline-block h-4 w-20 animate-pulse rounded bg-ink/10" />
+                  ) : (
+                    <>
+                      <span className="font-semibold text-emerald-900 dark:text-emerald-400 capitalize">{currentTier} Tier</span>
+                      <span className={`inline-block h-2 w-2 rounded-full ${subscription?.status === 'active' ? 'bg-emerald-500' : 'bg-emerald-600'}`} />
+                    </>
+                  )}
                 </div>
               </div>
             </div>

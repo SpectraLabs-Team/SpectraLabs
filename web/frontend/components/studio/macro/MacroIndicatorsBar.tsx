@@ -226,11 +226,11 @@ export function MacroIndicatorsBar({ onOpenMatrix, onSelectTicker }: MacroIndica
           type="button"
           onClick={handleSync}
           disabled={syncing}
-          className="flex items-center gap-1 rounded border border-ink/10 bg-canvas/70 px-1.5 py-0.5 text-[10.5px] text-ink-muted hover:text-ink hover:border-ink/20 transition-colors"
+          className="flex items-center gap-1 rounded border border-[#DDE5DF] bg-white px-2 py-0.5 text-[10.5px] font-medium text-ink/75 hover:text-emerald-900 hover:border-emerald-900/30 transition-colors disabled:opacity-50"
           title="Sync latest public FRED observations"
         >
           <RefreshCw className={`h-3 w-3 ${syncing ? 'animate-spin' : ''}`} />
-          <span className="hidden sm:inline">FRED Sync</span>
+          <span className="hidden sm:inline">{syncing ? 'Syncing...' : 'FRED Sync'}</span>
         </button>
       </div>
     </div>

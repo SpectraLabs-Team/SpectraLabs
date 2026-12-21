@@ -114,7 +114,7 @@ function ShareLayoutModal({
       >
         <div className="flex items-center justify-between border-b border-ink/[0.08] px-6 py-4">
           <div className="flex items-center gap-2">
-            <Share2 className="h-4 w-4 text-accent" />
+            <Share2 className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
             <h2 id="share-layout-title" className="text-sm font-semibold text-ink">
               Share Dashboard View
             </h2>
@@ -144,7 +144,7 @@ function ShareLayoutModal({
                   type="checkbox"
                   checked={readOnlyMode}
                   onChange={(e) => setReadOnlyMode(e.target.checked)}
-                  className="rounded border-ink/20 text-accent focus:ring-accent/30 h-3.5 w-3.5"
+                  className="rounded border-ink/20 text-emerald-900 dark:text-emerald-400 focus:ring-accent/30 h-3.5 w-3.5"
                 />
                 <span>Read-Only mode</span>
               </label>
@@ -166,7 +166,7 @@ function ShareLayoutModal({
               </button>
             </div>
             {readOnlyMode && (
-              <p className="text-[11px] text-accent/90">
+              <p className="text-[11px] text-emerald-900 dark:text-emerald-400/90">
                 🔒 Locks layout customization for recipients opening this link.
               </p>
             )}
@@ -174,7 +174,7 @@ function ShareLayoutModal({
 
           <div className="rounded-xl border border-[#DDE5DF] bg-white p-3 text-xs space-y-2 shadow-sm dark:border-ink/15 dark:bg-canvas">
             <div className="flex items-center gap-2 text-ink/80 font-medium">
-              <Users className="h-3.5 w-3.5 text-accent" />
+              <Users className="h-3.5 w-3.5 text-emerald-900 dark:text-emerald-400" />
               <span>Workspace & Role Access</span>
             </div>
             <ul className="list-disc list-inside space-y-1 text-[11px] text-ink/55 pl-1">
@@ -238,7 +238,7 @@ function CustomizeLayoutModal({
       >
         <div className="flex items-center justify-between border-b border-ink/[0.08] px-6 py-4">
           <div className="flex items-center gap-2">
-            <SlidersHorizontal className="h-4 w-4 text-accent" />
+            <SlidersHorizontal className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
             <h2 id="customize-layout-title" className="text-sm font-semibold text-ink">
               Customize Overview Layout
             </h2>
@@ -308,7 +308,7 @@ function CustomizeLayoutModal({
                     className={cn(
                       'inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition',
                       item.visible
-                        ? 'border-accent/30 bg-accent/10 text-accent hover:bg-accent/20'
+                        ? 'border-accent/30 bg-accent/10 text-emerald-900 dark:text-emerald-400 hover:bg-accent/20'
                         : 'border-ink/10 bg-ink/5 text-ink/40 hover:bg-ink/10 hover:text-ink'
                     )}
                   >
@@ -336,7 +336,7 @@ function CustomizeLayoutModal({
                 type="button"
                 onClick={onPublishDefault}
                 disabled={publishingDefault}
-                className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-accent hover:border-accent/40"
+                className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-900 dark:text-emerald-400 hover:border-accent/40"
                 title="Save this layout as the workspace-wide default for all members"
               >
                 <Globe className="h-3.5 w-3.5" />
@@ -652,7 +652,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
           <span className="font-mono text-[10px] uppercase tracking-wider text-ink/50">
             Backtests
           </span>
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent/15 text-accent">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent/15 text-emerald-900 dark:text-emerald-400">
             <LineChart className="h-4 w-4" />
           </div>
         </div>
@@ -715,7 +715,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
       <div className="flex items-start justify-between gap-4 border-b border-ink/[0.06] px-5 py-4">
         <div>
           <div className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-accent" />
+            <ShieldCheck className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
             <h2 className="text-sm font-semibold text-ink">
               Live Risk Limits &amp; Breaches{(metrics?.gross_exposure ?? 0) === 0 ? ' · Paper Book' : ''}
             </h2>
@@ -746,7 +746,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
         <button
           type="button"
           onClick={() => onTab('risk-center')}
-          className="shrink-0 whitespace-nowrap text-xs font-medium text-accent hover:underline"
+          className="shrink-0 whitespace-nowrap text-xs font-medium text-emerald-900 dark:text-emerald-400 hover:underline"
         >
           Manage Limits in Risk Center <ArrowRight className="inline h-3 w-3" />
         </button>
@@ -808,7 +808,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
       <div className="flex items-center justify-between border-b border-ink/[0.06] pb-3.5">
         <div>
           <h2 className="text-sm font-semibold text-ink flex items-center gap-2">
-            <Zap className="h-4 w-4 text-accent" /> Quick Actions & Launchpads
+            <Zap className="h-4 w-4 text-emerald-900 dark:text-emerald-400" /> Quick Actions & Launchpads
           </h2>
           <p className="text-xs text-ink/50">Direct shortcuts into research, risk, and data labs.</p>
         </div>
@@ -825,7 +825,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
           title={canRun ? 'Run strategy on datasets' : 'Viewer role has read-only access'}
         >
           <div className="flex items-center justify-between w-full">
-            <LineChart className="h-4 w-4 text-accent" />
+            <LineChart className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
             {!canRun && <Lock className="h-3 w-3 text-ink/40" />}
           </div>
           <span className="text-xs font-semibold text-ink">New Backtest</span>
@@ -848,7 +848,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
           onClick={() => onTab('registry')}
           className="flex flex-col items-start gap-1 rounded-xl border border-[#DDE5DF] bg-white p-3 text-left shadow-sm transition hover:border-accent/40 hover:bg-accent/[0.05] dark:border-ink/15 dark:bg-canvas"
         >
-          <Beaker className="h-4 w-4 text-accent" />
+          <Beaker className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
           <span className="text-xs font-semibold text-ink">Experiment Registry</span>
           <span className="text-[10.5px] text-ink/45">Hypotheses & lineage</span>
         </button>
@@ -857,7 +857,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
           onClick={() => onTab('data')}
           className="flex flex-col items-start gap-1 rounded-xl border border-[#DDE5DF] bg-white p-3 text-left shadow-sm transition hover:border-accent/40 hover:bg-accent/[0.05] dark:border-ink/15 dark:bg-canvas"
         >
-          <Database className="h-4 w-4 text-accent" />
+          <Database className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
           <span className="text-xs font-semibold text-ink">Data Lab</span>
           <span className="text-[10.5px] text-ink/45">Market datasets & versions</span>
         </button>
@@ -886,7 +886,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
           <button
             type="button"
             onClick={() => onTab('backtests')}
-            className="text-xs font-medium text-accent hover:underline"
+            className="text-xs font-medium text-emerald-900 dark:text-emerald-400 hover:underline"
           >
             View all <ArrowRight className="inline h-3 w-3" />
           </button>
@@ -895,7 +895,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
 
       {loading && runs.length === 0 ? (
         <div className="flex h-48 items-center justify-center">
-          <Spinner className="h-5 w-5 text-accent" />
+          <Spinner className="h-5 w-5 text-emerald-900 dark:text-emerald-400" />
         </div>
       ) : runs.length === 0 ? (
         <div className="flex h-48 flex-col items-center justify-center gap-2 p-6 text-center text-xs text-ink/50">
@@ -930,7 +930,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
                 <div className="min-w-0 flex-1 pr-3">
                   <div className="flex items-center gap-2">
                     <StatusBadge status={r.status} cancelling={r.cancel_requested} />
-                    <span className="truncate font-sans text-xs font-semibold text-ink group-hover:text-accent">
+                    <span className="truncate font-sans text-xs font-semibold text-ink group-hover:text-emerald-900 dark:text-emerald-400">
                       {stratName}
                     </span>
                   </div>
@@ -958,7 +958,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
                             }
                             onTab('backtests');
                           }}
-                          className="inline-flex items-center gap-1 rounded bg-accent/10 px-1.5 py-0.5 font-mono text-[10.5px] text-accent transition hover:bg-accent/20"
+                          className="inline-flex items-center gap-1 rounded bg-accent/10 px-1.5 py-0.5 font-mono text-[10.5px] text-emerald-900 dark:text-emerald-400 transition hover:bg-accent/20"
                         >
                           <Beaker className="h-2.5 w-2.5" />
                           <span>run {r.run_id.slice(0, 12)}</span>
@@ -1009,7 +1009,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
                       </div>
                     </div>
                   )}
-                  <ArrowRight className="h-3.5 w-3.5 text-ink/30 transition group-hover:translate-x-0.5 group-hover:text-accent" />
+                  <ArrowRight className="h-3.5 w-3.5 text-ink/30 transition group-hover:translate-x-0.5 group-hover:text-emerald-900 dark:text-emerald-400" />
                 </div>
               </div>
             );
@@ -1032,7 +1032,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
         <button
           type="button"
           onClick={() => onTab('risk-center')}
-          className="shrink-0 whitespace-nowrap text-xs font-medium text-accent hover:underline"
+          className="shrink-0 whitespace-nowrap text-xs font-medium text-emerald-900 dark:text-emerald-400 hover:underline"
         >
           Controls <ArrowRight className="inline h-3 w-3" />
         </button>
@@ -1099,7 +1099,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
               window.history.replaceState(null, '', '/studio?tab=risk-center&section=audit');
               onTab('risk-center');
             }}
-            className="text-xs font-medium text-accent hover:underline"
+            className="text-xs font-medium text-emerald-900 dark:text-emerald-400 hover:underline"
           >
             Risk Center <ArrowRight className="inline h-3 w-3" />
           </button>
@@ -1108,7 +1108,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
 
       {loading && verdicts.length === 0 ? (
         <div className="flex h-40 items-center justify-center">
-          <Spinner className="h-5 w-5 text-accent" />
+          <Spinner className="h-5 w-5 text-emerald-900 dark:text-emerald-400" />
         </div>
       ) : verdicts.length === 0 ? (
         <div className="flex h-40 flex-col items-center justify-center p-6 text-center text-xs text-ink/50">
@@ -1217,7 +1217,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
             className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDE5DF] bg-white px-3 py-1.5 text-xs font-medium text-ink/75 transition hover:bg-ink/[0.04] dark:border-ink/15 dark:bg-canvas"
             aria-label="Share current dashboard layout"
           >
-            <Share2 className="h-3.5 w-3.5 text-accent" />
+            <Share2 className="h-3.5 w-3.5 text-emerald-900 dark:text-emerald-400" />
             Share View
           </button>
           {isReadOnlyView || userRole === 'viewer' ? (
@@ -1238,7 +1238,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDE5DF] bg-white px-3 py-1.5 text-xs font-medium text-ink/75 transition hover:bg-ink/[0.04] dark:border-ink/15 dark:bg-canvas"
               aria-label="Customize dashboard layout"
             >
-              <SlidersHorizontal className="h-3.5 w-3.5 text-accent" />
+              <SlidersHorizontal className="h-3.5 w-3.5 text-emerald-900 dark:text-emerald-400" />
               Customize Layout
             </button>
           )}
@@ -1297,10 +1297,10 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <p className="text-xs font-bold uppercase tracking-wider text-accent">
+                <p className="text-xs font-bold uppercase tracking-wider text-emerald-900 dark:text-emerald-400">
                   Shared Dashboard View {isReadOnlyView ? '(Read-Only)' : ''}
                 </p>
-                <span className="rounded bg-accent/20 px-1.5 py-0.2 font-mono text-[9px] uppercase tracking-wider text-accent">
+                <span className="rounded bg-accent/20 px-1.5 py-0.2 font-mono text-[9px] uppercase tracking-wider text-emerald-900 dark:text-emerald-400">
                   {isReadOnlyView ? 'Protected' : 'Custom'} URL Layout
                 </span>
               </div>

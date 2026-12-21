@@ -545,7 +545,7 @@ export function StrategyStudio() {
   return (
     <div className="space-y-6">
       {/* Top Header: Strategy Switcher & Primary Actions */}
-      <GlassCard data-tour="strategies-editor" className="p-4 sm:p-6">
+      <GlassCard data-tour="strategies-editor" className="bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15 p-4 sm:p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-900/10 text-emerald-900 dark:text-emerald-400">
@@ -957,7 +957,7 @@ export function StrategyStudio() {
 
           {/* Right Rail: Inferred Parameters & Tuning */}
           <div className="space-y-4">
-            <GlassCard className="p-4">
+            <GlassCard className="bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15 p-4">
               <div className="flex items-center justify-between border-b border-ink/10 pb-3">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-ink/70">
                   Inferred Parameters ({inferredParams.length})

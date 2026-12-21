@@ -394,7 +394,9 @@ export function PreMarketIntelligenceCard() {
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-base font-semibold text-ink">9:00 AM Pre-Market Intelligence</h2>
-              <Badge tone="profit">GIFT Nifty & Macro Cues</Badge>
+              <span className="rounded-full bg-emerald-900 px-2.5 py-0.5 text-[10.5px] font-semibold text-white dark:bg-emerald-500/25 dark:text-emerald-200">
+                GIFT Nifty &amp; Macro Cues
+              </span>
             </div>
             <p className="mt-0.5 text-xs text-ink/60">
               Overnight sentiment, indicative opening gap probability, global macro cues, and portfolio beta impact

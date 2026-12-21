@@ -739,7 +739,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
         </button>
       </div>
 
-      <div className="grid grid-cols-1 divide-y divide-ink/[0.06] sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-5">
+      <div className="grid grid-cols-1 divide-y divide-ink/[0.06] sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-3">
         {limitItems.map((item) => {
           const isBreached = item.utilization >= 100;
           const isWarning = item.utilization >= 80 && !isBreached;

@@ -288,7 +288,7 @@ function CustomizeLayoutModal({
                         </span>
                         <span className={cn(
                           'rounded-full px-1.5 py-0.2 font-mono text-[9px] uppercase tracking-wider',
-                          item.visible ? 'bg-accent/15 text-accent' : 'bg-ink/10 text-ink/40'
+                          item.visible ? 'bg-emerald-500/15 text-emerald-900 dark:text-emerald-300' : 'bg-ink/10 text-ink/40'
                         )}>
                           {item.visible ? 'Visible' : 'Hidden'}
                         </span>

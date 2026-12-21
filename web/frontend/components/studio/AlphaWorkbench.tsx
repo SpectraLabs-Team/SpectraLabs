@@ -559,7 +559,7 @@ export function AlphaWorkbench() {
                     type="button"
                     onClick={handleSaveToLibrary}
                     disabled={savingSignal || !signalSaveName.trim()}
-                    className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-900 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800 transition disabled:opacity-45"
+                    className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-900 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800 transition disabled:border disabled:border-[#DDE5DF] disabled:bg-white disabled:text-ink/40"
                   >
                     <BookmarkPlus className="h-3.5 w-3.5" />
                     {savingSignal ? 'Saving...' : 'Save New Version to Library'}

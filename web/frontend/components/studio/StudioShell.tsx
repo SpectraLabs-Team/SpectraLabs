@@ -98,7 +98,7 @@ function Sidebar({ tab, onTab, collapsed, onCollapse, onNavigate, visibleTabs, s
           className={cn('flex items-center gap-3 rounded-xl border border-[#DDE5DF] dark:border-ink/[0.07] bg-ink/[0.02] p-2.5 transition hover:border-emerald-900/25 hover:bg-emerald-900/[0.03]', collapsed && 'justify-center p-2')}
           title={user ? `${displayName(user)} · ${user.email} · Account settings` : 'Account settings'}
         >
-          <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-900 font-mono text-xs font-bold text-onaccent shadow-xs">
+          <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-900 font-mono text-xs font-bold text-white shadow-xs">
             {user ? initials(user) : 'SL'}
           </span>
           {!collapsed && (

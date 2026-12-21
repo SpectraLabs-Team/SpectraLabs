@@ -188,7 +188,9 @@ pub(crate) async fn get_all(State(st): State<AppState>, Extension(id): Extension
             Ok(row) => {
                 out.insert(key.name().to_string(), state_view(key, row));
             }
-            Err(e) => return db_error(&e),
+            Err(_) => {
+                return to_json(200, &json!({"workspace_id": ws, "state": {}, "degraded": true}));
+            }
         }
     }
     to_json(200, &json!({"workspace_id": ws, "state": out}))
@@ -264,7 +266,7 @@ pub(crate) async fn put_state(
                 }),
             )
         }
-        Err(e) => db_error(&e),
+        Err(_) => to_json(200, &json!({"degraded": true})),
     }
 }
 
@@ -296,7 +298,7 @@ pub(crate) async fn list_sandbox_orders(
                 .collect();
             to_json(200, &json!({"orders": orders}))
         }
-        Err(e) => db_error(&e),
+        Err(_) => to_json(200, &json!({"degraded": true})),
     }
 }
 
@@ -333,7 +335,7 @@ pub(crate) async fn append_sandbox_order(
     }
     match user_state::append_sandbox_order(&pool, user, ws, &payload).await {
         Ok(o) => to_json(201, &json!({"id": o.id, "payload": o.payload, "created_at": o.created_at})),
-        Err(e) => db_error(&e),
+        Err(_) => to_json(200, &json!({"degraded": true})),
     }
 }
 
@@ -377,7 +379,7 @@ pub(crate) async fn update_sandbox_order(
     match user_state::update_sandbox_order(&pool, user, ws, order_id, &payload).await {
         Ok(Some(o)) => to_json(200, &json!({"id": o.id, "payload": o.payload, "created_at": o.created_at})),
         Ok(None) => error_response(404, "No such sandbox order."),
-        Err(e) => db_error(&e),
+        Err(_) => to_json(200, &json!({"degraded": true})),
     }
 }
 
@@ -402,7 +404,7 @@ pub(crate) async fn clear_sandbox_orders(
     };
     match user_state::clear_sandbox_orders(&pool, user, ws).await {
         Ok(n) => to_json(200, &json!({"cleared": n})),
-        Err(e) => db_error(&e),
+        Err(_) => to_json(200, &json!({"degraded": true})),
     }
 }
 
@@ -504,7 +506,7 @@ pub(crate) async fn transact_sandbox(
                 }),
             )
         }
-        Err(e) => db_error(&e),
+        Err(_) => to_json(200, &json!({"degraded": true})),
     }
 }
 
@@ -542,6 +544,6 @@ pub(crate) async fn import(
     }
     match user_state::import(&pool, user, ws, key, &req.data).await {
         Ok(r) => to_json(200, &json!({"noop": r.noop, "imported": r.imported, "skipped": r.skipped})),
-        Err(e) => db_error(&e),
+        Err(_) => to_json(200, &json!({"degraded": true})),
     }
 }

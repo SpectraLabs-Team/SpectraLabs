@@ -76,6 +76,10 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   const [companyPage, setCompanyPage] = useState(1);
   const COMPANY_PAGE_SIZE = 10;
   const [autoRefresh, setAutoRefresh] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const [sentimentHistory, setSentimentHistory] = useState<
+    { date: string; positive: number; neutral: number; negative: number; total: number; net_score: number }[]
+  >([]);
   const [searchResults, setSearchResults] = useState<{ symbol: string; name?: string; exchange?: string }[]>([]);
   const [savedIds, setSavedIds] = useState<string[]>(() => {
     if (typeof window === 'undefined') return [];
@@ -137,6 +141,14 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
       const res = await fetchTrendingNews({ market, category, q: searchQueryRef.current });
       if (reqId !== trendingReqRef.current) return;
       setArticles(res.articles);
+      setLastUpdated(new Date());
+      if (Array.isArray((res as unknown as { sentiment_history?: unknown[] }).sentiment_history)) {
+        setSentimentHistory(
+          (res as unknown as {
+            sentiment_history: { date: string; positive: number; neutral: number; negative: number; total: number; net_score: number }[];
+          }).sentiment_history,
+        );
+      }
       setRetrievedAt(res.retrieved_at);
       setDedupedRemoved(res.deduped_removed);
     } catch (e) {
@@ -289,6 +301,18 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   }, [articles]);
 
   const sentimentSparkline = useMemo(() => {
+    if (sentimentHistory.length > 0) {
+      const len = sentimentHistory.length;
+      const points = sentimentHistory.map((h, idx) => {
+        const x = len > 1 ? (idx / (len - 1)) * 120 : 60;
+        const y = 16 - h.net_score * 12;
+        return { key: h.date, score: h.net_score, total: h.total, x, y };
+      });
+      const hasData = points.some((p) => p.total > 0);
+      const polyline = points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+      const latestScore = points[points.length - 1]?.score ?? 0;
+      return { points, polyline, hasData, latestScore };
+    }
     const days = 7;
     const now = new Date();
     const dayKeys: string[] = [];
@@ -325,7 +349,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
     const polyline = points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
     const latestScore = points[points.length - 1]?.score ?? 0;
     return { points, polyline, hasData, latestScore };
-  }, [articles]);
+  }, [articles, sentimentHistory]);
 
   const drillToCompany = (sym: string) => {
     setSearchResults([]);
@@ -392,6 +416,11 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
               Refresh
             </button>
+            {lastUpdated && (
+              <span className="font-mono text-[11px] text-ink/55">
+                Updated {lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              </span>
+            )}
           </div>
         </div>
 
@@ -680,6 +709,15 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                       : sentimentStats.negative > sentimentStats.positive
                         ? `Bearish tilt · ${Math.round((sentimentStats.negative / sentimentStats.total) * 100)}% negative`
                         : `Balanced / Neutral · ${Math.round((sentimentStats.neutral / sentimentStats.total) * 100)}% neutral`}
+                    <span className="ml-1.5 text-[11px] text-ink/55">
+                      (
+                      {sentimentStats.total >= 30 && Math.abs(sentimentStats.positive - sentimentStats.negative) / sentimentStats.total >= 0.2
+                        ? 'Strong signal'
+                        : sentimentStats.total >= 10
+                          ? 'Moderate signal'
+                          : 'Low signal'}
+                      )
+                    </span>
                   </p>
                   <div className="mt-2.5 flex h-2.5 w-full overflow-hidden rounded-full bg-ink/10">
                     <div
@@ -1036,7 +1074,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                   <div className="font-mono text-[11px] text-emerald-900 dark:text-emerald-400">{companyData.symbol} · {companyData.exchange}</div>
                 </div>
                 <div className="rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-canvas p-4">
-                  <div className="flex items-center gap-1.5 text-[11px] text-ink/70"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />Market Snapshot</div>
+                  <div className="flex items-center gap-1.5 text-[11px] text-ink/70"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />Market Snapshot · Yahoo Quote</div>
                   <div className="mt-1 font-mono text-base font-semibold text-ink">
                     {companyData.snapshot?.price !== null && companyData.snapshot?.price !== undefined
                       ? companyData.snapshot.currency === 'INR'
@@ -1067,16 +1105,31 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                     {companyData.related_companies.length === 0 ? (
                       <span className="text-xs text-ink/65">None detected</span>
                     ) : (
-                      companyData.related_companies.slice(0, 4).map((r) => (
-                        <button
-                          key={r.symbol}
-                          type="button"
-                          onClick={() => setCompanySymbol(r.symbol)}
-                          className="rounded border border-ink/15 px-1.5 py-0.5 font-mono text-[10px] text-ink/75 hover:border-emerald-500/40"
-                        >
-                          {r.symbol} ({r.mentions})
-                        </button>
-                      ))
+                      companyData.related_companies.slice(0, 4).map((r) => {
+                        const peerArts = companyData.articles.filter((a) =>
+                          a.entities.some((e) => e.symbol === r.symbol),
+                        );
+                        const posCount = peerArts.filter((a) => a.sentiment.label === 'positive').length;
+                        const posPct = peerArts.length > 0 ? Math.round((posCount / peerArts.length) * 100) : null;
+                        return (
+                          <button
+                            key={r.symbol}
+                            type="button"
+                            onClick={() => {
+                              setCompanySymbol(r.symbol);
+                              setCompanyInput(r.symbol);
+                            }}
+                            className="rounded border border-ink/15 px-1.5 py-0.5 font-mono text-[10px] text-ink/75 hover:border-emerald-500/40"
+                          >
+                            {r.symbol} ({r.mentions})
+                            {posPct !== null && (
+                              <span className={posPct >= 50 ? 'ml-1 text-emerald-700 dark:text-emerald-400' : 'ml-1 text-ink/55'}>
+                                · {posPct}% Pos
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })
                     )}
                   </div>
                 </div>
@@ -1137,6 +1190,11 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               </div>
 
               {/* Company Headlines */}
+              {companyData.articles.length === 0 && (
+                <div className="rounded-xl border border-dashed border-ink/15 p-6 text-center text-xs text-ink/70">
+                  No recent articles found for {companyData.symbol}.
+                </div>
+              )}
               {companyData.articles.length > 0 && (
               <div className="rounded-2xl border border-[#DDE5DF] bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-canvas">
               <div className="grid gap-3 md:grid-cols-2">

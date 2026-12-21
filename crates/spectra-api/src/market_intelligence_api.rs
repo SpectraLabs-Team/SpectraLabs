@@ -436,7 +436,7 @@ async fn fetch_yahoo_news(client: &reqwest::Client, query: &str, market_hint: &s
         "https://query1.finance.yahoo.com/v1/finance/search?q={}&quotesCount=6&newsCount=20",
         urlencoding_encode(query)
     );
-    let Ok(resp) = client.get(&url).send().await else {
+    let Ok(resp) = client.get(&url).timeout(std::time::Duration::from_secs(5)).send().await else {
         return Vec::new();
     };
     if !resp.status().is_success() {
@@ -471,6 +471,14 @@ async fn fetch_yahoo_news(client: &reqwest::Client, query: &str, market_hint: &s
             for (idx, t) in tickers.iter().enumerate() {
                 if let Some(sym) = t.as_str() {
                     let upper = sym.trim().to_uppercase();
+                    if upper.is_empty()
+                        || upper.len() > 12
+                        || !upper
+                            .chars()
+                            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '^' | '='))
+                    {
+                        continue;
+                    }
                     if matches!(upper.as_str(), "GOOGN" | "ANT") {
                         continue;
                     }
@@ -538,7 +546,7 @@ async fn fetch_finnhub_news(client: &reqwest::Client, symbol: Option<&str>) -> V
         }
         None => format!("https://finnhub.io/api/v1/news?category=general&token={}", api_key.trim()),
     };
-    let Ok(resp) = client.get(&url).send().await else {
+    let Ok(resp) = client.get(&url).timeout(std::time::Duration::from_secs(5)).send().await else {
         return Vec::new();
     };
     if !resp.status().is_success() {
@@ -678,7 +686,13 @@ fn extract_xml_tag(block: &str, tag: &str) -> Option<String> {
 }
 
 async fn fetch_rss_news(client: &reqwest::Client, url: &str, source: &str, market: &str) -> Vec<NewsArticle> {
-    let Ok(resp) = client.get(url).header("User-Agent", "SpectraLabs/1.0").send().await else {
+    let Ok(resp) = client
+        .get(url)
+        .timeout(std::time::Duration::from_secs(5))
+        .header("User-Agent", "SpectraLabs/1.0")
+        .send()
+        .await
+    else {
         return Vec::new();
     };
     if !resp.status().is_success() {
@@ -701,12 +715,24 @@ async fn fetch_rss_news(client: &reqwest::Client, url: &str, source: &str, marke
         let pub_date = extract_xml_tag(item, "pubDate")
             .and_then(|d| chrono::DateTime::parse_from_rfc2822(&d).ok())
             .map_or_else(|| retrieved_at.clone(), |dt| dt.with_timezone(&chrono::Utc).to_rfc3339());
-        let sentiment = analyze_sentiment(&title, "", false);
+        let raw_summary = extract_xml_tag(item, "description").unwrap_or_default();
+        let mut summary = String::with_capacity(raw_summary.len());
+        let mut in_tag = false;
+        for ch in raw_summary.chars() {
+            match ch {
+                '<' => in_tag = true,
+                '>' => in_tag = false,
+                _ if !in_tag => summary.push(ch),
+                _ => {}
+            }
+        }
+        let summary = summary.split_whitespace().collect::<Vec<_>>().join(" ");
+        let sentiment = analyze_sentiment(&title, &summary, false);
         let id = format!("rss:{source}:{}", title.chars().take(48).collect::<String>());
         out.push(NewsArticle {
             id,
             title,
-            summary: String::new(),
+            summary,
             source: source.to_string(),
             provider: "rss_feed".to_string(),
             url: link,
@@ -726,11 +752,13 @@ async fn get_market_articles(
     query: Option<&str>,
 ) -> Result<(Vec<NewsArticle>, usize, bool), String> {
     let cache_key = format!("{}:{}", market.to_lowercase(), query.unwrap_or("").trim().to_lowercase());
+    let mut stale_fallback: Option<(Vec<NewsArticle>, usize)> = None;
     if let Ok(guard) = news_cache().read() {
         if let Some(hit) = guard.get(&cache_key) {
             if hit.stored_at.elapsed() < CACHE_TTL {
                 return Ok((hit.articles.clone(), hit.deduped_removed, true));
             }
+            stale_fallback = Some((hit.articles.clone(), hit.deduped_removed));
         }
     }
 
@@ -828,6 +856,12 @@ async fn get_market_articles(
                 raw.extend(r5);
                 raw.extend(r6);
             }
+        }
+    }
+
+    if raw.is_empty() {
+        if let Some((articles, removed)) = stale_fallback {
+            return Ok((articles, removed, true));
         }
     }
 
@@ -956,12 +990,42 @@ pub async fn trending_news(Query(params): Query<TrendingQuery>) -> Response {
         articles.retain(|a| a.category.to_lowercase() == cat);
     }
 
+    let mut sentiment_history = Vec::with_capacity(7);
+    let today = Utc::now().date_naive();
+    for offset in (0..7).rev() {
+        let day = today - chrono::Duration::days(offset);
+        let date_str = day.format("%Y-%m-%d").to_string();
+        let mut pos = 0usize;
+        let mut neu = 0usize;
+        let mut neg = 0usize;
+        for a in &articles {
+            if a.published_at.get(..10) == Some(date_str.as_str()) {
+                match a.sentiment.label {
+                    SentimentLabel::Positive => pos += 1,
+                    SentimentLabel::Negative => neg += 1,
+                    SentimentLabel::Neutral => neu += 1,
+                }
+            }
+        }
+        let total = pos + neu + neg;
+        let net_score = if total > 0 { (pos as f64 - neg as f64) / total as f64 } else { 0.0 };
+        sentiment_history.push(json!({
+            "date": date_str,
+            "positive": pos,
+            "neutral": neu,
+            "negative": neg,
+            "total": total,
+            "net_score": (net_score * 100.0).round() / 100.0,
+        }));
+    }
+
     ok_json(&json!({
         "retrieved_at": Utc::now().to_rfc3339(),
         "delivery_mode": "polling",
         "cached": cached,
         "deduped_removed": deduped_removed,
         "count": articles.len(),
+        "sentiment_history": sentiment_history,
         "articles": articles,
     }))
 }
@@ -1204,7 +1268,7 @@ async fn compute_news_impact(
         "https://query1.finance.yahoo.com/v8/finance/chart/{}?interval=1h&range=1mo",
         urlencoding_encode(symbol)
     );
-    let Ok(resp) = client.get(&url).send().await else {
+    let Ok(resp) = client.get(&url).timeout(std::time::Duration::from_secs(5)).send().await else {
         return Vec::new();
     };
     if !resp.status().is_success() {

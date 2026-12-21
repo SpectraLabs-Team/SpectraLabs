@@ -935,7 +935,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
                             } catch {
                               /* ignore */
                             }
-                            onTab('registry');
+                            onTab('backtests');
                           }}
                           className="inline-flex items-center gap-1 rounded bg-accent/10 px-1.5 py-0.5 font-mono text-[10.5px] text-accent transition hover:bg-accent/20"
                         >

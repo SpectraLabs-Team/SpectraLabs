@@ -346,7 +346,7 @@ function CustomizeLayoutModal({
             <button
               type="button"
               onClick={onClose}
-              className="btn-primary px-4 py-1.5 text-xs font-medium"
+              className="rounded-lg bg-ink px-4 py-1.5 text-xs font-medium text-canvas transition hover:opacity-90"
             >
               Done
             </button>
@@ -956,6 +956,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
                             } catch {
                               /* ignore */
                             }
+                            window.history.replaceState(null, '', `/studio?tab=backtests&run=${r.id}`);
                             onTab('backtests');
                           }}
                           className="inline-flex items-center gap-1 rounded bg-emerald-600/10 px-1.5 py-0.5 font-mono text-[10.5px] text-emerald-900 dark:text-emerald-400 transition hover:bg-emerald-600/20"
@@ -1129,7 +1130,10 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
                 key={v.id}
                 role="button"
                 tabIndex={0}
-                onClick={() => onTab('risk-center')}
+                onClick={() => {
+                  window.history.replaceState(null, '', '/studio?tab=risk-center&section=audit');
+                  onTab('risk-center');
+                }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();

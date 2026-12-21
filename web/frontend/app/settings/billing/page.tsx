@@ -327,7 +327,7 @@ export default function BillingSettingsPage() {
             <button
               type="button"
               onClick={() => setActiveTab('plans')}
-              className={`flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
+              className={`flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-3 sm:px-4 py-2.5 text-xs font-semibold transition ${
                 activeTab === 'plans' ? 'border-emerald-900 text-emerald-900 dark:text-emerald-400' : 'border-transparent text-ink/60 hover:text-ink'
               }`}
             >
@@ -336,7 +336,7 @@ export default function BillingSettingsPage() {
             <button
               type="button"
               onClick={() => setActiveTab('profile')}
-              className={`flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
+              className={`flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-3 sm:px-4 py-2.5 text-xs font-semibold transition ${
                 activeTab === 'profile' ? 'border-emerald-900 text-emerald-900 dark:text-emerald-400' : 'border-transparent text-ink/60 hover:text-ink'
               }`}
             >
@@ -345,7 +345,7 @@ export default function BillingSettingsPage() {
             <button
               type="button"
               onClick={() => setActiveTab('invoices')}
-              className={`flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
+              className={`flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-3 sm:px-4 py-2.5 text-xs font-semibold transition ${
                 activeTab === 'invoices' ? 'border-emerald-900 text-emerald-900 dark:text-emerald-400' : 'border-transparent text-ink/60 hover:text-ink'
               }`}
             >

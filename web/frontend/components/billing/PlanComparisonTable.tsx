@@ -169,7 +169,7 @@ export function PlanComparisonTable({
                 {currentTier === 'free' ? (
                   <span className="text-xs font-semibold text-emerald-900">Current Plan</span>
                 ) : (
-                  <span className="text-[11px] text-ink/40">Free</span>
+                  <span className="text-xs font-medium text-ink/60">Free</span>
                 )}
               </td>
               <td className={`py-4 px-4 text-center transition-colors ${selectedTier === 'plus' ? 'bg-emerald-50/50 dark:bg-emerald-500/10 border-x border-emerald-900/20 dark:border-emerald-400/25' : ''}`}>

@@ -171,7 +171,7 @@ function ShareLayoutModal({
             )}
           </div>
 
-          <div className="rounded-xl border border-ink/[0.08] bg-ink/[0.02] p-3 text-xs space-y-2">
+          <div className="rounded-xl border border-[#DDE5DF] bg-white p-3 text-xs space-y-2 shadow-sm dark:border-ink/15 dark:bg-canvas">
             <div className="flex items-center gap-2 text-ink/80 font-medium">
               <Users className="h-3.5 w-3.5 text-accent" />
               <span>Workspace & Role Access</span>
@@ -789,7 +789,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
           onClick={() => onTab('backtests')}
           disabled={!canRun}
           className={cn(
-            'flex flex-col items-start gap-1 rounded-xl border border-ink/[0.07] bg-ink/[0.02] p-3 text-left transition',
+            'flex flex-col items-start gap-1 rounded-xl border border-[#DDE5DF] bg-white p-3 text-left shadow-sm transition dark:border-ink/15 dark:bg-canvas',
             canRun ? 'hover:border-accent/40 hover:bg-accent/[0.05]' : 'opacity-60 cursor-not-allowed'
           )}
           title={canRun ? 'Run strategy on datasets' : 'Viewer role has read-only access'}
@@ -807,7 +807,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
             window.history.replaceState(null, '', '/studio?tab=risk-center&section=limits');
             onTab('risk-center');
           }}
-          className="flex flex-col items-start gap-1 rounded-xl border border-ink/[0.07] bg-ink/[0.02] p-3 text-left transition hover:border-rose-500/40 hover:bg-rose-500/[0.05]"
+          className="flex flex-col items-start gap-1 rounded-xl border border-[#DDE5DF] bg-white p-3 text-left shadow-sm transition hover:border-rose-500/40 hover:bg-rose-500/[0.05] dark:border-ink/15 dark:bg-canvas"
         >
           <ShieldAlert className="h-4 w-4 text-rose-500" />
           <span className="text-xs font-semibold text-ink">Risk Center</span>
@@ -816,7 +816,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
         <button
           type="button"
           onClick={() => onTab('registry')}
-          className="flex flex-col items-start gap-1 rounded-xl border border-ink/[0.07] bg-ink/[0.02] p-3 text-left transition hover:border-accent/40 hover:bg-accent/[0.05]"
+          className="flex flex-col items-start gap-1 rounded-xl border border-[#DDE5DF] bg-white p-3 text-left shadow-sm transition hover:border-accent/40 hover:bg-accent/[0.05] dark:border-ink/15 dark:bg-canvas"
         >
           <Beaker className="h-4 w-4 text-accent" />
           <span className="text-xs font-semibold text-ink">Experiment Registry</span>
@@ -825,7 +825,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
         <button
           type="button"
           onClick={() => onTab('data')}
-          className="flex flex-col items-start gap-1 rounded-xl border border-ink/[0.07] bg-ink/[0.02] p-3 text-left transition hover:border-accent/40 hover:bg-accent/[0.05]"
+          className="flex flex-col items-start gap-1 rounded-xl border border-[#DDE5DF] bg-white p-3 text-left shadow-sm transition hover:border-accent/40 hover:bg-accent/[0.05] dark:border-ink/15 dark:bg-canvas"
         >
           <Database className="h-4 w-4 text-accent" />
           <span className="text-xs font-semibold text-ink">Data Lab</span>

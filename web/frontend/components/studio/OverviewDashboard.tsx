@@ -1171,7 +1171,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
           <button
             type="button"
             onClick={() => setShareModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-ink/10 bg-surface px-3 py-1.5 text-xs font-medium text-ink/70 transition hover:bg-ink/5"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDE5DF] bg-white px-3 py-1.5 text-xs font-medium text-ink/75 transition hover:bg-ink/[0.04] dark:border-ink/15 dark:bg-canvas"
             aria-label="Share current dashboard layout"
           >
             <Share2 className="h-3.5 w-3.5 text-accent" />
@@ -1192,7 +1192,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
             <button
               type="button"
               onClick={() => setCustomizing(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/10 bg-surface px-3 py-1.5 text-xs font-medium text-ink/70 transition hover:bg-ink/5"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDE5DF] bg-white px-3 py-1.5 text-xs font-medium text-ink/75 transition hover:bg-ink/[0.04] dark:border-ink/15 dark:bg-canvas"
               aria-label="Customize dashboard layout"
             >
               <SlidersHorizontal className="h-3.5 w-3.5 text-accent" />
@@ -1203,7 +1203,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
             type="button"
             onClick={loadData}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-ink/10 bg-surface px-3 py-1.5 text-xs font-medium text-ink/70 transition hover:bg-ink/5"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDE5DF] bg-white px-3 py-1.5 text-xs font-medium text-ink/75 transition hover:bg-ink/[0.04] dark:border-ink/15 dark:bg-canvas"
             aria-label="Refresh overview data"
           >
             <RotateCcw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
@@ -1213,7 +1213,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
             <button
               type="button"
               onClick={() => onTab('backtests')}
-              className="btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-ink px-3.5 py-1.5 text-xs font-medium text-canvas transition hover:opacity-90"
             >
               <Play className="h-3.5 w-3.5" />
               New Backtest

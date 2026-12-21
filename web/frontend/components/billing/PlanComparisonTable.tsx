@@ -75,10 +75,11 @@ export function PlanComparisonTable({
         <table className="w-full text-left text-xs border-collapse">
           <thead>
             <tr className="border-b border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-panel/80 text-ink">
-              <th className="py-4 px-5 text-xs font-semibold text-ink/50 uppercase tracking-wider w-1/3">
+              <th className="sticky left-0 z-10 bg-white dark:bg-panel py-4 px-5 text-xs font-semibold text-ink/50 uppercase tracking-wider w-1/3">
                 Feature / Quota
               </th>
               <th
+                aria-pressed={selectedTier === 'free'}
                 onClick={() => setSelectedTier('free')}
                 className={`cursor-pointer py-4 px-4 text-center w-1/6 transition-colors ${selectedTier === 'free' ? 'bg-emerald-50/50 dark:bg-emerald-500/10 border-x border-emerald-900/20 dark:border-emerald-400/25' : 'hover:bg-ink/[0.02]'}`}
               >
@@ -86,6 +87,7 @@ export function PlanComparisonTable({
                 <div className="text-[11px] text-ink/70 mt-0.5">{annual ? '₹0 / year' : '₹0 / month'}</div>
               </th>
               <th
+                aria-pressed={selectedTier === 'plus'}
                 onClick={() => setSelectedTier('plus')}
                 className={`cursor-pointer py-4 px-4 text-center w-1/6 transition-colors ${selectedTier === 'plus' ? 'bg-emerald-50/50 dark:bg-emerald-500/10 border-x border-emerald-900/20 dark:border-emerald-400/25' : 'hover:bg-ink/[0.02]'}`}
               >
@@ -96,6 +98,7 @@ export function PlanComparisonTable({
                 <div className={`text-[11px] font-semibold mt-0.5 ${selectedTier === 'plus' ? 'text-emerald-900 dark:text-emerald-400' : 'text-ink/70'}`}>{annual ? '₹4,990 / year' : '₹499 / month'}</div>
               </th>
               <th
+                aria-pressed={selectedTier === 'pro'}
                 onClick={() => setSelectedTier('pro')}
                 className={`cursor-pointer py-4 px-4 text-center w-1/6 transition-colors ${selectedTier === 'pro' ? 'bg-emerald-50/50 dark:bg-emerald-500/10 border-x border-emerald-900/20 dark:border-emerald-400/25' : 'hover:bg-ink/[0.02]'}`}
               >
@@ -103,6 +106,7 @@ export function PlanComparisonTable({
                 <div className="text-[11px] text-ink/70 mt-0.5">{annual ? '₹11,990 / year' : '₹1,199 / month'}</div>
               </th>
               <th
+                aria-pressed={selectedTier === 'institutional'}
                 onClick={() => setSelectedTier('institutional')}
                 className={`cursor-pointer py-4 px-4 text-center w-1/6 transition-colors ${selectedTier === 'institutional' ? 'bg-emerald-50/50 dark:bg-emerald-500/10 border-x border-emerald-900/20 dark:border-emerald-400/25' : 'hover:bg-ink/[0.02]'}`}
               >
@@ -140,7 +144,7 @@ export function PlanComparisonTable({
                           idx % 2 === 1 ? 'bg-white dark:bg-panel/40' : ''
                         }`}
                       >
-                        <td className="py-3 px-5 text-ink/90 font-medium">
+                        <td className="sticky left-0 z-10 bg-white dark:bg-panel py-3 px-5 text-ink/90 font-medium">
                           <div className="flex items-center gap-1.5">
                             <span>{row.feature}</span>
                             {row.tooltip && (
@@ -164,7 +168,7 @@ export function PlanComparisonTable({
 
             {/* Bottom Upgrade Action Row */}
             <tr className="border-t-2 border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-panel/90">
-              <td className="py-4 px-5 font-semibold text-ink/60">Choose Plan</td>
+              <td className="sticky left-0 z-10 bg-white dark:bg-panel py-4 px-5 font-semibold text-ink/60">Choose Plan</td>
               <td className={`py-4 px-4 text-center transition-colors ${selectedTier === 'free' ? 'bg-emerald-50/50 dark:bg-emerald-500/10 border-x border-emerald-900/20 dark:border-emerald-400/25' : ''}`}>
                 {currentTier === 'free' ? (
                   <span className="text-xs font-semibold text-emerald-900">Current Plan</span>

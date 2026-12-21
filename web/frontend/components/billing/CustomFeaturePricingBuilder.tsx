@@ -222,7 +222,7 @@ export function CustomFeaturePricingBuilder({
             Modular Estimate ({isAnnual ? 'Annual 17% off' : 'Monthly'}):{' '}
             <span className="font-mono text-lg font-bold text-ink">₹{summary.effectiveMonthly.toLocaleString('en-IN')}</span>
             <span className="text-xs text-ink/50">/mo</span>{' '}
-            <span className="inline-block whitespace-nowrap text-[11px] text-ink/50">
+            <span className="inline-block whitespace-nowrap text-[11px] text-ink/70">
               (+ ₹{summary.gst.toLocaleString('en-IN')} GST = ₹{summary.totalWithGst.toLocaleString('en-IN')}
               {isAnnual ? ` · ₹${(summary.totalWithGst * 12).toLocaleString('en-IN')}/yr` : ''})
             </span>

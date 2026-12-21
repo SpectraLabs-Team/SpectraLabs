@@ -313,7 +313,9 @@ export default function BillingSettingsPage() {
                     <span className="inline-block h-4 w-20 animate-pulse rounded bg-ink/10" />
                   ) : (
                     <>
-                      <span className="font-semibold text-emerald-900 dark:text-emerald-400 capitalize">{currentTier} Tier</span>
+                      <span className="font-semibold text-emerald-900 dark:text-emerald-400">
+                        {PLANS_CATALOG.find((p) => p.tier === currentTier)?.name ?? currentTier}
+                      </span>
                       <span className={`inline-block h-2 w-2 rounded-full ${subscription?.status === 'active' ? 'bg-emerald-500' : 'bg-emerald-600'}`} />
                     </>
                   )}
@@ -323,7 +325,7 @@ export default function BillingSettingsPage() {
           </div>
 
           {/* Navigation Tabs */}
-          <div className="mt-6 flex gap-2 overflow-x-auto border-b border-ink/[0.08] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="mt-6 flex gap-2 overflow-x-auto border-b border-ink/[0.08] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_right,black_90%,transparent)] sm:[mask-image:none]">
             <button
               type="button"
               onClick={() => setActiveTab('plans')}
@@ -656,7 +658,7 @@ export default function BillingSettingsPage() {
                       value={gstProfile.gstin || ''}
                       onChange={handleGstinChange}
                       placeholder="e.g. 27AAPCS1234F1Z5"
-                      className="w-full rounded-lg border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel px-3.5 py-2 text-xs font-mono uppercase text-ink focus:border-emerald-900 focus:outline-none"
+                      className="w-full rounded-lg border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel px-3.5 py-2 text-xs font-mono uppercase placeholder:normal-case text-ink focus:border-emerald-900 focus:outline-none"
                     />
                     {gstinValidation && (
                       <p className={`mt-1 text-[11px] ${gstinValidation.valid ? 'text-emerald-400' : 'text-rose-700'}`}>
@@ -673,7 +675,7 @@ export default function BillingSettingsPage() {
                       value={gstProfile.pan || ''}
                       onChange={(e) => setGstProfile({ ...gstProfile, pan: e.target.value.toUpperCase() })}
                       placeholder="e.g. AAPCS1234F"
-                      className="w-full rounded-lg border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel px-3.5 py-2 text-xs font-mono uppercase text-ink focus:border-emerald-900 focus:outline-none"
+                      className="w-full rounded-lg border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel px-3.5 py-2 text-xs font-mono uppercase placeholder:normal-case text-ink focus:border-emerald-900 focus:outline-none"
                     />
                   </div>
                 </div>

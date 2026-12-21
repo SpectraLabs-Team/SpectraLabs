@@ -73,7 +73,7 @@ export const CUSTOM_PRICING_MODULES: CustomFeatureModule[] = [
   {
     id: 'stock_price_alerts',
     label: 'Stock Watch & Price Alerts ("Notify Me")',
-    description: 'Track stocks for instant price/move alerts (up to 2 stocks on Plus/Pro; 25 on Institutional).',
+    description: 'Track stocks for instant price/move alerts (up to 2 on Plus, 10 on Pro, 25 on Institutional).',
     monthlyInr: 99,
     minEquivalentTier: 'plus',
   },
@@ -230,11 +230,11 @@ export function CustomFeaturePricingBuilder({
           <p className="flex items-center gap-1.5 text-[11px] text-emerald-900 dark:text-emerald-400">
             <Sparkles className="h-3.5 w-3.5" />
             {summary.chosen.length === 0 ? (
-              'Select at least 1 module to get a plan recommendation'
+              <span>Select at least 1 module to get a plan recommendation</span>
             ) : summary.alreadyCovered ? (
-              <>Already covered by your active <strong>{currentTier === 'institutional' ? 'Institutional Quant' : currentTier === 'pro' ? 'Pro Trader' : 'Plus Trader'}</strong> plan</>
+              <span>Already covered by your active <strong>{currentTier === 'institutional' ? 'Institutional Quant' : currentTier === 'pro' ? 'Pro Trader' : 'Plus Trader'}</strong> plan</span>
             ) : (
-              <>Best matching plan for your selection: <strong>{summary.recommendedLabel}</strong></>
+              <span>Best matching plan for your selection: <strong>{summary.recommendedLabel}</strong></span>
             )}
           </p>
         </div>
@@ -245,9 +245,11 @@ export function CustomFeaturePricingBuilder({
           className="inline-flex items-center gap-2 rounded-xl bg-emerald-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-900/90 transition disabled:opacity-45"
         >
           <Zap className="h-3.5 w-3.5" />
-          {summary.alreadyCovered
-            ? 'Current Plan Covers Selection'
-            : `Activate ${summary.recommendedTier === 'institutional' ? 'Institutional Quant' : summary.recommendedTier === 'pro' ? 'Pro Trader' : 'Plus Trader'} for Selection`}
+          {summary.chosen.length === 0
+            ? 'Select Modules'
+            : summary.alreadyCovered
+              ? 'Current Plan Covers Selection'
+              : `Activate ${summary.recommendedTier === 'institutional' ? 'Institutional Quant' : summary.recommendedTier === 'pro' ? 'Pro Trader' : 'Plus Trader'} for Selection`}
         </button>
       </div>
     </section>

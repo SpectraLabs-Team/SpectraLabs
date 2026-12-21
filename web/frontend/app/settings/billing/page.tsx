@@ -641,7 +641,7 @@ export default function BillingSettingsPage() {
                     value={gstProfile.business_name}
                     onChange={(e) => setGstProfile({ ...gstProfile, business_name: e.target.value })}
                     placeholder="e.g. Acme Capital Partners LLP or John Doe"
-                    className="w-full rounded-lg border border-[#DDE5DF] bg-white px-3.5 py-2 text-xs text-ink focus:border-emerald-900 focus:outline-none"
+                    className="w-full rounded-lg border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel px-3.5 py-2 text-xs text-ink focus:border-emerald-900 focus:outline-none"
                   />
                 </div>
 
@@ -656,7 +656,7 @@ export default function BillingSettingsPage() {
                       value={gstProfile.gstin || ''}
                       onChange={handleGstinChange}
                       placeholder="e.g. 27AAPCS1234F1Z5"
-                      className="w-full rounded-lg border border-[#DDE5DF] bg-white px-3.5 py-2 text-xs font-mono uppercase text-ink focus:border-emerald-900 focus:outline-none"
+                      className="w-full rounded-lg border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel px-3.5 py-2 text-xs font-mono uppercase text-ink focus:border-emerald-900 focus:outline-none"
                     />
                     {gstinValidation && (
                       <p className={`mt-1 text-[11px] ${gstinValidation.valid ? 'text-emerald-400' : 'text-rose-700'}`}>
@@ -673,7 +673,7 @@ export default function BillingSettingsPage() {
                       value={gstProfile.pan || ''}
                       onChange={(e) => setGstProfile({ ...gstProfile, pan: e.target.value.toUpperCase() })}
                       placeholder="e.g. AAPCS1234F"
-                      className="w-full rounded-lg border border-[#DDE5DF] bg-white px-3.5 py-2 text-xs font-mono uppercase text-ink focus:border-emerald-900 focus:outline-none"
+                      className="w-full rounded-lg border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel px-3.5 py-2 text-xs font-mono uppercase text-ink focus:border-emerald-900 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -685,7 +685,7 @@ export default function BillingSettingsPage() {
                     value={gstProfile.billing_address}
                     onChange={(e) => setGstProfile({ ...gstProfile, billing_address: e.target.value })}
                     placeholder="Street address, building, floor or suite"
-                    className="w-full rounded-lg border border-[#DDE5DF] bg-white px-3.5 py-2 text-xs text-ink focus:border-emerald-900 focus:outline-none"
+                    className="w-full rounded-lg border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel px-3.5 py-2 text-xs text-ink focus:border-emerald-900 focus:outline-none"
                   />
                 </div>
 
@@ -697,7 +697,7 @@ export default function BillingSettingsPage() {
                       value={gstProfile.city}
                       onChange={(e) => setGstProfile({ ...gstProfile, city: e.target.value })}
                       placeholder="e.g. Mumbai"
-                      className="w-full rounded-lg border border-[#DDE5DF] bg-white px-3.5 py-2 text-xs text-ink focus:border-emerald-900 focus:outline-none"
+                      className="w-full rounded-lg border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel px-3.5 py-2 text-xs text-ink focus:border-emerald-900 focus:outline-none"
                     />
                   </div>
 
@@ -713,7 +713,7 @@ export default function BillingSettingsPage() {
                           state: GST_STATE_MAP[code] || 'Maharashtra',
                         });
                       }}
-                      className="w-full rounded-lg border border-[#DDE5DF] bg-white px-3.5 py-2 text-xs text-ink focus:border-emerald-900 focus:outline-none"
+                      className="w-full rounded-lg border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel px-3.5 py-2 text-xs text-ink focus:border-emerald-900 focus:outline-none"
                     >
                       {Object.entries(GST_STATE_MAP)
                         .sort(([a], [b]) => Number(a) - Number(b))
@@ -733,7 +733,7 @@ export default function BillingSettingsPage() {
                       value={gstProfile.pincode}
                       onChange={(e) => setGstProfile({ ...gstProfile, pincode: e.target.value })}
                       placeholder="e.g. 400051"
-                      className="w-full rounded-lg border border-[#DDE5DF] bg-white px-3.5 py-2 text-xs font-mono text-ink focus:border-emerald-900 focus:outline-none"
+                      className="w-full rounded-lg border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel px-3.5 py-2 text-xs font-mono text-ink focus:border-emerald-900 focus:outline-none"
                     />
                   </div>
                 </div>

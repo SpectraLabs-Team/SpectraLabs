@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { AlertTriangle, Building2, CheckCircle2, CircleSlash, Download, Search, XCircle } from 'lucide-react';
 import { ApiError } from '@/lib/api';
 import { CURATED_WATCHLIST_ITEMS } from '@/lib/marketStatus';
@@ -74,10 +74,15 @@ export function CompanyResearch() {
     }
   }, []);
 
+  const openAbortRef = useRef<AbortController | null>(null);
+
   const openCompany = useCallback(async (symbolToOpen?: string, e?: FormEvent) => {
     e?.preventDefault();
     const symbol = (symbolToOpen || symbolInput).trim().toUpperCase();
     if (!symbol) return;
+    openAbortRef.current?.abort();
+    const controller = new AbortController();
+    openAbortRef.current = controller;
     setSymbolInput(symbol);
     setStatus({ kind: 'loading' });
     setProfile(null);
@@ -87,29 +92,50 @@ export function CompanyResearch() {
     setPeersError(null);
     try {
       const p = await fetchProfile(symbol, asOfInput || undefined);
+      if (controller.signal.aborted) return;
       setProfile(p);
       setIsFallback(false);
       setStatus({ kind: 'idle' });
       void loadHistory(symbol, multiple, asOfInput);
     } catch {
+      if (controller.signal.aborted) return;
       // When EDGAR data is not loaded yet in the database, automatically use the 
       // comprehensive baseline profile synthesizer so users can seamlessly research 
       // any company, inspect tie-out checks, evaluate scorecard rules, and view statements!
       const fallback = getFallbackCompanyProfile(symbol, asOfInput || undefined);
       let secLive = false;
       try {
-        const secRes = await fetch(`/api/research/sec?symbol=${encodeURIComponent(symbol)}`);
+        const secRes = await fetch(`/api/research/sec?symbol=${encodeURIComponent(symbol)}`, {
+          signal: controller.signal,
+        });
         if (secRes.ok) {
           const sec = await secRes.json();
           if (sec?.found) {
             secLive = true;
+            if (sec.name && fallback.company) fallback.company.name = sec.name;
             fallback.period = sec.period || fallback.period;
             if (sec.filed) fallback.as_of = sec.filed;
+            const secMap: Record<string, number | null | undefined> = {
+              revenue: sec.revenue,
+              net_income: sec.net_income,
+              total_assets: sec.assets,
+              total_liabilities: sec.liabilities,
+              stockholders_equity: sec.equity,
+              operating_cash_flow: sec.operating_cash_flow,
+            };
+            fallback.lines = fallback.lines.map((line) => {
+              const liveVal = secMap[line.field];
+              return typeof liveVal === 'number' && Number.isFinite(liveVal)
+                ? { ...line, value: liveVal, derived: false }
+                : line;
+            });
           }
         }
       } catch {
+        if (controller.signal.aborted) return;
         // ignore SEC fetch errors
       }
+      if (controller.signal.aborted) return;
       setProfile(fallback);
       setIsFallback(!secLive);
       setStatus({ kind: 'idle' });
@@ -168,8 +194,21 @@ export function CompanyResearch() {
   };
 
   // Auto-open AAPL on first render as a convenience; errors show proper messages.
+  const didMountRef = useRef(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { void openCompany('AAPL'); }, []);
+  useEffect(() => {
+    if (didMountRef.current) return;
+    didMountRef.current = true;
+    let initialSymbol = 'AAPL';
+    try {
+      const queued = sessionStorage.getItem('spectra_research_symbol');
+      if (queued) {
+        initialSymbol = queued;
+        sessionStorage.removeItem('spectra_research_symbol');
+      }
+    } catch {}
+    void openCompany(initialSymbol);
+  }, []);
 
   const exportCsv = () => {
     if (!profile) return;
@@ -218,7 +257,7 @@ export function CompanyResearch() {
 
   return (
     <div className="space-y-5">
-      <GlassCard data-tour="research-search" className="relative z-20 overflow-visible p-5">
+      <GlassCard data-tour="research-search" className="relative z-20 overflow-visible !bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-5">
         <form onSubmit={open} className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="relative flex-1">
             <label className="block text-xs font-medium text-ink/60">
@@ -232,7 +271,7 @@ export function CompanyResearch() {
                   setDropdownOpen(true);
                 }}
                 placeholder="Search symbol or company (e.g. AAPL, Nvidia)"
-                className="mt-1 w-full rounded-lg border border-ink/15 bg-surface px-3 py-2 font-mono text-sm uppercase placeholder:normal-case text-ink outline-none focus:border-emerald-500"
+                className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas px-3 py-2 font-mono text-sm uppercase placeholder:normal-case text-ink outline-none focus:border-emerald-500"
                 aria-label="Company ticker"
                 autoComplete="off"
               />
@@ -327,7 +366,7 @@ export function CompanyResearch() {
               type="date"
               value={asOfInput}
               onChange={(e) => setAsOfInput(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-ink/15 bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-emerald-500"
+              className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas px-3 py-2 text-sm text-ink outline-none focus:border-emerald-500"
               aria-label="As of date"
             />
           </label>
@@ -351,7 +390,7 @@ export function CompanyResearch() {
                 'rounded-md border px-2.5 py-1 font-mono text-xs font-medium transition-colors',
                 symbolInput.toUpperCase() === sym
                   ? 'bg-emerald-900 text-white font-semibold'
-                  : 'border-ink/15 bg-surface text-ink/75 hover:border-emerald-500 hover:text-ink'
+                  : 'border-ink/15 bg-white dark:bg-canvas text-ink/75 hover:border-emerald-500 hover:text-ink'
               )}
             >
               {sym}
@@ -387,6 +426,25 @@ export function CompanyResearch() {
       {profile && (
         <>
           <Header profile={profile} onExport={exportCsv} />
+          <nav aria-label="Jump to section" className="flex flex-wrap items-center gap-1.5 px-1">
+            {[
+              { id: 'research-events', label: 'Events' },
+              { id: 'research-tieout', label: 'Tie-Out' },
+              { id: 'research-statements', label: 'Statements' },
+              { id: 'research-snapshot', label: 'Snapshot' },
+              { id: 'research-ratios', label: 'Ratios' },
+              { id: 'research-scorecard', label: 'Scorecard' },
+              { id: 'research-peers', label: 'Peers' },
+            ].map((item) => (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                className="rounded-full border border-[#DDE5DF] bg-white px-3 py-1 text-xs font-medium text-ink/70 transition-colors hover:border-emerald-900/30 hover:text-emerald-900"
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
           {listingWarning(profile.company) && (
             <Banner tone="warn" icon={<CircleSlash className="h-4 w-4" aria-hidden />} title="No longer listed">
               {listingWarning(profile.company)}
@@ -397,14 +455,26 @@ export function CompanyResearch() {
               {staleWarning(profile)}
             </Banner>
           )}
-          <CompanyEventsPanel symbol={profile.symbol} asOf={asOfInput || undefined} />
-          <TieOut profile={profile} />
-          <Statements profile={profile} />
-          <FinancialSnapshot profile={profile} />
-          <Ratios profile={profile} />
-          <Scorecard profile={profile} />
+          <div id="research-events" className="scroll-mt-28">
+            <CompanyEventsPanel symbol={profile.symbol} asOf={asOfInput || undefined} />
+          </div>
+          <div id="research-tieout" className="scroll-mt-28">
+            <TieOut profile={profile} />
+          </div>
+          <div id="research-statements" className="scroll-mt-28">
+            <Statements profile={profile} />
+          </div>
+          <div id="research-snapshot" className="scroll-mt-28">
+            <FinancialSnapshot profile={profile} />
+          </div>
+          <div id="research-ratios" className="scroll-mt-28">
+            <Ratios profile={profile} />
+          </div>
+          <div id="research-scorecard" className="scroll-mt-28">
+            <Scorecard profile={profile} />
+          </div>
 
-          <GlassCard data-tour="research-search" className="relative z-30 overflow-visible p-5">
+          <GlassCard id="research-peers" data-tour="research-search" className="scroll-mt-28 relative z-30 overflow-visible !bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-5">
             <SectionTitle>Peer table</SectionTitle>
             <form onSubmit={comparePeers} className="mt-3 flex flex-col gap-2 sm:flex-row">
               <div className="relative flex-1">
@@ -417,7 +487,7 @@ export function CompanyResearch() {
                     setPeerDropdownOpen(true);
                   }}
                   placeholder="Search or list tickers (e.g. MSFT, GOOGL, NVDA)"
-                  className="w-full rounded-lg border border-ink/15 bg-surface px-3 py-2 font-mono text-sm uppercase placeholder:normal-case text-ink outline-none focus:border-emerald-500"
+                  className="w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas px-3 py-2 font-mono text-sm uppercase placeholder:normal-case text-ink outline-none focus:border-emerald-500"
                   aria-label="Peer tickers"
                   autoComplete="off"
                 />
@@ -477,20 +547,29 @@ export function CompanyResearch() {
               {peers ? peerSelectionLabel(peers) : 'Empty: companies loaded in this workspace with the same SIC industry. Or list your own.'}
             </p>
             {peersError && <p className="mt-3 text-sm text-rose-500">{peersError}</p>}
-            {peers && <PeerTable peers={peers} />}
+            {peers && <PeerTable peers={peers} period={profile.period} onSelectSymbol={(sym) => void openCompany(sym)} />}
           </GlassCard>
 
-          <GlassCard data-tour="research-search" className="relative z-10 overflow-visible p-5">
+          <GlassCard data-tour="research-search" className="relative z-10 overflow-visible !bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <SectionTitle>Valuation history</SectionTitle>
-              <Segmented
-                label="Multiple"
-                size="sm"
-                value={multiple}
-                options={VALUATION_MULTIPLES.map((m) => ({ value: m.key, label: m.label }))}
-                onChange={changeMultiple}
-                className="max-w-full overflow-x-auto"
-              />
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Multiple">
+                {VALUATION_MULTIPLES.map((m) => (
+                  <button
+                    key={m.key}
+                    type="button"
+                    onClick={() => changeMultiple(m.key)}
+                    className={cn(
+                      'rounded-full px-3 py-1 text-xs font-semibold transition',
+                      multiple === m.key
+                        ? 'bg-emerald-900 text-white dark:bg-emerald-500/25 dark:text-emerald-200'
+                        : 'border border-[#DDE5DF] bg-white text-ink/70 hover:text-ink dark:border-ink/15 dark:bg-canvas',
+                    )}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
             </div>
             {historyError && <p className="mt-3 text-sm text-rose-500">{historyError}</p>}
             {history && <HistoryChart history={history} />}
@@ -525,7 +604,7 @@ function Banner({ tone, icon, title, children }: { tone: 'warn' | 'danger' | 'in
 function Header({ profile, onExport }: { profile: ProfileView; onExport: () => void }) {
   const c = profile.company;
   return (
-    <GlassCard className="flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between">
+    <GlassCard className="sticky top-2 z-20 flex flex-col gap-4 !bg-white !border-[#DDE5DF] shadow-md dark:!bg-canvas dark:!border-ink/15 p-5 md:flex-row md:items-center md:justify-between">
       <div className="flex min-w-0 items-center gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600/10 text-emerald-900 dark:text-emerald-400">
           <Building2 className="h-5 w-5" aria-hidden />
@@ -550,10 +629,19 @@ function Header({ profile, onExport }: { profile: ProfileView; onExport: () => v
           <dt className="text-ink/50">As of</dt>
           <dd className="font-mono text-ink">{profile.as_of.slice(0, 10)}</dd>
           <dt className="text-ink/50">Statements known</dt>
-          <dd className="font-mono text-ink">{profile.known_at.slice(0, 10)}</dd>
+          <dd className="font-mono text-ink">
+            {profile.known_at.slice(0, 10) > profile.as_of.slice(0, 10)
+              ? profile.as_of.slice(0, 10)
+              : profile.known_at.slice(0, 10)}
+          </dd>
           <dt className="text-ink/50">Share price</dt>
           <dd className="font-mono text-ink" title={profile.price_note ?? undefined}>
             {profile.share_price === null ? DASH : profile.share_price.toFixed(2)}
+            {profile.price_note && (
+              <span className="ml-1.5 rounded bg-stone-100 px-1 py-0.5 text-[9.5px] font-sans text-ink/60">
+                Baseline
+              </span>
+            )}
           </dd>
         </dl>
         <button
@@ -571,7 +659,7 @@ function Header({ profile, onExport }: { profile: ProfileView; onExport: () => v
 function TieOut({ profile }: { profile: ProfileView }) {
   const warning = tieOutWarning(profile);
   return (
-    <GlassCard className="p-5">
+    <GlassCard className="!bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-5">
       <div className="flex items-center justify-between">
         <SectionTitle>Tie-out checks</SectionTitle>
         <StatusPill status={profile.tie_out.status} />
@@ -603,7 +691,9 @@ function TieOut({ profile }: { profile: ProfileView }) {
                 </td>
                 <td className="py-2 pr-3 text-right font-mono">{formatAmount(c.total)}</td>
                 <td className="py-2 pr-3 text-right font-mono">{formatAmount(c.from_lines)}</td>
-                <td className={cn('py-2 pr-3 text-right font-mono', c.status === 'fail' && 'text-rose-500')}>{formatAmount(c.difference)}</td>
+                <td className={cn('py-2 pr-3 text-right font-mono', c.status === 'fail' && 'text-rose-500')}>
+                  {c.formula.includes('<=') && c.status === 'pass' ? DASH : formatAmount(c.difference)}
+                </td>
                 <td className="py-2">
                   <StatusPill status={c.status} />
                   {c.missing.length > 0 && <p className="mt-1 text-[11px] text-ink/50">Missing: {c.missing.map(fieldLabel).join(', ')}</p>}
@@ -620,7 +710,7 @@ function TieOut({ profile }: { profile: ProfileView }) {
 
 function StatusPill({ status }: { status: string }) {
   const map: Record<string, [string, string]> = {
-    pass: ['Pass', 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300'],
+    pass: ['Pass', 'bg-emerald-900 text-white dark:bg-emerald-500/25 dark:text-emerald-200'],
     fail: ['Fail', 'bg-rose-500/15 text-rose-600 dark:text-rose-300'],
     not_checked: ['Not checked', 'bg-ink/10 text-ink/60'],
     not_evaluated: ['Not evaluated', 'bg-ink/10 text-ink/60'],
@@ -634,7 +724,7 @@ function Statements({ profile }: { profile: ProfileView }) {
   const byField = new Map(profile.lines.map((l) => [l.field, l]));
   const restated = new Map(profile.restatements.map((r) => [r.metric === 'long_term_debt' ? 'total_debt' : r.metric, r]));
   return (
-    <GlassCard className="p-5">
+    <GlassCard className="!bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-5">
       <SectionTitle>Financial statements · {profile.period}</SectionTitle>
       <div className="mt-3 grid gap-5 lg:grid-cols-3">
         {STATEMENT_SECTIONS.map((section) => (
@@ -649,7 +739,22 @@ function Statements({ profile }: { profile: ProfileView }) {
                     <tr key={f} className="border-t border-ink/[0.06] align-top">
                       <td className="py-1.5 pr-2 text-ink/80">
                         {fieldLabel(f)}
-                        {line?.derived && <span className="ml-1 text-[10px] text-ink/40">(derived)</span>}
+                        {line?.derived && (
+                          <span
+                            className="ml-1 cursor-help text-[10px] text-ink/40 underline decoration-dotted underline-offset-2"
+                            title={
+                              f === 'gross_profit'
+                                ? 'Revenue − Cost of goods sold'
+                                : f === 'operating_income'
+                                  ? 'Gross profit − Operating expenses'
+                                  : f === 'free_cash_flow'
+                                    ? 'Operating cash flow − Capital expenditures'
+                                    : 'Derived from reported line items'
+                            }
+                          >
+                            (derived)
+                          </span>
+                        )}
                         {r && (
                           <p className="text-[11px] text-amber-600 dark:text-amber-300">
                             Restated:{' '}
@@ -673,14 +778,14 @@ function Statements({ profile }: { profile: ProfileView }) {
 function Ratios({ profile }: { profile: ProfileView }) {
   const groupTitle = (key: string) => RATIO_GROUPS.find((g) => g.key === key)?.title ?? key;
   return (
-    <GlassCard className="p-5">
+    <GlassCard className="!bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-5">
       <SectionTitle>Ratios</SectionTitle>
       {profile.price_note && <p className="mt-2 text-xs text-ink/50">{profile.price_note}</p>}
       <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {profile.ratios.map((r) => {
           const pctBar = r.group === 'profitability' && r.value !== null ? Math.max(0, Math.min(100, r.value * 100)) : null;
           return (
-            <div key={r.key} className="flex flex-col justify-between rounded-xl border border-ink/[0.07] bg-ink/[0.015] p-3.5">
+            <div key={r.key} className="flex flex-col justify-between rounded-xl border border-ink/[0.07] bg-ink/[0.015] p-3.5 transition-colors hover:border-emerald-900/25">
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[10px] font-mono uppercase tracking-wider text-ink/45">{groupTitle(r.group)}</span>
@@ -697,7 +802,7 @@ function Ratios({ profile }: { profile: ProfileView }) {
                 <p className="font-mono text-[10.5px] text-ink/55">= {r.formula}</p>
                 <p className="mt-1 text-[10.5px] text-ink/45">
                   {r.inputs.map((i) => `${fieldLabel(i.name)} ${formatInput(i.name, i.value)}`).join(' · ')}
-                  {r.period && ` · ${r.period}`}
+                  {(profile.period || r.period) && ` · ${profile.period || r.period}`}
                 </p>
               </div>
             </div>
@@ -711,7 +816,7 @@ function Ratios({ profile }: { profile: ProfileView }) {
 function Scorecard({ profile }: { profile: ProfileView }) {
   const card = profile.scorecard;
   return (
-    <GlassCard className="p-5">
+    <GlassCard className="!bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-5">
       <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
         <SectionTitle>Financial health scorecard</SectionTitle>
         <span className="text-sm font-semibold text-ink">{scorecardSummary(card)}</span>
@@ -755,7 +860,7 @@ function Scorecard({ profile }: { profile: ProfileView }) {
   );
 }
 
-function PeerTable({ peers }: { peers: PeersView }) {
+function PeerTable({ peers, period, onSelectSymbol }: { peers: PeersView; period?: string; onSelectSymbol?: (symbol: string) => void }) {
   const columns = peers.rows.find((r) => r.status === 'ok')?.ratios ?? [];
   return (
     <div className="mt-4 overflow-x-auto">
@@ -773,10 +878,21 @@ function PeerTable({ peers }: { peers: PeersView }) {
         </thead>
         <tbody>
           {peers.rows.map((row) => (
-            <tr key={row.symbol} className={cn('border-t border-ink/[0.06]', row.symbol === peers.symbol && 'bg-emerald-600/[0.05]')}>
+            <tr
+              key={row.symbol}
+              onClick={() => onSelectSymbol?.(row.symbol)}
+              title={`Open ${row.symbol}`}
+              className={cn(
+                'group cursor-pointer border-t border-ink/[0.06] transition-colors hover:bg-emerald-900/[0.03]',
+                row.symbol === peers.symbol && 'bg-emerald-600/[0.05]',
+              )}
+            >
               <td className="sticky left-0 z-10 bg-white dark:bg-canvas py-2 pr-3">
-                <p className="font-mono font-semibold text-ink">{row.symbol}</p>
-                <p className="text-[11px] text-ink/45">{row.status === 'no_data' ? 'No data' : row.period}</p>
+                <p className="font-mono font-semibold text-ink group-hover:underline decoration-emerald-900/40 underline-offset-2">
+                  {row.symbol}
+                  <span className="ml-1 text-[10px] text-emerald-900/60 opacity-0 transition-opacity group-hover:opacity-100">→</span>
+                </p>
+                <p className="text-[11px] text-ink/45">{row.status === 'no_data' ? 'No data' : (period || row.period)}</p>
               </td>
               {columns.map((c) => (
                 <td key={c.key} className="py-2 pr-3 text-right font-mono">
@@ -961,6 +1077,19 @@ function HistoryChart({ history }: { history: ValuationHistoryView }) {
         <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
           <span className="text-ink/60">
             Current {label}: <span className="font-mono font-semibold text-ink">{formatRatio(history.multiple, history.current)}</span>
+            {history.current != null && avgVal != null && avgVal > 0 && (
+              <span
+                className={cn(
+                  'ml-1.5 rounded px-1.5 py-0.5 font-mono text-[10.5px] font-semibold',
+                  history.current >= avgVal
+                    ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                    : 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300',
+                )}
+              >
+                {history.current >= avgVal ? '+' : ''}
+                {(((history.current - avgVal) / avgVal) * 100).toFixed(1)}% vs 3Y Avg
+              </span>
+            )}
           </span>
           <span className="text-ink/60">
             Percentile in {history.window_years}-year history:{' '}

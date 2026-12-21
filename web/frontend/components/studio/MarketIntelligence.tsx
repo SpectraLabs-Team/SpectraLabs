@@ -274,6 +274,7 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   useEffect(() => {
     if (!autoRefresh || area !== 'pulse') return;
     const id = window.setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       void loadTrending();
       void loadStocks();
     }, 60_000);
@@ -1460,7 +1461,18 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
               {providers.providers.map((p) => (
                 <div key={p.id} className={cn('flex flex-wrap items-start justify-between gap-3 rounded-xl border p-3.5 text-xs shadow-sm dark:bg-canvas', p.status === 'active' ? 'border-emerald-300/70 bg-emerald-50/40 dark:border-emerald-500/30' : 'border-[#DDE5DF] bg-white dark:border-ink/15')}>
                   <div>
-                    <div className="font-semibold text-ink">{p.name}</div>
+                    <div className="flex items-center gap-1.5 font-semibold text-ink">
+                      {(p as { last_fetch_ok?: boolean }).last_fetch_ok !== undefined && (
+                        <span
+                          className={cn(
+                            'h-2 w-2 rounded-full',
+                            (p as { last_fetch_ok?: boolean }).last_fetch_ok ? 'bg-emerald-500' : 'bg-amber-500',
+                          )}
+                          title={(p as { last_fetch_ok?: boolean }).last_fetch_ok ? 'Last fetch succeeded' : 'No cached fetch yet'}
+                        />
+                      )}
+                      {p.name}
+                    </div>
                     <div className="mt-0.5 text-[11px] text-ink/60">{p.note}</div>
                     <div className="mt-1.5 flex flex-wrap gap-1">
                       {p.coverage.map((c) => (

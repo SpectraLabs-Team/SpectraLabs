@@ -585,6 +585,7 @@ export function AlphaWorkbench() {
                   <button
                     type="button"
                     onClick={() => {
+                      try { localStorage.setItem('spectra_alpha_cleared_at', String(Date.now())); } catch {}
                       setTests([]);
                       setSelectedId(null);
                       void fetch('/api/engine/api/v1/alpha/signal-tests', { method: 'DELETE' }).catch(() => {});

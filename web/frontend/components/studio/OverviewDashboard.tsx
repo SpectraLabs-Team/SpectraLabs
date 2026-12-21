@@ -1355,24 +1355,14 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
       {/* Render Dashboard Widgets in 2-column layout matching Market Intelligence */}
       <div className="space-y-6">
         {layout
-          .filter((w) => w.visible && w.id === 'summary_kpis')
-          .map(() => renderSummaryKpis())}
+          .filter((w) => w.visible && ['summary_kpis', 'pre_market_cues'].includes(w.id) && (showSecondaryWidgets || w.id === 'summary_kpis'))
+          .map((w) => (w.id === 'pre_market_cues' ? <PreMarketIntelligenceCard key="pre_market_cues" /> : renderSummaryKpis()))}
 
         <div className="grid gap-6 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-8">
             {layout
-              .filter((w) => w.visible && ['pre_market_cues', 'risk_gauges', 'recent_runs', 'audit_decisions'].includes(w.id) && (showSecondaryWidgets || ['risk_gauges', 'recent_runs'].includes(w.id)))
-              .map((w) =>
-                w.id === 'pre_market_cues' ? (
-                  <PreMarketIntelligenceCard key="pre_market_cues" />
-                ) : w.id === 'risk_gauges' ? (
-                  renderRiskGauges()
-                ) : w.id === 'recent_runs' ? (
-                  renderRecentRuns()
-                ) : (
-                  renderAuditDecisions()
-                ),
-              )}
+              .filter((w) => w.visible && ['risk_gauges', 'recent_runs', 'audit_decisions'].includes(w.id) && (showSecondaryWidgets || w.id !== 'audit_decisions'))
+              .map((w) => (w.id === 'risk_gauges' ? renderRiskGauges() : w.id === 'recent_runs' ? renderRecentRuns() : renderAuditDecisions()))}
           </div>
           <aside className="space-y-6 lg:sticky lg:top-4 lg:col-span-4 lg:self-start">
             {layout

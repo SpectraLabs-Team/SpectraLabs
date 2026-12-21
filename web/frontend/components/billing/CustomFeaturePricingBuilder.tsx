@@ -222,7 +222,7 @@ export function CustomFeaturePricingBuilder({
             Modular Estimate ({isAnnual ? 'Annual 17% off' : 'Monthly'}):{' '}
             <span className="font-mono text-lg font-bold text-ink">₹{summary.effectiveMonthly.toLocaleString('en-IN')}</span>
             <span className="text-xs text-ink/50">/mo</span>{' '}
-            <span className="text-[11px] text-ink/50">
+            <span className="inline-block whitespace-nowrap text-[11px] text-ink/50">
               (+ ₹{summary.gst.toLocaleString('en-IN')} GST = ₹{summary.totalWithGst.toLocaleString('en-IN')}
               {isAnnual ? ` · ₹${(summary.totalWithGst * 12).toLocaleString('en-IN')}/yr` : ''})
             </span>
@@ -242,7 +242,7 @@ export function CustomFeaturePricingBuilder({
           type="button"
           disabled={actionLoading || summary.chosen.length === 0 || summary.alreadyCovered}
           onClick={() => onSelectPlan(summary.recommendedTier)}
-          className="inline-flex items-center gap-2 rounded-xl bg-emerald-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-900/90 transition disabled:opacity-45"
+          className="inline-flex items-center gap-2 rounded-xl bg-emerald-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-900/90 transition disabled:border disabled:border-[#DDE5DF] dark:disabled:border-ink/15 disabled:bg-ink/10 disabled:text-ink/70"
         >
           <Zap className="h-3.5 w-3.5" />
           {summary.chosen.length === 0

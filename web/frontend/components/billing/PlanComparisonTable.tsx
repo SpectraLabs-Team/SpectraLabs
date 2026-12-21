@@ -89,11 +89,11 @@ export function PlanComparisonTable({
                 onClick={() => setSelectedTier('plus')}
                 className={`cursor-pointer py-4 px-4 text-center w-1/6 transition-colors ${selectedTier === 'plus' ? 'bg-emerald-50/50 dark:bg-emerald-500/10 border-x border-emerald-900/20 dark:border-emerald-400/25' : 'hover:bg-ink/[0.02]'}`}
               >
-                <div className="font-bold text-emerald-900 dark:text-emerald-400 flex items-center justify-center gap-1">
+                <div className={`font-bold flex items-center justify-center gap-1 ${selectedTier === 'plus' ? 'text-emerald-900 dark:text-emerald-400' : 'text-ink'}`}>
                   Plus Trader
                   <span className="rounded bg-emerald-900/20 px-1.5 py-0.2 text-[9px] font-bold uppercase text-emerald-900 dark:text-emerald-400">New</span>
                 </div>
-                <div className="text-[11px] font-semibold text-emerald-900 dark:text-emerald-400 mt-0.5">{annual ? '₹4,990 / year' : '₹499 / month'}</div>
+                <div className={`text-[11px] font-semibold mt-0.5 ${selectedTier === 'plus' ? 'text-emerald-900 dark:text-emerald-400' : 'text-ink/70'}`}>{annual ? '₹4,990 / year' : '₹499 / month'}</div>
               </th>
               <th
                 onClick={() => setSelectedTier('pro')}

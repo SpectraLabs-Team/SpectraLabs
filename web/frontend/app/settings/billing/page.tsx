@@ -323,7 +323,7 @@ export default function BillingSettingsPage() {
           </div>
 
           {/* Navigation Tabs */}
-          <div className="mt-6 flex gap-2 overflow-x-auto border-b border-ink/[0.08]">
+          <div className="mt-6 flex gap-2 overflow-x-auto border-b border-ink/[0.08] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <button
               type="button"
               onClick={() => setActiveTab('plans')}
@@ -552,7 +552,7 @@ export default function BillingSettingsPage() {
                         <button
                           type="button"
                           disabled
-                          className="w-full rounded-xl border border-[#DDE5DF] dark:border-ink/10 bg-ink/[0.03] py-2.5 text-xs font-semibold text-ink/40 cursor-default"
+                          className="w-full rounded-xl border border-[#DDE5DF] dark:border-ink/15 bg-ink/[0.06] py-2.5 text-xs font-semibold text-ink/70 cursor-default"
                         >
                           {isTrial ? 'Active 7-Day Trial' : 'Current Active Tier'}
                         </button>
@@ -766,7 +766,7 @@ export default function BillingSettingsPage() {
                   <p>
                     <span className="text-ink/40">Applicable Tax:</span>{' '}
                     {gstProfile.state_code === SELLER_METADATA.stateCode ? (
-                      <span className="font-semibold text-emerald-900 dark:text-emerald-400">CGST (9%) + SGST (9%) [Intra-state]</span>
+                      <span className="whitespace-nowrap font-semibold text-emerald-900 dark:text-emerald-400">CGST (9%) + SGST (9%) [Intra-state]</span>
                     ) : (
                       <span className="font-semibold text-emerald-900 dark:text-emerald-400">IGST (18%) [Inter-state]</span>
                     )}

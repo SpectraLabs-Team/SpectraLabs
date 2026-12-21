@@ -900,6 +900,7 @@ pub async fn providers_status() -> Response {
                 "name": "Yahoo Finance Market Search & Chart API",
                 "status": "active",
                 "delivery": "polling",
+                "last_fetch_ok": news_cache().read().is_ok_and(|g| !g.is_empty()),
                 "coverage": ["US Equities", "Indian Equities (NSE/BSE)", "Global Indices & Commodities"],
                 "note": "Active without additional API key; headlines and excerpts attributed to original publishers."
             },
@@ -908,6 +909,7 @@ pub async fn providers_status() -> Response {
                 "name": "Economic Times & CNBC RSS Feeds",
                 "status": "active",
                 "delivery": "polling",
+                "last_fetch_ok": news_cache().read().is_ok_and(|g| !g.is_empty()),
                 "coverage": ["Indian Markets (Economic Times)", "US Markets (CNBC)"],
                 "note": "Active live RSS fallback for regional market headlines."
             },

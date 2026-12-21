@@ -491,7 +491,7 @@ export function PreMarketIntelligenceCard() {
             </div>
 
             {/* Opening Gap Probability Gauge */}
-            <div className="rounded-xl border border-ink/10 bg-panel/40 p-4">
+            <div className="rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-canvas p-4">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-ink/60">
                   Predicted Opening Sentiment
@@ -527,7 +527,7 @@ export function PreMarketIntelligenceCard() {
             </div>
 
             {/* Portfolio Opening Gap Exposure */}
-            <div className="flex flex-col justify-between rounded-xl border border-ink/10 bg-panel/40 p-4">
+            <div className="flex flex-col justify-between rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-canvas p-4">
               <div>
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold uppercase tracking-wider text-ink/60">
@@ -558,7 +558,7 @@ export function PreMarketIntelligenceCard() {
           {/* Middle Row: Global Macro Matrix & Pre-Market Checklist */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             {/* Global Macro Matrix (2 Cols) */}
-            <div className="rounded-xl border border-ink/10 bg-panel/40 p-4 lg:col-span-2">
+            <div className="rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-canvas p-4 lg:col-span-2">
               <div className="flex items-center justify-between border-b border-ink/10 pb-2.5">
                 <span className="text-xs font-semibold uppercase tracking-wider text-ink/60">
                   Global Macro & Overnight Cues (FRED API Benchmark)
@@ -575,7 +575,7 @@ export function PreMarketIntelligenceCard() {
               </div>
 
               <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <div className="rounded-lg border border-ink/5 bg-canvas/40 p-2.5">
+                <div className="rounded-lg border border-stone-200/80 bg-stone-50/80 dark:border-ink/10 dark:bg-canvas p-2.5">
                   <span className="text-[10.5px] font-medium text-ink/60">US 10-Yr Yield</span>
                   <div className="mt-0.5 font-mono text-sm font-semibold text-ink">
                     {data.global_macro.us_10y_yield.toFixed(2)}%
@@ -586,7 +586,7 @@ export function PreMarketIntelligenceCard() {
                   </span>
                 </div>
 
-                <div className="rounded-lg border border-ink/5 bg-canvas/40 p-2.5">
+                <div className="rounded-lg border border-stone-200/80 bg-stone-50/80 dark:border-ink/10 dark:bg-canvas p-2.5">
                   <span className="text-[10.5px] font-medium text-ink/60">Brent Crude Oil</span>
                   <div className="mt-0.5 font-mono text-sm font-semibold text-ink">
                     ${data.global_macro.brent_crude.toFixed(2)}
@@ -601,7 +601,7 @@ export function PreMarketIntelligenceCard() {
                   </span>
                 </div>
 
-                <div className="rounded-lg border border-ink/5 bg-canvas/40 p-2.5">
+                <div className="rounded-lg border border-stone-200/80 bg-stone-50/80 dark:border-ink/10 dark:bg-canvas p-2.5">
                   <span className="text-[10.5px] font-medium text-ink/60">US Dollar Index (DXY)</span>
                   <div className="mt-0.5 font-mono text-sm font-semibold text-ink">
                     {data.global_macro.dxy_index.toFixed(2)}
@@ -616,7 +616,7 @@ export function PreMarketIntelligenceCard() {
                   </span>
                 </div>
 
-                <div className="rounded-lg border border-ink/5 bg-canvas/40 p-2.5">
+                <div className="rounded-lg border border-stone-200/80 bg-stone-50/80 dark:border-ink/10 dark:bg-canvas p-2.5">
                   <span className="text-[10.5px] font-medium text-ink/60">S&P 500 Futures</span>
                   <div className="mt-0.5 font-mono text-sm font-semibold text-ink">E-Mini</div>
                   <span
@@ -638,7 +638,7 @@ export function PreMarketIntelligenceCard() {
             </div>
 
             {/* Interactive Pre-Market Operational Checklist */}
-            <div className="flex flex-col justify-between rounded-xl border border-ink/10 bg-panel/40 p-4">
+            <div className="flex flex-col justify-between rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-canvas p-4">
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="whitespace-nowrap text-xs font-semibold uppercase tracking-wider text-ink/60">
@@ -698,7 +698,7 @@ export function PreMarketIntelligenceCard() {
                       return (
                         <div
                           key={item.id}
-                          className="group flex items-center gap-2 rounded-lg border border-ink/5 bg-canvas/40 p-2 transition hover:bg-canvas/70"
+                          className="group flex items-center gap-2 rounded-lg border border-stone-200/80 bg-stone-50/80 dark:border-ink/10 dark:bg-canvas p-2 transition hover:bg-canvas/70"
                         >
                           <label className="flex flex-1 cursor-pointer items-center gap-2 min-w-0">
                             <input

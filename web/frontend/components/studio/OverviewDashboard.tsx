@@ -308,7 +308,7 @@ function CustomizeLayoutModal({
                     className={cn(
                       'inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition',
                       item.visible
-                        ? 'border-accent/30 bg-accent/10 text-emerald-900 dark:text-emerald-400 hover:bg-accent/20'
+                        ? 'border-accent/30 bg-emerald-600/10 text-emerald-900 dark:text-emerald-400 hover:bg-emerald-600/20'
                         : 'border-ink/10 bg-ink/5 text-ink/40 hover:bg-ink/10 hover:text-ink'
                     )}
                   >
@@ -652,7 +652,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
           <span className="font-mono text-[10px] uppercase tracking-wider text-ink/50">
             Backtests
           </span>
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent/15 text-emerald-900 dark:text-emerald-400">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600/15 text-emerald-900 dark:text-emerald-400">
             <LineChart className="h-4 w-4" />
           </div>
         </div>
@@ -782,7 +782,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
                 <div
                   className={cn(
                     'h-full rounded-full transition-all duration-500',
-                    isBreached ? 'bg-rose-500' : isWarning ? 'bg-amber-500' : 'bg-accent'
+                    isBreached ? 'bg-rose-500' : isWarning ? 'bg-amber-500' : 'bg-emerald-600'
                   )}
                   style={{ width: `${Math.min(100, Math.max(2, item.utilization))}%` }}
                 />
@@ -820,7 +820,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
           disabled={!canRun}
           className={cn(
             'flex flex-col items-start gap-1 rounded-xl border border-[#DDE5DF] bg-white p-3 text-left shadow-sm transition dark:border-ink/15 dark:bg-canvas',
-            canRun ? 'hover:border-accent/40 hover:bg-accent/[0.05]' : 'opacity-60 cursor-not-allowed'
+            canRun ? 'hover:border-accent/40 hover:bg-emerald-600/[0.05]' : 'opacity-60 cursor-not-allowed'
           )}
           title={canRun ? 'Run strategy on datasets' : 'Viewer role has read-only access'}
         >
@@ -846,7 +846,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
         <button
           type="button"
           onClick={() => onTab('registry')}
-          className="flex flex-col items-start gap-1 rounded-xl border border-[#DDE5DF] bg-white p-3 text-left shadow-sm transition hover:border-accent/40 hover:bg-accent/[0.05] dark:border-ink/15 dark:bg-canvas"
+          className="flex flex-col items-start gap-1 rounded-xl border border-[#DDE5DF] bg-white p-3 text-left shadow-sm transition hover:border-accent/40 hover:bg-emerald-600/[0.05] dark:border-ink/15 dark:bg-canvas"
         >
           <Beaker className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
           <span className="text-xs font-semibold text-ink">Experiment Registry</span>
@@ -855,7 +855,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
         <button
           type="button"
           onClick={() => onTab('data')}
-          className="flex flex-col items-start gap-1 rounded-xl border border-[#DDE5DF] bg-white p-3 text-left shadow-sm transition hover:border-accent/40 hover:bg-accent/[0.05] dark:border-ink/15 dark:bg-canvas"
+          className="flex flex-col items-start gap-1 rounded-xl border border-[#DDE5DF] bg-white p-3 text-left shadow-sm transition hover:border-accent/40 hover:bg-emerald-600/[0.05] dark:border-ink/15 dark:bg-canvas"
         >
           <Database className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
           <span className="text-xs font-semibold text-ink">Data Lab</span>
@@ -958,7 +958,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
                             }
                             onTab('backtests');
                           }}
-                          className="inline-flex items-center gap-1 rounded bg-accent/10 px-1.5 py-0.5 font-mono text-[10.5px] text-emerald-900 dark:text-emerald-400 transition hover:bg-accent/20"
+                          className="inline-flex items-center gap-1 rounded bg-emerald-600/10 px-1.5 py-0.5 font-mono text-[10.5px] text-emerald-900 dark:text-emerald-400 transition hover:bg-emerald-600/20"
                         >
                           <Beaker className="h-2.5 w-2.5" />
                           <span>run {r.run_id.slice(0, 12)}</span>
@@ -1290,9 +1290,9 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
 
       {/* Shared View Banner when viewing a layout via URL */}
       {isSharedView && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-accent/30 bg-accent/[0.06] p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-2xl border border-accent/30 bg-emerald-600/[0.06] p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-white shadow-xs">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-xs">
               <Share2 className="h-4 w-4" />
             </div>
             <div>
@@ -1300,7 +1300,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
                 <p className="text-xs font-bold uppercase tracking-wider text-emerald-900 dark:text-emerald-400">
                   Shared Dashboard View {isReadOnlyView ? '(Read-Only)' : ''}
                 </p>
-                <span className="rounded bg-accent/20 px-1.5 py-0.2 font-mono text-[9px] uppercase tracking-wider text-emerald-900 dark:text-emerald-400">
+                <span className="rounded bg-emerald-600/20 px-1.5 py-0.2 font-mono text-[9px] uppercase tracking-wider text-emerald-900 dark:text-emerald-400">
                   {isReadOnlyView ? 'Protected' : 'Custom'} URL Layout
                 </span>
               </div>

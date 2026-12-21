@@ -567,6 +567,11 @@ function Header({ profile, onExport }: { profile: ProfileView; onExport: () => v
           <dt className="text-ink/50">Share price</dt>
           <dd className="font-mono text-ink" title={profile.price_note ?? undefined}>
             {profile.share_price === null ? DASH : profile.share_price.toFixed(2)}
+            {profile.price_note && (
+              <span className="ml-1.5 rounded bg-stone-100 px-1 py-0.5 text-[9.5px] font-sans text-ink/60">
+                Baseline
+              </span>
+            )}
           </dd>
         </dl>
         <button
@@ -974,6 +979,19 @@ function HistoryChart({ history }: { history: ValuationHistoryView }) {
         <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
           <span className="text-ink/60">
             Current {label}: <span className="font-mono font-semibold text-ink">{formatRatio(history.multiple, history.current)}</span>
+            {history.current != null && avgVal != null && avgVal > 0 && (
+              <span
+                className={cn(
+                  'ml-1.5 rounded px-1.5 py-0.5 font-mono text-[10.5px] font-semibold',
+                  history.current >= avgVal
+                    ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                    : 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300',
+                )}
+              >
+                {history.current >= avgVal ? '+' : ''}
+                {(((history.current - avgVal) / avgVal) * 100).toFixed(1)}% vs 3Y Avg
+              </span>
+            )}
           </span>
           <span className="text-ink/60">
             Percentile in {history.window_years}-year history:{' '}

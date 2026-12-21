@@ -358,7 +358,7 @@ function CustomizeLayoutModal({
 }
 
 export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps) {
-  const { account } = usePortfolio();
+  const { account, stats } = usePortfolio();
   const searchParams = useSearchParams();
   const sharedLayoutParam = searchParams.get('layout');
   const readOnlyParam = searchParams.get('readonly') === 'true' || searchParams.get('mode') === 'view';
@@ -543,14 +543,27 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
 
   const canRun = userRole !== 'viewer';
 
+  const usingActivePortfolio = (!metrics || metrics.gross_exposure <= 0) && stats.grossExposure > 0;
+  const effectiveMetrics = usingActivePortfolio && metrics
+    ? {
+        ...metrics,
+        gross_exposure: stats.grossExposure,
+        gross_exposure_utilization_pct: (stats.grossExposure / Math.max(1, metrics.gross_exposure_limit)) * 100,
+        net_exposure: stats.netValue,
+        net_exposure_utilization_pct: (Math.abs(stats.netValue) / Math.max(1, metrics.net_exposure_limit)) * 100,
+        leverage: account.grossLeverage,
+        leverage_utilization_pct: (account.grossLeverage / Math.max(0.01, metrics.leverage_limit)) * 100,
+      }
+    : metrics;
+
   const limitItems = [
     {
       id: 'gross',
       metric: 'gross_exposure_utilization' as MetricId,
       name: 'Gross Exposure',
-      current: metrics?.gross_exposure ?? 0,
-      limit: metrics?.gross_exposure_limit ?? 1_000_000,
-      utilization: metrics?.gross_exposure_utilization_pct ?? 0,
+      current: effectiveMetrics?.gross_exposure ?? 0,
+      limit: effectiveMetrics?.gross_exposure_limit ?? 1_000_000,
+      utilization: effectiveMetrics?.gross_exposure_utilization_pct ?? 0,
       formatCurrent: (v: number) => formatCompactCurrency(v),
       formatLimit: (v: number) => formatCompactCurrency(v),
     },
@@ -558,9 +571,9 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
       id: 'net',
       metric: 'net_exposure_utilization' as MetricId,
       name: 'Net Exposure',
-      current: metrics?.net_exposure ?? 0,
-      limit: metrics?.net_exposure_limit ?? 500_000,
-      utilization: metrics?.net_exposure_utilization_pct ?? 0,
+      current: effectiveMetrics?.net_exposure ?? 0,
+      limit: effectiveMetrics?.net_exposure_limit ?? 500_000,
+      utilization: effectiveMetrics?.net_exposure_utilization_pct ?? 0,
       formatCurrent: (v: number) => formatCompactCurrency(v),
       formatLimit: (v: number) => formatCompactCurrency(v),
     },

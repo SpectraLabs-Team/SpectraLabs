@@ -133,9 +133,11 @@ export function AlphaWorkbench() {
       const clearedAt = Number(typeof window !== 'undefined' ? localStorage.getItem('spectra_alpha_cleared_at') || '0' : '0');
       const filtered = clearedAt > 0 ? list.filter((t) => new Date(t.created_at).getTime() > clearedAt) : list;
       setTests(filtered);
-      if (selectLatest && list.length > 0) {
-        selectTestId(list[0].id);
-      } else if (selectedId && !list.some((item) => item.id === selectedId)) {
+      if (filtered.length === 0) {
+        selectTestId(null);
+      } else if (selectLatest && filtered.length > 0) {
+        selectTestId(filtered[0].id);
+      } else if (selectedId && !filtered.some((item) => item.id === selectedId)) {
         selectTestId(null);
       }
     } catch (err) {
@@ -397,7 +399,7 @@ export function AlphaWorkbench() {
                       const found = savedSignals.find((s) => s.id === e.target.value);
                       if (found) handleReloadSavedSignal(found);
                     }}
-                    className="mt-1.5 block w-full rounded-lg border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas px-3 py-2 text-xs font-medium text-ink focus:border-emerald-900 focus:outline-none"
+                    className="mt-1.5 block h-9 w-full appearance-none rounded-lg border border-[#DDE5DF] bg-white leading-tight dark:border-ink/15 dark:bg-canvas px-3 py-2 text-xs font-medium text-ink focus:border-emerald-900 focus:outline-none"
                   >
                     <option value="">-- Choose saved signal to reload --</option>
                     {savedSignals.map((s) => (
@@ -414,7 +416,7 @@ export function AlphaWorkbench() {
                 <select
                   value={signalType}
                   onChange={(e) => setSignalType(e.target.value as typeof signalType)}
-                  className="mt-1.5 block w-full appearance-none py-2 rounded-lg border border-[#DDE5DF] bg-white px-3 pr-7 text-xs text-ink focus:border-emerald-900 focus:outline-none"
+                  className="mt-1.5 block h-9 w-full appearance-none leading-tight rounded-lg border border-[#DDE5DF] bg-white px-3 pr-7 text-xs text-ink focus:border-emerald-900 focus:outline-none"
                 >
                   <option value="momentum_5d">5-Day Momentum (momentum_5d)</option>
                   <option value="mean_reversion_5d">5-Day Mean Reversion (mean_reversion_5d)</option>
@@ -432,7 +434,7 @@ export function AlphaWorkbench() {
                     value={customSignalName}
                     onChange={(e) => setCustomSignalName(e.target.value)}
                     placeholder="e.g. analyst_revisions_score"
-                    className="mt-1.5 block w-full appearance-none py-2 rounded-lg border border-[#DDE5DF] bg-white px-3 pr-7 text-xs text-ink focus:border-emerald-900 focus:outline-none"
+                    className="mt-1.5 block h-9 w-full appearance-none leading-tight rounded-lg border border-[#DDE5DF] bg-white px-3 pr-7 text-xs text-ink focus:border-emerald-900 focus:outline-none"
                     required
                   />
                 </div>
@@ -444,18 +446,18 @@ export function AlphaWorkbench() {
                   type="text"
                   value={universe}
                   onChange={(e) => setUniverse(e.target.value)}
-                  className="mt-1.5 block w-full rounded-lg border border-[#DDE5DF] bg-white px-3 py-2 font-mono text-xs text-ink focus:border-emerald-900 focus:outline-none"
+                  className="mt-1.5 block h-9 w-full appearance-none rounded-lg border border-[#DDE5DF] bg-white leading-tight px-3 py-2 font-mono text-xs text-ink focus:border-emerald-900 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-ink">Dataset Version ID <button type="button" onClick={() => { if (datasetVersionId) { void navigator.clipboard?.writeText(datasetVersionId); setCopiedDatasetId(true); setTimeout(() => setCopiedDatasetId(false), 1500); } }} className="ml-1.5 font-mono text-[10px] text-emerald-900 hover:underline">{copiedDatasetId ? 'Copied!' : 'Copy'}</button> (Optional)</label>
+                <label className="block text-xs font-medium text-ink">Dataset Version ID <button type="button" disabled={!datasetVersionId} onClick={() => { if (datasetVersionId) { void navigator.clipboard?.writeText(datasetVersionId); setCopiedDatasetId(true); setTimeout(() => setCopiedDatasetId(false), 1500); } }} className="ml-1.5 font-mono text-[10px] text-emerald-900 hover:underline disabled:opacity-40 disabled:no-underline">{copiedDatasetId ? 'Copied!' : 'Copy'}</button> (Optional)</label>
                 <input
                   type="text"
                   value={datasetVersionId}
                   onChange={(e) => setDatasetVersionId(e.target.value)}
                   placeholder="UUID binding point-in-time universe"
-                  className="mt-1.5 block w-full rounded-lg border border-[#DDE5DF] bg-white px-3 py-2 font-mono text-xs text-ink focus:border-emerald-900 focus:outline-none"
+                  className="mt-1.5 block h-9 w-full appearance-none rounded-lg border border-[#DDE5DF] bg-white leading-tight px-3 py-2 font-mono text-xs text-ink focus:border-emerald-900 focus:outline-none"
                 />
                 <div className="mt-2">
                   <LiveMarketRangePicker
@@ -471,7 +473,7 @@ export function AlphaWorkbench() {
                   <select
                     value={primaryHorizon}
                     onChange={(e) => setPrimaryHorizon(parseInt(e.target.value, 10))}
-                    className="mt-1.5 block w-full appearance-none py-2 rounded-lg border border-[#DDE5DF] bg-white px-3 pr-7 text-xs text-ink focus:border-emerald-900 focus:outline-none"
+                    className="mt-1.5 block h-9 w-full appearance-none leading-tight rounded-lg border border-[#DDE5DF] bg-white px-3 pr-7 text-xs text-ink focus:border-emerald-900 focus:outline-none"
                   >
                     <option value={1}>1 Day</option>
                     <option value={5}>5 Days</option>
@@ -484,7 +486,7 @@ export function AlphaWorkbench() {
                   <select
                     value={quantileCount}
                     onChange={(e) => setQuantileCount(parseInt(e.target.value, 10))}
-                    className="mt-1.5 block w-full appearance-none py-2 rounded-lg border border-[#DDE5DF] bg-white px-3 pr-7 text-xs text-ink focus:border-emerald-900 focus:outline-none"
+                    className="mt-1.5 block h-9 w-full appearance-none leading-tight rounded-lg border border-[#DDE5DF] bg-white px-3 pr-7 text-xs text-ink focus:border-emerald-900 focus:outline-none"
                   >
                     <option value={3}>3 (Tertiaries)</option>
                     <option value={5}>5 (Quintiles)</option>
@@ -724,13 +726,13 @@ export function AlphaWorkbench() {
                   </div>
 
                   {/* Export Buttons */}
-                  <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
+                  <div className="flex flex-wrap items-center gap-2">
                     {tests.length > 1 && (
                       <select
                         value={compareTestId ?? ''}
                         onChange={(e) => setCompareTestId(e.target.value || null)}
                         aria-label="Compare with another test"
-                        className="appearance-none rounded-lg border border-[#DDE5DF] bg-white px-2.5 py-1.5 text-xs font-medium text-ink/75 focus:border-emerald-900 focus:outline-none"
+                        className="max-w-[160px] truncate appearance-none rounded-lg border border-[#DDE5DF] bg-white px-2.5 py-1.5 text-xs font-medium text-ink/75 focus:border-emerald-900 focus:outline-none"
                       >
                         <option value="">Compare with...</option>
                         {tests

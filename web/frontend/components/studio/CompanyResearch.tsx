@@ -218,7 +218,7 @@ export function CompanyResearch() {
 
   return (
     <div className="space-y-5">
-      <GlassCard data-tour="research-search" className="relative z-20 overflow-visible p-5">
+      <GlassCard data-tour="research-search" className="relative z-20 overflow-visible !bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-5">
         <form onSubmit={open} className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="relative flex-1">
             <label className="block text-xs font-medium text-ink/60">
@@ -232,7 +232,7 @@ export function CompanyResearch() {
                   setDropdownOpen(true);
                 }}
                 placeholder="Search symbol or company (e.g. AAPL, Nvidia)"
-                className="mt-1 w-full rounded-lg border border-ink/15 bg-surface px-3 py-2 font-mono text-sm uppercase placeholder:normal-case text-ink outline-none focus:border-emerald-500"
+                className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas px-3 py-2 font-mono text-sm uppercase placeholder:normal-case text-ink outline-none focus:border-emerald-500"
                 aria-label="Company ticker"
                 autoComplete="off"
               />
@@ -327,7 +327,7 @@ export function CompanyResearch() {
               type="date"
               value={asOfInput}
               onChange={(e) => setAsOfInput(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-ink/15 bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-emerald-500"
+              className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas px-3 py-2 text-sm text-ink outline-none focus:border-emerald-500"
               aria-label="As of date"
             />
           </label>
@@ -351,7 +351,7 @@ export function CompanyResearch() {
                 'rounded-md border px-2.5 py-1 font-mono text-xs font-medium transition-colors',
                 symbolInput.toUpperCase() === sym
                   ? 'bg-emerald-900 text-white font-semibold'
-                  : 'border-ink/15 bg-surface text-ink/75 hover:border-emerald-500 hover:text-ink'
+                  : 'border-ink/15 bg-white dark:bg-canvas text-ink/75 hover:border-emerald-500 hover:text-ink'
               )}
             >
               {sym}
@@ -404,7 +404,7 @@ export function CompanyResearch() {
           <Ratios profile={profile} />
           <Scorecard profile={profile} />
 
-          <GlassCard data-tour="research-search" className="relative z-30 overflow-visible p-5">
+          <GlassCard data-tour="research-search" className="relative z-30 overflow-visible !bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-5">
             <SectionTitle>Peer table</SectionTitle>
             <form onSubmit={comparePeers} className="mt-3 flex flex-col gap-2 sm:flex-row">
               <div className="relative flex-1">
@@ -417,7 +417,7 @@ export function CompanyResearch() {
                     setPeerDropdownOpen(true);
                   }}
                   placeholder="Search or list tickers (e.g. MSFT, GOOGL, NVDA)"
-                  className="w-full rounded-lg border border-ink/15 bg-surface px-3 py-2 font-mono text-sm uppercase placeholder:normal-case text-ink outline-none focus:border-emerald-500"
+                  className="w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas px-3 py-2 font-mono text-sm uppercase placeholder:normal-case text-ink outline-none focus:border-emerald-500"
                   aria-label="Peer tickers"
                   autoComplete="off"
                 />
@@ -480,7 +480,7 @@ export function CompanyResearch() {
             {peers && <PeerTable peers={peers} />}
           </GlassCard>
 
-          <GlassCard data-tour="research-search" className="relative z-10 overflow-visible p-5">
+          <GlassCard data-tour="research-search" className="relative z-10 overflow-visible !bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <SectionTitle>Valuation history</SectionTitle>
               <Segmented
@@ -525,7 +525,7 @@ function Banner({ tone, icon, title, children }: { tone: 'warn' | 'danger' | 'in
 function Header({ profile, onExport }: { profile: ProfileView; onExport: () => void }) {
   const c = profile.company;
   return (
-    <GlassCard className="flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between">
+    <GlassCard className="flex flex-col gap-4 !bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-5 md:flex-row md:items-center md:justify-between">
       <div className="flex min-w-0 items-center gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600/10 text-emerald-900 dark:text-emerald-400">
           <Building2 className="h-5 w-5" aria-hidden />
@@ -571,7 +571,7 @@ function Header({ profile, onExport }: { profile: ProfileView; onExport: () => v
 function TieOut({ profile }: { profile: ProfileView }) {
   const warning = tieOutWarning(profile);
   return (
-    <GlassCard className="p-5">
+    <GlassCard className="!bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-5">
       <div className="flex items-center justify-between">
         <SectionTitle>Tie-out checks</SectionTitle>
         <StatusPill status={profile.tie_out.status} />
@@ -634,7 +634,7 @@ function Statements({ profile }: { profile: ProfileView }) {
   const byField = new Map(profile.lines.map((l) => [l.field, l]));
   const restated = new Map(profile.restatements.map((r) => [r.metric === 'long_term_debt' ? 'total_debt' : r.metric, r]));
   return (
-    <GlassCard className="p-5">
+    <GlassCard className="!bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-5">
       <SectionTitle>Financial statements · {profile.period}</SectionTitle>
       <div className="mt-3 grid gap-5 lg:grid-cols-3">
         {STATEMENT_SECTIONS.map((section) => (
@@ -673,7 +673,7 @@ function Statements({ profile }: { profile: ProfileView }) {
 function Ratios({ profile }: { profile: ProfileView }) {
   const groupTitle = (key: string) => RATIO_GROUPS.find((g) => g.key === key)?.title ?? key;
   return (
-    <GlassCard className="p-5">
+    <GlassCard className="!bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-5">
       <SectionTitle>Ratios</SectionTitle>
       {profile.price_note && <p className="mt-2 text-xs text-ink/50">{profile.price_note}</p>}
       <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -711,7 +711,7 @@ function Ratios({ profile }: { profile: ProfileView }) {
 function Scorecard({ profile }: { profile: ProfileView }) {
   const card = profile.scorecard;
   return (
-    <GlassCard className="p-5">
+    <GlassCard className="!bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-5">
       <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
         <SectionTitle>Financial health scorecard</SectionTitle>
         <span className="text-sm font-semibold text-ink">{scorecardSummary(card)}</span>

@@ -8,12 +8,14 @@ interface PlanComparisonTableProps {
   currentTier: PlanTier;
   actionLoading?: boolean;
   onUpgrade: (tier: PlanTier) => void;
+  annual?: boolean;
 }
 
 export function PlanComparisonTable({
   currentTier,
   actionLoading = false,
   onUpgrade,
+  annual,
 }: PlanComparisonTableProps) {
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({
     'Computation & Engine Limits': true,
@@ -81,15 +83,15 @@ export function PlanComparisonTable({
                   Plus Trader
                   <span className="rounded bg-emerald-900/20 px-1.5 py-0.2 text-[9px] font-bold uppercase text-emerald-900 dark:text-emerald-400">New</span>
                 </div>
-                <div className="text-[11px] font-semibold text-emerald-900 dark:text-emerald-400 mt-0.5">₹499 / month</div>
+                <div className="text-[11px] font-semibold text-emerald-900 dark:text-emerald-400 mt-0.5">{annual ? '₹4,990 / year' : '₹499 / month'}</div>
               </th>
               <th className="py-4 px-4 text-center w-1/6">
                 <div className="font-bold text-ink">Pro Trader</div>
-                <div className="text-[11px] text-ink/50 mt-0.5">₹1,199 / month</div>
+                <div className="text-[11px] text-ink/50 mt-0.5">{annual ? '₹11,990 / year' : '₹1,199 / month'}</div>
               </th>
               <th className="py-4 px-4 text-center w-1/6">
                 <div className="font-bold text-ink">Institutional Quant</div>
-                <div className="text-[11px] text-ink/50 mt-0.5">₹7,999 / month</div>
+                <div className="text-[11px] text-ink/50 mt-0.5">{annual ? '₹79,990 / year' : '₹7,999 / month'}</div>
               </th>
             </tr>
           </thead>

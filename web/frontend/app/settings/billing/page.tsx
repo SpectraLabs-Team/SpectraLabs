@@ -603,6 +603,7 @@ export default function BillingSettingsPage() {
                 currentTier={currentTier as PlanTier}
                 actionLoading={actionLoading}
                 onUpgrade={handleUpgrade}
+                annual={billingInterval === 'yearly'}
               />
             </div>
           </div>

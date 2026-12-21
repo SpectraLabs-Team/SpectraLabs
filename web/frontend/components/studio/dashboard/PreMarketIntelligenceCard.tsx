@@ -394,7 +394,9 @@ export function PreMarketIntelligenceCard() {
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-base font-semibold text-ink">9:00 AM Pre-Market Intelligence</h2>
-              <Badge tone="profit">GIFT Nifty & Macro Cues</Badge>
+              <span className="rounded-full bg-emerald-900 px-2.5 py-0.5 text-[10.5px] font-semibold text-white dark:bg-emerald-500/25 dark:text-emerald-200">
+                GIFT Nifty &amp; Macro Cues
+              </span>
             </div>
             <p className="mt-0.5 text-xs text-ink/60">
               Overnight sentiment, indicative opening gap probability, global macro cues, and portfolio beta impact
@@ -411,7 +413,7 @@ export function PreMarketIntelligenceCard() {
                   ? 'border-profit/40 bg-profit/10 text-profit'
                   : data.market_hours.session_phase === 'overnight'
                   ? 'border-ink/15 bg-ink/[0.04] text-ink/75'
-                  : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-900 dark:text-emerald-400'
+                  : 'bg-emerald-900 text-white dark:bg-emerald-500/25 dark:text-emerald-200'
               }`}
             >
               <span className="relative flex h-2 w-2">
@@ -566,7 +568,7 @@ export function PreMarketIntelligenceCard() {
                 <button
                   type="button"
                   onClick={() => setShowMacroMatrix(true)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/30 bg-sky-500/10 px-2 py-1 text-[11px] font-semibold text-sky-400 hover:bg-sky-500/20 transition"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-900 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:opacity-90 dark:bg-emerald-500/25 dark:text-emerald-200"
                   title="Open Global Macro Sensitivity Matrix"
                 >
                   <Layers className="h-3 w-3" />

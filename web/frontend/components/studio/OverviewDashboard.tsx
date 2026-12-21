@@ -346,7 +346,7 @@ function CustomizeLayoutModal({
             <button
               type="button"
               onClick={onClose}
-              className="btn-primary px-4 py-1.5 text-xs font-medium"
+              className="rounded-lg bg-ink px-4 py-1.5 text-xs font-medium text-canvas transition hover:opacity-90"
             >
               Done
             </button>
@@ -637,7 +637,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
           </div>
         </div>
         <div className="mt-2">
-          <p className={cn('text-lg font-bold', isHalted ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400')}>
+          <p className={cn('text-lg font-bold', isHalted ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-900 dark:text-emerald-400')}>
             {isHalted ? 'Trading Halted' : 'Normal Operations'}
           </p>
           <p className="mt-0.5 truncate text-[11px] text-ink/60" title={isHalted ? haltReason : '0 open kill switches'}>
@@ -702,9 +702,21 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
           <p className="num text-lg font-bold text-ink">
             ${cash(account.equity || 100_000, 0)}
           </p>
-          <p className="mt-0.5 text-[11px] text-ink/60">
-            Cash: ${cash(account.cash || 100_000, 0)} · Lev: {account.grossLeverage.toFixed(2)}x · Day P&amp;L: $0
-          </p>
+          <div className="mt-0.5 flex items-center justify-between gap-2 text-[11px] text-ink/60">
+            <span>
+              Cash: ${cash(account.cash || 100_000, 0)} · Lev: {account.grossLeverage.toFixed(2)}x · Day P&amp;L: $0
+            </span>
+            <svg viewBox="0 0 36 12" className="h-3 w-9 shrink-0 overflow-visible" aria-hidden="true">
+              <polyline
+                fill="none"
+                stroke="#10b981"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                points="0,8 12,6 24,4 36,2"
+              />
+            </svg>
+          </div>
         </div>
       </GlassCard>
     </div>
@@ -724,15 +736,15 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
                 {breachedLimits.length} BREACHED
               </Badge>
             ) : (
-              <Badge tone="profit">
+              <span className="rounded-full bg-emerald-900 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white dark:bg-emerald-500/25 dark:text-emerald-200">
                 ENFORCED
-              </Badge>
+              </span>
             )}
           </div>
           <p className="text-xs text-ink/50">
             Real-time pre-trade risk thresholds. Any limit exceeding 100% blocks or throttles new orders.
           </p>
-          <RiskSourceNote grossExposure={metrics?.gross_exposure} className="mt-2" />
+          {!usingActivePortfolio && <RiskSourceNote grossExposure={effectiveMetrics?.gross_exposure} className="mt-2" />}
           {(metrics?.gross_exposure ?? 0) === 0 && (
             <button
               type="button"
@@ -929,7 +941,13 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
               >
                 <div className="min-w-0 flex-1 pr-3">
                   <div className="flex items-center gap-2">
-                    <StatusBadge status={r.status} cancelling={r.cancel_requested} />
+                    {r.status === 'succeeded' ? (
+                      <span className="rounded-full bg-emerald-900 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-white dark:bg-emerald-500/25 dark:text-emerald-200">
+                        SUCCEEDED
+                      </span>
+                    ) : (
+                      <StatusBadge status={r.status} cancelling={r.cancel_requested} />
+                    )}
                     <span className="truncate font-sans text-xs font-semibold text-ink group-hover:text-emerald-900 dark:text-emerald-400">
                       {stratName}
                     </span>
@@ -957,6 +975,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
                               /* ignore */
                             }
                             onTab('backtests');
+                            window.setTimeout(() => window.history.replaceState(null, '', `/studio?tab=backtests&run=${r.id}`), 0);
                           }}
                           className="inline-flex items-center gap-1 rounded bg-emerald-600/10 px-1.5 py-0.5 font-mono text-[10.5px] text-emerald-900 dark:text-emerald-400 transition hover:bg-emerald-600/20"
                         >
@@ -1129,7 +1148,10 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
                 key={v.id}
                 role="button"
                 tabIndex={0}
-                onClick={() => onTab('risk-center')}
+                onClick={() => {
+                  onTab('risk-center');
+                  window.setTimeout(() => window.history.replaceState(null, '', '/studio?tab=risk-center&section=audit'), 0);
+                }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
@@ -1142,7 +1164,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
                   <div className="flex items-center gap-2">
                     <span className={cn(
                       'rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase',
-                      v.side.toLowerCase() === 'buy' ? 'bg-profit/15 text-profit' : 'bg-loss/15 text-loss'
+                      v.side.toLowerCase() === 'buy' ? 'bg-emerald-900 text-white dark:bg-emerald-500/25 dark:text-emerald-200' : 'bg-loss/15 text-loss'
                     )}>
                       {v.side}
                     </span>
@@ -1189,7 +1211,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
             {userRole && (
               <span className={cn(
                 'rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider',
-                userRole === 'owner' ? 'border border-emerald-500/35 bg-emerald-500/10 text-emerald-900 dark:text-emerald-300' : userRole === 'editor' ? 'bg-profit/15 text-profit' : 'bg-ink/10 text-ink/60'
+                userRole === 'owner' ? 'bg-emerald-900 text-white dark:bg-emerald-500/25 dark:text-emerald-200' : userRole === 'editor' ? 'bg-profit/15 text-profit' : 'bg-ink/10 text-ink/60'
               )}>
                 {userRole === 'viewer' ? 'Viewer (Read-Only)' : userRole}
               </span>

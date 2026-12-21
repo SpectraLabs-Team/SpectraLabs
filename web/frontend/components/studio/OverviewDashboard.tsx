@@ -79,6 +79,7 @@ function ShareLayoutModal({
   onClose,
   layout,
 }: {
+  showSecondaryWidgets?: boolean;
   isOpen: boolean;
   onClose: () => void;
   layout: WidgetLayoutItem[];
@@ -113,7 +114,7 @@ function ShareLayoutModal({
       >
         <div className="flex items-center justify-between border-b border-ink/[0.08] px-6 py-4">
           <div className="flex items-center gap-2">
-            <Share2 className="h-4 w-4 text-accent" />
+            <Share2 className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
             <h2 id="share-layout-title" className="text-sm font-semibold text-ink">
               Share Dashboard View
             </h2>
@@ -143,7 +144,7 @@ function ShareLayoutModal({
                   type="checkbox"
                   checked={readOnlyMode}
                   onChange={(e) => setReadOnlyMode(e.target.checked)}
-                  className="rounded border-ink/20 text-accent focus:ring-accent/30 h-3.5 w-3.5"
+                  className="rounded border-ink/20 text-emerald-900 dark:text-emerald-400 focus:ring-accent/30 h-3.5 w-3.5"
                 />
                 <span>Read-Only mode</span>
               </label>
@@ -165,7 +166,7 @@ function ShareLayoutModal({
               </button>
             </div>
             {readOnlyMode && (
-              <p className="text-[11px] text-accent/90">
+              <p className="text-[11px] text-emerald-900 dark:text-emerald-400/90">
                 🔒 Locks layout customization for recipients opening this link.
               </p>
             )}
@@ -173,7 +174,7 @@ function ShareLayoutModal({
 
           <div className="rounded-xl border border-[#DDE5DF] bg-white p-3 text-xs space-y-2 shadow-sm dark:border-ink/15 dark:bg-canvas">
             <div className="flex items-center gap-2 text-ink/80 font-medium">
-              <Users className="h-3.5 w-3.5 text-accent" />
+              <Users className="h-3.5 w-3.5 text-emerald-900 dark:text-emerald-400" />
               <span>Workspace & Role Access</span>
             </div>
             <ul className="list-disc list-inside space-y-1 text-[11px] text-ink/55 pl-1">
@@ -199,6 +200,7 @@ function ShareLayoutModal({
 }
 
 function CustomizeLayoutModal({
+  showSecondaryWidgets = true,
   layout,
   isOpen,
   onClose,
@@ -210,6 +212,7 @@ function CustomizeLayoutModal({
   publishingDefault,
 }: {
   layout: WidgetLayoutItem[];
+  showSecondaryWidgets?: boolean;
   isOpen: boolean;
   onClose: () => void;
   onToggle: (id: WidgetId) => void;
@@ -235,7 +238,7 @@ function CustomizeLayoutModal({
       >
         <div className="flex items-center justify-between border-b border-ink/[0.08] px-6 py-4">
           <div className="flex items-center gap-2">
-            <SlidersHorizontal className="h-4 w-4 text-accent" />
+            <SlidersHorizontal className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
             <h2 id="customize-layout-title" className="text-sm font-semibold text-ink">
               Customize Overview Layout
             </h2>
@@ -288,9 +291,9 @@ function CustomizeLayoutModal({
                         </span>
                         <span className={cn(
                           'rounded-full px-1.5 py-0.2 font-mono text-[9px] uppercase tracking-wider',
-                          item.visible ? 'bg-accent/15 text-accent' : 'bg-ink/10 text-ink/40'
+                          item.visible ? 'bg-emerald-500/15 text-emerald-900 dark:text-emerald-300' : 'bg-ink/10 text-ink/40'
                         )}>
-                          {item.visible ? 'Visible' : 'Hidden'}
+                          {item.visible ? (!showSecondaryWidgets && !['summary_kpis', 'risk_gauges', 'quick_actions', 'recent_runs'].includes(item.id) ? 'Collapsed' : 'Visible') : 'Hidden'}
                         </span>
                       </div>
                       <p className="mt-0.5 truncate text-[11px] text-ink/45">
@@ -305,7 +308,7 @@ function CustomizeLayoutModal({
                     className={cn(
                       'inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition',
                       item.visible
-                        ? 'border-accent/30 bg-accent/10 text-accent hover:bg-accent/20'
+                        ? 'border-accent/30 bg-emerald-600/10 text-emerald-900 dark:text-emerald-400 hover:bg-emerald-600/20'
                         : 'border-ink/10 bg-ink/5 text-ink/40 hover:bg-ink/10 hover:text-ink'
                     )}
                   >
@@ -333,7 +336,7 @@ function CustomizeLayoutModal({
                 type="button"
                 onClick={onPublishDefault}
                 disabled={publishingDefault}
-                className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-accent hover:border-accent/40"
+                className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-900 dark:text-emerald-400 hover:border-accent/40"
                 title="Save this layout as the workspace-wide default for all members"
               >
                 <Globe className="h-3.5 w-3.5" />
@@ -355,7 +358,7 @@ function CustomizeLayoutModal({
 }
 
 export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps) {
-  const { account } = usePortfolio();
+  const { account, stats } = usePortfolio();
   const searchParams = useSearchParams();
   const sharedLayoutParam = searchParams.get('layout');
   const readOnlyParam = searchParams.get('readonly') === 'true' || searchParams.get('mode') === 'view';
@@ -540,14 +543,27 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
 
   const canRun = userRole !== 'viewer';
 
+  const usingActivePortfolio = (!metrics || metrics.gross_exposure <= 0) && stats.grossExposure > 0;
+  const effectiveMetrics = usingActivePortfolio && metrics
+    ? {
+        ...metrics,
+        gross_exposure: stats.grossExposure,
+        gross_exposure_utilization_pct: (stats.grossExposure / Math.max(1, metrics.gross_exposure_limit)) * 100,
+        net_exposure: stats.netValue,
+        net_exposure_utilization_pct: (Math.abs(stats.netValue) / Math.max(1, metrics.net_exposure_limit)) * 100,
+        leverage: account.grossLeverage,
+        leverage_utilization_pct: (account.grossLeverage / Math.max(0.01, metrics.leverage_limit)) * 100,
+      }
+    : metrics;
+
   const limitItems = [
     {
       id: 'gross',
       metric: 'gross_exposure_utilization' as MetricId,
       name: 'Gross Exposure',
-      current: metrics?.gross_exposure ?? 0,
-      limit: metrics?.gross_exposure_limit ?? 1_000_000,
-      utilization: metrics?.gross_exposure_utilization_pct ?? 0,
+      current: effectiveMetrics?.gross_exposure ?? 0,
+      limit: effectiveMetrics?.gross_exposure_limit ?? 1_000_000,
+      utilization: effectiveMetrics?.gross_exposure_utilization_pct ?? 0,
       formatCurrent: (v: number) => formatCompactCurrency(v),
       formatLimit: (v: number) => formatCompactCurrency(v),
     },
@@ -555,9 +571,9 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
       id: 'net',
       metric: 'net_exposure_utilization' as MetricId,
       name: 'Net Exposure',
-      current: metrics?.net_exposure ?? 0,
-      limit: metrics?.net_exposure_limit ?? 500_000,
-      utilization: metrics?.net_exposure_utilization_pct ?? 0,
+      current: effectiveMetrics?.net_exposure ?? 0,
+      limit: effectiveMetrics?.net_exposure_limit ?? 500_000,
+      utilization: effectiveMetrics?.net_exposure_utilization_pct ?? 0,
       formatCurrent: (v: number) => formatCompactCurrency(v),
       formatLimit: (v: number) => formatCompactCurrency(v),
     },
@@ -565,9 +581,9 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
       id: 'leverage',
       metric: 'leverage_utilization' as MetricId,
       name: 'Leverage',
-      current: metrics?.leverage ?? 0,
-      limit: metrics?.leverage_limit ?? 3.0,
-      utilization: metrics?.leverage_utilization_pct ?? 0,
+      current: effectiveMetrics?.leverage ?? 0,
+      limit: effectiveMetrics?.leverage_limit ?? 3.0,
+      utilization: effectiveMetrics?.leverage_utilization_pct ?? 0,
       formatCurrent: (v: number) => `${v.toFixed(2)}x`,
       formatLimit: (v: number) => `${v.toFixed(2)}x`,
     },
@@ -608,7 +624,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
         )}
       >
         <div className="flex items-start justify-between">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-ink/50">
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink">
             Risk Controls
           </span>
           <div
@@ -633,10 +649,10 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
       {/* Recent Backtests KPI */}
       <GlassCard className="!bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-4">
         <div className="flex items-start justify-between">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-ink/50">
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink">
             Backtests
           </span>
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent/15 text-accent">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600/15 text-emerald-900 dark:text-emerald-400">
             <LineChart className="h-4 w-4" />
           </div>
         </div>
@@ -653,7 +669,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
       {/* Pre-Trade Checks KPI */}
       <GlassCard className="!bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-4">
         <div className="flex items-start justify-between">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-ink/50">
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink">
             Pre-Trade Audit
           </span>
           <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-purple-500/15 text-purple-600 dark:text-purple-400">
@@ -675,7 +691,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
       {/* Portfolio / Engine Balance */}
       <GlassCard className="!bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-4">
         <div className="flex items-start justify-between">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-ink/50">
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink">
             Capital & Day P&L
           </span>
           <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-profit/15 text-profit">
@@ -699,8 +715,10 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
       <div className="flex items-start justify-between gap-4 border-b border-ink/[0.06] px-5 py-4">
         <div>
           <div className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-accent" />
-            <h2 className="text-sm font-semibold text-ink">Live Risk Limits &amp; Breaches</h2>
+            <ShieldCheck className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
+            <h2 className="text-sm font-semibold text-ink">
+              Live Risk Limits &amp; Breaches{(metrics?.gross_exposure ?? 0) === 0 ? ' · Paper Book' : ''}
+            </h2>
             {breachedLimits.length > 0 ? (
               <Badge tone="loss">
                 {breachedLimits.length} BREACHED
@@ -728,13 +746,13 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
         <button
           type="button"
           onClick={() => onTab('risk-center')}
-          className="shrink-0 whitespace-nowrap text-xs font-medium text-accent hover:underline"
+          className="shrink-0 whitespace-nowrap text-xs font-medium text-emerald-900 dark:text-emerald-400 hover:underline"
         >
           Manage Limits in Risk Center <ArrowRight className="inline h-3 w-3" />
         </button>
       </div>
 
-      <div className="grid grid-cols-1 divide-y divide-ink/[0.06] sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-5">
+      <div className="grid grid-cols-1 divide-y divide-ink/[0.06] sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-3">
         {limitItems.map((item) => {
           const isBreached = item.utilization >= 100;
           const isWarning = item.utilization >= 80 && !isBreached;
@@ -764,7 +782,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
                 <div
                   className={cn(
                     'h-full rounded-full transition-all duration-500',
-                    isBreached ? 'bg-rose-500' : isWarning ? 'bg-amber-500' : 'bg-accent'
+                    isBreached ? 'bg-rose-500' : isWarning ? 'bg-amber-500' : 'bg-emerald-600'
                   )}
                   style={{ width: `${Math.min(100, Math.max(2, item.utilization))}%` }}
                 />
@@ -790,24 +808,24 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
       <div className="flex items-center justify-between border-b border-ink/[0.06] pb-3.5">
         <div>
           <h2 className="text-sm font-semibold text-ink flex items-center gap-2">
-            <Zap className="h-4 w-4 text-accent" /> Quick Actions & Launchpads
+            <Zap className="h-4 w-4 text-emerald-900 dark:text-emerald-400" /> Quick Actions & Launchpads
           </h2>
           <p className="text-xs text-ink/50">Direct shortcuts into research, risk, and data labs.</p>
         </div>
       </div>
-      <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      <div className="mt-4 grid grid-cols-2 gap-2.5">
         <button
           type="button"
           onClick={() => onTab('backtests')}
           disabled={!canRun}
           className={cn(
             'flex flex-col items-start gap-1 rounded-xl border border-[#DDE5DF] bg-white p-3 text-left shadow-sm transition dark:border-ink/15 dark:bg-canvas',
-            canRun ? 'hover:border-accent/40 hover:bg-accent/[0.05]' : 'opacity-60 cursor-not-allowed'
+            canRun ? 'hover:border-accent/40 hover:bg-emerald-600/[0.05]' : 'opacity-60 cursor-not-allowed'
           )}
           title={canRun ? 'Run strategy on datasets' : 'Viewer role has read-only access'}
         >
           <div className="flex items-center justify-between w-full">
-            <LineChart className="h-4 w-4 text-accent" />
+            <LineChart className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
             {!canRun && <Lock className="h-3 w-3 text-ink/40" />}
           </div>
           <span className="text-xs font-semibold text-ink">New Backtest</span>
@@ -828,18 +846,18 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
         <button
           type="button"
           onClick={() => onTab('registry')}
-          className="flex flex-col items-start gap-1 rounded-xl border border-[#DDE5DF] bg-white p-3 text-left shadow-sm transition hover:border-accent/40 hover:bg-accent/[0.05] dark:border-ink/15 dark:bg-canvas"
+          className="flex flex-col items-start gap-1 rounded-xl border border-[#DDE5DF] bg-white p-3 text-left shadow-sm transition hover:border-accent/40 hover:bg-emerald-600/[0.05] dark:border-ink/15 dark:bg-canvas"
         >
-          <Beaker className="h-4 w-4 text-accent" />
+          <Beaker className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
           <span className="text-xs font-semibold text-ink">Experiment Registry</span>
           <span className="text-[10.5px] text-ink/45">Hypotheses & lineage</span>
         </button>
         <button
           type="button"
           onClick={() => onTab('data')}
-          className="flex flex-col items-start gap-1 rounded-xl border border-[#DDE5DF] bg-white p-3 text-left shadow-sm transition hover:border-accent/40 hover:bg-accent/[0.05] dark:border-ink/15 dark:bg-canvas"
+          className="flex flex-col items-start gap-1 rounded-xl border border-[#DDE5DF] bg-white p-3 text-left shadow-sm transition hover:border-accent/40 hover:bg-emerald-600/[0.05] dark:border-ink/15 dark:bg-canvas"
         >
-          <Database className="h-4 w-4 text-accent" />
+          <Database className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
           <span className="text-xs font-semibold text-ink">Data Lab</span>
           <span className="text-[10.5px] text-ink/45">Market datasets & versions</span>
         </button>
@@ -868,7 +886,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
           <button
             type="button"
             onClick={() => onTab('backtests')}
-            className="text-xs font-medium text-accent hover:underline"
+            className="text-xs font-medium text-emerald-900 dark:text-emerald-400 hover:underline"
           >
             View all <ArrowRight className="inline h-3 w-3" />
           </button>
@@ -877,7 +895,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
 
       {loading && runs.length === 0 ? (
         <div className="flex h-48 items-center justify-center">
-          <Spinner className="h-5 w-5 text-accent" />
+          <Spinner className="h-5 w-5 text-emerald-900 dark:text-emerald-400" />
         </div>
       ) : runs.length === 0 ? (
         <div className="flex h-48 flex-col items-center justify-center gap-2 p-6 text-center text-xs text-ink/50">
@@ -912,7 +930,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
                 <div className="min-w-0 flex-1 pr-3">
                   <div className="flex items-center gap-2">
                     <StatusBadge status={r.status} cancelling={r.cancel_requested} />
-                    <span className="truncate font-sans text-xs font-semibold text-ink group-hover:text-accent">
+                    <span className="truncate font-sans text-xs font-semibold text-ink group-hover:text-emerald-900 dark:text-emerald-400">
                       {stratName}
                     </span>
                   </div>
@@ -940,7 +958,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
                             }
                             onTab('backtests');
                           }}
-                          className="inline-flex items-center gap-1 rounded bg-accent/10 px-1.5 py-0.5 font-mono text-[10.5px] text-accent transition hover:bg-accent/20"
+                          className="inline-flex items-center gap-1 rounded bg-emerald-600/10 px-1.5 py-0.5 font-mono text-[10.5px] text-emerald-900 dark:text-emerald-400 transition hover:bg-emerald-600/20"
                         >
                           <Beaker className="h-2.5 w-2.5" />
                           <span>run {r.run_id.slice(0, 12)}</span>
@@ -952,7 +970,31 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
                 </div>
 
                 {/* Run Metrics */}
-                <div className="flex shrink-0 items-center gap-4 text-right">
+                <div className="flex shrink-0 items-center gap-5 text-right">
+                  {ret !== undefined && ret !== null && (
+                    <div className="hidden sm:flex items-center gap-2">
+                      <svg viewBox="0 0 36 12" className="h-3 w-9 overflow-visible" aria-hidden="true">
+                        <polyline
+                          fill="none"
+                          stroke={(ret ?? 0) >= 0 ? '#10b981' : '#f43f5e'}
+                          strokeWidth="1.75"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          points={
+                            (ret ?? 0) >= 0
+                              ? '0,10 12,7 24,4 36,2'
+                              : '0,2 12,5 24,8 36,10'
+                          }
+                        />
+                      </svg>
+                      <div className="h-1.5 w-14 overflow-hidden rounded-full bg-ink/10">
+                        <div
+                          className={cn('h-full rounded-full', (ret ?? 0) >= 0 ? 'bg-emerald-500' : 'bg-rose-500')}
+                          style={{ width: `${Math.min(100, Math.max(8, Math.abs(ret ?? 0)))}%` }}
+                        />
+                      </div>
+                    </div>
+                  )}
                   {ret !== undefined && ret !== null && (
                     <div>
                       <p className={cn('num text-xs font-semibold', tone(ret) === 'profit' ? 'text-profit' : tone(ret) === 'loss' ? 'text-loss' : 'text-ink')}>
@@ -967,15 +1009,9 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
                         {ratio(sharpe, 2)}
                       </p>
                       <p className="text-[10px] text-ink/45"><span onClick={(e) => e.stopPropagation()}><MetricLabel metric="sharpe_ratio">Sharpe</MetricLabel></span></p>
-                      <div className="mt-1 ml-auto h-1 w-14 overflow-hidden rounded-full bg-ink/10">
-                        <div
-                          className={cn('h-full rounded-full', (ret ?? 0) >= 0 ? 'bg-emerald-500' : 'bg-rose-500')}
-                          style={{ width: `${Math.min(100, Math.max(8, Math.abs(ret ?? 0)))}%` }}
-                        />
-                      </div>
                     </div>
                   )}
-                  <ArrowRight className="h-3.5 w-3.5 text-ink/30 transition group-hover:translate-x-0.5 group-hover:text-accent" />
+                  <ArrowRight className="h-3.5 w-3.5 text-ink/30 transition group-hover:translate-x-0.5 group-hover:text-emerald-900 dark:text-emerald-400" />
                 </div>
               </div>
             );
@@ -998,7 +1034,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
         <button
           type="button"
           onClick={() => onTab('risk-center')}
-          className="shrink-0 whitespace-nowrap text-xs font-medium text-accent hover:underline"
+          className="shrink-0 whitespace-nowrap text-xs font-medium text-emerald-900 dark:text-emerald-400 hover:underline"
         >
           Controls <ArrowRight className="inline h-3 w-3" />
         </button>
@@ -1065,7 +1101,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
               window.history.replaceState(null, '', '/studio?tab=risk-center&section=audit');
               onTab('risk-center');
             }}
-            className="text-xs font-medium text-accent hover:underline"
+            className="text-xs font-medium text-emerald-900 dark:text-emerald-400 hover:underline"
           >
             Risk Center <ArrowRight className="inline h-3 w-3" />
           </button>
@@ -1074,7 +1110,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
 
       {loading && verdicts.length === 0 ? (
         <div className="flex h-40 items-center justify-center">
-          <Spinner className="h-5 w-5 text-accent" />
+          <Spinner className="h-5 w-5 text-emerald-900 dark:text-emerald-400" />
         </div>
       ) : verdicts.length === 0 ? (
         <div className="flex h-40 flex-col items-center justify-center p-6 text-center text-xs text-ink/50">
@@ -1146,7 +1182,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
   return (
     <div className="space-y-6">
       {/* Overview Top Bar */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 rounded-2xl border border-[#DDE5DF] bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-canvas sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2.5">
             <h1 className="whitespace-nowrap text-xl font-bold tracking-tight text-ink">Workspace Overview</h1>
@@ -1183,7 +1219,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
             className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDE5DF] bg-white px-3 py-1.5 text-xs font-medium text-ink/75 transition hover:bg-ink/[0.04] dark:border-ink/15 dark:bg-canvas"
             aria-label="Share current dashboard layout"
           >
-            <Share2 className="h-3.5 w-3.5 text-accent" />
+            <Share2 className="h-3.5 w-3.5 text-emerald-900 dark:text-emerald-400" />
             Share View
           </button>
           {isReadOnlyView || userRole === 'viewer' ? (
@@ -1204,7 +1240,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDE5DF] bg-white px-3 py-1.5 text-xs font-medium text-ink/75 transition hover:bg-ink/[0.04] dark:border-ink/15 dark:bg-canvas"
               aria-label="Customize dashboard layout"
             >
-              <SlidersHorizontal className="h-3.5 w-3.5 text-accent" />
+              <SlidersHorizontal className="h-3.5 w-3.5 text-emerald-900 dark:text-emerald-400" />
               Customize Layout
             </button>
           )}
@@ -1256,17 +1292,17 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
 
       {/* Shared View Banner when viewing a layout via URL */}
       {isSharedView && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-accent/30 bg-accent/[0.06] p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-2xl border border-accent/30 bg-emerald-600/[0.06] p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-white shadow-xs">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-xs">
               <Share2 className="h-4 w-4" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <p className="text-xs font-bold uppercase tracking-wider text-accent">
+                <p className="text-xs font-bold uppercase tracking-wider text-emerald-900 dark:text-emerald-400">
                   Shared Dashboard View {isReadOnlyView ? '(Read-Only)' : ''}
                 </p>
-                <span className="rounded bg-accent/20 px-1.5 py-0.2 font-mono text-[9px] uppercase tracking-wider text-accent">
+                <span className="rounded bg-emerald-600/20 px-1.5 py-0.2 font-mono text-[9px] uppercase tracking-wider text-emerald-900 dark:text-emerald-400">
                   {isReadOnlyView ? 'Protected' : 'Custom'} URL Layout
                 </span>
               </div>
@@ -1331,30 +1367,24 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
         </div>
       )}
 
-      {/* Render Dashboard Widgets with Progressive Disclosure */}
+      {/* Render Dashboard Widgets in 2-column layout matching Market Intelligence */}
       <div className="space-y-6">
         {layout
-          .filter((w) => w.visible && (showSecondaryWidgets || ['summary_kpis', 'risk_gauges', 'quick_actions', 'recent_runs'].includes(w.id)))
-          .map((w) => {
-            switch (w.id) {
-              case 'pre_market_cues':
-                return <PreMarketIntelligenceCard key="pre_market_cues" />;
-              case 'summary_kpis':
-                return renderSummaryKpis();
-              case 'risk_gauges':
-                return renderRiskGauges();
-              case 'quick_actions':
-                return renderQuickActions();
-              case 'recent_runs':
-                return renderRecentRuns();
-              case 'kill_switches':
-                return renderKillSwitches();
-              case 'audit_decisions':
-                return renderAuditDecisions();
-              default:
-                return null;
-            }
-          })}
+          .filter((w) => w.visible && ['summary_kpis', 'pre_market_cues'].includes(w.id) && (showSecondaryWidgets || w.id === 'summary_kpis'))
+          .map((w) => (w.id === 'pre_market_cues' ? <PreMarketIntelligenceCard key="pre_market_cues" /> : renderSummaryKpis()))}
+
+        <div className="grid gap-6 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-8">
+            {layout
+              .filter((w) => w.visible && ['risk_gauges', 'recent_runs', 'audit_decisions'].includes(w.id) && (showSecondaryWidgets || w.id !== 'audit_decisions'))
+              .map((w) => (w.id === 'risk_gauges' ? renderRiskGauges() : w.id === 'recent_runs' ? renderRecentRuns() : renderAuditDecisions()))}
+          </div>
+          <aside className="space-y-6 lg:sticky lg:top-4 lg:col-span-4 lg:self-start">
+            {layout
+              .filter((w) => w.visible && ['quick_actions', 'kill_switches'].includes(w.id) && (showSecondaryWidgets || w.id === 'quick_actions'))
+              .map((w) => (w.id === 'quick_actions' ? renderQuickActions() : renderKillSwitches()))}
+          </aside>
+        </div>
 
         {layout.some((w) => w.visible && !['summary_kpis', 'risk_gauges', 'quick_actions', 'recent_runs'].includes(w.id)) && (
           <div className="flex justify-center pt-1">
@@ -1399,6 +1429,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
 
       {/* Customize Layout Modal */}
       <CustomizeLayoutModal
+        showSecondaryWidgets={showSecondaryWidgets}
         layout={layout}
         isOpen={customizing}
         onClose={() => setCustomizing(false)}

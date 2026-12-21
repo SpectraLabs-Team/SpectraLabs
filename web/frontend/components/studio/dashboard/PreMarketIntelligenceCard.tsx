@@ -460,7 +460,7 @@ export function PreMarketIntelligenceCard() {
             <div className="flex flex-col justify-between rounded-xl border border-ink/10 bg-gradient-to-br from-panel/70 via-panel/40 to-canvas/40 p-4">
               <div>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-ink/60">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-ink">
                     GIFT Nifty (Overnight)
                   </span>
                   <span className="rounded bg-profit/15 px-1.5 py-0.5 text-[10px] font-semibold text-profit">
@@ -493,7 +493,7 @@ export function PreMarketIntelligenceCard() {
             {/* Opening Gap Probability Gauge */}
             <div className="rounded-xl border border-[#DDE5DF] bg-stone-50/80 dark:border-ink/15 dark:bg-canvas p-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-ink/60">
+                <span className="text-xs font-semibold uppercase tracking-wider text-ink">
                   Predicted Opening Sentiment
                 </span>
                 <span className="shrink-0 whitespace-nowrap font-mono text-xs font-bold text-emerald-900 dark:text-emerald-400">
@@ -530,7 +530,7 @@ export function PreMarketIntelligenceCard() {
             <div className="flex flex-col justify-between rounded-xl border border-[#DDE5DF] bg-stone-50/80 dark:border-ink/15 dark:bg-canvas p-4">
               <div>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-ink/60">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-ink">
                     India Cue (GIFT Nifty) Gap P&L
                   </span>
                   <span className="text-[11px] text-ink/50">Beta ~{portfolioBetaAnalysis.avgBeta.toFixed(2)}</span>
@@ -560,7 +560,7 @@ export function PreMarketIntelligenceCard() {
             {/* Global Macro Matrix (2 Cols) */}
             <div className="rounded-xl border border-[#DDE5DF] bg-stone-50/80 dark:border-ink/15 dark:bg-canvas p-4 lg:col-span-2">
               <div className="flex items-center justify-between border-b border-ink/10 pb-2.5">
-                <span className="text-xs font-semibold uppercase tracking-wider text-ink/60">
+                <span className="text-xs font-semibold uppercase tracking-wider text-ink">
                   Global Macro & Overnight Cues (FRED API Benchmark)
                 </span>
                 <button
@@ -631,9 +631,21 @@ export function PreMarketIntelligenceCard() {
               </div>
 
               {/* Key Drivers List */}
-              <div className="mt-3 rounded-lg border border-ink/5 bg-canvas/30 p-2.5 text-xs text-ink/75">
-                <span className="font-semibold text-ink">Catalysts: </span>
-                {data.gap_prediction.key_drivers.join(' • ')}
+              <div className="mt-3 rounded-lg border border-[#DDE5DF] bg-white p-3 text-xs shadow-xs dark:border-ink/10 dark:bg-canvas">
+                <div className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-900 dark:text-emerald-400">
+                  Catalysts
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {data.gap_prediction.key_drivers.map((driver, idx) => (
+                    <span
+                      key={idx}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-[#DDE5DF] bg-stone-50/80 px-2 py-1 text-[11px] text-ink/80 dark:border-ink/10 dark:bg-ink/[0.04]"
+                    >
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600" />
+                      {driver}
+                    </span>
+                  ))}
+                </div>
               </div>
             </div>
 
@@ -641,7 +653,7 @@ export function PreMarketIntelligenceCard() {
             <div className="flex flex-col justify-between rounded-xl border border-[#DDE5DF] bg-stone-50/80 dark:border-ink/15 dark:bg-canvas p-4">
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="whitespace-nowrap text-xs font-semibold uppercase tracking-wider text-ink/60">
+                  <span className="whitespace-nowrap text-xs font-semibold uppercase tracking-wider text-ink">
                     9:00 AM Open Checklist
                   </span>
                   <div className="flex shrink-0 items-center gap-2 whitespace-nowrap text-[10px]">

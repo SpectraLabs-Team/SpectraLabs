@@ -75,7 +75,7 @@ export function LiveAccountConnectModal({
       aria-modal="true"
       aria-labelledby="live-connect-title"
     >
-      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-ink/15 bg-panel p-6 shadow-2xl">
+      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-panel p-6 shadow-2xl">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-400">
@@ -189,7 +189,7 @@ export function LiveAccountConnectModal({
 
             {/* Mandatory Non-Advisory & Loss Liability Agreement */}
             <div className="rounded-xl border border-rose-500/30 bg-rose-500/[0.05] p-4">
-              <div className="flex items-center gap-2 text-xs font-semibold text-rose-300">
+              <div className="flex items-center gap-2 text-xs font-semibold text-rose-700">
                 <AlertTriangle className="h-4 w-4 shrink-0" />
                 Mandatory Live Trading Non-Advisory &amp; Loss Liability Agreement
               </div>
@@ -211,7 +211,7 @@ export function LiveAccountConnectModal({
                     className="mt-0.5 rounded border-ink/25"
                   />
                   <span>
-                    I understand and agree that <strong>MathVest / MathVest does NOT give trading or investment advice</strong>.
+                    I understand and agree that <strong>MathVest does NOT give trading or investment advice</strong>.
                   </span>
                 </label>
                 <label className="flex items-start gap-2 text-ink/85">
@@ -222,7 +222,7 @@ export function LiveAccountConnectModal({
                     className="mt-0.5 rounded border-ink/25"
                   />
                   <span>
-                    I understand and agree that <strong>MathVest / MathVest is NOT responsible for any financial loss</strong> resulting from live trading.
+                    I understand and agree that <strong>MathVest is NOT responsible for any financial loss</strong> resulting from live trading.
                   </span>
                 </label>
               </div>

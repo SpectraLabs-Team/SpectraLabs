@@ -1333,30 +1333,24 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
         </div>
       )}
 
-      {/* Render Dashboard Widgets with Progressive Disclosure */}
+      {/* Render Dashboard Widgets in 2-column layout matching Market Intelligence */}
       <div className="space-y-6">
         {layout
-          .filter((w) => w.visible && (showSecondaryWidgets || ['summary_kpis', 'risk_gauges', 'quick_actions', 'recent_runs'].includes(w.id)))
-          .map((w) => {
-            switch (w.id) {
-              case 'pre_market_cues':
-                return <PreMarketIntelligenceCard key="pre_market_cues" />;
-              case 'summary_kpis':
-                return renderSummaryKpis();
-              case 'risk_gauges':
-                return renderRiskGauges();
-              case 'quick_actions':
-                return renderQuickActions();
-              case 'recent_runs':
-                return renderRecentRuns();
-              case 'kill_switches':
-                return renderKillSwitches();
-              case 'audit_decisions':
-                return renderAuditDecisions();
-              default:
-                return null;
-            }
-          })}
+          .filter((w) => w.visible && ['summary_kpis', 'pre_market_cues'].includes(w.id) && (showSecondaryWidgets || w.id === 'summary_kpis'))
+          .map((w) => (w.id === 'pre_market_cues' ? <PreMarketIntelligenceCard key="pre_market_cues" /> : renderSummaryKpis()))}
+
+        <div className="grid gap-6 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-8">
+            {layout
+              .filter((w) => w.visible && ['risk_gauges', 'recent_runs', 'audit_decisions'].includes(w.id) && (showSecondaryWidgets || w.id !== 'audit_decisions'))
+              .map((w) => (w.id === 'risk_gauges' ? renderRiskGauges() : w.id === 'recent_runs' ? renderRecentRuns() : renderAuditDecisions()))}
+          </div>
+          <aside className="space-y-6 lg:sticky lg:top-4 lg:col-span-4 lg:self-start">
+            {layout
+              .filter((w) => w.visible && ['quick_actions', 'kill_switches'].includes(w.id) && (showSecondaryWidgets || w.id === 'quick_actions'))
+              .map((w) => (w.id === 'quick_actions' ? renderQuickActions() : renderKillSwitches()))}
+          </aside>
+        </div>
 
         {layout.some((w) => w.visible && !['summary_kpis', 'risk_gauges', 'quick_actions', 'recent_runs'].includes(w.id)) && (
           <div className="flex justify-center pt-1">

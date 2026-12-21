@@ -702,7 +702,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
                               checked={checked}
                               disabled={locked}
                               onChange={() => toggleTabVisibility(t.id as StudioTabId)}
-                              className="rounded border-ink/30 text-emerald-900 dark:text-emerald-400 focus:ring-accent"
+                              className="rounded border-ink/30 accent-emerald-900 text-emerald-900 dark:text-emerald-400 focus:ring-emerald-900"
                             />
                             <t.icon className="h-3.5 w-3.5 text-ink/60" />
                             <span className="font-medium">{t.label}</span>

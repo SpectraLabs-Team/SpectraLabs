@@ -121,12 +121,19 @@ export function CustomFeaturePricingBuilder({
   const summary = useMemo(() => {
     const chosen = CUSTOM_PRICING_MODULES.filter((m) => selectedIds.includes(m.id));
     const rawMonthly = chosen.reduce((acc, m) => acc + m.monthlyInr, 0);
-    const effectiveMonthly = isAnnual ? Math.round(rawMonthly * 0.8) : rawMonthly;
+    const effectiveMonthly = isAnnual ? Math.round(rawMonthly * 0.83) : rawMonthly;
     const gst = Math.round(effectiveMonthly * 0.18);
     const needsPro = chosen.some((m) => m.minEquivalentTier === 'pro');
     const recommendedTier: Exclude<PlanTier, 'free'> =
       needsPro || rawMonthly > 550 ? 'pro' : 'plus';
-    const recommendedLabel = recommendedTier === 'pro' ? 'Pro Quant (₹1,199/mo)' : 'Plus Trader (₹499/mo)';
+    const recommendedLabel =
+      recommendedTier === 'pro'
+        ? isAnnual
+          ? 'Pro Trader (₹11,990/yr)'
+          : 'Pro Trader (₹1,199/mo)'
+        : isAnnual
+          ? 'Plus Trader (₹4,990/yr)'
+          : 'Plus Trader (₹499/mo)';
     return {
       chosen,
       rawMonthly,
@@ -196,17 +203,21 @@ export function CustomFeaturePricingBuilder({
         })}
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#DDE5DF] bg-white/60 p-4">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#DDE5DF] dark:border-ink/10 bg-white/60 dark:bg-panel/60 p-4">
         <div className="space-y-1">
           <p className="text-xs text-ink/60">
-            Modular Estimate ({isAnnual ? 'Annual 20% off' : 'Monthly'}):{' '}
-            <span className="font-mono text-lg font-bold text-ink">₹{summary.effectiveMonthly}</span>
+            Modular Estimate ({isAnnual ? 'Annual 17% off' : 'Monthly'}):{' '}
+            <span className="font-mono text-lg font-bold text-ink">₹{summary.effectiveMonthly.toLocaleString('en-IN')}</span>
             <span className="text-xs text-ink/50">/mo</span>{' '}
-            <span className="text-[11px] text-ink/50">(+ ₹{summary.gst} GST = ₹{summary.totalWithGst})</span>
+            <span className="text-[11px] text-ink/50">(+ ₹{summary.gst.toLocaleString('en-IN')} GST = ₹{summary.totalWithGst.toLocaleString('en-IN')})</span>
           </p>
           <p className="flex items-center gap-1.5 text-[11px] text-emerald-900 dark:text-emerald-400">
             <Sparkles className="h-3.5 w-3.5" />
-            Best matching plan for your selection: <strong>{summary.recommendedLabel}</strong>
+            {summary.chosen.length === 0 ? (
+              'Select at least 1 module to get a plan recommendation'
+            ) : (
+              <>Best matching plan for your selection: <strong>{summary.recommendedLabel}</strong></>
+            )}
           </p>
         </div>
         <button
@@ -216,7 +227,7 @@ export function CustomFeaturePricingBuilder({
           className="inline-flex items-center gap-2 rounded-xl bg-emerald-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-900/90 transition disabled:opacity-45"
         >
           <Zap className="h-3.5 w-3.5" />
-          Activate {summary.recommendedTier === 'pro' ? 'Pro Quant' : 'Plus Trader'} for Selection
+          Activate {summary.recommendedTier === 'pro' ? 'Pro Trader' : 'Plus Trader'} for Selection
         </button>
       </div>
     </section>

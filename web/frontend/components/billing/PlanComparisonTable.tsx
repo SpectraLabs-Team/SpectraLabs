@@ -179,7 +179,7 @@ export function PlanComparisonTable({
                     type="button"
                     disabled={actionLoading}
                     onClick={() => onUpgrade('plus')}
-                    className={`w-full whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${selectedTier === 'plus' ? 'bg-emerald-900 text-white shadow-sm hover:bg-emerald-800' : 'border border-[#DDE5DF] bg-white text-ink hover:border-emerald-900/30'}`}
+                    className={`w-full whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${selectedTier === 'plus' ? 'border-transparent bg-emerald-900 text-white shadow-sm hover:bg-emerald-800' : 'border-[#DDE5DF] dark:border-ink/20 bg-white dark:bg-panel text-ink hover:border-emerald-900/30'}`}
                   >
                     Switch to Plus
                   </button>
@@ -195,7 +195,7 @@ export function PlanComparisonTable({
                     type="button"
                     disabled={actionLoading}
                     onClick={() => onUpgrade('pro')}
-                    className={`w-full whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${selectedTier === 'pro' ? 'bg-emerald-900 text-white shadow-sm hover:bg-emerald-800' : 'border border-[#DDE5DF] bg-white text-ink hover:border-emerald-900/30'}`}
+                    className={`w-full whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${selectedTier === 'pro' ? 'border-transparent bg-emerald-900 text-white shadow-sm hover:bg-emerald-800' : 'border-[#DDE5DF] dark:border-ink/20 bg-white dark:bg-panel text-ink hover:border-emerald-900/30'}`}
                   >
                     Upgrade to Pro
                   </button>
@@ -211,7 +211,7 @@ export function PlanComparisonTable({
                     type="button"
                     disabled={actionLoading}
                     onClick={() => onUpgrade('institutional')}
-                    className={`w-full whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${selectedTier === 'institutional' ? 'bg-emerald-900 text-white shadow-sm hover:bg-emerald-800' : 'border border-[#DDE5DF] bg-white text-ink hover:border-emerald-900/30'}`}
+                    className={`w-full whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${selectedTier === 'institutional' ? 'border-transparent bg-emerald-900 text-white shadow-sm hover:bg-emerald-800' : 'border-[#DDE5DF] dark:border-ink/20 bg-white dark:bg-panel text-ink hover:border-emerald-900/30'}`}
                   >
                     Upgrade
                   </button>

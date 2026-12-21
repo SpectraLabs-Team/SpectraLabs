@@ -306,7 +306,7 @@ export default function BillingSettingsPage() {
             {/* Current Tier Pill + Theme Toggle */}
             <div className="flex items-center gap-3">
               <ThemeToggle className="h-9 w-9" />
-              <div className="rounded-xl border border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-panel px-4 py-2 text-right">
+              <div className="shrink-0 whitespace-nowrap rounded-xl border border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-panel px-4 py-2 text-right">
                 <p className="text-[11px] font-medium text-ink/50 uppercase tracking-wider">Active Plan</p>
                 <div className="flex items-center gap-2">
                   <span className="font-semibold text-emerald-900 dark:text-emerald-400 capitalize">{currentTier} Tier</span>
@@ -317,33 +317,33 @@ export default function BillingSettingsPage() {
           </div>
 
           {/* Navigation Tabs */}
-          <div className="mt-6 flex gap-2 border-b border-ink/[0.08]">
+          <div className="mt-6 flex gap-2 overflow-x-auto border-b border-ink/[0.08]">
             <button
               type="button"
               onClick={() => setActiveTab('plans')}
-              className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
+              className={`flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
                 activeTab === 'plans' ? 'border-emerald-900 text-emerald-900 dark:text-emerald-400' : 'border-transparent text-ink/60 hover:text-ink'
               }`}
             >
-              <Zap className="h-4 w-4" /> Subscription Plans
+              <Zap className="h-4 w-4 shrink-0" /> Subscription Plans
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('profile')}
-              className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
+              className={`flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
                 activeTab === 'profile' ? 'border-emerald-900 text-emerald-900 dark:text-emerald-400' : 'border-transparent text-ink/60 hover:text-ink'
               }`}
             >
-              <Building2 className="h-4 w-4" /> GST Profile & Tax Details
+              <Building2 className="h-4 w-4 shrink-0" /> GST Profile & Tax Details
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('invoices')}
-              className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
+              className={`flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
                 activeTab === 'invoices' ? 'border-emerald-900 text-emerald-900 dark:text-emerald-400' : 'border-transparent text-ink/60 hover:text-ink'
               }`}
             >
-              <FileText className="h-4 w-4" /> Tax Invoices ({invoices.length})
+              <FileText className="h-4 w-4 shrink-0" /> Tax Invoices ({invoices.length})
             </button>
           </div>
         </div>
@@ -417,7 +417,7 @@ export default function BillingSettingsPage() {
 
             {/* Active Subscription Overview Card */}
             {subscription && currentTier !== 'free' && (
-              <div className="rounded-2xl border border-emerald-900/20 bg-white shadow-sm p-6 ">
+              <div className="rounded-2xl border border-emerald-900/20 dark:border-emerald-500/20 bg-white dark:bg-panel shadow-sm p-6">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <span className="rounded bg-emerald-900/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-900 dark:text-emerald-400 uppercase tracking-wider">
@@ -512,7 +512,7 @@ export default function BillingSettingsPage() {
                           </span>
                         )}
                       </div>
-                      <p className="mt-1 text-xs text-ink/60 min-h-[32px]">{plan.tagline}</p>
+                      <p className="mt-1 text-xs text-ink/60 min-h-[48px]">{plan.tagline}</p>
 
                       <div className="my-6">
                         <div className="flex items-baseline gap-1">

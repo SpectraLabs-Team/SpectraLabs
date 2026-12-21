@@ -162,14 +162,14 @@ export function PlanComparisonTable({
             {/* Bottom Upgrade Action Row */}
             <tr className="border-t-2 border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-panel/90">
               <td className="py-4 px-5 font-semibold text-ink/60">Choose Plan</td>
-              <td className="py-4 px-4 text-center">
+              <td className={`py-4 px-4 text-center transition-colors ${selectedTier === 'free' ? 'bg-emerald-50/50 border-x border-emerald-900/20' : ''}`}>
                 {currentTier === 'free' ? (
                   <span className="text-[11px] font-semibold text-emerald-400">Current Plan</span>
                 ) : (
                   <span className="text-[11px] text-ink/40">Free</span>
                 )}
               </td>
-              <td className="py-4 px-4 text-center bg-emerald-50/40 border-x border-emerald-900/20">
+              <td className={`py-4 px-4 text-center transition-colors ${selectedTier === 'plus' ? 'bg-emerald-50/50 border-x border-emerald-900/20' : ''}`}>
                 {currentTier === 'plus' ? (
                   <span className="rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 text-[11px] font-semibold text-emerald-400">
                     Active Plan
@@ -185,7 +185,7 @@ export function PlanComparisonTable({
                   </button>
                 )}
               </td>
-              <td className="py-4 px-4 text-center">
+              <td className={`py-4 px-4 text-center transition-colors ${selectedTier === 'pro' ? 'bg-emerald-50/50 border-x border-emerald-900/20' : ''}`}>
                 {currentTier === 'pro' ? (
                   <span className="rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 text-[11px] font-semibold text-emerald-400">
                     Active Plan
@@ -201,7 +201,7 @@ export function PlanComparisonTable({
                   </button>
                 )}
               </td>
-              <td className="py-4 px-4 text-center">
+              <td className={`py-4 px-4 text-center transition-colors ${selectedTier === 'institutional' ? 'bg-emerald-50/50 border-x border-emerald-900/20' : ''}`}>
                 {currentTier === 'institutional' ? (
                   <span className="rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 text-[11px] font-semibold text-emerald-400">
                     Active Plan

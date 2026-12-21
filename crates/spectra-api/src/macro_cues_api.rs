@@ -225,11 +225,11 @@ pub fn build_premarket_cues(now_utc: DateTime<Utc>) -> PreMarketCuesView {
 
     // Global macro snapshot (FRED & benchmark series)
     let macro_cue = GlobalMacroCue {
-        us_10y_yield: 4.42,
-        us_10y_change_bps: -3.2,
-        brent_crude: 73.40,
-        brent_crude_change_pct: 0.82,
-        dxy_index: 106.20,
+        us_10y_yield: 4.41,
+        us_10y_change_bps: -3.0,
+        brent_crude: 74.20,
+        brent_crude_change_pct: -0.60,
+        dxy_index: 104.10,
         dxy_change_pct: -0.15,
         sp500_futures_change_pct: 0.22,
         nikkei_change_pct: 0.45,

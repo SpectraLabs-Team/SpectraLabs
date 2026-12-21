@@ -1,5 +1,5 @@
-import { useRef } from 'react';
 'use client';
+import { useRef } from 'react';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';

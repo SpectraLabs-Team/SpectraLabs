@@ -110,6 +110,23 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
   const [searchQuery, setSearchQuery] = useState('');
   searchQueryRef.current = searchQuery;
   const [articles, setArticles] = useState<NewsArticle[]>([]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || area !== 'pulse') return;
+      if (e.key === 'j') {
+        setActiveArticleIdx((prev) => Math.min(prev + 1, Math.min(9, articles.length - 1)));
+      } else if (e.key === 'k') {
+        setActiveArticleIdx((prev) => Math.max(prev - 1, 0));
+      } else if (e.key === 'Enter' && activeArticleIdx >= 0) {
+        const target = articles[(page - 1) * 10 + activeArticleIdx];
+        if (target?.url) window.open(target.url, '_blank', 'noopener,noreferrer');
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [area, articles, activeArticleIdx, page]);
   const [retrievedAt, setRetrievedAt] = useState<string | null>(null);
   const [dedupedRemoved, setDedupedRemoved] = useState(0);
 
@@ -561,6 +578,27 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
                 )}
               >
                 {s === 'all' ? 'All Sentiment' : s === 'positive' ? 'Good (Positive)' : s === 'negative' ? 'Bad (Negative)' : s === 'saved' ? `Saved (${savedIds.length})` : 'Neutral'}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(['all', 'earnings', 'ai', 'macro', 'ma'] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => {
+                  setTopicFilter(t);
+                  setPage(1);
+                }}
+                className={cn(
+                  'rounded-full px-2.5 py-0.5 text-[10.5px] font-medium transition',
+                  topicFilter === t
+                    ? 'bg-emerald-900 text-white dark:bg-emerald-500/25 dark:text-emerald-200'
+                    : 'border border-ink/15 bg-white text-ink/65 hover:text-ink dark:bg-canvas',
+                )}
+              >
+                {t === 'all' ? 'All Topics' : t === 'earnings' ? 'Earnings' : t === 'ai' ? 'AI & Semis' : t === 'macro' ? 'Macro / Fed' : 'M&A'}
               </button>
             ))}
           </div>

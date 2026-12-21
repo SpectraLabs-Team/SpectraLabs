@@ -19,6 +19,7 @@ import {
   RefreshCw,
   Search,
   Sliders,
+  Sparkles,
   TrendingDown,
   TrendingUp,
   X,
@@ -118,8 +119,54 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
   const [search, setSearch] = useState('');
   const [selectedSector, setSelectedSector] = useState<string>('all');
   const [newsHeadline, setNewsHeadline] = useState<string>(EXAMPLE_NEWS_HEADLINES[0]);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiAnalysis, setAiAnalysis] = useState<{
+    summary: string;
+    macroShocks: { crudePct: number; yieldBps: number; dxyPct: number };
+    affectedSectors: Array<{ sector: string; score: number; reason: string }>;
+    gainers: Array<{ symbol: string; reason: string }>;
+    losers: Array<{ symbol: string; reason: string }>;
+  } | null>(null);
   const [sortCol, setSortCol] = useState<'symbol' | 'sector' | 'beta_crude' | 'beta_yield' | 'beta_dxy' | 'simImpactBps' | 'regime_sensitivity'>('simImpactBps');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+
+  const runAiHeadlineAnalysis = async () => {
+    const trimmed = newsHeadline.trim();
+    if (!trimmed || aiLoading) return;
+    setAiLoading(true);
+    setAiError(null);
+    try {
+      const res = await fetch('/api/ai/sensitivity', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ headline: trimmed }),
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        analysis?: {
+          summary: string;
+          macroShocks: { crudePct: number; yieldBps: number; dxyPct: number };
+          affectedSectors: Array<{ sector: string; score: number; reason: string }>;
+          gainers: Array<{ symbol: string; reason: string }>;
+          losers: Array<{ symbol: string; reason: string }>;
+        };
+      };
+      if (!res.ok || !json.ok || !json.analysis) {
+        setAiError(json.error || 'Gemini analysis unavailable — showing keyword match below.');
+        setAiAnalysis(null);
+        return;
+      }
+      setAiAnalysis(json.analysis);
+    } catch {
+      setAiError('Could not reach Gemini macro analyzer — showing keyword match below.');
+      setAiAnalysis(null);
+    } finally {
+      setAiLoading(false);
+    }
+  };
 
   const handleSort = (col: typeof sortCol) => {
     if (sortCol === col) {
@@ -298,11 +345,88 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
           <input
             type="text"
             value={newsHeadline}
-            onChange={(e) => setNewsHeadline(e.target.value)}
+            onChange={(e) => {
+              setNewsHeadline(e.target.value);
+              setAiError(null);
+            }}
             placeholder="Paste a market news headline (e.g. OPEC cuts oil supply, Fed signals rate cut, AI chip boom)..."
             className="flex-1 rounded-lg border border-ink/15 bg-panel px-3 py-1.5 text-xs text-ink placeholder:text-ink/40 focus:border-emerald-500 focus:outline-none"
           />
+          <button
+            type="button"
+            disabled={!newsHeadline.trim() || aiLoading}
+            onClick={runAiHeadlineAnalysis}
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-accent/40 bg-accent/15 px-3 py-1.5 text-xs font-semibold text-accent transition hover:bg-accent/25 disabled:opacity-50"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            {aiLoading ? 'Analyzing…' : 'AI Analyze'}
+          </button>
         </div>
+        {aiError && (
+          <p className="rounded-lg border border-amber-500/25 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-400">
+            {aiError}
+          </p>
+        )}
+        {aiAnalysis && (
+          <div className="rounded-lg border border-accent/30 bg-accent/[0.04] p-3 text-[11px] space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 font-semibold text-accent">
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Gemini Macro Analysis</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setSimCrudeDeltaPct(aiAnalysis.macroShocks.crudePct);
+                  setSimYieldDeltaBps(aiAnalysis.macroShocks.yieldBps);
+                  setSimDxyDeltaPct(aiAnalysis.macroShocks.dxyPct);
+                }}
+                className="rounded bg-accent px-2.5 py-1 text-[10.5px] font-semibold text-canvas transition hover:bg-accent/90"
+              >
+                Apply AI Shock (Crude {aiAnalysis.macroShocks.crudePct >= 0 ? '+' : ''}{aiAnalysis.macroShocks.crudePct}%, Yield {aiAnalysis.macroShocks.yieldBps >= 0 ? '+' : ''}{aiAnalysis.macroShocks.yieldBps}bp, DXY {aiAnalysis.macroShocks.dxyPct >= 0 ? '+' : ''}{aiAnalysis.macroShocks.dxyPct}%)
+              </button>
+            </div>
+            {aiAnalysis.summary && <p className="text-ink/85 leading-relaxed">{aiAnalysis.summary}</p>}
+            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
+              <div className="rounded border border-ink/10 bg-panel/60 p-2">
+                <p className="text-[10px] font-mono uppercase tracking-wider text-ink/50">AI Sectors</p>
+                <div className="mt-1.5 space-y-1">
+                  {aiAnalysis.affectedSectors.map((sec) => (
+                    <div key={sec.sector} className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="font-semibold text-ink">{sec.sector}</p>
+                        <p className="text-[10px] text-ink/55">{sec.reason}</p>
+                      </div>
+                      <span className={sec.score >= 0 ? 'font-mono font-bold text-profit' : 'font-mono font-bold text-loss'}>
+                        {sec.score >= 0 ? '+' : ''}{sec.score}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="rounded border border-profit/20 bg-profit/[0.03] p-2">
+                <p className="text-[10px] font-mono uppercase tracking-wider text-profit">AI Gainers</p>
+                <div className="mt-1.5 space-y-1">
+                  {aiAnalysis.gainers.map((g) => (
+                    <p key={g.symbol} className="text-[10.5px] text-ink/80">
+                      <span className="font-mono font-semibold text-profit">{g.symbol}</span> — {g.reason}
+                    </p>
+                  ))}
+                </div>
+              </div>
+              <div className="rounded border border-loss/20 bg-loss/[0.03] p-2">
+                <p className="text-[10px] font-mono uppercase tracking-wider text-loss">AI Losers</p>
+                <div className="mt-1.5 space-y-1">
+                  {aiAnalysis.losers.map((l) => (
+                    <p key={l.symbol} className="text-[10.5px] text-ink/80">
+                      <span className="font-mono font-semibold text-loss">{l.symbol}</span> — {l.reason}
+                    </p>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
         <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
           <span className="text-ink-muted font-mono">Examples:</span>
           {EXAMPLE_NEWS_HEADLINES.map((ex) => (

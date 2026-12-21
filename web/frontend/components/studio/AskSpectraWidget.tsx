@@ -1,23 +1,30 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Bot, GripHorizontal, Send, Trash2, X } from 'lucide-react';
+import { ArrowRight, Bot, ExternalLink, GripHorizontal, Loader2, Send, Sparkles, Trash2, X } from 'lucide-react';
 import { usePortfolio } from './PortfolioContext';
 import type { StudioTab } from './StudioShell';
 import { formatCurrency } from '@/lib/utils';
+
+interface ChatSource {
+  title: string;
+  url: string;
+}
 
 interface ChatMessage {
   id: string;
   role: 'assistant' | 'user';
   text: string;
   action?: { label: string; tab?: StudioTab; href?: string };
+  sources?: ChatSource[];
+  poweredBy?: string;
 }
 
 const QUICK_PROMPTS = [
   'Summarize my portfolio & risk',
-  'How do I backtest a strategy?',
+  'Why is NVDA moving today?',
+  'Compare AAPL vs MSFT fundamentals',
   'Explain VaR & Expected Shortfall',
-  'Alpaca US vs Indian NSE paper trading',
   'How are Alpha, Beta & Slippage calculated?',
 ];
 
@@ -34,12 +41,14 @@ export function AskSpectraWidget({
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const dragRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(null);
   const [input, setInput] = useState('');
+  const [sending, setSending] = useState(false);
+  const [aiStatus, setAiStatus] = useState<'unknown' | 'live' | 'fallback'>('unknown');
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'welcome',
       role: 'assistant',
       text:
-        'Hi! I am Ask MathVest, your quant & trading copilot. Ask me about your portfolio exposure, VaR & loss distributions, strategy indicators, backtest costs (Alpha/Beta/Slippage), or US & Indian paper trading.',
+        'Hi! I am Ask MathVest, your AI stock & quant research copilot. Ask me anything about US or Indian (NSE/BSE) stocks, recent market news, fundamentals, your portfolio risk, VaR, or Strategy Studio indicators.',
     },
   ]);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -162,25 +171,108 @@ export function AskSpectraWidget({
     };
   };
 
-  const sendMessage = (textToSend?: string) => {
+  const scrollToBottom = () => {
+    requestAnimationFrame(() => {
+      listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
+    });
+  };
+
+  const suggestActionForQuery = (query: string): ChatMessage['action'] | undefined => {
+    const q = query.toLowerCase();
+    if (q.includes('portfolio') || q.includes('position') || q.includes('holding')) {
+      return { label: 'Open Portfolio Studio', tab: 'portfolio' };
+    }
+    if (q.includes('var') || q.includes('cvar') || q.includes('expected shortfall') || q.includes('risk') || q.includes('stress')) {
+      return { label: 'Open Risk & Stress Lab', tab: 'risk' };
+    }
+    if (q.includes('strategy') || q.includes('indicator') || q.includes('sma') || q.includes('rsi') || q.includes('macd')) {
+      return { label: 'Open Strategy Studio', tab: 'strategies' };
+    }
+    if (q.includes('backtest') || q.includes('alpha') || q.includes('beta') || q.includes('slippage')) {
+      return { label: 'Open Backtests', tab: 'backtests' };
+    }
+    if (q.includes('alpaca') || q.includes('paper') || q.includes('nse') || q.includes('bse') || q.includes('zerodha')) {
+      return { label: 'Open Paper Trading', tab: 'paper' };
+    }
+    if (q.includes('news') || q.includes('sector') || q.includes('sensitivity') || q.includes('macro')) {
+      return { label: 'Open Alpha Workbench', tab: 'alpha' };
+    }
+    if (q.includes('learn') || q.includes('quiz') || q.includes('badge')) {
+      return { label: 'Go to Learning Center', href: '/learn' };
+    }
+    if (q.includes('plan') || q.includes('price') || q.includes('billing') || q.includes('trial')) {
+      return { label: 'Open Billing & Plans', href: '/settings/billing' };
+    }
+    return undefined;
+  };
+
+  const sendMessage = async (textToSend?: string) => {
     const trimmed = (textToSend ?? input).trim();
-    if (!trimmed) return;
+    if (!trimmed || sending) return;
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
       role: 'user',
       text: trimmed,
     };
+    const historyPayload = messages
+      .filter((m) => m.id !== 'welcome')
+      .slice(-6)
+      .map((m) => ({ role: m.role, text: m.text }));
+
+    setMessages((prev) => [...prev, userMsg]);
+    if (!textToSend) setInput('');
+    setSending(true);
+    scrollToBottom();
+
+    try {
+      const res = await fetch('/api/ai/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          query: trimmed,
+          history: historyPayload,
+          portfolioContext: portfolioSummary,
+        }),
+      });
+
+      if (res.ok) {
+        const data = (await res.json()) as {
+          ok?: boolean;
+          text?: string;
+          model?: string;
+          sources?: ChatSource[];
+        };
+        if (data.ok && data.text) {
+          setAiStatus('live');
+          const botMsg: ChatMessage = {
+            id: `a-${Date.now() + 1}`,
+            role: 'assistant',
+            text: data.text,
+            sources: data.sources,
+            poweredBy: data.model || 'Gemini',
+            action: suggestActionForQuery(trimmed),
+          };
+          setMessages((prev) => [...prev, botMsg]);
+          scrollToBottom();
+          return;
+        }
+      }
+      setAiStatus('fallback');
+    } catch {
+      setAiStatus('fallback');
+    } finally {
+      setSending(false);
+    }
+
     const reply = buildReply(trimmed);
-    const botMsg: ChatMessage = {
+    const fallbackMsg: ChatMessage = {
       id: `a-${Date.now() + 1}`,
       role: 'assistant',
       ...reply,
     };
-    setMessages((prev) => [...prev, userMsg, botMsg]);
-    if (!textToSend) setInput('');
-    requestAnimationFrame(() => {
-      listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
-    });
+    setMessages((prev) => [...prev, fallbackMsg]);
+    scrollToBottom();
   };
 
   useEffect(() => {
@@ -234,9 +326,16 @@ export function AskSpectraWidget({
           <div>
             <div className="flex items-center gap-1.5">
               <h3 className="text-sm font-semibold text-ink">Ask MathVest</h3>
+              {aiStatus === 'live' && (
+                <span className="inline-flex items-center gap-0.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-emerald-500">
+                  <Sparkles className="h-2.5 w-2.5" /> Live AI
+                </span>
+              )}
               <GripHorizontal className="h-3.5 w-3.5 text-muted" />
             </div>
-            <p className="text-[11px] text-muted">Drag to move · Quant Copilot</p>
+            <p className="text-[11px] text-muted">
+              {aiStatus === 'live' ? 'Gemini Grounded · Drag to move' : 'Drag to move · Quant Copilot'}
+            </p>
           </div>
         </div>
         <div className="flex items-center gap-1">
@@ -280,6 +379,22 @@ export function AskSpectraWidget({
                 >
                   {msg.text}
                 </div>
+                {msg.sources && msg.sources.length > 0 && (
+                  <div className="mt-1 flex max-w-[88%] flex-wrap gap-1">
+                    {msg.sources.map((src) => (
+                      <a
+                        key={src.url}
+                        href={src.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded border border-ink/10 bg-panel/70 px-1.5 py-0.5 text-[10px] text-ink/70 hover:border-accent/40 hover:text-accent transition"
+                      >
+                        <ExternalLink className="h-2.5 w-2.5 shrink-0" />
+                        <span className="max-w-[140px] truncate">{src.title}</span>
+                      </a>
+                    ))}
+                  </div>
+                )}
                 {msg.action && (
                   <button
                     type="button"
@@ -299,6 +414,14 @@ export function AskSpectraWidget({
                 )}
               </div>
             ))}
+            {sending && (
+              <div className="flex items-start">
+                <div className="inline-flex items-center gap-1.5 rounded-xl border border-ink/10 bg-canvas/80 px-3 py-2 text-ink/70">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" />
+                  <span>Analyzing with Gemini…</span>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Quick Prompt Chips */}
@@ -332,11 +455,11 @@ export function AskSpectraWidget({
             />
             <button
               type="submit"
-              disabled={!input.trim()}
+              disabled={!input.trim() || sending}
               className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-white transition hover:bg-accent/90 disabled:opacity-40"
               aria-label="Send message"
             >
-              <Send className="h-3.5 w-3.5" />
+              {sending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
             </button>
           </form>
 

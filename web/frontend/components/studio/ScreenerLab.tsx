@@ -127,6 +127,27 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
   const [minPe, setMinPe] = useState<string>('');
   const [maxPe, setMaxPe] = useState<string>('35');
   const [liveQuotes, setLiveQuotes] = useState<Record<string, { price: number; changePct?: number }>>({});
+  const [isSearchingRemote, setIsSearchingRemote] = useState(false);
+  const [activeListName, setActiveListName] = useState<string>('My Watchlist');
+  const [customLists, setCustomLists] = useState<Record<string, string[]>>(() => {
+    try {
+      const raw = typeof window !== 'undefined' ? localStorage.getItem('spectra_custom_watchlists') : null;
+      return raw ? (JSON.parse(raw) as Record<string, string[]>) : {};
+    } catch {
+      return {};
+    }
+  });
+  const saveCustomLists = (next: Record<string, string[]>) => {
+    setCustomLists(next);
+    try { localStorage.setItem('spectra_custom_watchlists', JSON.stringify(next)); } catch {}
+  };
+  const createCustomList = () => {
+    const name = typeof window !== 'undefined' ? window.prompt('New watchlist name:')?.trim() : '';
+    if (!name || name === 'My Watchlist' || customLists[name]) return;
+    saveCustomLists({ ...customLists, [name]: [] });
+    setActiveListName(name);
+    setWatchlistCategory('my');
+  };
 
   useEffect(() => {
     if (activeTab !== 'watchlist' || watchlist.length === 0) return;
@@ -163,6 +184,18 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
   // Execution state (Task 3, 4, 6)
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [screenResult, setScreenResult] = useState<ScreenResult | null>(null);
+  const filteredMatches = useMemo(() => {
+    if (!screenResult) return [];
+    const maxPeNum = parseFloat(maxPe);
+    const rsiMinNum = parseFloat(rsiMin);
+    const rsiMaxNum = parseFloat(rsiMax);
+    return screenResult.matches.filter((m) => {
+      if (!Number.isNaN(maxPeNum) && m.pe_ratio != null && m.pe_ratio > maxPeNum) return false;
+      if (!Number.isNaN(rsiMinNum) && m.rsi_14 != null && m.rsi_14 < rsiMinNum) return false;
+      if (!Number.isNaN(rsiMaxNum) && m.rsi_14 != null && m.rsi_14 > rsiMaxNum) return false;
+      return true;
+    });
+  }, [screenResult, maxPe, rsiMin, rsiMax]);
   const [matchPage, setMatchPage] = useState(1);
   const MATCHES_PER_PAGE = 20;
   const [filterDrawerOpen, setFilterDrawerOpen] = useState<boolean>(true);
@@ -507,9 +540,11 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
     const q = debouncedWatchlistSearch.trim();
     if (q.length < 2) {
       setLiveWatchlistResults([]);
+      setIsSearchingRemote(false);
       return;
     }
     const controller = new AbortController();
+    setIsSearchingRemote(true);
     (async () => {
       try {
         const res = await fetch(`/api/paper/market/search?q=${encodeURIComponent(q)}`, {
@@ -529,6 +564,8 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
         );
       } catch {
         // ignore search/abort errors
+      } finally {
+        if (!controller.signal.aborted) setIsSearchingRemote(false);
       }
     })();
     return () => { controller.abort(); };
@@ -549,7 +586,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
   return (
     <div className="flex flex-col gap-5 p-3 md:p-6 text-ink max-w-[1600px] mx-auto min-h-screen">
       {/* Top Header & Navigation */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-ink/10 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[#DDE5DF] bg-white p-5 shadow-sm">
         <div>
           <div className="flex items-center gap-2.5">
             <Compass className="h-6 w-6 text-emerald-900 dark:text-emerald-400" />
@@ -757,7 +794,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                 {/* 1. Technical Criteria */}
                 <div className="space-y-2.5 border-t border-ink/10 pt-3">
                   <div className="flex items-center gap-1.5 text-xs font-bold text-ink/80 uppercase tracking-wider">
-                    <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" /> Technical Criteria
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-900" /> Technical Criteria
                   </div>
 
                   {/* Price Min / Max */}
@@ -802,7 +839,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                       type="checkbox"
                       checked={excludePennyStocks}
                       onChange={(e) => setExcludePennyStocks(e.target.checked)}
-                      className="rounded border-ink/20 text-amber-500 focus:ring-0"
+                      className="rounded border-ink/20 accent-emerald-900 focus:ring-0"
                     />
                     <span>Exclude penny stocks (&lt; $5 / ₹50)</span>
                   </label>
@@ -971,12 +1008,29 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
               </div>
 
               {/* Action Button */}
-              <div className="mt-4 pt-3 border-t border-ink/10">
+              <div className="sticky bottom-2 mt-4 pt-3 border-t border-ink/10 bg-white flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMinPrice('10');
+                    setMaxPrice('');
+                    setMinAvgVol('500000');
+                    setRsiMin('30');
+                    setRsiMax('70');
+                    setMinMarketCapM('1000');
+                    setMinPe('');
+                    setMaxPe('35');
+                    setMinMarginPct('10');
+                  }}
+                  className="shrink-0 rounded-xl border border-[#DDE5DF] bg-white px-3 py-2 text-xs font-semibold text-ink/70 hover:text-ink hover:border-emerald-900/30 transition"
+                >
+                  Reset
+                </button>
                 <button
                   type="button"
                   onClick={handleExecuteRun}
                   disabled={isRunning}
-                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-ink px-4 py-2 text-xs font-bold text-canvas hover:opacity-90 transition shadow-sm disabled:opacity-50"
+                  className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-ink px-4 py-2 text-xs font-bold text-canvas hover:opacity-90 transition shadow-sm disabled:opacity-50"
                 >
                   {isRunning ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4 fill-current" />}
                   <span>{isRunning ? 'Running Screener Job...' : 'Run Screener'}</span>
@@ -994,7 +1048,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                     Screen Matches
                     {screenResult && (
                       <span className="rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 text-xs font-mono text-emerald-900 dark:text-emerald-400">
-                        {screenResult.matches.length} matches
+                        {filteredMatches.length} matches
                       </span>
                     )}
                   </h2>
@@ -1023,7 +1077,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                   <Compass className="mx-auto h-8 w-8 text-ink/20 mb-2" />
                   No screen run executed yet. Configure your filters on the left and click &quot;Run Screener&quot;.
                 </div>
-              ) : screenResult.matches.length === 0 ? (
+              ) : filteredMatches.length === 0 ? (
                 <div className="p-8 text-center text-xs text-ink/40">
                   <Filter className="mx-auto h-8 w-8 text-ink/20 mb-2" />
                   No candidates passed the screen criteria. Try loosening technical or fundamental thresholds.
@@ -1044,11 +1098,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-ink/[0.06]">
-                      {screenResult.matches
-                        .filter((m) => {
-                          const maxPeNum = parseFloat(maxPe);
-                          return Number.isNaN(maxPeNum) || m.pe_ratio == null || m.pe_ratio <= maxPeNum;
-                        })
+                      {filteredMatches
                         .slice((matchPage - 1) * MATCHES_PER_PAGE, matchPage * MATCHES_PER_PAGE)
                         .map((m) => {
                         const isStarred = watchlist.includes(m.symbol);
@@ -1095,8 +1145,8 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                       })}
                     </tbody>
                   </table>
-                  {screenResult.matches.length > MATCHES_PER_PAGE && (() => {
-                    const total = screenResult.matches.length;
+                  {filteredMatches.length > MATCHES_PER_PAGE && (() => {
+                    const total = filteredMatches.length;
                     const totalPages = Math.ceil(total / MATCHES_PER_PAGE);
                     const start = (matchPage - 1) * MATCHES_PER_PAGE + 1;
                     const end = Math.min(matchPage * MATCHES_PER_PAGE, total);
@@ -1183,9 +1233,50 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                         : 'border border-[#DDE5DF] bg-white text-ink/70 hover:text-ink hover:border-emerald-900/30'
                     )}
                   >
-                    {cat === 'my' ? `My Watchlist (${watchlist.length})` : cat === 'all' ? 'All' : WATCHLIST_CATEGORY_LABELS[cat]}
+                    {cat === 'my' ? `${activeListName} (${activeListName === 'My Watchlist' ? watchlist.length : (customLists[activeListName]?.length ?? 0)})` : cat === 'all' ? 'All' : WATCHLIST_CATEGORY_LABELS[cat]}
                   </button>
                 ))}
+                {Object.keys(customLists).length > 0 && (
+                  <div className="flex items-center gap-1">
+                    <select
+                      value={activeListName}
+                      onChange={(e) => {
+                        setActiveListName(e.target.value);
+                        setWatchlistCategory('my');
+                      }}
+                      aria-label="Select watchlist"
+                      className="rounded-xl border border-[#DDE5DF] bg-white px-2.5 py-1.5 text-xs font-medium text-ink focus:outline-none focus:ring-1 focus:ring-emerald-900/40"
+                    >
+                      <option value="My Watchlist">My Watchlist</option>
+                      {Object.keys(customLists).map((name) => (
+                        <option key={name} value={name}>{name}</option>
+                      ))}
+                    </select>
+                    {activeListName !== 'My Watchlist' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = { ...customLists };
+                          delete next[activeListName];
+                          saveCustomLists(next);
+                          setActiveListName('My Watchlist');
+                        }}
+                        title={`Delete ${activeListName}`}
+                        aria-label={`Delete ${activeListName}`}
+                        className="rounded-xl border border-[#DDE5DF] bg-white px-2 py-1.5 text-xs text-ink/50 hover:text-loss hover:border-loss/30 transition"
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={createCustomList}
+                  className="rounded-xl border border-[#DDE5DF] bg-white px-2.5 py-1.5 text-xs font-semibold text-emerald-900 hover:border-emerald-900/30 transition"
+                >
+                  + New List
+                </button>
               </div>
 
               {/* Symbol Search */}
@@ -1195,7 +1286,10 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                   type="text"
                   placeholder="Search symbols or names..."
                   value={watchlistSearch}
-                  onChange={(e) => setWatchlistSearch(e.target.value)}
+                  onChange={(e) => {
+                    setWatchlistSearch(e.target.value);
+                    setLiveWatchlistResults([]);
+                  }}
                   className="w-full rounded-xl border border-[#DDE5DF] bg-white pl-8 pr-7 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-emerald-900/40"
                 />
                 {watchlistSearch && (
@@ -1267,6 +1361,23 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                     </div>
 
                     <div className="flex items-center gap-1.5">
+                      {(liveQuotes[asset.symbol]?.price ?? asset.defaultPrice) > 0 && (() => {
+                        const pct = liveQuotes[asset.symbol]?.changePct ?? asset.changePct;
+                        const up = pct >= 0;
+                        const pts = up ? '0,14 10,12 20,13 30,7 40,3' : '0,3 10,5 20,4 30,11 40,14';
+                        return (
+                          <svg width="40" height="18" viewBox="0 0 40 18" className="shrink-0" aria-hidden>
+                            <polyline
+                              fill="none"
+                              stroke={up ? '#059669' : '#e11d48'}
+                              strokeWidth="1.75"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              points={pts}
+                            />
+                          </svg>
+                        );
+                      })()}
                       <button
                         type="button"
                         onClick={(e) => {
@@ -1289,7 +1400,9 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
             {filteredCurated.length === 0 && (
               <div className="rounded-xl border border-dashed border-ink/15 p-8 text-center text-xs text-ink/50">
                 <Search className="mx-auto mb-2 h-7 w-7 text-ink/25" />
-                No symbols match this search. Try another ticker or category.
+                {isSearchingRemote
+                  ? 'Searching market symbols...'
+                  : 'No symbols match this search. Try another ticker or category.'}
               </div>
             )}
           </GlassCard>

@@ -127,6 +127,7 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
   const [minPe, setMinPe] = useState<string>('');
   const [maxPe, setMaxPe] = useState<string>('35');
   const [liveQuotes, setLiveQuotes] = useState<Record<string, { price: number; changePct?: number }>>({});
+  const [isSearchingRemote, setIsSearchingRemote] = useState(false);
 
   useEffect(() => {
     if (activeTab !== 'watchlist' || watchlist.length === 0) return;
@@ -507,9 +508,11 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
     const q = debouncedWatchlistSearch.trim();
     if (q.length < 2) {
       setLiveWatchlistResults([]);
+      setIsSearchingRemote(false);
       return;
     }
     const controller = new AbortController();
+    setIsSearchingRemote(true);
     (async () => {
       try {
         const res = await fetch(`/api/paper/market/search?q=${encodeURIComponent(q)}`, {
@@ -529,6 +532,8 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
         );
       } catch {
         // ignore search/abort errors
+      } finally {
+        if (!controller.signal.aborted) setIsSearchingRemote(false);
       }
     })();
     return () => { controller.abort(); };
@@ -1195,7 +1200,10 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                   type="text"
                   placeholder="Search symbols or names..."
                   value={watchlistSearch}
-                  onChange={(e) => setWatchlistSearch(e.target.value)}
+                  onChange={(e) => {
+                    setWatchlistSearch(e.target.value);
+                    setLiveWatchlistResults([]);
+                  }}
                   className="w-full rounded-xl border border-[#DDE5DF] bg-white pl-8 pr-7 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-emerald-900/40"
                 />
                 {watchlistSearch && (
@@ -1289,7 +1297,9 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
             {filteredCurated.length === 0 && (
               <div className="rounded-xl border border-dashed border-ink/15 p-8 text-center text-xs text-ink/50">
                 <Search className="mx-auto mb-2 h-7 w-7 text-ink/25" />
-                No symbols match this search. Try another ticker or category.
+                {isSearchingRemote
+                  ? 'Searching market symbols...'
+                  : 'No symbols match this search. Try another ticker or category.'}
               </div>
             )}
           </GlassCard>

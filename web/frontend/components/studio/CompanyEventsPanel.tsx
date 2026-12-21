@@ -165,13 +165,9 @@ export function CompanyEventsPanel({ symbol, asOf }: { symbol: string; asOf?: st
                     </span>
                     <span
                       className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
-                        ev.category === 'price_catalyst'
-                          ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
-                          : ev.category === 'earnings'
-                          ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400'
-                          : ev.category === 'corporate_action'
-                          ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                          : 'bg-ink/[0.06] text-ink/70'
+                        ev.category === 'price_catalyst' || ev.category === 'earnings' || ev.category === 'corporate_action'
+                          ? 'bg-emerald-900 text-white dark:bg-emerald-500/25 dark:text-emerald-200'
+                          : 'border border-[#DDE5DF] bg-white text-ink/75 dark:border-ink/15 dark:bg-canvas'
                       }`}
                     >
                       {CATEGORY_LABELS[ev.category] ?? ev.category}

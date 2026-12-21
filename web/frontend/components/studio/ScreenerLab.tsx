@@ -1159,8 +1159,18 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                   placeholder="Search symbols or names..."
                   value={watchlistSearch}
                   onChange={(e) => setWatchlistSearch(e.target.value)}
-                  className="w-full rounded-xl border border-[#DDE5DF] bg-white pl-8 pr-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-emerald-900/40"
+                  className="w-full rounded-xl border border-[#DDE5DF] bg-white pl-8 pr-7 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-emerald-900/40"
                 />
+                {watchlistSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setWatchlistSearch('')}
+                    aria-label="Clear search"
+                    className="absolute right-2 top-1.5 rounded px-1 text-xs text-ink/40 hover:text-ink"
+                  >
+                    ×
+                  </button>
+                )}
               </div>
               <select
                 value={watchlistSort}

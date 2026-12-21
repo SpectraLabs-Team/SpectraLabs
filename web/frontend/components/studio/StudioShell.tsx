@@ -541,7 +541,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
                 'inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition',
                 askSpectraOpen
                   ? 'border-emerald-500/50 bg-emerald-900/15 text-emerald-900 dark:text-emerald-400'
-                  : 'border-ink/15 bg-ink/[0.03] text-ink/75 hover:border-emerald-900/40 hover:text-emerald-900 dark:text-emerald-400'
+                  : 'border-[#DDE5DF] bg-white text-ink/75 hover:border-emerald-900/40 hover:text-emerald-900 dark:border-ink/15 dark:bg-ink/[0.03] dark:text-emerald-400'
               )}
               title="Ask MathVest AI Copilot"
               aria-label="Toggle Ask MathVest AI Copilot"

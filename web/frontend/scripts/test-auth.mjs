@@ -2264,6 +2264,8 @@ const ROUTE_RULES = {
   'workspaces/[id]/layout PUT': 'editor@url',
   'v1/alerts/unsubscribe GET': 'public',
   'v1/alerts/unsubscribe POST': 'public',
+  'ai/ask POST': 'user',
+  'ai/sensitivity POST': 'user',
 };
 // Workspace routes that change something yet only need viewer: switching your own active
 // workspace, and leaving one. Everything else that changes workspace data needs editor or more.

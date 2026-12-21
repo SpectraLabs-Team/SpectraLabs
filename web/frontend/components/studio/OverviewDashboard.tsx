@@ -628,7 +628,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
       </GlassCard>
 
       {/* Recent Backtests KPI */}
-      <GlassCard className="p-4">
+      <GlassCard className="!bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-4">
         <div className="flex items-start justify-between">
           <span className="font-mono text-[10px] uppercase tracking-wider text-ink/50">
             Backtests
@@ -648,7 +648,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
       </GlassCard>
 
       {/* Pre-Trade Checks KPI */}
-      <GlassCard className="p-4">
+      <GlassCard className="!bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-4">
         <div className="flex items-start justify-between">
           <span className="font-mono text-[10px] uppercase tracking-wider text-ink/50">
             Pre-Trade Audit
@@ -670,7 +670,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
       </GlassCard>
 
       {/* Portfolio / Engine Balance */}
-      <GlassCard className="p-4">
+      <GlassCard className="!bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-4">
         <div className="flex items-start justify-between">
           <span className="font-mono text-[10px] uppercase tracking-wider text-ink/50">
             Capital & Day P&L
@@ -692,7 +692,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
   );
 
   const renderRiskGauges = () => (
-    <GlassCard key="risk_gauges" as="section" data-tour="overview-risk" className="overflow-hidden">
+    <GlassCard key="risk_gauges" as="section" data-tour="overview-risk" className="overflow-hidden !bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15">
       <div className="flex items-start justify-between gap-4 border-b border-ink/[0.06] px-5 py-4">
         <div>
           <div className="flex items-center gap-2">
@@ -783,7 +783,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
   );
 
   const renderQuickActions = () => (
-    <GlassCard key="quick_actions" as="section" data-tour="overview-quick" className="overflow-hidden p-5">
+    <GlassCard key="quick_actions" as="section" data-tour="overview-quick" className="overflow-hidden !bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15 p-5">
       <div className="flex items-center justify-between border-b border-ink/[0.06] pb-3.5">
         <div>
           <h2 className="text-sm font-semibold text-ink flex items-center gap-2">
@@ -845,7 +845,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
   );
 
   const renderRecentRuns = () => (
-    <GlassCard key="recent_runs" as="section" data-tour="overview-runs" className="overflow-hidden">
+    <GlassCard key="recent_runs" as="section" data-tour="overview-runs" className="overflow-hidden !bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15">
       <div className="flex items-center justify-between border-b border-ink/[0.06] px-5 py-4">
         <div>
           <h2 className="text-sm font-semibold text-ink">Recent Backtests</h2>
@@ -977,7 +977,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
   );
 
   const renderKillSwitches = () => (
-    <GlassCard key="kill_switches" as="section" data-tour="overview-kills" className="overflow-hidden">
+    <GlassCard key="kill_switches" as="section" data-tour="overview-kills" className="overflow-hidden !bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15">
       <div className="flex items-center justify-between border-b border-ink/[0.06] px-5 py-4">
         <div>
           <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
@@ -1033,7 +1033,7 @@ export function OverviewDashboard({ onTab, onSelectRun }: OverviewDashboardProps
   );
 
   const renderAuditDecisions = () => (
-    <GlassCard key="audit_decisions" as="section" className="overflow-hidden">
+    <GlassCard key="audit_decisions" as="section" className="overflow-hidden !bg-white !border-[#DDE5DF] shadow-sm dark:!bg-canvas dark:!border-ink/15">
       <div className="flex items-center justify-between border-b border-ink/[0.06] px-5 py-4">
         <div>
           <h2 className="text-sm font-semibold text-ink">Latest Risk Verdicts</h2>

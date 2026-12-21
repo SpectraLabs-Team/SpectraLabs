@@ -112,8 +112,23 @@ export function CompanyResearch() {
           const sec = await secRes.json();
           if (sec?.found) {
             secLive = true;
+            if (sec.name && fallback.company) fallback.company.name = sec.name;
             fallback.period = sec.period || fallback.period;
             if (sec.filed) fallback.as_of = sec.filed;
+            const secMap: Record<string, number | null | undefined> = {
+              revenue: sec.revenue,
+              net_income: sec.net_income,
+              total_assets: sec.assets,
+              total_liabilities: sec.liabilities,
+              stockholders_equity: sec.equity,
+              operating_cash_flow: sec.operating_cash_flow,
+            };
+            fallback.lines = fallback.lines.map((line) => {
+              const liveVal = secMap[line.field];
+              return typeof liveVal === 'number' && Number.isFinite(liveVal)
+                ? { ...line, value: liveVal, derived: false }
+                : line;
+            });
           }
         }
       } catch {

@@ -211,7 +211,7 @@ export function LiveAccountConnectModal({
                     className="mt-0.5 rounded border-ink/25"
                   />
                   <span>
-                    I understand and agree that <strong>MathVest / MathVest does NOT give trading or investment advice</strong>.
+                    I understand and agree that <strong>MathVest does NOT give trading or investment advice</strong>.
                   </span>
                 </label>
                 <label className="flex items-start gap-2 text-ink/85">

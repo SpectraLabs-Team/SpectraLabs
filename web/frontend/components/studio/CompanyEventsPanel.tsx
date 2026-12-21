@@ -82,10 +82,10 @@ export function CompanyEventsPanel({ symbol, asOf }: { symbol: string; asOf?: st
   const pagedEvents = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   return (
-    <div className="rounded-2xl border border-ink/10 bg-surface p-5 shadow-sm">
+    <div className="rounded-2xl border border-[#DDE5DF] bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-canvas">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-900 dark:text-emerald-400">
             <Sparkles className="h-4 w-4" />
           </span>
           <div>

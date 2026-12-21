@@ -621,7 +621,9 @@ function TieOut({ profile }: { profile: ProfileView }) {
                 </td>
                 <td className="py-2 pr-3 text-right font-mono">{formatAmount(c.total)}</td>
                 <td className="py-2 pr-3 text-right font-mono">{formatAmount(c.from_lines)}</td>
-                <td className={cn('py-2 pr-3 text-right font-mono', c.status === 'fail' && 'text-rose-500')}>{formatAmount(c.difference)}</td>
+                <td className={cn('py-2 pr-3 text-right font-mono', c.status === 'fail' && 'text-rose-500')}>
+                  {c.formula.includes('<=') && c.status === 'pass' ? DASH : formatAmount(c.difference)}
+                </td>
                 <td className="py-2">
                   <StatusPill status={c.status} />
                   {c.missing.length > 0 && <p className="mt-1 text-[11px] text-ink/50">Missing: {c.missing.map(fieldLabel).join(', ')}</p>}
@@ -638,7 +640,7 @@ function TieOut({ profile }: { profile: ProfileView }) {
 
 function StatusPill({ status }: { status: string }) {
   const map: Record<string, [string, string]> = {
-    pass: ['Pass', 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300'],
+    pass: ['Pass', 'bg-emerald-900 text-white dark:bg-emerald-500/25 dark:text-emerald-200'],
     fail: ['Fail', 'bg-rose-500/15 text-rose-600 dark:text-rose-300'],
     not_checked: ['Not checked', 'bg-ink/10 text-ink/60'],
     not_evaluated: ['Not evaluated', 'bg-ink/10 text-ink/60'],

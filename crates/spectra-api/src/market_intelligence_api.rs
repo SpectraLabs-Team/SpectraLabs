@@ -842,13 +842,29 @@ async fn get_market_articles(
                 raw.extend(r6);
             }
             _ => {
-                let (r1, r2, r3, r4, r5, r6) = tokio::join!(
+                let (r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12) = tokio::join!(
                     fetch_yahoo_news(&client, "AAPL", "US"),
                     fetch_yahoo_news(&client, "MSFT", "US"),
                     fetch_yahoo_news(&client, "NVDA", "US"),
                     fetch_yahoo_news(&client, "Reliance Industries", "India"),
                     fetch_yahoo_news(&client, "TCS", "India"),
+                    fetch_yahoo_news(&client, "SPY", "Global"),
+                    fetch_yahoo_news(&client, "GC=F", "Global"),
+                    fetch_yahoo_news(&client, "CL=F", "Global"),
+                    fetch_yahoo_news(&client, "EURUSD=X", "Global"),
                     fetch_finnhub_news(&client, None),
+                    fetch_rss_news(
+                        &client,
+                        "https://www.cnbc.com/id/100003114/device/rss/rss.html",
+                        "CNBC",
+                        "US",
+                    ),
+                    fetch_rss_news(
+                        &client,
+                        "https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms",
+                        "Economic Times",
+                        "India",
+                    ),
                 );
                 raw.extend(r1);
                 raw.extend(r2);
@@ -856,6 +872,12 @@ async fn get_market_articles(
                 raw.extend(r4);
                 raw.extend(r5);
                 raw.extend(r6);
+                raw.extend(r7);
+                raw.extend(r8);
+                raw.extend(r9);
+                raw.extend(r10);
+                raw.extend(r11);
+                raw.extend(r12);
             }
         }
     }

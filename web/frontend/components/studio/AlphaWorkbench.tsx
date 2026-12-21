@@ -133,9 +133,11 @@ export function AlphaWorkbench() {
       const clearedAt = Number(typeof window !== 'undefined' ? localStorage.getItem('spectra_alpha_cleared_at') || '0' : '0');
       const filtered = clearedAt > 0 ? list.filter((t) => new Date(t.created_at).getTime() > clearedAt) : list;
       setTests(filtered);
-      if (selectLatest && list.length > 0) {
-        selectTestId(list[0].id);
-      } else if (selectedId && !list.some((item) => item.id === selectedId)) {
+      if (filtered.length === 0) {
+        selectTestId(null);
+      } else if (selectLatest && filtered.length > 0) {
+        selectTestId(filtered[0].id);
+      } else if (selectedId && !filtered.some((item) => item.id === selectedId)) {
         selectTestId(null);
       }
     } catch (err) {
@@ -724,13 +726,13 @@ export function AlphaWorkbench() {
                   </div>
 
                   {/* Export Buttons */}
-                  <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
+                  <div className="flex flex-wrap items-center gap-2">
                     {tests.length > 1 && (
                       <select
                         value={compareTestId ?? ''}
                         onChange={(e) => setCompareTestId(e.target.value || null)}
                         aria-label="Compare with another test"
-                        className="appearance-none rounded-lg border border-[#DDE5DF] bg-white px-2.5 py-1.5 text-xs font-medium text-ink/75 focus:border-emerald-900 focus:outline-none"
+                        className="max-w-[160px] truncate appearance-none rounded-lg border border-[#DDE5DF] bg-white px-2.5 py-1.5 text-xs font-medium text-ink/75 focus:border-emerald-900 focus:outline-none"
                       >
                         <option value="">Compare with...</option>
                         {tests

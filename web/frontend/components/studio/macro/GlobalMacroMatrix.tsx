@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -147,8 +148,10 @@ export function GlobalMacroMatrix({ isOpen = true, onClose, embedded = false }: 
     }
   }, []);
 
+  const didAttemptRef = useRef(false);
   useEffect(() => {
-    if (isOpen || embedded) {
+    if ((isOpen || embedded) && !didAttemptRef.current) {
+      didAttemptRef.current = true;
       fetchData();
     }
   }, [isOpen, embedded, fetchData]);

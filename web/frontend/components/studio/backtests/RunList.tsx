@@ -119,7 +119,7 @@ export function RunList({
   };
 
   return (
-    <GlassCard as="section" data-tour="backtest-runs" className="flex max-h-[760px] flex-col overflow-hidden bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15 lg:max-h-[calc(100dvh-6rem)]">
+    <GlassCard as="section" aria-label="Backtest runs" data-tour="backtest-runs" className="flex max-h-[760px] flex-col overflow-hidden bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15 tabular-nums lg:max-h-[calc(100dvh-6rem)]">
       <div className="flex items-center justify-between border-b border-ink/[0.06] px-4 py-3">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
           <History className="h-4 w-4 text-emerald-900 dark:text-emerald-400" /> Runs

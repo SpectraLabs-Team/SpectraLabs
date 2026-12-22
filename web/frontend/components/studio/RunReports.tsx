@@ -36,7 +36,7 @@ export function RunReports({ runKind, runId, refreshKey = 0 }: { runKind: RunKin
   }, [runKind, runId, refreshKey]);
 
   return (
-    <div className="rounded-2xl border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel p-5 shadow-xs" data-testid="run-reports">
+    <div className="rounded-2xl border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel p-5 shadow-sm" data-testid="run-reports">
       <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
         <History className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
         Saved reports

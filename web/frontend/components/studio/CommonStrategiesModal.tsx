@@ -263,7 +263,7 @@ export function CommonStrategiesModal({
                     <span
                       className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
                         isCustomized
-                          ? 'bg-emerald-500/15 text-emerald-300'
+                          ? 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-900 dark:text-emerald-300'
                           : 'bg-amber-100 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300'
                       }`}
                     >
@@ -303,8 +303,8 @@ export function CommonStrategiesModal({
               )}
 
               {/* Code Preview */}
-              <div className="mt-3 flex-1 overflow-hidden rounded-xl border border-ink/10 bg-canvas/90">
-                <div className="flex items-center justify-between border-b border-ink/10 px-3 py-1.5 text-[10.5px] font-mono text-ink/50">
+              <div className="mt-3 min-h-[160px] shrink-0 overflow-hidden rounded-xl border border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-panel">
+                <div className="flex items-center justify-between border-b border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-panel px-3 py-1.5 text-[10.5px] font-mono text-ink/60">
                   <span>{selected.id}.{language === 'python' && selected.pythonCode ? 'py' : 'dsl'}</span>
                   <span>{language === 'python' && selected.pythonCode ? 'Python Safe Strategy' : 'Spectra Restricted DSL'}</span>
                 </div>

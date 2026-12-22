@@ -552,7 +552,7 @@ export function StrategyStudio() {
               <FileCode2 className="h-6 w-6" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <select
                   value={selectedStrategy?.id || ''}
                   onChange={(e) => {
@@ -890,7 +890,7 @@ export function StrategyStudio() {
                         onClick={() => jumpToLine(err.line)}
                         className="flex w-full items-center justify-between rounded px-2.5 py-1 text-left text-rose-700 hover:bg-rose-500/20 dark:text-rose-300 transition group"
                       >
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="rounded bg-rose-500/25 px-1.5 py-0.5 text-[10px] font-bold text-rose-800 dark:text-rose-200">
                             Line {err.line}:{err.col}
                           </span>
@@ -1106,7 +1106,7 @@ export function StrategyStudio() {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel p-4 text-xs shadow-sm">
             <div className="flex flex-wrap items-center gap-3">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold text-ink">Compare:</span>
                 <select
                   value={selectedVersionForDiffFrom}
@@ -1121,7 +1121,7 @@ export function StrategyStudio() {
                 </select>
               </div>
               <span className="text-ink/40">→</span>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold text-ink">With:</span>
                 <select
                   value={selectedVersionForDiffTo}
@@ -1156,7 +1156,7 @@ export function StrategyStudio() {
                       <div key={idx} className="flex items-center justify-between py-1">
                         <span className="font-semibold">{pc.name}</span>
                         <span>
-                          <span className="text-rose-600 line-through">
+                          <span className="text-rose-600 dark:text-rose-400">
                             {JSON.stringify(pc.old_value)}
                           </span>{' '}
                           →{' '}

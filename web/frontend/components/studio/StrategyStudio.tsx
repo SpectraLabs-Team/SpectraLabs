@@ -260,8 +260,8 @@ export function StrategyStudio() {
       .then((vers) => {
         setVersions(vers);
         if (vers.length >= 2) {
-          setSelectedVersionForDiffFrom(vers[vers.length - 2].version_num);
-          setSelectedVersionForDiffTo(vers[vers.length - 1].version_num);
+          setSelectedVersionForDiffFrom(vers[vers.length - 1].version_num);
+          setSelectedVersionForDiffTo(vers[vers.length - 2].version_num);
         } else if (vers.length === 1) {
           setSelectedVersionForDiffFrom(vers[0].version_num);
           setSelectedVersionForDiffTo(vers[0].version_num);
@@ -534,7 +534,7 @@ export function StrategyStudio() {
   if (loading && strategies.length === 0) {
     return (
       <div className="flex h-96 items-center justify-center">
-        <Spinner className="h-8 w-8 text-accent" />
+        <Spinner className="h-8 w-8 text-emerald-900 dark:text-emerald-400" />
       </div>
     );
   }
@@ -545,21 +545,21 @@ export function StrategyStudio() {
   return (
     <div className="space-y-6">
       {/* Top Header: Strategy Switcher & Primary Actions */}
-      <GlassCard data-tour="strategies-editor" className="p-4 sm:p-6">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <GlassCard data-tour="strategies-editor" className="bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15 p-4 sm:p-6">
+        <div className="flex flex-col gap-3.5">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent/10 text-accent">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-900/10 text-emerald-900 dark:text-emerald-400">
               <FileCode2 className="h-6 w-6" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
                 <select
                   value={selectedStrategy?.id || ''}
                   onChange={(e) => {
                     const found = strategies.find((s) => s.id === e.target.value);
                     if (found) setSelectedStrategy(found);
                   }}
-                  className="rounded-lg border border-ink/15 bg-white/70 px-3 py-1.5 text-base font-semibold text-ink shadow-sm dark:bg-ink/5"
+                  className="max-w-full truncate rounded-lg border border-ink/15 bg-white dark:bg-panel px-3 py-1.5 text-base font-semibold text-ink shadow-sm"
                 >
                   {strategies.length === 0 ? (
                     <option value="" disabled>No strategies found</option>
@@ -574,14 +574,14 @@ export function StrategyStudio() {
                 <button
                   type="button"
                   onClick={() => setShowNewStrategyModal(true)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-ink/15 bg-ink/5 px-2.5 py-1.5 text-xs font-medium text-ink transition hover:bg-ink/10"
+                  className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-lg border border-ink/15 bg-ink/5 px-2.5 py-1.5 text-xs font-medium text-ink transition hover:bg-ink/10"
                 >
                   <Plus className="h-3.5 w-3.5" /> New Strategy
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowCommonStrategiesModal(true)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-accent/30 bg-accent/10 px-2.5 py-1.5 text-xs font-semibold text-accent transition hover:bg-accent/20"
+                  className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-lg border border-emerald-900/30 bg-emerald-900/10 px-2.5 py-1.5 text-xs font-semibold text-emerald-900 dark:text-emerald-400 transition hover:bg-emerald-900/20"
                 >
                   <BookOpen className="h-3.5 w-3.5" /> Common Strategies
                 </button>
@@ -592,7 +592,7 @@ export function StrategyStudio() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2 border-t border-[#DDE5DF] dark:border-ink/10 pt-3">
             {isReadOnly && (
               <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-600 dark:text-amber-400">
                 Shared · Read-only (Viewer)
@@ -603,7 +603,7 @@ export function StrategyStudio() {
             <div className="flex items-center gap-1.5 rounded-full border border-ink/10 bg-ink/[0.03] px-3 py-1 text-xs font-mono text-ink/70">
               {draftStatus === 'saving' && (
                 <>
-                  <RefreshCw className="h-3 w-3 animate-spin text-accent" />
+                  <RefreshCw className="h-3 w-3 animate-spin text-emerald-900 dark:text-emerald-400" />
                   <span>Autosaving draft...</span>
                 </>
               )}
@@ -627,7 +627,7 @@ export function StrategyStudio() {
               onClick={() => setShowSaveModal(true)}
               disabled={isReadOnly}
               title={isReadOnly ? 'Viewers cannot modify or save strategy versions' : 'Save Version'}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 text-xs font-semibold text-onaccent shadow-sm transition hover:brightness-110 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-900 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:brightness-110 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Save className="h-4 w-4" /> Save Version
             </button>
@@ -636,7 +636,7 @@ export function StrategyStudio() {
               type="button"
               onClick={() => setShowRunModal(true)}
               disabled={versions.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-accent/30 bg-accent/10 px-3.5 py-2 text-xs font-semibold text-accent transition hover:bg-accent/20 active:scale-95 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-900/30 bg-emerald-900/10 px-3.5 py-2 text-xs font-semibold text-emerald-900 dark:text-emerald-400 transition hover:bg-emerald-900/20 active:scale-95 disabled:opacity-50"
             >
               <Play className="h-4 w-4 fill-current" /> Run Backtest
             </button>
@@ -679,14 +679,14 @@ export function StrategyStudio() {
       </GlassCard>
 
       {/* Sub-tabs: Code Editor | Versions & History | Diff Inspector | Parameter Presets */}
-      <div className="flex border-b border-ink/10">
+      <div className="inline-flex max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-xl border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel p-1 shadow-sm gap-1">
         <button
           type="button"
           onClick={() => setActiveSubTab('code')}
-          className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
+          className={`flex shrink-0 whitespace-nowrap items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
             activeSubTab === 'code'
-              ? 'border-accent text-accent'
-              : 'border-transparent text-ink/60 hover:text-ink'
+              ? 'bg-emerald-900 text-white shadow-sm'
+              : 'text-ink/70 hover:text-ink hover:bg-ink/[0.04]'
           }`}
         >
           <Code2 className="h-4 w-4" /> Code Editor & AST Validation
@@ -694,10 +694,10 @@ export function StrategyStudio() {
         <button
           type="button"
           onClick={() => setActiveSubTab('history')}
-          className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
+          className={`flex shrink-0 whitespace-nowrap items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
             activeSubTab === 'history'
-              ? 'border-accent text-accent'
-              : 'border-transparent text-ink/60 hover:text-ink'
+              ? 'bg-emerald-900 text-white shadow-sm'
+              : 'text-ink/70 hover:text-ink hover:bg-ink/[0.04]'
           }`}
         >
           <History className="h-4 w-4" /> Version History ({versions.length})
@@ -708,10 +708,10 @@ export function StrategyStudio() {
             setActiveSubTab('diff');
             handleFetchDiff();
           }}
-          className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
+          className={`flex shrink-0 whitespace-nowrap items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
             activeSubTab === 'diff'
-              ? 'border-accent text-accent'
-              : 'border-transparent text-ink/60 hover:text-ink'
+              ? 'bg-emerald-900 text-white shadow-sm'
+              : 'text-ink/70 hover:text-ink hover:bg-ink/[0.04]'
           }`}
         >
           <GitCompare className="h-4 w-4" /> Version Diff
@@ -719,10 +719,10 @@ export function StrategyStudio() {
         <button
           type="button"
           onClick={() => setActiveSubTab('presets')}
-          className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
+          className={`flex shrink-0 whitespace-nowrap items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
             activeSubTab === 'presets'
-              ? 'border-accent text-accent'
-              : 'border-transparent text-ink/60 hover:text-ink'
+              ? 'bg-emerald-900 text-white shadow-sm'
+              : 'text-ink/70 hover:text-ink hover:bg-ink/[0.04]'
           }`}
         >
           <Sliders className="h-4 w-4" /> Parameter Sets ({paramSets.length})
@@ -734,7 +734,7 @@ export function StrategyStudio() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           {/* Editor Workspace (2 cols) */}
           <div className="space-y-4 lg:col-span-2">
-            <div className="overflow-hidden rounded-xl border border-ink/15 bg-ink/[0.02] shadow-inner dark:bg-black/30">
+            <div className="overflow-hidden rounded-xl border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel shadow-sm">
               {/* Editor Bar */}
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/10 bg-ink/[0.04] px-4 py-2 text-xs font-mono text-ink/60">
                 <div className="flex items-center gap-2.5">
@@ -748,7 +748,7 @@ export function StrategyStudio() {
                         }
                       }}
                       className={`rounded px-2.5 py-0.5 transition ${
-                        isPython ? 'bg-accent text-white shadow-sm' : 'text-ink/60 hover:text-ink'
+                        isPython ? 'bg-emerald-900 text-white shadow-sm' : 'text-ink/60 hover:text-ink'
                       }`}
                     >
                       Python
@@ -761,7 +761,7 @@ export function StrategyStudio() {
                         }
                       }}
                       className={`rounded px-2.5 py-0.5 transition ${
-                        !isPython ? 'bg-accent text-white shadow-sm' : 'text-ink/60 hover:text-ink'
+                        !isPython ? 'bg-emerald-900 text-white shadow-sm' : 'text-ink/60 hover:text-ink'
                       }`}
                     >
                       DSL
@@ -769,7 +769,7 @@ export function StrategyStudio() {
                   </div>
 
                   <span className="flex items-center gap-1.5 font-medium">
-                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                    <span className={`h-2 w-2 rounded-full ${!isValid || validationErrors.length > 0 ? 'bg-rose-500' : 'bg-emerald-500'}`} />
                     {isPython ? 'main.py (Python Safe AST)' : 'main.dsl (Restricted Safe AST)'}
                   </span>
                 </div>
@@ -788,7 +788,7 @@ export function StrategyStudio() {
                         );
                       }
                     }}
-                    className="rounded-md border border-ink/10 bg-panel px-2 py-0.5 text-[11px] font-sans text-ink/80 transition hover:border-accent/40 focus:outline-none"
+                    className="rounded-md border border-ink/10 bg-panel px-2 py-0.5 text-[11px] font-sans text-ink/80 transition hover:border-emerald-900/40 focus:outline-none"
                   >
                     <option value="" disabled>Load Strategy Template…</option>
                     {COMMON_STRATEGY_TEMPLATES.map((t) => (
@@ -865,7 +865,7 @@ export function StrategyStudio() {
                       ? '# Type Python strategy code here (def on_bar(): ...)'
                       : '// Type restricted strategy code here...'
                   }
-                  className="flex-1 resize-y bg-transparent p-3 font-mono leading-5 text-ink outline-none selection:bg-accent/20 dark:text-zinc-200"
+                  className="flex-1 resize-y bg-transparent p-3 font-mono leading-5 text-ink outline-none focus:outline-none focus:ring-0 selection:bg-emerald-900/20 dark:text-zinc-200"
                   rows={20}
                 />
               </div>
@@ -890,13 +890,13 @@ export function StrategyStudio() {
                         onClick={() => jumpToLine(err.line)}
                         className="flex w-full items-center justify-between rounded px-2.5 py-1 text-left text-rose-700 hover:bg-rose-500/20 dark:text-rose-300 transition group"
                       >
-                        <div className="flex items-center gap-2">
-                          <span className="rounded bg-rose-500/25 px-1.5 py-0.5 text-[10px] font-bold text-rose-800 dark:text-rose-200">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="shrink-0 whitespace-nowrap rounded bg-rose-500/25 px-1.5 py-0.5 text-[10px] font-bold text-rose-800 dark:text-rose-200">
                             Line {err.line}:{err.col}
                           </span>
                           <span>{err.message}</span>
                         </div>
-                        <span className="text-[10px] font-sans text-rose-600 opacity-60 group-hover:opacity-100 underline dark:text-rose-400">
+                        <span className="shrink-0 whitespace-nowrap text-[10px] font-sans text-rose-800 dark:text-rose-300 opacity-80 group-hover:opacity-100 underline">
                           Jump to code →
                         </span>
                       </button>
@@ -907,7 +907,7 @@ export function StrategyStudio() {
             </div>
 
             {/* Diagnostics Panel */}
-            <div className="rounded-xl border border-ink/10 bg-ink/[0.02] p-4 text-xs">
+            <div className="rounded-xl border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel shadow-sm p-4 text-xs">
               <div className="mb-2 flex items-center justify-between font-semibold">
                 <span className="flex items-center gap-1.5">
                   {isValid ? (
@@ -931,22 +931,6 @@ export function StrategyStudio() {
                 </span>
               </div>
 
-              {!isValid && validationErrors.length > 0 && (
-                <div className="mt-2 space-y-1.5 font-mono">
-                  {validationErrors.map((err, idx) => (
-                    <div
-                      key={idx}
-                      className="flex items-start gap-2 rounded bg-rose-500/10 p-2 text-rose-700 dark:text-rose-300"
-                    >
-                      <span className="shrink-0 rounded bg-rose-500/20 px-1 py-0.5 text-[10px] font-bold">
-                        Line {err.line}:{err.col}
-                      </span>
-                      <span>{err.message}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-
               {isValid && (
                 <p className="text-ink/60">
                   Code conforms to the Spectra safe DSL runtime. Safe to execute in backtest and optimization engines.
@@ -957,17 +941,22 @@ export function StrategyStudio() {
 
           {/* Right Rail: Inferred Parameters & Tuning */}
           <div className="space-y-4">
-            <GlassCard className="p-4">
+            <GlassCard className="bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15 p-4">
               <div className="flex items-center justify-between border-b border-ink/10 pb-3">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-ink/70">
                   Inferred Parameters ({inferredParams.length})
                 </h3>
-                <span className="rounded bg-accent/10 px-2 py-0.5 text-[10px] font-semibold text-accent">
+                <span className="rounded bg-emerald-900/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-900 dark:text-emerald-400">
                   Live Bindings
                 </span>
               </div>
 
-              {inferredParams.length === 0 ? (
+              {loading ? (
+                <div className="space-y-3 py-4">
+                  <div className="h-8 animate-pulse rounded-lg bg-ink/10" />
+                  <div className="h-8 animate-pulse rounded-lg bg-ink/10" />
+                </div>
+              ) : inferredParams.length === 0 ? (
                 <div className="py-8 text-center text-xs text-ink/50">
                   No `param` declarations found. Add e.g.:
                   <code className="mt-2 block rounded bg-ink/5 p-2 font-mono text-[11px]">
@@ -995,7 +984,7 @@ export function StrategyStudio() {
                             }
                             className={`w-full rounded border px-3 py-1.5 text-xs font-semibold ${
                               currentVal
-                                ? 'border-accent bg-accent/10 text-accent'
+                                ? 'border-emerald-900 bg-emerald-900/10 text-emerald-900 dark:text-emerald-400'
                                 : 'border-ink/15 bg-ink/5 text-ink/70'
                             }`}
                           >
@@ -1024,12 +1013,12 @@ export function StrategyStudio() {
                                   const n = Number(e.target.value);
                                   setParameters((prev) => ({ ...prev, [p.name]: n }));
                                 }}
-                                className="w-full accent-accent"
+                                className="w-full accent-emerald-900"
                               />
                             )}
                           </div>
                         )}
-                        <p className="text-[11px] text-ink/40">
+                        <p className="text-[11px] tabular-nums text-ink/40">
                           Default: {String(p.default)}
                           {p.min !== undefined && ` · Range: [${p.min}, ${p.max}]`}
                         </p>
@@ -1046,18 +1035,18 @@ export function StrategyStudio() {
       {/* Sub-tab 2: Version History */}
       {activeSubTab === 'history' && (
         <div className="space-y-4">
-          <div className="overflow-hidden rounded-xl border border-ink/10 bg-white/60 shadow-sm dark:bg-ink/[0.02]">
+          <div className="overflow-x-auto rounded-xl border border-ink/10 bg-white shadow-sm dark:bg-panel">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-ink/10 bg-ink/[0.03] text-[11px] font-semibold uppercase tracking-wider text-ink/60">
                 <tr>
-                  <th className="px-4 py-3">Version</th>
-                  <th className="px-4 py-3">Code Hash</th>
-                  <th className="px-4 py-3">Parameters</th>
-                  <th className="px-4 py-3">Created</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th className="px-2.5 py-2.5 lg:px-4 lg:py-3">Version</th>
+                  <th className="px-2.5 py-2.5 lg:px-4 lg:py-3">Code Hash</th>
+                  <th className="px-2.5 py-2.5 lg:px-4 lg:py-3">Parameters</th>
+                  <th className="px-2.5 py-2.5 lg:px-4 lg:py-3">Created</th>
+                  <th className="px-2.5 py-2.5 lg:px-4 lg:py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-ink/10 font-mono">
+              <tbody className="divide-y divide-ink/10 font-mono tabular-nums">
                 {versions.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-4 py-8 text-center text-ink/40">
@@ -1067,17 +1056,17 @@ export function StrategyStudio() {
                 ) : (
                   versions.map((v) => (
                     <tr key={v.id} className="hover:bg-ink/[0.02]">
-                      <td className="px-4 py-3 font-bold text-accent">v{v.version_num}</td>
-                      <td className="px-4 py-3 text-ink/70" title={v.code_sha256}>
+                      <td className="px-2.5 py-2.5 lg:px-4 lg:py-3 font-bold text-emerald-900 dark:text-emerald-400">v{v.version_num}</td>
+                      <td className="px-2.5 py-2.5 lg:px-4 lg:py-3 text-ink/70" title={v.code_sha256}>
                         {v.code_sha256.slice(0, 12)}...
                       </td>
-                      <td className="px-4 py-3 text-ink/60">
+                      <td className="px-2.5 py-2.5 lg:px-4 lg:py-3 text-ink/60">
                         {JSON.stringify(v.parameters || {})}
                       </td>
-                      <td className="px-4 py-3 font-sans text-ink/50">
+                      <td className="px-2.5 py-2.5 lg:px-4 lg:py-3 font-sans text-ink/50">
                         {new Date(v.created_at).toLocaleString()}
                       </td>
-                      <td className="px-4 py-3 text-right font-sans">
+                      <td className="px-2.5 py-2.5 lg:px-4 lg:py-3 text-right font-sans">
                         <button
                           type="button"
                           onClick={() => {
@@ -1087,7 +1076,7 @@ export function StrategyStudio() {
                               setActiveSubTab('code');
                             }
                           }}
-                          className="rounded border border-ink/15 px-2 py-1 text-[11px] font-semibold text-ink hover:bg-ink/5"
+                          className="shrink-0 whitespace-nowrap rounded border border-ink/15 px-2 py-1 text-[11px] font-semibold text-ink hover:bg-ink/5"
                         >
                           Load in Editor
                         </button>
@@ -1104,40 +1093,44 @@ export function StrategyStudio() {
       {/* Sub-tab 3: Version Diff */}
       {activeSubTab === 'diff' && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-4 rounded-xl border border-ink/10 bg-ink/[0.02] p-4 text-xs">
-            <div className="flex items-center gap-2">
-              <span className="font-semibold text-ink">Compare:</span>
-              <select
-                value={selectedVersionForDiffFrom}
-                onChange={(e) => setSelectedVersionForDiffFrom(Number(e.target.value))}
-                className="rounded border border-ink/15 bg-white/70 px-2.5 py-1 text-ink dark:bg-ink/5"
-              >
-                {versions.map((v) => (
-                  <option key={v.id} value={v.version_num}>
-                    v{v.version_num} ({v.code_sha256.slice(0, 8)})
-                  </option>
-                ))}
-              </select>
-            </div>
-            <span className="text-ink/40">→</span>
-            <div className="flex items-center gap-2">
-              <span className="font-semibold text-ink">With:</span>
-              <select
-                value={selectedVersionForDiffTo}
-                onChange={(e) => setSelectedVersionForDiffTo(Number(e.target.value))}
-                className="rounded border border-ink/15 bg-white/70 px-2.5 py-1 text-ink dark:bg-ink/5"
-              >
-                {versions.map((v) => (
-                  <option key={v.id} value={v.version_num}>
-                    v{v.version_num} ({v.code_sha256.slice(0, 8)})
-                  </option>
-                ))}
-              </select>
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel p-4 text-xs shadow-sm">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-semibold text-ink">Compare:</span>
+                <select
+                  aria-label="Compare version"
+                  value={selectedVersionForDiffFrom}
+                  onChange={(e) => setSelectedVersionForDiffFrom(Number(e.target.value))}
+                  className="rounded border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel px-2.5 py-1 text-ink shadow-sm"
+                >
+                  {versions.map((v) => (
+                    <option key={v.id} value={v.version_num}>
+                      v{v.version_num} ({v.code_sha256.slice(0, 8)})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <span className="text-ink/40">→</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-semibold text-ink">With:</span>
+                <select
+                  aria-label="With version"
+                  value={selectedVersionForDiffTo}
+                  onChange={(e) => setSelectedVersionForDiffTo(Number(e.target.value))}
+                  className="rounded border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel px-2.5 py-1 text-ink shadow-sm"
+                >
+                  {versions.map((v) => (
+                    <option key={v.id} value={v.version_num}>
+                      v{v.version_num} ({v.code_sha256.slice(0, 8)})
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
             <button
               type="button"
               onClick={handleFetchDiff}
-              className="inline-flex items-center gap-1 rounded-lg bg-accent px-3 py-1.5 font-semibold text-onaccent hover:brightness-110"
+              className="inline-flex items-center gap-1 rounded-lg bg-emerald-900 px-3 py-1.5 font-semibold text-white hover:brightness-110"
             >
               <RefreshCw className={`h-3 w-3 ${diffLoading ? 'animate-spin' : ''}`} /> Refresh Diff
             </button>
@@ -1147,14 +1140,14 @@ export function StrategyStudio() {
             <div className="space-y-4">
               {/* Parameter Differences */}
               {diffResult.parameters_changed.length > 0 && (
-                <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 text-xs">
-                  <h4 className="font-bold text-amber-700 dark:text-amber-400">Parameter Changes</h4>
-                  <div className="mt-2 divide-y divide-amber-500/10 font-mono">
+                <div className="rounded-xl border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel shadow-sm p-4 text-xs">
+                  <h4 className="border-b border-[#DDE5DF] dark:border-ink/10 pb-2 font-bold text-emerald-900 dark:text-emerald-400">Parameter Changes</h4>
+                  <div className="mt-2 overflow-x-auto divide-y divide-[#DDE5DF] dark:divide-ink/10 font-mono">
                     {diffResult.parameters_changed.map((pc, idx) => (
                       <div key={idx} className="flex items-center justify-between py-1">
                         <span className="font-semibold">{pc.name}</span>
                         <span>
-                          <span className="text-rose-600 line-through">
+                          <span className="text-rose-600 dark:text-rose-400">
                             {JSON.stringify(pc.old_value)}
                           </span>{' '}
                           →{' '}
@@ -1169,9 +1162,19 @@ export function StrategyStudio() {
               )}
 
               {/* Code Unified Diff */}
-              <div className="overflow-hidden rounded-xl border border-ink/15 bg-ink/[0.02] font-mono text-xs shadow-inner">
-                <div className="border-b border-ink/10 bg-ink/[0.04] px-4 py-2 text-[11px] text-ink/60">
-                  Unified Code Diff (v{diffResult.from_version} → v{diffResult.to_version})
+              <div className="overflow-hidden rounded-xl border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel font-mono text-xs shadow-sm">
+                <div className="flex items-center justify-between border-b border-[#DDE5DF] dark:border-ink/10 bg-ink/[0.02] px-4 py-2 text-[11px] text-ink/70">
+                  <span className="font-semibold">
+                    Unified Code Diff (v{diffResult.from_version} → v{diffResult.to_version})
+                  </span>
+                  <div className="flex items-center gap-2 font-mono text-[10px] font-semibold">
+                    <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-emerald-700 dark:text-emerald-300">
+                      +{diffResult.lines.filter((l) => l.change_type === 'added').length}
+                    </span>
+                    <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-rose-700 dark:text-rose-300">
+                      -{diffResult.lines.filter((l) => l.change_type === 'deleted').length}
+                    </span>
+                  </div>
                 </div>
                 <div className="max-h-[500px] overflow-y-auto">
                   {diffResult.lines.map((l, idx) => {
@@ -1180,20 +1183,18 @@ export function StrategyStudio() {
                     return (
                       <div
                         key={idx}
-                        className={`flex px-3 py-0.5 leading-5 ${
+                        className={`flex items-start px-3 py-0.5 leading-5 border-l-2 ${
                           isAdded
-                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                            ? 'border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-300'
                             : isDeleted
-                            ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 line-through'
-                            : 'text-ink/80'
+                            ? 'border-rose-500 bg-rose-50/50 dark:bg-rose-950/30 text-rose-900 dark:text-rose-300'
+                            : 'border-transparent text-ink/80'
                         }`}
                       >
-                        <span className="w-8 shrink-0 select-none text-ink/30">
-                          {l.line_num_from ?? ''}
-                        </span>
-                        <span className="w-8 shrink-0 select-none text-ink/30">
-                          {l.line_num_to ?? ''}
-                        </span>
+                        <div className="flex shrink-0 select-none border-r border-[#DDE5DF] dark:border-ink/10 pr-2.5 mr-3 text-right tabular-nums text-ink/50">
+                          <span className="w-7">{l.line_num_from ?? ''}</span>
+                          <span className="w-7">{l.line_num_to ?? ''}</span>
+                        </div>
                         <span className="mr-2 select-none font-bold">
                           {isAdded ? '+' : isDeleted ? '-' : ' '}
                         </span>
@@ -1211,7 +1212,7 @@ export function StrategyStudio() {
       {/* Sub-tab 4: Parameter Presets */}
       {activeSubTab === 'presets' && (
         <div className="space-y-6">
-          <GlassCard className="p-4 sm:p-6">
+          <GlassCard className="bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15 p-4 sm:p-6">
             <h3 className="text-sm font-bold text-ink">Save Parameter Set</h3>
             <p className="mt-1 text-xs text-ink/60">
               Create a named parameter configuration from the current active values.
@@ -1228,7 +1229,7 @@ export function StrategyStudio() {
                 type="button"
                 onClick={handleCreatePreset}
                 disabled={!newPresetName.trim()}
-                className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-onaccent hover:brightness-110 disabled:opacity-50"
+                className="rounded-lg bg-emerald-900 px-4 py-2 text-xs font-semibold text-white hover:brightness-110 disabled:opacity-50"
               >
                 Save Preset
               </button>
@@ -1237,7 +1238,7 @@ export function StrategyStudio() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {paramSets.map((ps) => (
-              <GlassCard key={ps.id} className="p-4">
+              <GlassCard key={ps.id} className="bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15 p-4">
                 <div className="flex items-center justify-between">
                   <h4 className="font-bold text-sm text-ink">{ps.name}</h4>
                   <button
@@ -1246,7 +1247,7 @@ export function StrategyStudio() {
                       setParameters(ps.parameters);
                       setActiveSubTab('code');
                     }}
-                    className="rounded border border-accent/30 bg-accent/10 px-2 py-1 text-xs font-semibold text-accent hover:bg-accent/20"
+                    className="rounded border border-emerald-900/30 bg-emerald-900/10 px-2 py-1 text-xs font-semibold text-emerald-900 dark:text-emerald-400 hover:bg-emerald-900/20"
                   >
                     Apply
                   </button>
@@ -1291,7 +1292,7 @@ export function StrategyStudio() {
                 type="button"
                 onClick={handleSaveVersion}
                 disabled={isSavingVersion}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-1.5 text-xs font-semibold text-onaccent hover:brightness-110 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-900 px-4 py-1.5 text-xs font-semibold text-white hover:brightness-110 disabled:opacity-50"
               >
                 {isSavingVersion ? <Spinner className="h-3.5 w-3.5" /> : <Save className="h-3.5 w-3.5" />}
                 Confirm & Save
@@ -1304,7 +1305,7 @@ export function StrategyStudio() {
       {/* New Strategy Modal */}
       {showNewStrategyModal && (
         <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-lg rounded-2xl border border-ink/15 bg-panel p-6 shadow-2xl">
+          <div className="w-full max-w-lg rounded-2xl border border-ink/15 bg-white dark:bg-panel p-6 shadow-2xl">
             <h3 className="text-base font-bold text-ink">Create New Strategy</h3>
             <p className="mt-1 text-xs text-ink/60">
               Start with a battle-tested common strategy template or build your own custom rule set.
@@ -1325,7 +1326,7 @@ export function StrategyStudio() {
                     }}
                     className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
                       !selectedTemplateForNew
-                        ? 'bg-accent/20 text-accent font-semibold'
+                        ? 'bg-emerald-900/20 text-emerald-900 dark:text-emerald-400 font-semibold'
                         : 'bg-ink/[0.04] text-ink/70 hover:text-ink'
                     }`}
                   >
@@ -1344,7 +1345,7 @@ export function StrategyStudio() {
                         }}
                         className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
                           isSel
-                            ? 'bg-accent/20 text-accent font-semibold'
+                            ? 'bg-emerald-900/20 text-emerald-900 dark:text-emerald-400 font-semibold'
                             : 'bg-ink/[0.04] text-ink/70 hover:text-ink'
                         }`}
                       >
@@ -1392,7 +1393,7 @@ export function StrategyStudio() {
                 type="button"
                 onClick={handleCreateStrategy}
                 disabled={!newStrategyName.trim()}
-                className="rounded-lg bg-accent px-4 py-1.5 text-xs font-semibold text-onaccent hover:brightness-110 disabled:opacity-50"
+                className="rounded-lg bg-emerald-900 px-4 py-1.5 text-xs font-semibold text-white hover:brightness-110 disabled:opacity-50"
               >
                 Create Strategy
               </button>
@@ -1456,7 +1457,7 @@ export function StrategyStudio() {
               </div>
 
               {runMessage && (
-                <div className="rounded-lg bg-accent/10 p-2 text-xs font-medium text-accent">
+                <div className="rounded-lg bg-emerald-900/10 p-2 text-xs font-medium text-emerald-900 dark:text-emerald-400">
                   {runMessage}
                 </div>
               )}
@@ -1477,7 +1478,7 @@ export function StrategyStudio() {
                 type="button"
                 onClick={handleRunBacktest}
                 disabled={isRunning || !selectedDatasetId || !selectedVersionForRun}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-1.5 text-xs font-semibold text-onaccent hover:brightness-110 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-900 px-4 py-1.5 text-xs font-semibold text-white hover:brightness-110 disabled:opacity-50"
               >
                 {isRunning ? <Spinner className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5 fill-current" />}
                 {isRunning ? 'Queueing...' : 'Queue Run'}
@@ -1493,7 +1494,7 @@ export function StrategyStudio() {
           <div className="w-full max-w-md rounded-2xl border border-ink/15 bg-white p-6 shadow-2xl dark:bg-zinc-900">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-ink">Strategy Sharing</h3>
-              <span className="rounded-full bg-accent/10 px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+              <span className="rounded-full bg-emerald-900/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-900 dark:text-emerald-400">
                 Workspace Scope
               </span>
             </div>

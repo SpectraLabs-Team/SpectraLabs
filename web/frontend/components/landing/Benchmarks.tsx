@@ -91,7 +91,7 @@ export function Benchmarks() {
             <div className="flex items-center gap-3">
               <span className="h-px w-8 bg-[#8B6F3D]" aria-hidden />
               <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.26em] text-[#8B6F3D]">
-                04 / Engine Benchmarks
+                05 / Engine Benchmarks
               </p>
             </div>
             <h2 className="mt-5 text-[2.2rem] font-semibold leading-[1.08] tracking-[-0.03em] text-[#111115] sm:text-[2.85rem]">
@@ -271,7 +271,7 @@ export function Benchmarks() {
             <div className="flex items-center gap-3">
               <span className="h-px w-8 bg-[#C8A96E]" aria-hidden />
               <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.26em] text-[#C8A96E]">
-                05 / Get Started
+                06 / Get Started
               </p>
             </div>
             <h2 className="mt-5 text-[2.4rem] font-semibold leading-[1.04] tracking-[-0.035em] text-[#F4F0E8] sm:text-[3.5rem]">

@@ -82,7 +82,7 @@ export const ENGINE_ROUTES: Record<string, EngineRoute> = {
   'api/v1/registry/verify': { method: 'GET', minRole: 'owner', timeoutMs: 60_000 },
   'api/v1/registry/export': { method: 'GET', minRole: 'viewer', timeoutMs: 60_000 },
   'api/v1/registry/import': { method: 'POST', minRole: 'owner', timeoutMs: 120_000, maxBodyBytes: 51 * MB },
-  'api/v1/backtests': { method: ['GET', 'POST'], minRole: 'viewer', methodRoles: { POST: 'editor' }, timeoutMs: 20_000 },
+  'api/v1/backtests': { method: ['GET', 'POST', 'DELETE'], minRole: 'viewer', methodRoles: { POST: 'editor', DELETE: 'editor' }, timeoutMs: 20_000 },
   'api/v1/backtests/{id}': { method: 'GET', minRole: 'viewer', timeoutMs: 10_000 },
   'api/v1/backtests/{id}/cancel': { method: 'POST', minRole: 'editor', timeoutMs: 10_000 },
   'api/v1/backtests/{id}/series': { method: 'GET', minRole: 'viewer', timeoutMs: 20_000 },

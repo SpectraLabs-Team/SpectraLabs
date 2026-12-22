@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, CheckSquare, History, RefreshCw, Scale, Square, Trash2, X } from 'lucide-react';
+import { Check, CheckSquare, History, RefreshCw, Scale, Square, X } from 'lucide-react';
 import { describeRequest, isFinishedStatus, listBacktests, type BacktestListItem, type Catalog } from '@/lib/backtests';
 import { request } from '@/lib/api';
 import type { JobStatus } from '@/lib/jobs';
@@ -163,7 +163,7 @@ export function RunList({
           </button>
           <button
             type="button"
-            className="btn-ghost text-ink/60 hover:text-rose-600 dark:hover:text-rose-400 disabled:opacity-30"
+            className="shrink-0 whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium text-ink/65 transition hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400 disabled:opacity-30"
             onClick={async () => {
               if (items && items.length > 0 && window.confirm('Clear all runs from this workspace?')) {
                 try {
@@ -179,7 +179,7 @@ export function RunList({
             aria-label="Clear runs"
             title="Clear runs"
           >
-            <Trash2 className="h-3.5 w-3.5" />
+            Clear
           </button>
         </div>
       </div>

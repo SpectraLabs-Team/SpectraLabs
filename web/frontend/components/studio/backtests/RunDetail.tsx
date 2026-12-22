@@ -1034,7 +1034,12 @@ export function RunDetail({
                   'btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5',
                   isCompared && 'bg-accent/15 text-accent border-accent/40 font-semibold'
                 )}
-                onClick={() => onAddToCompare(b.id)}
+                onClick={() => {
+                  onAddToCompare(b.id);
+                  if (!isCompared) {
+                    document.querySelector('[data-tour="backtest-runs"]')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                  }
+                }}
                 title={isCompared ? 'Remove from comparison' : 'Add to comparison list'}
               >
                 <Scale className="h-3.5 w-3.5" />

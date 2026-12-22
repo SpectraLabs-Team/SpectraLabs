@@ -162,7 +162,7 @@ export function Glossary({
       <div className="relative flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-ink/15 bg-panel shadow-2xl ring-1 ring-white/10">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-ink/10 px-5 py-3.5">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <BookOpen className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
             <h3 id="attribution-glossary-title" className="text-sm font-semibold text-ink">
               Attribution Glossary &amp; Help
@@ -510,7 +510,7 @@ export function AttributionCard({
             {currency && <> Values in {currency}.</>}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}

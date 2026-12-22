@@ -146,8 +146,8 @@ export function CommonStrategiesModal({
                       onClick={() => handleSelect(strat)}
                       className={`flex w-full flex-col items-start rounded-xl border p-3 text-left transition ${
                         isSelected
-                          ? 'border-emerald-900 bg-emerald-900/10 shadow-sm'
-                          : 'border-ink/10 bg-panel/60 hover:border-ink/20 hover:bg-ink/[0.03]'
+                          ? 'border-emerald-900 bg-emerald-50/70 dark:bg-emerald-950/40 ring-1 ring-emerald-900/30 shadow-sm'
+                          : 'border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-panel/60 hover:border-emerald-900/30 hover:bg-ink/[0.02]'
                       }`}
                     >
                       <div className="flex w-full items-center justify-between gap-2">

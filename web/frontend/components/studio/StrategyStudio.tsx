@@ -1076,7 +1076,7 @@ export function StrategyStudio() {
                               setActiveSubTab('code');
                             }
                           }}
-                          className="rounded border border-ink/15 px-2 py-1 text-[11px] font-semibold text-ink hover:bg-ink/5"
+                          className="shrink-0 whitespace-nowrap rounded border border-ink/15 px-2 py-1 text-[11px] font-semibold text-ink hover:bg-ink/5"
                         >
                           Load in Editor
                         </button>

@@ -61,7 +61,19 @@ export function CommonStrategiesModal({
   const displayCode = Object.entries(paramOverrides).reduce((acc, [key, val]) => {
     const dslRe = new RegExp(`(param\\s+${key}\\s*:\\s*\\w+\\s*=\\s*)([0-9.-]+)`, 'g');
     const pyRe = new RegExp(`(^|\\n)(\\s*${key}\\s*=\\s*)([0-9.-]+)`, 'g');
-    return acc.replace(dslRe, `$1${val}`).replace(pyRe, `$1$2${val}`);
+    let next = acc.replace(dslRe, `$1${val}`).replace(pyRe, `$1$2${val}`);
+    const tupleRe = new RegExp(`(^|\\n)(\\s*[a-zA-Z0-9_,\\s]*\\b${key}\\b[a-zA-Z0-9_,\\s]*\\s*=\\s*)([0-9.,\\s-]+)`, 'g');
+    next = next.replace(tupleRe, (full, prefix, lhs, rhs) => {
+      const keys = lhs.replace(/\s*=\s*$/, '').split(',').map((k: string) => k.trim());
+      const vals = rhs.split(',').map((v: string) => v.trim());
+      const idx = keys.indexOf(key);
+      if (idx !== -1 && idx < vals.length) {
+        vals[idx] = String(val);
+        return `${prefix}${lhs}${vals.join(', ')}`;
+      }
+      return full;
+    });
+    return next;
   }, rawCode);
 
   const handleCopy = () => {
@@ -288,7 +300,7 @@ export function CommonStrategiesModal({
                     {selected.parameterSchema.map((p) => {
                       const val = paramOverrides[p.name] ?? p.defaultValue;
                       return (
-                        <div key={p.name} className="space-y-1">
+                        <div key={p.name} className="flex flex-col justify-between space-y-1">
                           <div className="flex min-h-[28px] items-start justify-between gap-2 text-[10.5px]">
                             <span className="text-ink/70">{p.label}</span>
                             <span className="shrink-0 whitespace-nowrap font-mono font-semibold text-emerald-900 dark:text-emerald-400">

@@ -967,7 +967,6 @@ export function RunDetail({
 
   return (
     <div className="space-y-5">
-      <RiskDisclaimerBanner id="backtest_hypothetical" />
       <GlassCard as="section" data-tour="backtest-results-header" className="bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15 p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">

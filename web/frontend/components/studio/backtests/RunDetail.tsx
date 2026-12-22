@@ -149,7 +149,7 @@ function ExperimentLineageCard({ runId }: { runId: string }) {
   }, [runId]);
 
   return (
-    <GlassCard as="section" className="p-5">
+    <GlassCard as="section" className="bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
@@ -266,7 +266,7 @@ function Results({
         <Kpi metric="trade_count" label="Trades" value={int(tr.count)} sub={`win rate ${pct(tr.win_rate, 0)} · ${int(a.fill_count)} fills`} />
       </div>
 
-      <GlassCard as="section" className="p-5">
+      <GlassCard as="section" className="bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15 p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="text-sm font-semibold text-ink">
             <MetricLabel metric="equity_curve">Equity</MetricLabel>
@@ -295,7 +295,7 @@ function Results({
       </GlassCard>
 
       {multi.length > 0 && (
-        <GlassCard as="section" className="overflow-hidden">
+        <GlassCard as="section" className="overflow-hidden bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/[0.06] px-5 py-4">
             <div>
               <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
@@ -438,7 +438,7 @@ function Results({
           ? ['Instrument', 'Type', 'Currency', 'Multiplier', ...INSTRUMENT_VALUE_HEADERS]
           : ['Instrument', ...INSTRUMENT_VALUE_HEADERS];
         return (
-        <GlassCard as="section" className="overflow-hidden">
+        <GlassCard as="section" className="overflow-hidden bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15">
           <div className="border-b border-ink/[0.06] px-5 py-4">
             <h3 className="text-sm font-semibold text-ink">Per instrument</h3>
             <p className="mt-0.5 text-xs text-ink/50">
@@ -509,7 +509,7 @@ function Results({
 
       {b.run_id && <ExperimentLineageCard runId={b.run_id} />}
 
-      <GlassCard as="section" className="p-5">
+      <GlassCard as="section" className="bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15 p-5">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
           <Download className="h-4 w-4 text-accent" /> Run Artifacts & Configuration
         </h3>
@@ -573,7 +573,7 @@ function expiryDate(ns: number): string {
 function OptionsCard({ options }: { options: OptionsSummary }) {
   const fmt = (v: number | undefined, digits: number) => (v === undefined ? '—' : v.toFixed(digits));
   return (
-    <GlassCard as="section" className="overflow-hidden">
+    <GlassCard as="section" className="overflow-hidden bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15">
       <div className="border-b border-ink/[0.06] px-5 py-4">
         <h3 className="text-sm font-semibold text-ink">Options</h3>
         <p className="mt-0.5 text-xs text-ink/50">Implied volatility and Greeks at each option&apos;s last price (Black-Scholes-Merton).</p>
@@ -632,7 +632,7 @@ function OptionsCard({ options }: { options: OptionsSummary }) {
 function BondsCard({ bonds }: { bonds: BondsSummary }) {
   const fmt = (v: number | undefined, digits: number) => (v === undefined ? '—' : v.toFixed(digits));
   return (
-    <GlassCard as="section" className="overflow-hidden">
+    <GlassCard as="section" className="overflow-hidden bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15">
       <div className="border-b border-ink/[0.06] px-5 py-4">
         <h3 className="text-sm font-semibold text-ink">Bonds</h3>
         <p className="mt-0.5 text-xs text-ink/50">
@@ -694,7 +694,7 @@ function SwapsCard({ swaps }: { swaps: SwapsSummary }) {
   const fmt = (v: number | undefined, digits: number) => (v === undefined ? '—' : v.toFixed(digits));
   const pct = (v: number | undefined) => (v === undefined ? '—' : `${(v * 100).toFixed(3)}%`);
   return (
-    <GlassCard as="section" className="overflow-hidden">
+    <GlassCard as="section" className="overflow-hidden bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15">
       <div className="border-b border-ink/[0.06] px-5 py-4">
         <h3 className="text-sm font-semibold text-ink">Swaps</h3>
         <p className="mt-0.5 text-xs text-ink/50">
@@ -766,7 +766,7 @@ const ROLL_KIND_LABEL: Record<FuturesRoll['kind'], string> = {
 function FuturesCard({ futures }: { futures: FuturesSummary }) {
   const rule = futures.roll_rule;
   return (
-    <GlassCard as="section" className="overflow-hidden">
+    <GlassCard as="section" className="overflow-hidden bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15">
       <div className="border-b border-ink/[0.06] px-5 py-4">
         <h3 className="text-sm font-semibold text-ink">Futures rolls</h3>
         <p className="mt-0.5 text-xs text-ink/50">
@@ -968,7 +968,7 @@ export function RunDetail({
   return (
     <div className="space-y-5">
       <RiskDisclaimerBanner id="backtest_hypothetical" />
-      <GlassCard as="section" data-tour="backtest-results-header" className="p-5">
+      <GlassCard as="section" data-tour="backtest-results-header" className="bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15 p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">

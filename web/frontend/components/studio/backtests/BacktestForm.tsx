@@ -348,7 +348,7 @@ export function BacktestForm({ catalog, datasets, canRun, onCreated, prefill, on
   const disabled = !canRun || busy || isQuotaExceeded;
 
   return (
-    <GlassCard as="section" className="p-5">
+    <GlassCard as="section" className="bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">

@@ -29,7 +29,7 @@ function Block({ title, children, className, action }: { title: string; children
   return (
     <section className={cn('space-y-2', className)}>
       <div className="flex items-center justify-between">
-        <h4 className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink/45">{title}</h4>
+        <h4 className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink/65">{title}</h4>
         {action}
       </div>
       {children}
@@ -171,7 +171,7 @@ export function Glossary({
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 text-ink/40 hover:text-ink hover:bg-ink/[0.05] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="rounded p-1 text-ink/60 hover:text-ink hover:bg-ink/[0.05] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             aria-label="Close glossary"
           >
             <X className="h-4 w-4" />
@@ -214,7 +214,7 @@ export function Glossary({
         {/* Content list */}
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
           {entries.length === 0 ? (
-            <p className="text-center text-xs text-ink/40 py-8">No matching glossary terms found.</p>
+            <p className="text-center text-xs text-ink/60 py-8">No matching glossary terms found.</p>
           ) : (
             entries.map((item) => {
               const isHighlight =
@@ -233,13 +233,13 @@ export function Glossary({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <h4 className="text-xs font-semibold text-ink">{item.term}</h4>
-                    <span className="rounded bg-ink/[0.05] px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-wider text-ink/45">
+                    <span className="rounded bg-ink/[0.05] px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-wider text-ink/65">
                       {item.category}
                     </span>
                   </div>
                   <p className="mt-1 text-[11.5px] text-ink/75 leading-relaxed">{item.description}</p>
                   <div className="mt-2 rounded bg-surface/80 p-2 border border-ink/[0.04]">
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-ink/45 block mb-0.5">
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-ink/65 block mb-0.5">
                       Example
                     </span>
                     <p className="font-mono text-[11px] text-ink/80">{item.example}</p>
@@ -263,7 +263,7 @@ function Waterfall({ a, currency, onOpenGlossary }: { a: Attribution; currency?:
         <table className="w-full min-w-[520px] text-[12px]">
           <caption className="sr-only">P&amp;L waterfall from gross trading P&amp;L to net account P&amp;L</caption>
           <thead>
-            <tr className="text-left text-ink/45">
+            <tr className="text-left text-ink/65">
               <th scope="col" className="py-1.5 pr-3 font-medium">Step</th>
               <th scope="col" className="py-1.5 pr-3 text-right font-medium">Change</th>
               <th scope="col" className="py-1.5 pr-3 text-right font-medium">Running total</th>
@@ -306,14 +306,14 @@ function Waterfall({ a, currency, onOpenGlossary }: { a: Attribution; currency?:
 
 function Instruments({ a, currency, onOpenGlossary }: { a: Attribution; currency?: string; onOpenGlossary?: (term: string) => void }) {
   const rows = sortByShare(a.instruments);
-  if (rows.length === 0) return <p className="text-[12px] text-ink/50">No closed trades, so no instrument has a result yet.</p>;
+  if (rows.length === 0) return <p className="text-[12px] text-ink/65">No closed trades, so no instrument has a result yet.</p>;
   return (
     <Block title="Instruments">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-[12px]">
           <caption className="sr-only">Attribution breakdown by instrument</caption>
           <thead>
-            <tr className="text-left text-ink/45">
+            <tr className="text-left text-ink/65">
               <th scope="col" className="py-1.5 pr-3 font-medium">Instrument</th>
               <th scope="col" className="py-1.5 pr-3 text-right font-medium">Trades</th>
               <th scope="col" className="py-1.5 pr-3 text-right font-medium">
@@ -355,12 +355,12 @@ function Instruments({ a, currency, onOpenGlossary }: { a: Attribution; currency
 function Side({ label, trades, wins, winRate, gross, fees, net }: { label: string; trades: number; wins: number; winRate: number; gross: number; fees: number; net: number }) {
   return (
     <div className="rounded-xl border border-ink/[0.07] bg-ink/[0.02] px-3.5 py-3">
-      <p className="text-[10.5px] font-medium uppercase tracking-wider text-ink/45">{label}</p>
+      <p className="text-[10.5px] font-medium uppercase tracking-wider text-ink/65">{label}</p>
       <p className={cn('num mt-1 text-lg font-semibold', toneClass(net))}>{signedCash(net)}</p>
       <dl className="mt-2 space-y-1 text-[11.5px]">
-        <div className="flex justify-between"><dt className="text-ink/55">Trades</dt><dd className="num">{int(trades)} ({int(wins)} won, {pct(winRate, 0)})</dd></div>
-        <div className="flex justify-between"><dt className="text-ink/55">Gross</dt><dd className={cn('num', toneClass(gross))}>{signedCash(gross)}</dd></div>
-        <div className="flex justify-between"><dt className="text-ink/55">Fees</dt><dd className="num">{cash(fees)}</dd></div>
+        <div className="flex justify-between"><dt className="text-ink/70">Trades</dt><dd className="num">{int(trades)} ({int(wins)} won, {pct(winRate, 0)})</dd></div>
+        <div className="flex justify-between"><dt className="text-ink/70">Gross</dt><dd className={cn('num', toneClass(gross))}>{signedCash(gross)}</dd></div>
+        <div className="flex justify-between"><dt className="text-ink/70">Fees</dt><dd className="num">{cash(fees)}</dd></div>
       </dl>
     </div>
   );
@@ -376,7 +376,7 @@ function LongShort({ d, currency, onOpenGlossary }: { d: AttributionDirection; c
         <Side label="Long" trades={d.long_trades} wins={d.long_wins} winRate={d.long_win_rate} gross={d.long_gross_pnl} fees={d.long_fees} net={d.long_net_pnl} />
         <Side label="Short" trades={d.short_trades} wins={d.short_wins} winRate={d.short_win_rate} gross={d.short_gross_pnl} fees={d.short_fees} net={d.short_net_pnl} />
       </div>
-      <p className="text-[11px] text-ink/45">Net of both sides: {signedCash(d.long_net_pnl + d.short_net_pnl, currency)}</p>
+      <p className="text-[11px] text-ink/65">Net of both sides: {signedCash(d.long_net_pnl + d.short_net_pnl, currency)}</p>
     </Block>
   );
 }
@@ -396,7 +396,7 @@ function Costs({ a, currency, onOpenGlossary }: { a: Attribution; currency?: str
     <Block title="Costs">
       <dl className="grid gap-x-6 gap-y-1.5 text-[12px] sm:grid-cols-2">
         {rows.map(([label, v, memo]) => (
-          <div key={label} className={cn('flex justify-between gap-3', memo && 'text-ink/45')}>
+          <div key={label} className={cn('flex justify-between gap-3', memo && 'text-ink/65')}>
             <dt className="inline-flex items-center gap-1.5">
               {label}
               <HelpTip term={label} onOpenGlossary={onOpenGlossary} />
@@ -405,7 +405,7 @@ function Costs({ a, currency, onOpenGlossary }: { a: Attribution; currency?: str
           </div>
         ))}
       </dl>
-      <p className="text-[11px] text-ink/45">
+      <p className="text-[11px] text-ink/65">
         Charged in total: {cash(c.total_costs)}. Slippage is already in the fill prices, so it is not charged again.
       </p>
     </Block>
@@ -504,7 +504,7 @@ export function AttributionCard({
             <Layers className="h-4 w-4 text-emerald-900 dark:text-emerald-400" /> P&amp;L attribution
             {source === 'backtest' && <span className="rounded border border-emerald-900/20 bg-emerald-900/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-900 dark:border-emerald-400/30 dark:bg-emerald-400/15 dark:text-emerald-300">Simulated</span>}
           </h3>
-          <p className="mt-0.5 text-xs text-ink/50">
+          <p className="mt-0.5 text-xs text-ink/65">
             Where the result came from. {caption}
             {asOf && <> As of {asOf}.</>}
             {currency && <> Values in {currency}.</>}
@@ -524,7 +524,7 @@ export function AttributionCard({
             onClick={() => handleOpenGlossary()}
             className="inline-flex items-center gap-1.5 rounded border border-ink/15 bg-ink/[0.04] px-2.5 py-1 text-[11px] font-medium text-ink/75 hover:bg-ink/[0.08] hover:text-ink transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            <BookOpen className="h-3.5 w-3.5 text-ink/50" />
+            <BookOpen className="h-3.5 w-3.5 text-ink/65" />
             Glossary
           </button>
           {!hasNoFills(a) && <ExportButtons a={a} exportId={exportId} currency={currency} />}
@@ -533,7 +533,7 @@ export function AttributionCard({
       {expanded && (
         <div className="space-y-6 p-5">
         {hasNoFills(a) ? (
-          <p className="text-[12.5px] text-ink/55">{source === 'backtest' ? 'This run has no fills, so there is nothing to attribute.' : 'No fills yet, so there is nothing to attribute.'}</p>
+          <p className="text-[12.5px] text-ink/70">{source === 'backtest' ? 'This run has no fills, so there is nothing to attribute.' : 'No fills yet, so there is nothing to attribute.'}</p>
         ) : (
           <>
             <Waterfall a={a} currency={currency} onOpenGlossary={handleOpenGlossary} />
@@ -575,7 +575,7 @@ export function AttributionPanel({ backtestId, currency }: { backtestId: string;
 
   if (state.status === 'loading') {
     return (
-      <GlassCard as="section" role="status" className="flex items-center gap-2 p-5 text-[12px] text-ink/55">
+      <GlassCard as="section" role="status" className="flex items-center gap-2 p-5 text-[12px] text-ink/70">
         <Spinner className="h-3.5 w-3.5" /> Loading P&amp;L attribution…
       </GlassCard>
     );
@@ -604,7 +604,7 @@ export function WorkspacePaperAttributionPanel({ currency }: { currency?: string
 
   if (state.status === 'loading') {
     return (
-      <GlassCard as="section" role="status" className="flex items-center gap-2 p-5 text-[12px] text-ink/55">
+      <GlassCard as="section" role="status" className="flex items-center gap-2 p-5 text-[12px] text-ink/70">
         <Spinner className="h-3.5 w-3.5" /> Loading portfolio P&amp;L attribution…
       </GlassCard>
     );
@@ -613,7 +613,7 @@ export function WorkspacePaperAttributionPanel({ currency }: { currency?: string
   const { strategy_count, ...a } = state.a;
   return (
     <div className="space-y-2">
-      <p className="text-[12px] text-ink/55">
+      <p className="text-[12px] text-ink/70">
         Combined across {strategy_count} paper {strategy_count === 1 ? 'strategy' : 'strategies'}.
       </p>
       <AttributionCard a={a} source="workspace" currency={currency} />
@@ -642,7 +642,7 @@ export function PaperAttributionPanel({ strategyId, currency }: { strategyId: st
 
   if (state.status === 'loading') {
     return (
-      <GlassCard as="section" role="status" className="flex items-center gap-2 p-5 text-[12px] text-ink/55">
+      <GlassCard as="section" role="status" className="flex items-center gap-2 p-5 text-[12px] text-ink/70">
         <Spinner className="h-3.5 w-3.5" /> Loading P&amp;L attribution…
       </GlassCard>
     );

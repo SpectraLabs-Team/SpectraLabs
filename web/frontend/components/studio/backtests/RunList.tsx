@@ -202,7 +202,7 @@ export function RunList({
               <button
                 type="button"
                 onClick={onClearComparison}
-                className="text-ink/50 hover:text-ink text-[11px]"
+                className="text-ink/65 hover:text-ink text-[11px]"
                 title="Clear selection"
               >
                 Clear
@@ -241,7 +241,7 @@ export function RunList({
             <Spinner />
           </li>
         )}
-        {items?.length === 0 && <li className="p-5 text-center text-[12px] text-ink/50">No backtests yet. Run one to see it here.</li>}
+        {items?.length === 0 && <li className="p-5 text-center text-[12px] text-ink/65">No backtests yet. Run one to see it here.</li>}
         {items?.map((it) => {
           const h = it.headline;
           const selected = it.id === selectedId && !isComparing;
@@ -288,7 +288,7 @@ export function RunList({
                     <span className="truncate text-[12.5px] font-medium text-ink/90">{describeRequest(it.request, catalog)}</span>
                     <StatusBadge status={it.status} cancelling={it.cancel_requested && !isFinishedStatus(it.status)} />
                   </div>
-                  <div className="num mt-1 flex items-center justify-between gap-2 text-[11px] text-ink/50">
+                  <div className="num mt-1 flex items-center justify-between gap-2 text-[11px] text-ink/65">
                     <span className="flex items-center gap-1.5">
                       <span>{ago(it.created_at)}</span>
                       <span className="rounded bg-ink/5 px-1 py-0.5 text-[9.5px] font-mono text-ink/60">

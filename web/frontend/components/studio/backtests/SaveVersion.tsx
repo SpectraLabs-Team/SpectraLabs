@@ -76,7 +76,7 @@ export function SaveVersion({
   const canSave = !busy && (target !== NEW || name.trim().length > 0);
   return (
     <div className="space-y-2.5 rounded-xl border border-ink/[0.08] bg-ink/[0.015] p-3">
-      <p className="text-[11px] text-ink/50">Saves this strategy and these parameters as a version you can run again later. A version never changes.</p>
+      <p className="text-[11px] text-ink/65">Saves this strategy and these parameters as a version you can run again later. A version never changes.</p>
       <div className="grid gap-2 sm:grid-cols-2">
         <Field label="saved strategy">
           <select className="input py-1.5 text-[13px]" aria-label="Saved strategy to add a version to" value={target} disabled={busy} onChange={(e) => setTarget(e.target.value)}>

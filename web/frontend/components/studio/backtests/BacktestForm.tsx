@@ -374,7 +374,7 @@ export function BacktestForm({ catalog, datasets, canRun, onCreated, prefill, on
               </a>
             )}
           </div>
-          <p className="mt-0.5 text-xs text-ink/50">Simulations execute in background workers with full artifact and trade history retention.</p>
+          <p className="mt-0.5 text-xs text-ink/65">Simulations execute in background workers with full artifact and trade history retention.</p>
         </div>
         <Segmented
           label="backtest-mode"
@@ -422,7 +422,7 @@ export function BacktestForm({ catalog, datasets, canRun, onCreated, prefill, on
             {datasets.length ? (
               <div>
                 <div className="relative">
-                  <Database className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink/40" />
+                  <Database className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink/60" />
                   <select className="input appearance-none py-1.5 !pl-9 pr-9 text-[13px]" value={datasetId} onChange={(e) => setDatasetId(e.target.value)} disabled={disabled} aria-label="Dataset version">
                     {datasets.map((d) => (
                       <option key={d.id} value={d.id}>
@@ -430,10 +430,10 @@ export function BacktestForm({ catalog, datasets, canRun, onCreated, prefill, on
                       </option>
                     ))}
                   </select>
-                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink/40" />
+                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink/60" />
                 </div>
                 {missingSamples.length > 0 && canRun && (
-                  <div className="mt-1.5 flex items-center justify-between text-[11.5px] text-ink/50">
+                  <div className="mt-1.5 flex items-center justify-between text-[11.5px] text-ink/65">
                     <span>{datasets.length} dataset{datasets.length > 1 ? 's' : ''} available</span>
                     <button
                       type="button"
@@ -599,7 +599,7 @@ export function BacktestForm({ catalog, datasets, canRun, onCreated, prefill, on
                 )}
                 {version && current && (
                   <>
-                    <p className="flex items-center gap-1.5 text-[11px] text-ink/50">
+                    <p className="flex items-center gap-1.5 text-[11px] text-ink/65">
                       <BookmarkCheck className="h-3.5 w-3.5 text-emerald-900 dark:text-emerald-400" /> Saved parameters: a version never changes.
                     </p>
                     <ParamFields strategy={current} values={version.params} onChange={() => {}} errors={{}} prefix="params." disabled />
@@ -635,7 +635,7 @@ export function BacktestForm({ catalog, datasets, canRun, onCreated, prefill, on
               <p className="flex items-center gap-1.5 text-[11.5px] font-medium text-ink/60">
                 <Layers className="h-3.5 w-3.5" /> Strategies on one account
               </p>
-              <span className={cn('num text-[11px]', overAllocated ? 'text-loss' : 'text-ink/50')}>
+              <span className={cn('num text-[11px]', overAllocated ? 'text-loss' : 'text-ink/65')}>
                 {totalPct.toFixed(1)}% allocated{!overAllocated && totalPct < 100 ? ` · ${(100 - totalPct).toFixed(1)}% stays in cash` : ''}{overAllocated ? ' · Exceeds 100% — reduce weights' : ''}
               </span>
             </div>
@@ -687,7 +687,7 @@ export function BacktestForm({ catalog, datasets, canRun, onCreated, prefill, on
                   </div>
                   {open && s && (
                     <div className="mt-3 border-t border-ink/[0.06] pt-3">
-                      <p className="mb-2.5 text-[11px] text-ink/45">{s.description}</p>
+                      <p className="mb-2.5 text-[11px] text-ink/65">{s.description}</p>
                       <ParamFields strategy={s} values={slot.params} onChange={(p) => updateSlot(slot.key, { params: p })} errors={errors} prefix={`strategies[${i}].params.`} disabled={disabled} />
                     </div>
                   )}
@@ -709,7 +709,7 @@ export function BacktestForm({ catalog, datasets, canRun, onCreated, prefill, on
               >
                 Split equally
               </button>
-              <p className="text-[10.5px] text-ink/45">Each strategy trades on its own share of the cash and keeps its own books.</p>
+              <p className="text-[10.5px] text-ink/65">Each strategy trades on its own share of the cash and keeps its own books.</p>
             </div>
           </div>
         )}
@@ -784,7 +784,7 @@ export function BacktestForm({ catalog, datasets, canRun, onCreated, prefill, on
         <RiskDisclaimerBanner id="backtest_hypothetical" />
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink/[0.06] pt-4">
-          <p className="text-[11px] text-ink/45">
+          <p className="text-[11px] text-ink/65">
             {canRun
               ? dataset
                 ? `${mode === 'multi' ? `${slots.length} strategies` : usingSaved && version ? `${version.strategy_name} v${version.version}` : current?.label ?? strategy} on ${dataset.dataset_name} v${dataset.version}`

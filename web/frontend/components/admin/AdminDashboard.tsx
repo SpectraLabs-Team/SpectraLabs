@@ -481,6 +481,13 @@ function EnginePanel() {
   const pct = (n: number) => `${n.toFixed(n < 10 ? 1 : 0)}%`;
   const hasMemory = Boolean(host && host.memory_total_gb > 0);
   const isHostUnavailable = failed || (host && host.source === 'unavailable');
+  const formatMemory = (usedGb: number, totalGb: number) => {
+    if (totalGb < 1) {
+      return `${Math.round(usedGb * 1024)} / ${Math.round(totalGb * 1024)} MB`;
+    }
+    return `${usedGb.toFixed(1)} / ${totalGb.toFixed(totalGb < 10 ? 1 : 0)} GB`;
+  };
+  const memPct = hasMemory ? (host!.memory_used_gb / host!.memory_total_gb) * 100 : null;
 
   return (
     <div className="space-y-6">
@@ -493,8 +500,14 @@ function EnginePanel() {
         />
         <Kpi
           label="Memory"
-          value={hasMemory ? `${host!.memory_used_gb.toFixed(1)} / ${host!.memory_total_gb.toFixed(0)} GB` : isHostUnavailable ? 'Host metric unavailable' : '—'}
-          sub={!hasMemory && host ? 'Requires Linux /proc/meminfo' : undefined}
+          value={hasMemory ? formatMemory(host!.memory_used_gb, host!.memory_total_gb) : isHostUnavailable ? 'Host metric unavailable' : '—'}
+          sub={
+            hasMemory && memPct !== null
+              ? `${pct(memPct)} utilized`
+              : !hasMemory && host
+                ? 'Requires Linux /proc/meminfo'
+                : undefined
+          }
         />
       </div>
 

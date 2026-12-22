@@ -72,7 +72,7 @@ function StatCard({ title, rows, note }: { title: string; rows: Row[]; note?: st
 
 function Kpi({ label, value, sub, t, metric }: { label: string; value: string; sub?: string; t?: 'profit' | 'loss' | 'neutral'; metric?: MetricId }) {
   return (
-    <div className="rounded-xl border border-ink/[0.07] bg-ink/[0.02] px-3.5 py-3">
+    <div className="rounded-xl border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel shadow-sm px-3.5 py-3">
       <p className="text-[10.5px] font-medium uppercase tracking-wider text-ink/45">{metric ? <MetricLabel metric={metric}>{label}</MetricLabel> : label}</p>
       <p className={cn('num mt-1 text-lg font-semibold', t === 'profit' ? 'text-profit' : t === 'loss' ? 'text-loss' : 'text-ink')}>{value}</p>
       {sub && <p className="num mt-0.5 text-[10.5px] text-ink/45">{sub}</p>}

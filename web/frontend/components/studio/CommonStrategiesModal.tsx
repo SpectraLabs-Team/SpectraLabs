@@ -134,7 +134,7 @@ export function CommonStrategiesModal({
           </div>
 
           {/* Body */}
-          <div className="grid flex-1 grid-cols-1 overflow-hidden md:grid-cols-5">
+          <div className="grid flex-1 grid-cols-1 overflow-y-auto md:overflow-hidden md:grid-cols-5">
             {/* Strategy List (2 cols) */}
             <div className="space-y-2 overflow-y-auto border-r border-ink/[0.08] bg-canvas/30 p-4 md:col-span-2">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-ink/50">

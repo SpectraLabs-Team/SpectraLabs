@@ -967,7 +967,12 @@ export function StrategyStudio() {
                 </span>
               </div>
 
-              {inferredParams.length === 0 ? (
+              {loading ? (
+                <div className="space-y-3 py-4">
+                  <div className="h-8 animate-pulse rounded-lg bg-ink/10" />
+                  <div className="h-8 animate-pulse rounded-lg bg-ink/10" />
+                </div>
+              ) : inferredParams.length === 0 ? (
                 <div className="py-8 text-center text-xs text-ink/50">
                   No `param` declarations found. Add e.g.:
                   <code className="mt-2 block rounded bg-ink/5 p-2 font-mono text-[11px]">

@@ -347,13 +347,13 @@ export function OptimizationLab() {
         </div>
 
         {/* Tab navigation pills */}
-        <div className="flex flex-wrap gap-1 rounded-xl border border-ink/[0.08] bg-ink/[0.02] p-1">
+        <div className="flex flex-nowrap items-center gap-1 overflow-x-auto rounded-xl border border-ink/[0.08] bg-white dark:bg-panel p-1">
           <button
             type="button"
             onClick={() => setActiveTab('sweeps')}
             className={cn(
               'flex whitespace-nowrap items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition',
-              activeTab === 'sweeps' ? 'bg-accent text-onaccent shadow-sm' : 'text-ink/60 hover:text-ink'
+              activeTab === 'sweeps' ? 'bg-emerald-900 text-white dark:bg-emerald-700 shadow-sm' : 'text-ink/60 hover:text-ink'
             )}
           >
             <Sliders className="h-3.5 w-3.5" />
@@ -364,7 +364,7 @@ export function OptimizationLab() {
             onClick={() => setActiveTab('walkforward')}
             className={cn(
               'flex whitespace-nowrap items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition',
-              activeTab === 'walkforward' ? 'bg-accent text-onaccent shadow-sm' : 'text-ink/60 hover:text-ink'
+              activeTab === 'walkforward' ? 'bg-emerald-900 text-white dark:bg-emerald-700 shadow-sm' : 'text-ink/60 hover:text-ink'
             )}
           >
             <Layers className="h-3.5 w-3.5" />
@@ -375,7 +375,7 @@ export function OptimizationLab() {
             onClick={() => setActiveTab('overfitting')}
             className={cn(
               'flex whitespace-nowrap items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition',
-              activeTab === 'overfitting' ? 'bg-accent text-onaccent shadow-sm' : 'text-ink/60 hover:text-ink'
+              activeTab === 'overfitting' ? 'bg-emerald-900 text-white dark:bg-emerald-700 shadow-sm' : 'text-ink/60 hover:text-ink'
             )}
           >
             <ShieldCheck className="h-3.5 w-3.5" />
@@ -386,7 +386,7 @@ export function OptimizationLab() {
             onClick={() => setActiveTab('holdout')}
             className={cn(
               'flex whitespace-nowrap items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition',
-              activeTab === 'holdout' ? 'bg-accent text-onaccent shadow-sm' : 'text-ink/60 hover:text-ink'
+              activeTab === 'holdout' ? 'bg-emerald-900 text-white dark:bg-emerald-700 shadow-sm' : 'text-ink/60 hover:text-ink'
             )}
           >
             <ShieldCheck className="h-3.5 w-3.5" />
@@ -426,8 +426,8 @@ export function OptimizationLab() {
             className={cn(
               'rounded-xl border p-3 text-left transition',
               activeTab === item.id
-                ? 'border-accent/40 bg-accent/[0.06]'
-                : 'border-ink/[0.08] bg-surface/60 hover:border-ink/20'
+                ? 'border-emerald-900/40 dark:border-emerald-500/40/40 bg-emerald-900/[0.06]'
+                : 'border-ink/[0.08] bg-white dark:bg-zinc-900/60 hover:border-ink/20'
             )}
           >
             <p className="text-xs font-semibold text-ink">{item.title}</p>
@@ -458,9 +458,9 @@ export function OptimizationLab() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Controls & Queue form */}
           <div className="space-y-4 lg:col-span-4">
-            <div data-tour="optimization-sweeps" className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs">
+            <div data-tour="optimization-sweeps" className="rounded-2xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-5 shadow-xs">
               <h2 className="text-sm font-semibold text-ink">New Parameter Sweep</h2>
-              <p className="mt-1 text-xs text-ink/50">Run multi-trial grid or Monte Carlo random search across parameters.</p>
+              <p className="mt-1 text-xs text-ink/65">Run multi-trial grid or Monte Carlo random search across parameters.</p>
 
               <div className="mt-4 space-y-3 text-xs">
                 <LiveMarketRangePicker
@@ -477,7 +477,7 @@ export function OptimizationLab() {
                     aria-label="Target Dataset"
                     value={sweepDatasetId}
                     onChange={(e) => setSweepDatasetId(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-surface px-2.5 py-1.5 text-xs text-ink outline-none focus:border-accent"
+                    className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-xs text-ink outline-none focus:border-emerald-900/40 dark:border-emerald-500/40"
                   >
                     {datasets.length === 0 ? (
                       <option value="" disabled>No datasets available — upload one in Data Studio</option>
@@ -498,7 +498,7 @@ export function OptimizationLab() {
                     aria-label="Strategy"
                     value={sweepStrategy}
                     onChange={(e) => setSweepStrategy(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-surface px-2.5 py-1.5 text-xs text-ink outline-none focus:border-accent"
+                    className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-xs text-ink outline-none focus:border-emerald-900/40 dark:border-emerald-500/40"
                   >
                     <option value="sma_cross">sma_cross (Dual SMA Moving Average)</option>
                     <option value="ema_cross">ema_cross (Exponential Moving Average)</option>
@@ -518,7 +518,7 @@ export function OptimizationLab() {
                       aria-label="Search Method"
                       value={sweepMethod}
                       onChange={(e) => setSweepMethod(e.target.value as 'grid' | 'random')}
-                      className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-surface px-2 py-1.5 text-xs text-ink outline-none focus:border-accent"
+                      className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-white dark:bg-zinc-900 px-2 py-1.5 text-xs text-ink outline-none focus:border-emerald-900/40 dark:border-emerald-500/40"
                     >
                       <option value="grid">Grid Search</option>
                       <option value="random">Random Sampling</option>
@@ -532,7 +532,7 @@ export function OptimizationLab() {
                       type="number"
                       value={sweepMaxTrials}
                       onChange={(e) => setSweepMaxTrials(Number(e.target.value))}
-                      className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-surface px-2.5 py-1.5 text-xs text-ink outline-none focus:border-accent"
+                      className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-xs text-ink outline-none focus:border-emerald-900/40 dark:border-emerald-500/40"
                     />
                   </div>
                 </div>
@@ -545,7 +545,7 @@ export function OptimizationLab() {
                     rows={4}
                     value={sweepParamGridText}
                     onChange={(e) => setSweepParamGridText(e.target.value)}
-                    className="mt-1 w-full font-mono text-[11px] rounded-lg border border-ink/[0.12] bg-ink/[0.02] p-2 text-ink outline-none focus:border-accent"
+                    className="mt-1 w-full font-mono text-[11px] rounded-lg border border-ink/[0.12] bg-ink/[0.02] p-2 text-ink outline-none focus:border-emerald-900/40 dark:border-emerald-500/40"
                   />
                   {(() => {
                     try {
@@ -577,7 +577,7 @@ export function OptimizationLab() {
                   type="button"
                   onClick={handleQueueSweep}
                   disabled={loading}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent py-2 font-medium text-onaccent shadow-sm transition hover:opacity-90 disabled:opacity-50"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-900 py-2 font-medium text-white dark:bg-emerald-700 shadow-sm transition hover:opacity-90 disabled:opacity-50"
                 >
                   <Play className="h-3.5 w-3.5 fill-current" />
                   {loading ? 'Queuing...' : 'Launch Parameter Sweep'}
@@ -586,10 +586,10 @@ export function OptimizationLab() {
             </div>
 
             {/* Sweep History List */}
-            <div className="rounded-2xl border border-ink/[0.08] bg-surface p-4 shadow-xs">
+            <div className="rounded-2xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-4 shadow-xs">
               <div className="flex items-center justify-between pb-2">
                 <span className="text-xs font-semibold text-ink">Sweep History</span>
-                <button type="button" aria-label="Refresh sweep history" onClick={refreshSweeps} className="text-ink/40 hover:text-ink">
+                <button type="button" aria-label="Refresh sweep history" onClick={refreshSweeps} className="text-ink/60 hover:text-ink">
                   <RotateCcw className="h-3.5 w-3.5" />
                 </button>
               </div>
@@ -602,7 +602,7 @@ export function OptimizationLab() {
                     className={cn(
                       'w-full text-left rounded-xl p-2.5 text-xs transition border',
                       selectedSweepId === s.id
-                        ? 'border-accent bg-accent/[0.06] text-accent font-medium'
+                        ? 'border-emerald-900/40 dark:border-emerald-500/40 bg-emerald-900/[0.06] text-emerald-900 dark:text-emerald-400 font-medium'
                         : 'border-ink/[0.05] hover:bg-ink/[0.02] text-ink'
                     )}
                   >
@@ -631,47 +631,47 @@ export function OptimizationLab() {
                 {/* Headline Overfitting Metrics for this sweep */}
                 <div className="flex items-center justify-between gap-3">
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 flex-1">
-                    <div className="rounded-xl border border-ink/[0.08] bg-surface p-3.5">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ink/50 uppercase">Best Sharpe <InfoTip metric="best_sharpe" /></span>
+                    <div className="rounded-xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-3.5">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ink/65 uppercase">Best Sharpe <InfoTip metric="best_sharpe" /></span>
                       <p className="mt-1 text-lg font-bold text-ink">
                         {selectedSweepDetail.sweep.best_objective?.toFixed(2) ?? '—'}
                       </p>
                       <span className="text-[10px] text-emerald-600">Trial #{selectedSweepDetail.sweep.best_trial_num ?? 1}</span>
                     </div>
-                    <div className="rounded-xl border border-ink/[0.08] bg-surface p-3.5">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ink/50 uppercase">Deflated Sharpe (DSR) <InfoTip metric="dsr" /></span>
-                      <p className="mt-1 text-lg font-bold text-accent">
+                    <div className="rounded-xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-3.5">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ink/65 uppercase">Deflated Sharpe (DSR) <InfoTip metric="dsr" /></span>
+                      <p className="mt-1 text-lg font-bold text-emerald-900 dark:text-emerald-400">
                         {selectedSweepDetail.sweep.dsr != null ? `${(selectedSweepDetail.sweep.dsr * 100).toFixed(1)}%` : '—'}
                       </p>
-                      <span className="text-[10px] text-ink/50">Multi-testing penalized</span>
+                      <span className="text-[10px] text-ink/65">Multi-testing penalized</span>
                     </div>
-                    <div className="rounded-xl border border-ink/[0.08] bg-surface p-3.5">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ink/50 uppercase">Probabilistic SR (PSR) <InfoTip metric="psr" /></span>
+                    <div className="rounded-xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-3.5">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ink/65 uppercase">Probabilistic SR (PSR) <InfoTip metric="psr" /></span>
                       <p className="mt-1 text-lg font-bold text-ink">
                         {selectedSweepDetail.sweep.psr != null ? `${(selectedSweepDetail.sweep.psr * 100).toFixed(1)}%` : '—'}
                       </p>
-                      <span className="text-[10px] text-ink/50">Non-normal confidence</span>
+                      <span className="text-[10px] text-ink/65">Non-normal confidence</span>
                     </div>
-                    <div className="rounded-xl border border-ink/[0.08] bg-surface p-3.5">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ink/50 uppercase">CSCV PBO <InfoTip metric="pbo" /></span>
+                    <div className="rounded-xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-3.5">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ink/65 uppercase">CSCV PBO <InfoTip metric="pbo" /></span>
                       <p className="mt-1 text-lg font-bold text-rose-500">
                         {selectedSweepDetail.sweep.pbo != null ? `${(selectedSweepDetail.sweep.pbo * 100).toFixed(1)}%` : '—'}
                       </p>
-                      <span className="text-[10px] text-ink/50">Overfitting probability</span>
+                      <span className="text-[10px] text-ink/65">Overfitting probability</span>
                     </div>
                   </div>
                 </div>
 
                 <div className="flex items-center justify-between">
                   <div className="text-xs text-ink/60">
-                    Sweep status: <span className="font-semibold text-ink">{selectedSweepDetail.sweep.status}</span> · Method: <span className="font-mono text-ink">{selectedSweepDetail.sweep.method}</span> · Trials: <span className="font-bold text-ink">{selectedSweepDetail.sweep.trial_count}</span> · Child runs: <span className="font-bold text-accent">{selectedSweepDetail.child_runs?.length ?? selectedSweepDetail.trials.length}</span>
+                    Sweep status: <span className="font-semibold text-ink">{selectedSweepDetail.sweep.status}</span> · Method: <span className="font-mono text-ink">{selectedSweepDetail.sweep.method}</span> · Trials: <span className="font-bold text-ink">{selectedSweepDetail.sweep.trial_count}</span> · Child runs: <span className="font-bold text-emerald-900 dark:text-emerald-400">{selectedSweepDetail.child_runs?.length ?? selectedSweepDetail.trials.length}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <a
                       href={`/api/engine/api/v1/optimization/sweep/${selectedSweepDetail.sweep.id}/export?format=pdf`}
                       download
                       onClick={refreshReportsSoon}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white shadow-xs hover:bg-accent/90"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-900 px-3 py-1.5 text-xs font-medium text-white shadow-xs hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600"
                       title="Export 1-page validation report as PDF (saved as a new version)"
                     >
                       <FileText className="h-3.5 w-3.5" />
@@ -681,10 +681,10 @@ export function OptimizationLab() {
                       href={`/api/engine/api/v1/optimization/sweep/${selectedSweepDetail.sweep.id}/export?format=csv`}
                       download
                       onClick={refreshReportsSoon}
-                      className="btn-secondary inline-flex items-center gap-1.5 rounded-lg border border-ink/[0.12] bg-surface px-3 py-1.5 text-xs text-ink hover:bg-ink/[0.04]"
+                      className="btn-secondary inline-flex items-center gap-1.5 rounded-lg border border-ink/[0.12] bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs text-ink hover:bg-ink/[0.04]"
                       title="Export validation report as CSV (saved as a new version)"
                     >
-                      <Download className="h-3.5 w-3.5 text-accent" />
+                      <Download className="h-3.5 w-3.5 text-emerald-900 dark:text-emerald-400" />
                       Export (CSV)
                     </a>
                   </div>
@@ -694,14 +694,14 @@ export function OptimizationLab() {
 
                 {/* 2D SENSITIVITY HEATMAP */}
                 {selectedSweepDetail.sensitivity ? (
-                  <div data-tour="optimization-sweeps" className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs">
+                  <div data-tour="optimization-sweeps" className="rounded-2xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-5 shadow-xs">
                     <div className="flex items-center justify-between">
                       <div>
                         <h3 className="text-sm font-semibold text-ink flex items-center gap-2">
-                          <Flame className="h-4 w-4 text-accent" />
+                          <Flame className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
                           2D Parameter Sensitivity Heatmap
                         </h3>
-                        <p className="text-xs text-ink/50">
+                        <p className="text-xs text-ink/65">
                           Parameter stability matrix ({selectedSweepDetail.sensitivity.axis_x} vs {selectedSweepDetail.sensitivity.axis_y}). Click any cell to drill down to its child trials.
                         </p>
                       </div>
@@ -709,7 +709,7 @@ export function OptimizationLab() {
                         <button
                           type="button"
                           onClick={() => setSelectedCell(null)}
-                          className="rounded-md border border-accent/30 bg-accent/10 px-2 py-1 text-[11px] font-medium text-accent hover:bg-accent/20"
+                          className="rounded-md border border-emerald-900/40 dark:border-emerald-500/40/30 bg-emerald-900/10 px-2 py-1 text-[11px] font-medium text-emerald-900 dark:text-emerald-400 hover:bg-emerald-900/20"
                         >
                           Clear drill-down ({selectedSweepDetail.sensitivity.axis_x}={selectedCell.x}, {selectedSweepDetail.sensitivity.axis_y}={selectedCell.y})
                         </button>
@@ -726,7 +726,7 @@ export function OptimizationLab() {
 
                           <div className="flex">
                             {/* Y-axis values */}
-                            <div className="flex flex-col justify-around pr-2 text-[10px] font-mono text-ink/50">
+                            <div className="flex flex-col justify-around pr-2 text-[10px] font-mono text-ink/65">
                               {selectedSweepDetail.sensitivity.values_y.map((y) => (
                                 <div key={y} className="h-9 flex items-center">{y}</div>
                               ))}
@@ -788,7 +788,7 @@ export function OptimizationLab() {
                           </div>
 
                           {/* X-axis values */}
-                          <div className="flex gap-1 pl-6 pt-1 text-[10px] font-mono text-ink/50">
+                          <div className="flex gap-1 pl-6 pt-1 text-[10px] font-mono text-ink/65">
                             {selectedSweepDetail.sensitivity.values_x.map((x) => (
                               <div key={x} className="w-12 text-center">{x}</div>
                             ))}
@@ -815,14 +815,14 @@ export function OptimizationLab() {
                   });
 
                   return (
-                    <div data-tour="optimization-sweeps" className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs">
+                    <div data-tour="optimization-sweeps" className="rounded-2xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-5 shadow-xs">
                       <div className="flex items-center justify-between">
                         <div>
                           <h3 className="text-sm font-semibold text-ink">
                             Trials Ledger ({filteredTrials.length} {selectedCell ? 'filtered' : 'of ' + selectedSweepDetail.trials.length} trials)
                           </h3>
                           {selectedCell && (
-                            <p className="text-xs text-accent mt-0.5">
+                            <p className="text-xs text-emerald-900 dark:text-emerald-400 mt-0.5">
                               Drill-down active: showing trials with {selectedSweepDetail.sensitivity?.axis_x}={selectedCell.x} and {selectedSweepDetail.sensitivity?.axis_y}={selectedCell.y}
                             </p>
                           )}
@@ -831,7 +831,7 @@ export function OptimizationLab() {
                       <div className="mt-3 overflow-x-auto">
                         <table className="w-full text-left text-xs">
                           <thead>
-                            <tr className="border-b border-ink/[0.08] text-ink/50 text-[11px]">
+                            <tr className="border-b border-ink/[0.08] text-ink/65 text-[11px]">
                               <th className="py-2">#</th>
                               <th className="py-2">Child Run</th>
                               <th className="py-2">Parameters</th>
@@ -854,11 +854,11 @@ export function OptimizationLab() {
                                   <td className="py-2 font-mono text-[11px]">
                                     {childRun ? (
                                       <span className="inline-flex items-center gap-1.5" title={`Child run ID: ${childRun.id}`}>
-                                        <span className="font-medium text-accent">Run #{childRun.id.slice(0, 8)}</span>
+                                        <span className="font-medium text-emerald-900 dark:text-emerald-400">Run #{childRun.id.slice(0, 8)}</span>
                                         <span className="rounded bg-emerald-500/10 px-1 py-0.5 text-[9px] text-emerald-600 font-sans">succeeded</span>
                                       </span>
                                     ) : (
-                                      <span className="text-ink/40">Trial #{t.trial_num}</span>
+                                      <span className="text-ink/60">Trial #{t.trial_num}</span>
                                     )}
                                   </td>
                                   <td className="py-2 font-mono text-[11px] text-ink/70">
@@ -888,10 +888,10 @@ export function OptimizationLab() {
 
                 {/* Holdout History for this finished sweep */}
                 {selectedSweepDetail.holdout_history && selectedSweepDetail.holdout_history.length > 0 && (
-                  <div className="rounded-2xl border border-accent/30 bg-accent/5 p-5 shadow-xs" aria-label="Sweep Holdout History">
+                  <div className="rounded-2xl border border-emerald-900/40 dark:border-emerald-500/40/30 bg-emerald-900/5 p-5 shadow-xs" aria-label="Sweep Holdout History">
                     <div className="flex items-center justify-between">
                       <div>
-                        <h3 className="flex items-center gap-2 text-sm font-semibold text-accent">
+                        <h3 className="flex items-center gap-2 text-sm font-semibold text-emerald-900 dark:text-emerald-400">
                           <Lock className="h-4 w-4" />
                           Holdout Vault History ({selectedSweepDetail.holdout_history.length} unlock{selectedSweepDetail.holdout_history.length === 1 ? '' : 's'})
                         </h3>
@@ -902,28 +902,28 @@ export function OptimizationLab() {
                     </div>
                     <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                       {selectedSweepDetail.holdout_history.map((evalItem) => (
-                        <div key={evalItem.id} className="rounded-xl border border-ink/[0.08] bg-surface p-3.5 text-xs shadow-2xs">
+                        <div key={evalItem.id} className="rounded-xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-3.5 text-xs shadow-2xs">
                           <div className="flex items-center justify-between">
                             <span className="font-semibold text-ink">Unlock #{evalItem.evaluation_num}</span>
-                            <span className="rounded bg-accent/10 px-1.5 py-0.5 font-mono text-[10px] text-accent">
+                            <span className="rounded bg-emerald-900/10 px-1.5 py-0.5 font-mono text-[10px] text-emerald-900 dark:text-emerald-400">
                               DSR: {evalItem.dsr != null ? `${(evalItem.dsr * 100).toFixed(1)}%` : '—'}
                             </span>
                           </div>
                           <div className="mt-2 grid grid-cols-2 gap-2 text-[11px] text-ink/60">
                             <div>
-                              <span className="text-[10px] uppercase text-ink/40">Holdout Sharpe</span>
+                              <span className="text-[10px] uppercase text-ink/60">Holdout Sharpe</span>
                               <p className="font-mono font-medium text-ink">
                                 {typeof evalItem.metrics?.sharpe === 'number' ? evalItem.metrics.sharpe.toFixed(2) : '—'}
                               </p>
                             </div>
                             <div>
-                              <span className="text-[10px] uppercase text-ink/40">Total Return</span>
+                              <span className="text-[10px] uppercase text-ink/60">Total Return</span>
                               <p className="font-mono font-medium text-ink">
                                 {typeof evalItem.metrics?.total_return === 'number' ? `${(evalItem.metrics.total_return * 100).toFixed(1)}%` : '—'}
                               </p>
                             </div>
                           </div>
-                          <div className="mt-2 flex items-center justify-between border-t border-ink/[0.04] pt-2 text-[10px] text-ink/45">
+                          <div className="mt-2 flex items-center justify-between border-t border-ink/[0.04] pt-2 text-[10px] text-ink/65">
                             <span>Evaluated</span>
                             <span>{new Date(evalItem.evaluated_at).toLocaleDateString()}</span>
                           </div>
@@ -934,7 +934,7 @@ export function OptimizationLab() {
                 )}
               </>
             ) : (
-              <div className="flex h-64 items-center justify-center rounded-2xl border border-dashed border-ink/[0.12] text-xs text-ink/40">
+              <div className="flex h-64 items-center justify-center rounded-2xl border border-dashed border-ink/[0.12] text-xs text-ink/60">
                 Select or queue a parameter sweep to inspect sensitivity heatmap and trial statistics.
               </div>
             )}
@@ -947,9 +947,9 @@ export function OptimizationLab() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Walk-forward Form */}
           <div className="space-y-4 lg:col-span-4">
-            <div data-tour="optimization-sweeps" className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs">
+            <div data-tour="optimization-sweeps" className="rounded-2xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-5 shadow-xs">
               <h2 className="text-sm font-semibold text-ink">Walk-Forward Validation</h2>
-              <p className="mt-1 text-xs text-ink/50">Stitch non-overlapping out-of-sample test windows to compute Walk-Forward Efficiency (WFE).</p>
+              <p className="mt-1 text-xs text-ink/65">Stitch non-overlapping out-of-sample test windows to compute Walk-Forward Efficiency (WFE).</p>
 
               <div className="mt-4 space-y-3 text-xs">
                 <div>
@@ -959,7 +959,7 @@ export function OptimizationLab() {
                     aria-label="Target Dataset"
                     value={sweepDatasetId}
                     onChange={(e) => setSweepDatasetId(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-surface px-2.5 py-1.5 text-xs text-ink outline-none"
+                    className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-xs text-ink outline-none"
                   >
                     {datasets.length === 0 ? (
                       <option value="" disabled>No datasets available — upload one in Data Studio</option>
@@ -980,7 +980,7 @@ export function OptimizationLab() {
                       type="number"
                       value={wfTrainSize}
                       onChange={(e) => setWfTrainSize(Number(e.target.value))}
-                      className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-surface px-2 py-1.5 text-xs text-ink"
+                      className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-white dark:bg-zinc-900 px-2 py-1.5 text-xs text-ink"
                     />
                   </div>
                   <div>
@@ -991,7 +991,7 @@ export function OptimizationLab() {
                       type="number"
                       value={wfTestSize}
                       onChange={(e) => setWfTestSize(Number(e.target.value))}
-                      className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-surface px-2 py-1.5 text-xs text-ink"
+                      className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-white dark:bg-zinc-900 px-2 py-1.5 text-xs text-ink"
                     />
                   </div>
                 </div>
@@ -1003,7 +1003,7 @@ export function OptimizationLab() {
                     aria-label="Window Mode"
                     value={wfMode}
                     onChange={(e) => setWfMode(e.target.value as 'rolling' | 'anchored')}
-                    className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-surface px-2 py-1.5 text-xs text-ink"
+                    className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-white dark:bg-zinc-900 px-2 py-1.5 text-xs text-ink"
                   >
                     <option value="rolling">Rolling (Sliding Train Window)</option>
                     <option value="anchored">Anchored (Expanding Train Window)</option>
@@ -1014,7 +1014,7 @@ export function OptimizationLab() {
                   type="button"
                   onClick={handleQueueWalkForward}
                   disabled={loading}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent py-2 font-medium text-onaccent shadow-sm transition hover:opacity-90 disabled:opacity-50"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-900 py-2 font-medium text-white dark:bg-emerald-700 shadow-sm transition hover:opacity-90 disabled:opacity-50"
                 >
                   <Layers className="h-3.5 w-3.5" />
                   {loading ? 'Running...' : 'Run Walk-Forward Analysis'}
@@ -1023,7 +1023,7 @@ export function OptimizationLab() {
             </div>
 
             {/* Reports List */}
-            <div className="rounded-2xl border border-ink/[0.08] bg-surface p-4 shadow-xs">
+            <div className="rounded-2xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-4 shadow-xs">
               <span className="text-xs font-semibold text-ink">Walk-Forward Reports</span>
               <div className="mt-2 space-y-1.5 max-h-60 overflow-y-auto">
                 {reports.map((r) => (
@@ -1034,7 +1034,7 @@ export function OptimizationLab() {
                     className={cn(
                       'w-full text-left rounded-xl p-2.5 text-xs transition border',
                       selectedReportId === r.id
-                        ? 'border-accent bg-accent/[0.06] text-accent font-medium'
+                        ? 'border-emerald-900/40 dark:border-emerald-500/40 bg-emerald-900/[0.06] text-emerald-900 dark:text-emerald-400 font-medium'
                         : 'border-ink/[0.05] hover:bg-ink/[0.02] text-ink'
                     )}
                   >
@@ -1042,7 +1042,7 @@ export function OptimizationLab() {
                       <span className="font-semibold uppercase text-[10px]">{r.mode}</span>
                       <span className="text-[10px] text-emerald-600">WFE: {(r.efficiency_ratio ? r.efficiency_ratio * 100 : 0).toFixed(0)}%</span>
                     </div>
-                    <div className="mt-1 flex items-center justify-between text-ink/50 text-[11px]">
+                    <div className="mt-1 flex items-center justify-between text-ink/65 text-[11px]">
                       <span>Folds: {r.folds?.length ?? 0}</span>
                       <span>OOS SR: {r.out_of_sample_sharpe?.toFixed(2) ?? '—'}</span>
                     </div>
@@ -1057,45 +1057,53 @@ export function OptimizationLab() {
             {selectedReport ? (
               <>
                 <div className="grid grid-cols-3 gap-3">
-                  <div className="rounded-xl border border-ink/[0.08] bg-surface p-4">
-                    <MetricLabel metric="walk_forward_efficiency" className="text-xs text-ink/50">Walk-Forward Efficiency (WFE)</MetricLabel>
-                    <p className="mt-1 text-2xl font-bold text-accent">
-                      {selectedReport.efficiency_ratio != null ? `${(selectedReport.efficiency_ratio * 100).toFixed(1)}%` : '—'}
-                    </p>
-                    <span className="text-[10px] text-emerald-600 font-medium">
-                      {(selectedReport.efficiency_ratio ?? 0) >= 0.5 ? 'Robust (≥ 50%)' : 'Overfit Decay (< 50%)'}
-                    </span>
+                  <div className="rounded-xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-4">
+                    <MetricLabel metric="walk_forward_efficiency" className="text-xs text-ink/65">Walk-Forward Efficiency (WFE)</MetricLabel>
+                    {(() => {
+                      const isPos = (selectedReport.in_sample_sharpe ?? 0) > 0 && (selectedReport.out_of_sample_sharpe ?? 0) > 0;
+                      const wfe = isPos ? selectedReport.efficiency_ratio : null;
+                      return (
+                        <>
+                          <p className={cn('mt-1 text-2xl font-bold', isPos ? 'text-emerald-900 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400')}>
+                            {wfe != null ? `${(wfe * 100).toFixed(1)}%` : 'N/A'}
+                          </p>
+                          <span className={cn('text-[10px] font-medium', !isPos ? 'text-rose-600 dark:text-rose-400' : (wfe ?? 0) >= 0.5 ? 'text-emerald-600' : 'text-amber-600')}>
+                            {!isPos ? 'Unprofitable (IS/OOS ≤ 0)' : (wfe ?? 0) >= 0.5 ? 'Robust (≥ 50%)' : 'Overfit Decay (< 50%)'}
+                          </span>
+                        </>
+                      );
+                    })()}
                   </div>
-                  <div className="rounded-xl border border-ink/[0.08] bg-surface p-4">
-                    <span className="inline-flex items-center gap-1 text-xs text-ink/50">In-Sample Mean Sharpe <InfoTip metric="is_oos_sharpe" /></span>
+                  <div className="rounded-xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-4">
+                    <span className="inline-flex items-center gap-1 text-xs text-ink/65">In-Sample Mean Sharpe <InfoTip metric="is_oos_sharpe" /></span>
                     <p className="mt-1 text-2xl font-bold text-ink">
                       {selectedReport.in_sample_sharpe?.toFixed(2) ?? '—'}
                     </p>
-                    <span className="text-[10px] text-ink/50">Training optimum</span>
+                    <span className="text-[10px] text-ink/65">Training optimum</span>
                   </div>
-                  <div className="rounded-xl border border-ink/[0.08] bg-surface p-4">
-                    <span className="inline-flex items-center gap-1 text-xs text-ink/50">Out-of-Sample Mean Sharpe <InfoTip metric="is_oos_sharpe" /></span>
+                  <div className="rounded-xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-4">
+                    <span className="inline-flex items-center gap-1 text-xs text-ink/65">Out-of-Sample Mean Sharpe <InfoTip metric="is_oos_sharpe" /></span>
                     <p className="mt-1 text-2xl font-bold text-emerald-600">
                       {selectedReport.out_of_sample_sharpe?.toFixed(2) ?? '—'}
                     </p>
-                    <span className="text-[10px] text-ink/50">Realized forward performance</span>
+                    <span className="text-[10px] text-ink/65">Realized forward performance</span>
                   </div>
                 </div>
 
                 {/* Walk-Forward Timeline Chart (Task 9) */}
-                <div data-tour="optimization-sweeps" className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs">
+                <div data-tour="optimization-sweeps" className="rounded-2xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-5 shadow-xs">
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <h3 className="text-sm font-semibold text-ink flex items-center gap-2">
-                        <Layers className="h-4 w-4 text-accent" />
+                        <Layers className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
                         Walk-Forward Window Timeline ({selectedReport.folds?.length ?? 0} Windows)
                       </h3>
-                      <p className="text-xs text-ink/50">
+                      <p className="text-xs text-ink/65">
                         Progression across sliding windows. In-sample optimization (blue) paired with out-of-sample forward evaluation (emerald).
                       </p>
                     </div>
                     <div className="flex items-center gap-3 text-[11px]">
-                      <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-accent/70" />In-Sample (Train)</span>
+                      <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-blue-500/70" />In-Sample (Train)</span>
                       <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" />Out-of-Sample (Test)</span>
                     </div>
                   </div>
@@ -1123,7 +1131,7 @@ export function OptimizationLab() {
                           <div className="relative h-6 w-full rounded-md bg-ink/[0.06] overflow-hidden">
                             <div
                               style={{ left: leftTrain, width: widthTrain }}
-                              className="absolute top-0 bottom-0 bg-accent/40 border-r border-accent/60 flex items-center px-1.5 text-[9px] font-mono text-ink truncate"
+                              className="absolute top-0 bottom-0 bg-blue-500/35 border-r border-blue-500/60 flex items-center px-1.5 text-[9px] font-mono text-ink truncate"
                               title={`Window #${f.fold} Train: [${f.train_begin}..${f.train_end}] (IS Sharpe: ${f.in_sample_objective.toFixed(2)})`}
                             >
                               Train [{f.train_begin}..{f.train_end}]
@@ -1137,7 +1145,7 @@ export function OptimizationLab() {
                             </div>
                           </div>
 
-                          <div className="flex items-center justify-between text-[11px] text-ink/50 pt-0.5">
+                          <div className="flex items-center justify-between text-[11px] text-ink/65 pt-0.5">
                             <span className="font-mono">Fitted: {JSON.stringify(f.best_params)}</span>
                             <span>Efficiency: {(f.in_sample_objective > 0 ? (f.out_of_sample_objective / f.in_sample_objective * 100).toFixed(0) : 0)}%</span>
                           </div>
@@ -1148,7 +1156,7 @@ export function OptimizationLab() {
                 </div>
               </>
             ) : (
-              <div className="flex h-64 items-center justify-center rounded-2xl border border-dashed border-ink/[0.12] text-xs text-ink/40">
+              <div className="flex h-64 items-center justify-center rounded-2xl border border-dashed border-ink/[0.12] text-xs text-ink/60">
                 Launch or select a walk-forward analysis to review fold progression and efficiency ratio.
               </div>
             )}
@@ -1160,15 +1168,15 @@ export function OptimizationLab() {
       {activeTab === 'overfitting' && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-4">
-            <div data-tour="optimization-sweeps" className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs">
+            <div data-tour="optimization-sweeps" className="rounded-2xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-5 shadow-xs">
               <h2 className="text-sm font-semibold text-ink">Overfitting Simulation Lab</h2>
-              <p className="mt-1 text-xs text-ink/50">Calculate Probabilistic Sharpe, Deflated Sharpe, and CSCV Probability of Backtest Overfitting (PBO).</p>
+              <p className="mt-1 text-xs text-ink/65">Calculate Probabilistic Sharpe, Deflated Sharpe, and CSCV Probability of Backtest Overfitting (PBO).</p>
 
               <div className="mt-4 space-y-3 text-xs">
                 <div>
                   <div className="flex items-center justify-between">
                     <label htmlFor={simTrialsInputId} className="font-medium text-ink/80">Number of Tested Trials (N)</label>
-                    <span className="font-mono text-[10px] text-ink/40">trial count</span>
+                    <span className="font-mono text-[10px] text-ink/60">trial count</span>
                   </div>
                   <input
                     id={simTrialsInputId}
@@ -1176,9 +1184,9 @@ export function OptimizationLab() {
                     type="number"
                     value={simTrials}
                     onChange={(e) => setSimTrials(Number(e.target.value))}
-                    className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-surface px-2.5 py-1.5 text-xs text-ink"
+                    className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-xs text-ink"
                   />
-                  <p className="mt-1 text-[10.5px] leading-4 text-ink/40">
+                  <p className="mt-1 text-[10.5px] leading-4 text-ink/60">
                     Total candidate strategies tested (parameter N in López de Prado&apos;s Deflated Sharpe Ratio to discount for multiple-testing selection bias).
                   </p>
                 </div>
@@ -1190,7 +1198,7 @@ export function OptimizationLab() {
                     type="number"
                     value={simObs}
                     onChange={(e) => setSimObs(Number(e.target.value))}
-                    className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-surface px-2.5 py-1.5 text-xs text-ink"
+                    className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-xs text-ink"
                   />
                 </div>
 
@@ -1198,7 +1206,7 @@ export function OptimizationLab() {
                   type="button"
                   onClick={handleRunOverfitting}
                   disabled={loading}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent py-2 font-medium text-onaccent shadow-sm transition hover:opacity-90 disabled:opacity-50"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-900 py-2 font-medium text-white dark:bg-emerald-700 shadow-sm transition hover:opacity-90 disabled:opacity-50"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
                   {loading ? 'Evaluating...' : 'Compute Overfitting Statistics'}
@@ -1206,9 +1214,9 @@ export function OptimizationLab() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-ink/[0.08] bg-surface p-4 text-xs text-ink/60 space-y-2">
+            <div className="rounded-2xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-4 text-xs text-ink/60 space-y-2">
               <span className="font-semibold text-ink flex items-center gap-1.5">
-                <Info className="h-3.5 w-3.5 text-accent" />
+                <Info className="h-3.5 w-3.5 text-emerald-900 dark:text-emerald-400" />
                 Bailey &amp; López de Prado Formulas
               </span>
               <p className="text-[11px] leading-relaxed">
@@ -1224,52 +1232,52 @@ export function OptimizationLab() {
             {overfittingResult ? (
               <div className="space-y-6">
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                  <div className="rounded-xl border border-ink/[0.08] bg-surface p-4">
-                    <span className="inline-flex items-center gap-1 text-[11px] text-ink/50 uppercase">DSR (Deflated Sharpe) <InfoTip metric="dsr" /></span>
-                    <p className="mt-1 text-2xl font-bold text-accent">{(overfittingResult.dsr * 100).toFixed(1)}%</p>
+                  <div className="rounded-xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-4">
+                    <span className="inline-flex items-center gap-1 text-[11px] text-ink/65 uppercase">DSR (Deflated Sharpe) <InfoTip metric="dsr" /></span>
+                    <p className="mt-1 text-2xl font-bold text-emerald-900 dark:text-emerald-400">{(overfittingResult.dsr * 100).toFixed(1)}%</p>
                     <span className="text-[10px] text-emerald-600">Confidence above zero</span>
                   </div>
-                  <div className="rounded-xl border border-ink/[0.08] bg-surface p-4">
-                    <span className="inline-flex items-center gap-1 text-[11px] text-ink/50 uppercase">PSR (Probabilistic SR) <InfoTip metric="psr" /></span>
+                  <div className="rounded-xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-4">
+                    <span className="inline-flex items-center gap-1 text-[11px] text-ink/65 uppercase">PSR (Probabilistic SR) <InfoTip metric="psr" /></span>
                     <p className="mt-1 text-2xl font-bold text-ink">{(overfittingResult.psr * 100).toFixed(1)}%</p>
-                    <span className="text-[10px] text-ink/50">Higher moments adjusted</span>
+                    <span className="text-[10px] text-ink/65">Higher moments adjusted</span>
                   </div>
-                  <div className="rounded-xl border border-ink/[0.08] bg-surface p-4">
-                    <span className="inline-flex items-center gap-1 text-[11px] text-ink/50 uppercase">Min Track Record (MinTRL) <InfoTip metric="min_trl" /></span>
+                  <div className="rounded-xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-4">
+                    <span className="inline-flex items-center gap-1 text-[11px] text-ink/65 uppercase">Min Track Record (MinTRL) <InfoTip metric="min_trl" /></span>
                     <p className="mt-1 text-2xl font-bold text-ink">{overfittingResult.min_trl.toFixed(1)}</p>
-                    <span className="text-[10px] text-ink/50">Obs periods required</span>
+                    <span className="text-[10px] text-ink/65">Obs periods required</span>
                   </div>
-                  <div className="rounded-xl border border-ink/[0.08] bg-surface p-4">
-                    <span className="inline-flex items-center gap-1 text-[11px] text-ink/50 uppercase">CSCV PBO <InfoTip metric="pbo" /></span>
+                  <div className="rounded-xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-4">
+                    <span className="inline-flex items-center gap-1 text-[11px] text-ink/65 uppercase">CSCV PBO <InfoTip metric="pbo" /></span>
                     <p className="mt-1 text-2xl font-bold text-rose-500">{(overfittingResult.pbo * 100).toFixed(1)}%</p>
                     <span className="text-[10px] text-rose-500 font-medium">Overfitting risk</span>
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs space-y-4">
+                <div className="rounded-2xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-5 shadow-xs space-y-4">
                   <h3 className="text-sm font-semibold text-ink">Statistical Diagnostics Summary</h3>
                   <div className="grid grid-cols-2 gap-4 text-xs font-mono">
                     <div className="rounded-lg bg-ink/[0.02] p-3">
-                      <span className="flex items-center gap-1 text-ink/50 text-[10px] uppercase font-sans">Best Observed Sharpe <InfoTip metric="best_sharpe" /></span>
+                      <span className="flex items-center gap-1 text-ink/65 text-[10px] uppercase font-sans">Best Observed Sharpe <InfoTip metric="best_sharpe" /></span>
                       <strong className="text-base text-ink">{overfittingResult.best_sharpe.toFixed(3)}</strong>
                     </div>
                     <div className="rounded-lg bg-ink/[0.02] p-3">
-                      <span className="flex items-center gap-1 text-ink/50 text-[10px] uppercase font-sans">Expected Max Sharpe (E[max]) <InfoTip metric="expected_max_sharpe" /></span>
+                      <span className="flex items-center gap-1 text-ink/65 text-[10px] uppercase font-sans">Expected Max Sharpe (E[max]) <InfoTip metric="expected_max_sharpe" /></span>
                       <strong className="text-base text-ink">{overfittingResult.expected_max_sharpe.toFixed(3)}</strong>
                     </div>
                     <div className="rounded-lg bg-ink/[0.02] p-3">
-                      <span className="flex items-center gap-1 text-ink/50 text-[10px] uppercase font-sans">Sharpe Variance Across Trials <InfoTip metric="sharpe_variance" /></span>
+                      <span className="flex items-center gap-1 text-ink/65 text-[10px] uppercase font-sans">Sharpe Variance Across Trials <InfoTip metric="sharpe_variance" /></span>
                       <strong className="text-base text-ink">{overfittingResult.sharpe_variance.toFixed(4)}</strong>
                     </div>
                     <div className="rounded-lg bg-ink/[0.02] p-3">
-                      <span className="flex items-center gap-1 text-ink/50 text-[10px] uppercase font-sans">Total Trials Tested <InfoTip metric="num_trials" /></span>
+                      <span className="flex items-center gap-1 text-ink/65 text-[10px] uppercase font-sans">Total Trials Tested <InfoTip metric="num_trials" /></span>
                       <strong className="text-base text-ink">{overfittingResult.num_trials}</strong>
                     </div>
                   </div>
                 </div>
               </div>
             ) : (
-              <div className="flex h-64 items-center justify-center rounded-2xl border border-dashed border-ink/[0.12] text-xs text-ink/40">
+              <div className="flex h-64 items-center justify-center rounded-2xl border border-dashed border-ink/[0.12] text-xs text-ink/60">
                 Click &ldquo;Compute Overfitting Statistics&rdquo; to evaluate Deflated Sharpe and CSCV PBO.
               </div>
             )}
@@ -1282,12 +1290,12 @@ export function OptimizationLab() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Seal Holdout Form */}
           <div className="space-y-4 lg:col-span-4">
-            <div data-tour="optimization-sweeps" className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs">
+            <div data-tour="optimization-sweeps" className="rounded-2xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-5 shadow-xs">
               <h2 className="text-sm font-semibold text-ink flex items-center gap-2">
-                <Lock className="h-4 w-4 text-accent" />
+                <Lock className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
                 Seal New Holdout Dataset
               </h2>
-              <p className="mt-1 text-xs text-ink/50">
+              <p className="mt-1 text-xs text-ink/65">
                 Metered out-of-sample data with an immutable evaluation budget. Once exhausted, further runs are permanently blocked.
               </p>
 
@@ -1301,7 +1309,7 @@ export function OptimizationLab() {
                     placeholder="e.g. 2026-Q1 Blind Holdout"
                     value={sealName}
                     onChange={(e) => setSealName(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-surface px-2.5 py-1.5 text-xs text-ink"
+                    className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-xs text-ink"
                   />
                 </div>
 
@@ -1312,7 +1320,7 @@ export function OptimizationLab() {
                     aria-label="Source Dataset Version"
                     value={sweepDatasetId}
                     onChange={(e) => setSweepDatasetId(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-surface px-2.5 py-1.5 text-xs text-ink"
+                    className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-xs text-ink"
                   >
                     {datasets.length === 0 && (
                       <option value="" disabled>No datasets available — upload one in Data</option>
@@ -1333,7 +1341,7 @@ export function OptimizationLab() {
                     max={20}
                     value={sealBudget}
                     onChange={(e) => setSealBudget(Number(e.target.value))}
-                    className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-surface px-2.5 py-1.5 text-xs text-ink"
+                    className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-xs text-ink"
                   />
                 </div>
 
@@ -1346,7 +1354,7 @@ export function OptimizationLab() {
                     placeholder="Verification purpose, lockdown reason..."
                     value={sealNotes}
                     onChange={(e) => setSealNotes(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-surface p-2 text-xs text-ink"
+                    className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-white dark:bg-zinc-900 p-2 text-xs text-ink"
                   />
                 </div>
 
@@ -1354,7 +1362,7 @@ export function OptimizationLab() {
                   type="button"
                   onClick={handleSealHoldout}
                   disabled={loading || !sealName.trim()}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent py-2 font-medium text-onaccent shadow-sm transition hover:opacity-90 disabled:opacity-50"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-900 py-2 font-medium text-white dark:bg-emerald-700 shadow-sm transition hover:opacity-90 disabled:opacity-50"
                 >
                   <Lock className="h-3.5 w-3.5" />
                   Seal Holdout Dataset
@@ -1363,7 +1371,7 @@ export function OptimizationLab() {
             </div>
 
             {/* Holdouts List */}
-            <div className="rounded-2xl border border-ink/[0.08] bg-surface p-4 shadow-xs">
+            <div className="rounded-2xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-4 shadow-xs">
               <span className="text-xs font-semibold text-ink">Sealed Holdouts</span>
               <div className="mt-2 space-y-1.5 max-h-60 overflow-y-auto">
                 {holdouts.map((h) => {
@@ -1376,7 +1384,7 @@ export function OptimizationLab() {
                       className={cn(
                         'w-full text-left rounded-xl p-2.5 text-xs transition border',
                         selectedHoldoutId === h.id
-                          ? 'border-accent bg-accent/[0.06] text-accent font-medium'
+                          ? 'border-emerald-900/40 dark:border-emerald-500/40 bg-emerald-900/[0.06] text-emerald-900 dark:text-emerald-400 font-medium'
                           : 'border-ink/[0.05] hover:bg-ink/[0.02] text-ink'
                       )}
                     >
@@ -1397,10 +1405,10 @@ export function OptimizationLab() {
           <div className="space-y-6 lg:col-span-8">
             {selectedHoldoutDetail ? (
               <div className="space-y-6">
-                <div className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="rounded-2xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-5 shadow-xs flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <h3 className="text-base font-bold text-ink">{selectedHoldoutDetail.holdout.name}</h3>
-                    <p className="text-xs text-ink/50 mt-0.5">
+                    <p className="text-xs text-ink/65 mt-0.5">
                       Sealed: {new Date(selectedHoldoutDetail.holdout.sealed_at).toLocaleDateString()} · Budget: {selectedHoldoutDetail.holdout.evaluations_used} of {selectedHoldoutDetail.holdout.budget} consumed · Next run: <span className="font-mono text-ink/80">{holdoutStrategy}</span>
                     </p>
                   </div>
@@ -1411,7 +1419,7 @@ export function OptimizationLab() {
                       aria-label="Holdout Strategy"
                       value={holdoutStrategy}
                       onChange={(e) => setHoldoutStrategy(e.target.value)}
-                      className="rounded-xl border border-ink/[0.12] bg-surface px-3 py-2 text-xs text-ink outline-none focus:border-accent"
+                      className="rounded-xl border border-ink/[0.12] bg-white dark:bg-zinc-900 px-3 py-2 text-xs text-ink outline-none focus:border-emerald-900/40 dark:border-emerald-500/40"
                     >
                       <option value="buy_and_hold">buy_and_hold (Benchmark)</option>
                       <option value="sma_cross">sma_cross (Dual SMA Moving Average)</option>
@@ -1425,7 +1433,7 @@ export function OptimizationLab() {
                       type="button"
                       onClick={() => handleEvaluateHoldout(selectedHoldoutDetail.holdout.id)}
                       disabled={loading || selectedHoldoutDetail.holdout.evaluations_used >= selectedHoldoutDetail.holdout.budget}
-                      className="flex items-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-onaccent shadow-sm transition hover:opacity-90 disabled:opacity-50"
+                      className="flex items-center gap-2 rounded-xl bg-emerald-900 px-4 py-2 text-xs font-semibold text-white dark:bg-emerald-700 shadow-sm transition hover:opacity-90 disabled:opacity-50"
                     >
                       <Play className="h-3.5 w-3.5 fill-current" />
                       {selectedHoldoutDetail.holdout.evaluations_used >= selectedHoldoutDetail.holdout.budget ? 'Budget Exhausted' : 'Evaluate Strategy'}
@@ -1434,18 +1442,18 @@ export function OptimizationLab() {
                 </div>
 
                 {/* Audit trail */}
-                <div data-tour="optimization-sweeps" className="rounded-2xl border border-ink/[0.08] bg-surface p-5 shadow-xs">
+                <div data-tour="optimization-sweeps" className="rounded-2xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-5 shadow-xs">
                   <div className="flex items-center justify-between">
                     <div>
                       <h4 className="text-xs font-semibold text-ink uppercase tracking-wider">Evaluation Audit Trail</h4>
-                      <p className="text-[11px] text-ink/50 mt-0.5">Audited access history and run telemetry for this sealed holdout.</p>
+                      <p className="text-[11px] text-ink/65 mt-0.5">Audited access history and run telemetry for this sealed holdout.</p>
                     </div>
                     <label className="flex items-center gap-2 text-xs text-ink/70 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={holdoutSucceededOnly}
                         onChange={(e) => setHoldoutSucceededOnly(e.target.checked)}
-                        className="rounded border-ink/20 text-accent focus:ring-accent"
+                        className="rounded border-ink/20 text-emerald-900 dark:text-emerald-400 focus:ring-accent"
                       />
                       <span>Filter succeeded runs only</span>
                     </label>
@@ -1461,7 +1469,7 @@ export function OptimizationLab() {
 
                       if (displayedEvals.length === 0) {
                         return (
-                          <p className="text-xs text-ink/40 py-3">
+                          <p className="text-xs text-ink/60 py-3">
                             {selectedHoldoutDetail.evaluations.length === 0
                               ? 'No evaluations run yet. Holdout remains pristine.'
                               : 'No evaluations match the succeeded filter.'}
@@ -1473,7 +1481,7 @@ export function OptimizationLab() {
                         <div className="overflow-x-auto">
                           <table className="w-full text-left text-xs">
                             <thead>
-                              <tr className="border-b border-ink/[0.08] text-ink/50 text-[11px]">
+                              <tr className="border-b border-ink/[0.08] text-ink/65 text-[11px]">
                                 <th className="py-2">#</th>
                                 <th className="py-2">Strategy</th>
                                 <th className="py-2">Status</th>
@@ -1522,7 +1530,7 @@ export function OptimizationLab() {
                                     <td className="py-2 text-right">
                                       <a
                                         href={`/studio?tab=registry&runId=${runId}`}
-                                        className="text-accent hover:underline text-[11px] font-mono inline-flex items-center gap-1"
+                                        className="text-emerald-900 dark:text-emerald-400 hover:underline text-[11px] font-mono inline-flex items-center gap-1"
                                       >
                                         View Run →
                                       </a>
@@ -1539,7 +1547,7 @@ export function OptimizationLab() {
                 </div>
               </div>
             ) : (
-              <div className="flex h-64 items-center justify-center rounded-2xl border border-dashed border-ink/[0.12] text-xs text-ink/40">
+              <div className="flex h-64 items-center justify-center rounded-2xl border border-dashed border-ink/[0.12] text-xs text-ink/60">
                 Select or seal a holdout dataset to monitor metered access and evaluation logs.
               </div>
             )}

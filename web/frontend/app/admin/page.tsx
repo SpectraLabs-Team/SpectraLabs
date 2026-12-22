@@ -9,11 +9,13 @@ export const metadata: Metadata = { title: 'Admin', robots: { index: false } };
 export default function AdminPage() {
   return (
     <RequireAdmin>
-      <Header />
-      <main className="mx-auto max-w-[1320px] px-5 py-24 sm:px-8">
-        <AdminDashboard />
-      </main>
-      <Footer />
+      <div className="min-h-screen bg-[#09090C] text-[#F4F0E8]">
+        <Header />
+        <main className="mx-auto max-w-[1320px] px-5 pb-20 pt-28 sm:px-8">
+          <AdminDashboard />
+        </main>
+        <Footer />
+      </div>
     </RequireAdmin>
   );
 }

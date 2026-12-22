@@ -67,10 +67,14 @@ export async function getAdminOverview(now: Date = new Date()): Promise<AdminOve
       `SELECT count(*)::int AS runs, count(*) FILTER (WHERE status = 'failed')::int AS failed
          FROM runs WHERE created_at > now() - interval '24 hours'`,
     );
-    const [j] = await query<{ failed: number }>(
-      `SELECT count(*)::int AS failed FROM jobs WHERE status = 'failed' AND finished_at > now() - interval '24 hours'`,
-    );
-    simulations = { runsLast24h: r?.runs ?? 0, runsFailedLast24h: r?.failed ?? 0, jobsFailedLast24h: j?.failed ?? 0 };
+    let jobsFailedLast24h = 0;
+    if (await tableExists('jobs')) {
+      const [j] = await query<{ failed: number }>(
+        `SELECT count(*)::int AS failed FROM jobs WHERE status = 'failed' AND finished_at > now() - interval '24 hours'`,
+      );
+      jobsFailedLast24h = j?.failed ?? 0;
+    }
+    simulations = { runsLast24h: r?.runs ?? 0, runsFailedLast24h: r?.failed ?? 0, jobsFailedLast24h };
   }
   if (await tableExists('paper_orders')) {
     const [p] = await query<{ placed: number; rejected: number }>(
@@ -128,7 +132,7 @@ export async function getAdminAnalytics(range: DateRange): Promise<AdminAnalytic
   const params = [range.from, range.to];
   const activity = await byDay(
     `SELECT to_char(day, 'YYYY-MM-DD') AS day,
-            (sum(active_seconds) / 60)::int AS "activeMinutes",
+            round(sum(active_seconds)::numeric / 60.0)::int AS "activeMinutes",
             count(DISTINCT user_id) FILTER (WHERE active_seconds > 0)::int AS "activeUsers"
        FROM user_activity_daily WHERE day BETWEEN $1::date AND $2::date GROUP BY day`,
     params,

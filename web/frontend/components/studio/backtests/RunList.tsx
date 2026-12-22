@@ -166,8 +166,13 @@ export function RunList({
             className="btn-ghost text-ink/60 hover:text-rose-600 dark:hover:text-rose-400 disabled:opacity-30"
             onClick={async () => {
               if (items && items.length > 0 && window.confirm('Clear all runs from this workspace?')) {
-                await request('/api/v1/backtests', { method: 'DELETE' });
-                setItems([]);
+                try {
+                  await request('/api/v1/backtests', { method: 'DELETE' });
+                  setItems([]);
+                  setError('');
+                } catch (e) {
+                  setError(e instanceof Error ? e.message : 'Could not clear backtests.');
+                }
               }
             }}
             disabled={loading || !items || items.length === 0}

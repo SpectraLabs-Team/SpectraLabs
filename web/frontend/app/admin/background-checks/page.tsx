@@ -33,22 +33,26 @@ export default function AdminBackgroundChecksPage() {
     setChecks((all) => all.map((c) => (c.user_id === userId ? { ...c, status } : c)));
   }
   return (
-    <div className="min-h-screen bg-[#09090C] text-[#F4F0E8]">
+    <div className="min-h-screen bg-canvas text-ink">
       <main className="mx-auto max-w-5xl px-6 py-16">
-        <Link href="/admin" className="inline-flex items-center gap-1.5 text-xs font-medium text-[#C8A96E] hover:underline">
+        <Link href="/admin" className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-400">
           <ArrowLeft className="h-3.5 w-3.5" /> Back to Admin Console
         </Link>
-        <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.22em] text-[#C8A96E]">Compliance Review</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-[-0.025em] text-[#F4F0E8]">Background checks</h1>
-        <p className="mt-2 text-sm text-[#A1A1AA]">
+        <div className="mt-4 flex flex-wrap items-center gap-2.5">
+          <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">Background Checks</h1>
+          <span className="rounded-full bg-[#064E3B] px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-white">
+            Compliance
+          </span>
+        </div>
+        <p className="mt-2 text-sm text-ink/60">
           Review collection status. Sensitive applicant details remain encrypted and are not shown in this list.
         </p>
         {error && (
-          <p className="mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300">{error}</p>
+          <p className="mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-700 dark:text-rose-300">{error}</p>
         )}
-        <div className="mt-8 overflow-x-auto rounded-xl border border-[#F4F0E8]/10 bg-[#101015]">
+        <div className="mt-8 overflow-x-auto rounded-2xl border border-ink/10 bg-surface shadow-xs">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-[#F4F0E8]/10 font-mono text-[11px] uppercase tracking-wider text-[#A1A1AA]">
+            <thead className="border-b border-ink/10 bg-canvas/60 text-[11px] font-semibold uppercase tracking-wider text-ink/55">
               <tr>
                 <th className="p-3.5">Applicant</th>
                 <th className="p-3.5">Status</th>
@@ -58,22 +62,22 @@ export default function AdminBackgroundChecksPage() {
             </thead>
             <tbody>
               {checks.map((c) => (
-                <tr key={c.user_id} className="border-t border-[#F4F0E8]/8 transition hover:bg-[#F4F0E8]/[0.02]">
+                <tr key={c.user_id} className="border-t border-ink/[0.06] transition hover:bg-canvas/50">
                   <td className="p-3.5">
-                    <div className="font-medium text-[#F4F0E8]">{c.name || 'Unnamed'}</div>
-                    <div className="text-xs text-[#71717A]">{c.email}</div>
+                    <div className="font-semibold text-ink">{c.name || 'Unnamed'}</div>
+                    <div className="text-xs text-ink/55">{c.email}</div>
                   </td>
                   <td className="p-3.5">
-                    <span className="rounded-full border border-[#C8A96E]/30 bg-[#C8A96E]/10 px-2.5 py-0.5 text-xs font-medium capitalize text-[#C8A96E]">
+                    <span className="rounded-full border border-emerald-600/20 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold capitalize text-emerald-700 dark:text-emerald-300">
                       {c.status.replace('_', ' ')}
                     </span>
                   </td>
-                  <td className="p-3.5 font-mono text-xs text-[#A1A1AA]">{new Date(c.updated_at).toLocaleString()}</td>
+                  <td className="p-3.5 font-mono text-xs text-ink/65">{new Date(c.updated_at).toLocaleString()}</td>
                   <td className="p-3.5">
                     <select
                       value={c.status}
                       onChange={(e) => update(c.user_id, e.target.value)}
-                      className="rounded-lg border border-[#F4F0E8]/15 bg-[#09090C] px-2.5 py-1 text-xs text-[#F4F0E8] focus:border-[#C8A96E] focus:outline-none"
+                      className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1 text-xs text-ink focus:border-emerald-700 focus:outline-none"
                       aria-label={`Status for ${c.email}`}
                     >
                       {statuses.map((s) => (
@@ -87,7 +91,7 @@ export default function AdminBackgroundChecksPage() {
               ))}
               {checks.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="p-8 text-center text-[#71717A]">
+                  <td colSpan={4} className="p-8 text-center text-ink/55">
                     No background-check submissions.
                   </td>
                 </tr>

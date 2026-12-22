@@ -880,7 +880,11 @@ pub(crate) async fn clear_backtests(
         Ok(c) => c,
         Err(r) => return r,
     };
-    if let Err(e) = sqlx::query("DELETE FROM backtests WHERE workspace_id = $1").bind(ws).execute(&pool).await
+    if let Err(e) = sqlx::query("DELETE FROM jobs WHERE workspace_id = $1 AND kind = $2")
+        .bind(ws)
+        .bind(spectra_backtest::JOB_KIND)
+        .execute(&pool)
+        .await
     {
         return error_response(500, format!("Failed to clear backtests: {e}"));
     }

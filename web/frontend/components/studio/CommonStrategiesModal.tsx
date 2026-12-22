@@ -62,7 +62,7 @@ export function CommonStrategiesModal({
     const dslRe = new RegExp(`(param\\s+${key}\\s*:\\s*\\w+\\s*=\\s*)([0-9.-]+)`, 'g');
     const pyRe = new RegExp(`(^|\\n)(\\s*${key}\\s*=\\s*)([0-9.-]+)`, 'g');
     let next = acc.replace(dslRe, `$1${val}`).replace(pyRe, `$1$2${val}`);
-    const tupleRe = new RegExp(`(^|\\n)(\\s*[a-zA-Z0-9_,\\s]*\\b${key}\\b[a-zA-Z0-9_,\\s]*\\s*=\\s*)([0-9.,\\s-]+)`, 'g');
+    const tupleRe = new RegExp(`(^|\\n)(\\s*[a-zA-Z0-9_, \\t]*\\b${key}\\b[a-zA-Z0-9_, \\t]*\\s*=\\s*)([0-9., \\t-]+)`, 'g');
     next = next.replace(tupleRe, (full, prefix, lhs, rhs) => {
       const keys = lhs.replace(/\s*=\s*$/, '').split(',').map((k: string) => k.trim());
       const vals = rhs.split(',').map((v: string) => v.trim());

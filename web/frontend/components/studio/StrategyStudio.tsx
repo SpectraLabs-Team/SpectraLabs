@@ -931,22 +931,6 @@ export function StrategyStudio() {
                 </span>
               </div>
 
-              {!isValid && validationErrors.length > 0 && (
-                <div className="mt-2 space-y-1.5 font-mono">
-                  {validationErrors.map((err, idx) => (
-                    <div
-                      key={idx}
-                      className="flex items-start gap-2 rounded bg-rose-500/10 p-2 text-rose-700 dark:text-rose-300"
-                    >
-                      <span className="shrink-0 rounded bg-rose-500/20 px-1 py-0.5 text-[10px] font-bold">
-                        Line {err.line}:{err.col}
-                      </span>
-                      <span>{err.message}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-
               {isValid && (
                 <p className="text-ink/60">
                   Code conforms to the Spectra safe DSL runtime. Safe to execute in backtest and optimization engines.

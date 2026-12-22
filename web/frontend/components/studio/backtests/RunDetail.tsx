@@ -55,7 +55,7 @@ type Row = [label: string, value: string, tone?: 'profit' | 'loss' | 'neutral', 
 
 function StatCard({ title, rows, note }: { title: string; rows: Row[]; note?: string }) {
   return (
-    <GlassCard as="section" className="p-4">
+    <GlassCard as="section" className="bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15 p-4">
       <h3 className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink/45">{title}</h3>
       <dl className="mt-3 space-y-1.5 text-[12.5px]">
         {rows.map(([k, v, t, metric]) => (
@@ -980,7 +980,7 @@ export function RunDetail({
               {typeof b.request.config?.preset === 'string' && ` · ${b.request.config.preset} preset`}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               className="btn-ghost"

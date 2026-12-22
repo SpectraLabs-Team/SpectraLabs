@@ -264,7 +264,7 @@ export function CommonStrategiesModal({
                       className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
                         isCustomized
                           ? 'bg-emerald-500/15 text-emerald-300'
-                          : 'bg-amber-500/15 text-amber-300'
+                          : 'bg-amber-100 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300'
                       }`}
                     >
                       {isCustomized ? 'SEBI Customized' : 'Baseline Defaults'}
@@ -314,8 +314,8 @@ export function CommonStrategiesModal({
               </div>
 
               {/* SEBI Academic Baseline Disclaimer */}
-              <div className="mt-3 flex items-start gap-2 rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-[10.5px] text-amber-200/80">
-                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
+              <div className="mt-3 flex items-start gap-2 rounded-lg border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 text-[10.5px] text-amber-900 dark:text-amber-200">
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
                 <span>
                   Strategy templates are open academic and research baselines provided for quantitative modeling
                   purposes only. MathVest does not provide investment advice.

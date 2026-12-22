@@ -306,7 +306,7 @@ function Waterfall({ a, currency, onOpenGlossary }: { a: Attribution; currency?:
 
 function Instruments({ a, currency, onOpenGlossary }: { a: Attribution; currency?: string; onOpenGlossary?: (term: string) => void }) {
   const rows = sortByShare(a.instruments);
-  if (rows.length === 0) return <p className="text-[12px] text-ink/65">No closed trades, so no instrument has a result yet.</p>;
+  if (rows.length === 0) return <p className="text-[12px] text-ink/65">No closed trades, so no instrument has a realized result yet. Waterfall above reflects realized P&amp;L only; open/unrealized P&amp;L is shown in Per instrument.</p>;
   return (
     <Block title="Instruments">
       <div className="overflow-x-auto">

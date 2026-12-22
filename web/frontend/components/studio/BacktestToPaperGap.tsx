@@ -721,7 +721,7 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
             <GlassCard className="overflow-hidden p-0">
               <div className="border-b border-ink/[0.06] px-5 py-3.5">
                 <h3 className="text-sm font-semibold text-ink">Matched Trade Comparisons</h3>
-                <p className="text-xs text-ink/60">Trade-by-trade fill price and P&L divergence.</p>
+                <p className="text-xs text-ink/60">Trade-by-trade fill price and P&amp;L divergence across workspace paper trades.</p>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">

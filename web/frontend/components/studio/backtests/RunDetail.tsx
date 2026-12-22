@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Beaker, Copy, Download, ExternalLink, FileSpreadsheet, FileText, GitFork, Layers, Lock, Pencil, Scale, Square } from 'lucide-react';
+import { Beaker, Check, Copy, Download, ExternalLink, FileSpreadsheet, FileText, GitFork, Layers, Lock, Pencil, Scale, Square } from 'lucide-react';
 import { ApiError, request } from '@/lib/api';
 import {
   cancelBacktest,
@@ -55,27 +55,27 @@ type Row = [label: string, value: string, tone?: 'profit' | 'loss' | 'neutral', 
 
 function StatCard({ title, rows, note }: { title: string; rows: Row[]; note?: string }) {
   return (
-    <GlassCard as="section" className="p-4">
-      <h3 className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink/45">{title}</h3>
+    <GlassCard as="section" className="bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15 p-4">
+      <h3 className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink/65">{title}</h3>
       <dl className="mt-3 space-y-1.5 text-[12.5px]">
         {rows.map(([k, v, t, metric]) => (
           <div key={k} className="flex justify-between gap-3">
-            <dt className="text-ink/55">{metric ? <MetricLabel metric={metric}>{k}</MetricLabel> : k}</dt>
+            <dt className="text-ink/70">{metric ? <MetricLabel metric={metric}>{k}</MetricLabel> : k}</dt>
             <dd className={cn('num text-right', t === 'profit' ? 'text-profit' : t === 'loss' ? 'text-loss' : 'text-ink/90')}>{v}</dd>
           </div>
         ))}
       </dl>
-      {note && <p className="mt-3 text-[10.5px] leading-4 text-ink/40">{note}</p>}
+      {note && <p className="mt-3 text-[10.5px] leading-4 text-ink/60">{note}</p>}
     </GlassCard>
   );
 }
 
 function Kpi({ label, value, sub, t, metric }: { label: string; value: string; sub?: string; t?: 'profit' | 'loss' | 'neutral'; metric?: MetricId }) {
   return (
-    <div className="rounded-xl border border-ink/[0.07] bg-ink/[0.02] px-3.5 py-3">
-      <p className="text-[10.5px] font-medium uppercase tracking-wider text-ink/45">{metric ? <MetricLabel metric={metric}>{label}</MetricLabel> : label}</p>
+    <div className="rounded-xl border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel shadow-sm px-3.5 py-3">
+      <p className="text-[10.5px] font-medium uppercase tracking-wider text-ink/60">{metric ? <MetricLabel metric={metric}>{label}</MetricLabel> : label}</p>
       <p className={cn('num mt-1 text-lg font-semibold', t === 'profit' ? 'text-profit' : t === 'loss' ? 'text-loss' : 'text-ink')}>{value}</p>
-      {sub && <p className="num mt-0.5 text-[10.5px] text-ink/45">{sub}</p>}
+      {sub && <p className="num mt-0.5 text-[10.5px] text-ink/60">{sub}</p>}
     </div>
   );
 }
@@ -149,13 +149,13 @@ function ExperimentLineageCard({ runId }: { runId: string }) {
   }, [runId]);
 
   return (
-    <GlassCard as="section" className="p-5">
+    <GlassCard as="section" className="bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
             <Beaker className="h-4 w-4 text-accent" /> Research & Lineage
           </h3>
-          <p className="mt-0.5 text-xs text-ink/50">
+          <p className="mt-0.5 text-xs text-ink/65">
             Recorded in the experiment registry with lineage tracking.
           </p>
         </div>
@@ -172,13 +172,13 @@ function ExperimentLineageCard({ runId }: { runId: string }) {
 
       <div className="mt-4 space-y-2.5 text-xs">
         <div className="grid grid-cols-[110px_1fr] items-center gap-2">
-          <span className="font-mono text-[10.5px] uppercase tracking-wider text-ink/45">Research Run</span>
+          <span className="font-mono text-[10.5px] uppercase tracking-wider text-ink/65">Research Run</span>
           <span className="font-mono text-ink/80">{runId}</span>
         </div>
 
         {experiment && (
           <div className="grid grid-cols-[110px_1fr] items-center gap-2">
-            <span className="font-mono text-[10.5px] uppercase tracking-wider text-ink/45">Experiment</span>
+            <span className="font-mono text-[10.5px] uppercase tracking-wider text-ink/65">Experiment</span>
             <a
               href={`/?tab=registry&experiment=${encodeURIComponent(experiment.id)}`}
               className="font-medium text-accent hover:underline"
@@ -190,7 +190,7 @@ function ExperimentLineageCard({ runId }: { runId: string }) {
 
         {lineage.length > 0 && (
           <div className="grid grid-cols-[110px_1fr] items-baseline gap-2">
-            <span className="flex items-center gap-1 font-mono text-[10.5px] uppercase tracking-wider text-ink/45">
+            <span className="flex items-center gap-1 font-mono text-[10.5px] uppercase tracking-wider text-ink/65">
               <GitFork className="h-3 w-3 text-accent" /> Lineage
             </span>
             <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
@@ -266,12 +266,12 @@ function Results({
         <Kpi metric="trade_count" label="Trades" value={int(tr.count)} sub={`win rate ${pct(tr.win_rate, 0)} · ${int(a.fill_count)} fills`} />
       </div>
 
-      <GlassCard as="section" className="p-5">
+      <GlassCard as="section" className="bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15 p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="text-sm font-semibold text-ink">
             <MetricLabel metric="equity_curve">Equity</MetricLabel>
           </h3>
-          <p className="num text-[11px] text-ink/45">
+          <p className="num text-[11px] text-ink/65">
             {equity ? `${int(equity.total_points)} points${equity.downsampled ? ', downsampled for the chart (the extremes are kept)' : ''}` : 'loading…'}
           </p>
         </div>
@@ -295,16 +295,16 @@ function Results({
       </GlassCard>
 
       {multi.length > 0 && (
-        <GlassCard as="section" className="overflow-hidden">
+        <GlassCard as="section" className="overflow-hidden bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/[0.06] px-5 py-4">
             <div>
               <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
                 <Layers className="h-4 w-4 text-accent" /> Strategies
               </h3>
-              <p className="mt-0.5 text-xs text-ink/50">Each on its own books and its own share of the cash; the account is their sum.</p>
+              <p className="mt-0.5 text-xs text-ink/65">Each on its own books and its own share of the cash; the account is their sum.</p>
             </div>
             {summary.strategies?.unallocated && (
-              <p className="num text-[11px] text-ink/50">
+              <p className="num text-[11px] text-ink/65">
                 Unallocated {cash(summary.strategies.unallocated.allocation, 0)} → {cash(summary.strategies.unallocated.final_cash, 0)}
               </p>
             )}
@@ -317,7 +317,7 @@ function Results({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[860px] text-[12.5px]">
               <thead>
-                <tr className="text-left text-[10.5px] uppercase tracking-wider text-ink/45">
+                <tr className="text-left text-[10.5px] uppercase tracking-wider text-ink/65">
                   {['Strategy', 'Weight', 'Allocation', 'Final equity', 'Return', 'Contribution', 'Sharpe', 'Max DD', 'Fills', 'Fees', 'Financing'].map((h, i) => (
                     <th key={h} scope="col" className={cn('px-3 py-2.5 font-medium', i === 0 ? 'pl-5 text-left' : 'text-right', i === 10 && 'pr-5')}>
                       <HeaderLabel h={h} />
@@ -329,7 +329,7 @@ function Results({
                 {multi.map((s) => (
                   <tr key={s.index} className="border-t border-ink/[0.04]">
                     <td className="py-2 pl-5 pr-3 font-sans text-ink/90">
-                      <span className="text-ink/40">#{s.index + 1}</span> {label(s.strategy)}
+                      <span className="text-ink/60">#{s.index + 1}</span> {label(s.strategy)}
                     </td>
                     <td className="px-3 py-2 text-right text-ink/70">{pct(s.weight, 1)}</td>
                     <td className="px-3 py-2 text-right text-ink/70">{cash(s.allocation, 0)}</td>
@@ -405,32 +405,32 @@ function Results({
         />
       </div>
 
-      <StatCard
-        title="Alpha, Beta, Slippage, Time & Broker Charges"
-        rows={[
-          ['Alpha (annual)', bm.valid ? signedPct(bm.alpha_annualized) : 'Requires benchmark', bm.valid ? tone(bm.alpha_annualized) : undefined, 'alpha'],
-          ['Beta (market)', bm.valid ? ratio(bm.beta) : 'Requires benchmark', undefined, 'beta'],
-          ['Slippage & Impact Costs', 'Included in fill prices (slippage_bps)', undefined],
-          ['Broker Charges & Fees', `${cash(a.total_fees)} (Fin: ${cash(a.financing)})`, undefined, 'fees'],
-          ['Execution Time / Duration', duration(b), undefined],
-        ]}
-      />
-
-      {bm.valid && (
+      <div className="grid gap-4 lg:grid-cols-2">
         <StatCard
-          title="Against the benchmark"
-          note={bm.name ? `Benchmark: ${bm.name}.` : undefined}
+          title="Slippage, Time & Broker Charges"
           rows={[
-            ['Benchmark return', signedPct(bm.total_return), tone(bm.total_return), 'benchmark_return'],
-            ['Excess return', signedPct(bm.excess_total_return), tone(bm.excess_total_return), 'excess_return'],
-            ['Beta', ratio(bm.beta), undefined, 'beta'],
-            ['Alpha (annual)', signedPct(bm.alpha_annualized), tone(bm.alpha_annualized), 'alpha'],
-            ['Correlation', ratio(bm.correlation), undefined, 'correlation'],
-            ['Information ratio', ratio(bm.information_ratio), undefined, 'information_ratio'],
-            ['Up / down capture', `${ratio(bm.up_capture)} / ${ratio(bm.down_capture)}`, undefined, 'capture_ratios'],
+            ['Slippage & Impact Costs', 'Included in fill prices (slippage_bps)', undefined],
+            ['Broker Charges & Fees', `${cash(a.total_fees)} (Fin: ${cash(a.financing)})`, undefined, 'fees'],
+            ['Execution Time / Duration', duration(b), undefined],
           ]}
         />
-      )}
+
+        {bm.valid && (
+          <StatCard
+            title="Against the benchmark"
+            note={bm.name ? `Benchmark: ${bm.name}.` : undefined}
+            rows={[
+              ['Benchmark return', signedPct(bm.total_return), tone(bm.total_return), 'benchmark_return'],
+              ['Excess return', signedPct(bm.excess_total_return), tone(bm.excess_total_return), 'excess_return'],
+              ['Beta', ratio(bm.beta), undefined, 'beta'],
+              ['Alpha (annual)', signedPct(bm.alpha_annualized), tone(bm.alpha_annualized), 'alpha'],
+              ['Correlation', ratio(bm.correlation), undefined, 'correlation'],
+              ['Information ratio', ratio(bm.information_ratio), undefined, 'information_ratio'],
+              ['Up / down capture', `${ratio(bm.up_capture)} / ${ratio(bm.down_capture)}`, undefined, 'capture_ratios'],
+            ]}
+          />
+        )}
+      </div>
 
       {summary.instruments.length > 0 && (() => {
         const multiAsset = isMultiAsset(summary.instruments, summary.run.base_currency);
@@ -438,10 +438,10 @@ function Results({
           ? ['Instrument', 'Type', 'Currency', 'Multiplier', ...INSTRUMENT_VALUE_HEADERS]
           : ['Instrument', ...INSTRUMENT_VALUE_HEADERS];
         return (
-        <GlassCard as="section" className="overflow-hidden">
+        <GlassCard as="section" className="overflow-hidden bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15">
           <div className="border-b border-ink/[0.06] px-5 py-4">
             <h3 className="text-sm font-semibold text-ink">Per instrument</h3>
-            <p className="mt-0.5 text-xs text-ink/50">
+            <p className="mt-0.5 text-xs text-ink/65">
               Net P&amp;L = realized + unrealized − fees − borrow fees.
               {multiAsset && summary.run.base_currency && (
                 <> Values in {summary.run.base_currency}
@@ -451,11 +451,12 @@ function Results({
                   .</>
               )}
             </p>
+            <p className="mt-1 text-[11px] text-ink/55 lg:hidden">Scroll horizontally to view all columns →</p>
           </div>
           <div className="max-h-[420px] overflow-auto">
             <table className="w-full min-w-[820px] text-[12.5px]">
               <thead className="sticky top-0 bg-panel/95 backdrop-blur">
-                <tr className="text-left text-[10.5px] uppercase tracking-wider text-ink/45">
+                <tr className="text-left text-[10.5px] uppercase tracking-wider text-ink/65">
                   {instrumentHeaders.map((h, i) => (
                     <th key={h} scope="col" className={cn('px-3 py-2.5 font-medium', i === 0 || (multiAsset && i <= 2) ? 'pl-5 text-left' : 'text-right', i === instrumentHeaders.length - 1 && 'pr-5')}>
                       <HeaderLabel h={h} />
@@ -475,8 +476,8 @@ function Results({
                           <>
                             <td className="px-3 py-2 font-sans text-ink/70">
                               {r.type ?? 'equity'}
-                              {r.underlying && <span className="ml-1 text-ink/45">{r.underlying}</span>}
-                              {r.expiry != null && <span className="ml-1 text-ink/45">exp {expiryDate(r.expiry)}</span>}
+                              {r.underlying && <span className="ml-1 text-ink/65">{r.underlying}</span>}
+                              {r.expiry != null && <span className="ml-1 text-ink/65">exp {expiryDate(r.expiry)}</span>}
                             </td>
                             <td className="px-3 py-2 font-sans text-ink/70">{r.currency ?? summary.run.base_currency ?? ''}</td>
                             <td className="px-3 py-2 text-right text-ink/70">{multiplierText(r.multiplier)}</td>
@@ -509,11 +510,11 @@ function Results({
 
       {b.run_id && <ExperimentLineageCard runId={b.run_id} />}
 
-      <GlassCard as="section" className="p-5">
+      <GlassCard as="section" className="bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15 p-5">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
           <Download className="h-4 w-4 text-accent" /> Run Artifacts & Configuration
         </h3>
-        <p className="mt-0.5 text-xs text-ink/50">Stored run artifacts and backtest configuration parameters.</p>
+        <p className="mt-0.5 text-xs text-ink/65">Stored run artifacts and backtest configuration parameters.</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {b.status === 'succeeded' && b.summary && (
             <button
@@ -532,14 +533,14 @@ function Results({
               {d.file}
             </button>
           ))}
-          {!stored.size && <p className="text-[11.5px] text-ink/45">No files were stored for this run.</p>}
+          {!stored.size && <p className="text-[11.5px] text-ink/65">No files were stored for this run.</p>}
         </div>
-        <h4 className="mt-4 font-mono text-[10px] uppercase tracking-[0.16em] text-ink/40">Configuration</h4>
-        <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-[11.5px] sm:grid-cols-3 lg:grid-cols-4">
+        <h4 className="mt-4 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-ink/60">Configuration</h4>
+        <dl className="mt-2 grid grid-cols-2 gap-2 text-[11.5px] sm:grid-cols-3 lg:grid-cols-4">
           {Object.entries(summary.run.config).map(([k, v]) => (
-            <div key={k} className="flex justify-between gap-2">
-              <dt className="truncate font-mono text-ink/45">{k}</dt>
-              <dd className="num text-ink/80">{v === null ? 'none' : String(v)}</dd>
+            <div key={k} className="flex justify-between gap-2 rounded-md bg-ink/[0.025] px-2.5 py-1">
+              <dt className="truncate capitalize text-ink/70">{k.replace(/_/g, ' ')}</dt>
+              <dd className="num font-semibold text-ink">{v === null ? 'none' : String(v)}</dd>
             </div>
           ))}
         </dl>
@@ -573,15 +574,15 @@ function expiryDate(ns: number): string {
 function OptionsCard({ options }: { options: OptionsSummary }) {
   const fmt = (v: number | undefined, digits: number) => (v === undefined ? '—' : v.toFixed(digits));
   return (
-    <GlassCard as="section" className="overflow-hidden">
+    <GlassCard as="section" className="overflow-hidden bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15">
       <div className="border-b border-ink/[0.06] px-5 py-4">
         <h3 className="text-sm font-semibold text-ink">Options</h3>
-        <p className="mt-0.5 text-xs text-ink/50">Implied volatility and Greeks at each option&apos;s last price (Black-Scholes-Merton).</p>
+        <p className="mt-0.5 text-xs text-ink/65">Implied volatility and Greeks at each option&apos;s last price (Black-Scholes-Merton).</p>
       </div>
       <div className="max-h-[320px] overflow-auto">
         <table className="w-full min-w-[760px] text-[12.5px]">
           <thead className="sticky top-0 bg-panel/95 backdrop-blur">
-            <tr className="text-left text-[10.5px] uppercase tracking-wider text-ink/45">
+            <tr className="text-left text-[10.5px] uppercase tracking-wider text-ink/65">
               {['Option', 'Expiry', 'Price', 'Underlying', 'Impl. vol', 'Delta', 'Gamma', 'Vega'].map((h, i) => (
                 <th key={h} scope="col" className={cn('px-3 py-2.5 font-medium', i === 0 && 'pl-5', i >= 2 && 'text-right', i === 7 && 'pr-5')}>
                   {h}
@@ -593,7 +594,7 @@ function OptionsCard({ options }: { options: OptionsSummary }) {
             {options.options.map((o) => (
               <tr key={o.symbol} className="border-t border-ink/[0.04]">
                 <td className="py-2 pl-5 pr-3 font-sans text-ink/90">
-                  {o.symbol} <span className="text-ink/45">{o.right} {o.strike}</span>
+                  {o.symbol} <span className="text-ink/65">{o.right} {o.strike}</span>
                 </td>
                 <td className="px-3 py-2 font-sans text-ink/70">{expiryDate(o.expiry)}</td>
                 <td className="px-3 py-2 text-right text-ink/70">{fmt(o.price, 4)}</td>
@@ -618,7 +619,7 @@ function OptionsCard({ options }: { options: OptionsSummary }) {
         </div>
       )}
       {options.gaps.length > 0 && (
-        <div className="border-t border-ink/[0.06] px-5 py-3 text-xs text-ink/55">
+        <div className="border-t border-ink/[0.06] px-5 py-3 text-xs text-ink/70">
           {options.gaps.map((g) => (
             <p key={g}>{g}</p>
           ))}
@@ -632,10 +633,10 @@ function OptionsCard({ options }: { options: OptionsSummary }) {
 function BondsCard({ bonds }: { bonds: BondsSummary }) {
   const fmt = (v: number | undefined, digits: number) => (v === undefined ? '—' : v.toFixed(digits));
   return (
-    <GlassCard as="section" className="overflow-hidden">
+    <GlassCard as="section" className="overflow-hidden bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15">
       <div className="border-b border-ink/[0.06] px-5 py-4">
         <h3 className="text-sm font-semibold text-ink">Bonds</h3>
-        <p className="mt-0.5 text-xs text-ink/50">
+        <p className="mt-0.5 text-xs text-ink/65">
           Bars are {bonds.quote} prices{bonds.quote === 'clean' ? '; accrued interest is added at every fill and mark' : ''}.
           Coupons received: {cash(bonds.coupons)}. Yield and risk at each bond&apos;s last price, per 100 face.
         </p>
@@ -643,7 +644,7 @@ function BondsCard({ bonds }: { bonds: BondsSummary }) {
       <div className="max-h-[320px] overflow-auto">
         <table className="w-full min-w-[760px] text-[12.5px]">
           <thead className="sticky top-0 bg-panel/95 backdrop-blur">
-            <tr className="text-left text-[10.5px] uppercase tracking-wider text-ink/45">
+            <tr className="text-left text-[10.5px] uppercase tracking-wider text-ink/65">
               {['Bond', 'Coupon', 'Maturity', 'Clean', 'Dirty', 'Yield', 'Mod. duration', 'DV01'].map((h, i) => (
                 <th key={h} scope="col" className={cn('px-3 py-2.5 font-medium', i === 0 && 'pl-5', i >= 3 && 'text-right', i === 7 && 'pr-5')}>
                   {h}
@@ -656,7 +657,7 @@ function BondsCard({ bonds }: { bonds: BondsSummary }) {
               <tr key={b.symbol} className="border-t border-ink/[0.04]">
                 <td className="py-2 pl-5 pr-3 font-sans text-ink/90">{b.symbol}</td>
                 <td className="px-3 py-2 font-sans text-ink/70">
-                  {(b.coupon_rate * 100).toFixed(3)}% × {b.coupon_frequency}/yr <span className="text-ink/45">{b.day_count}</span>
+                  {(b.coupon_rate * 100).toFixed(3)}% × {b.coupon_frequency}/yr <span className="text-ink/65">{b.day_count}</span>
                 </td>
                 <td className="px-3 py-2 font-sans text-ink/70">{expiryDate(b.maturity)}</td>
                 <td className="px-3 py-2 text-right text-ink/70">{fmt(b.clean_price, 4)}</td>
@@ -679,7 +680,7 @@ function BondsCard({ bonds }: { bonds: BondsSummary }) {
         </div>
       )}
       {bonds.gaps.length > 0 && (
-        <div className="border-t border-ink/[0.06] px-5 py-3 text-xs text-ink/55">
+        <div className="border-t border-ink/[0.06] px-5 py-3 text-xs text-ink/70">
           {bonds.gaps.map((g) => (
             <p key={g}>{g}</p>
           ))}
@@ -694,10 +695,10 @@ function SwapsCard({ swaps }: { swaps: SwapsSummary }) {
   const fmt = (v: number | undefined, digits: number) => (v === undefined ? '—' : v.toFixed(digits));
   const pct = (v: number | undefined) => (v === undefined ? '—' : `${(v * 100).toFixed(3)}%`);
   return (
-    <GlassCard as="section" className="overflow-hidden">
+    <GlassCard as="section" className="overflow-hidden bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15">
       <div className="border-b border-ink/[0.06] px-5 py-4">
         <h3 className="text-sm font-semibold text-ink">Swaps</h3>
-        <p className="mt-0.5 text-xs text-ink/50">
+        <p className="mt-0.5 text-xs text-ink/65">
           Marked every bar from the curve known then ({swaps.curves.map((c) => `${c.name}: ${c.snapshots} snapshot${c.snapshots === 1 ? '' : 's'}`).join(', ')}).
           Prices are 100 + NPV per 100 notional to the receiver of fixed; net coupons settle on payment dates.
         </p>
@@ -705,7 +706,7 @@ function SwapsCard({ swaps }: { swaps: SwapsSummary }) {
       <div className="max-h-[320px] overflow-auto">
         <table className="w-full min-w-[760px] text-[12.5px]">
           <thead className="sticky top-0 bg-panel/95 backdrop-blur">
-            <tr className="text-left text-[10.5px] uppercase tracking-wider text-ink/45">
+            <tr className="text-left text-[10.5px] uppercase tracking-wider text-ink/65">
               {['Swap', 'Fixed', 'Maturity', 'Price', 'Par rate', 'Fixing', 'DV01', 'Net coupons'].map((h, i) => (
                 <th key={h} scope="col" className={cn('px-3 py-2.5 font-medium', i === 0 && 'pl-5', i >= 3 && 'text-right', i === 7 && 'pr-5')}>
                   {h}
@@ -717,7 +718,7 @@ function SwapsCard({ swaps }: { swaps: SwapsSummary }) {
             {swaps.swaps.map((w) => (
               <tr key={w.symbol} className="border-t border-ink/[0.04]">
                 <td className="py-2 pl-5 pr-3 font-sans text-ink/90">
-                  {w.symbol} <span className="text-ink/45">{w.curve}</span>
+                  {w.symbol} <span className="text-ink/65">{w.curve}</span>
                 </td>
                 <td className="px-3 py-2 font-sans text-ink/70">
                   {(w.fixed_rate * 100).toFixed(3)}% × {w.frequency}/yr
@@ -743,7 +744,7 @@ function SwapsCard({ swaps }: { swaps: SwapsSummary }) {
         </div>
       )}
       {swaps.gaps.length > 0 && (
-        <div className="border-t border-ink/[0.06] px-5 py-3 text-xs text-ink/55">
+        <div className="border-t border-ink/[0.06] px-5 py-3 text-xs text-ink/70">
           {swaps.gaps.map((g) => (
             <p key={g}>{g}</p>
           ))}
@@ -766,22 +767,22 @@ const ROLL_KIND_LABEL: Record<FuturesRoll['kind'], string> = {
 function FuturesCard({ futures }: { futures: FuturesSummary }) {
   const rule = futures.roll_rule;
   return (
-    <GlassCard as="section" className="overflow-hidden">
+    <GlassCard as="section" className="overflow-hidden bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15">
       <div className="border-b border-ink/[0.06] px-5 py-4">
         <h3 className="text-sm font-semibold text-ink">Futures rolls</h3>
-        <p className="mt-0.5 text-xs text-ink/50">
+        <p className="mt-0.5 text-xs text-ink/65">
           {futures.chains.length > 0 && <>{futures.chains.join(', ')}: </>}
           rolled {rule.business_days_before_expiry} business day{rule.business_days_before_expiry === 1 ? '' : 's'} before expiry
           at the open; signals use a {rule.adjust}-adjusted continuous series.
         </p>
       </div>
       {futures.rolls.length === 0 ? (
-        <p className="px-5 py-4 text-xs text-ink/55">No positions were open at a roll date.</p>
+        <p className="px-5 py-4 text-xs text-ink/70">No positions were open at a roll date.</p>
       ) : (
         <div className="max-h-[320px] overflow-auto">
           <table className="w-full min-w-[720px] text-[12.5px]">
             <thead className="sticky top-0 bg-panel/95 backdrop-blur">
-              <tr className="text-left text-[10.5px] uppercase tracking-wider text-ink/45">
+              <tr className="text-left text-[10.5px] uppercase tracking-wider text-ink/65">
                 {['Date', 'What', 'From', 'To', 'Qty', 'Closed at', 'Opened at'].map((h, i) => (
                   <th key={h} scope="col" className={cn('px-3 py-2.5 font-medium', i === 0 && 'pl-5', i >= 4 && 'text-right', i === 6 && 'pr-5')}>
                     {h}
@@ -795,7 +796,7 @@ function FuturesCard({ futures }: { futures: FuturesSummary }) {
                   <td className="py-2 pl-5 pr-3 font-sans text-ink/80">{expiryDate(e.ts_ns)}</td>
                   <td className="px-3 py-2 font-sans text-ink/80">
                     {ROLL_KIND_LABEL[e.kind]}
-                    {e.note && <div className="mt-0.5 max-w-[260px] text-[11px] text-ink/50">{e.note}</div>}
+                    {e.note && <div className="mt-0.5 max-w-[260px] text-[11px] text-ink/65">{e.note}</div>}
                   </td>
                   <td className="px-3 py-2 font-sans text-ink/80">{e.from}</td>
                   <td className="px-3 py-2 font-sans text-ink/80">{e.to ?? '—'}</td>
@@ -809,7 +810,7 @@ function FuturesCard({ futures }: { futures: FuturesSummary }) {
         </div>
       )}
       {futures.gaps.length > 0 && (
-        <div className="border-t border-ink/[0.06] px-5 py-3 text-xs text-ink/55">
+        <div className="border-t border-ink/[0.06] px-5 py-3 text-xs text-ink/70">
           {futures.gaps.map((g) => (
             <p key={g}>{g}</p>
           ))}
@@ -851,6 +852,7 @@ export function RunDetail({
   const [downloading, setDownloading] = useState<DownloadKind | null>(null);
   const [copied, setCopied] = useState(false);
   const [tearSheetOpen, setTearSheetOpen] = useState(false);
+  const [summaryCopied, setSummaryCopied] = useState(false);
   const [tearSheet, setTearSheet] = useState<TearSheetResponse | null>(null);
   const [reportsRefresh, setReportsRefresh] = useState(0);
   const [holdoutHistory, setHoldoutHistory] = useState<HoldoutEvaluationItem[]>([]);
@@ -956,8 +958,19 @@ export function RunDetail({
 
   if (!b) {
     return (
-      <GlassCard className="flex min-h-[200px] items-center justify-center p-5 text-sm text-ink/50">
-        {error ? <ErrorNote>{error}</ErrorNote> : <Spinner />}
+      <GlassCard className="flex min-h-[200px] items-center justify-center p-5 text-sm text-ink/65">
+        {error ? (
+          <ErrorNote>{error}</ErrorNote>
+        ) : (
+          <div className="w-full space-y-3 animate-pulse">
+            <div className="h-5 w-48 rounded bg-ink/[0.07]" />
+            <div className="grid grid-cols-3 gap-3">
+              <div className="h-16 rounded-lg bg-ink/[0.05]" />
+              <div className="h-16 rounded-lg bg-ink/[0.05]" />
+              <div className="h-16 rounded-lg bg-ink/[0.05]" />
+            </div>
+          </div>
+        )}
       </GlassCard>
     );
   }
@@ -967,20 +980,19 @@ export function RunDetail({
 
   return (
     <div className="space-y-5">
-      <RiskDisclaimerBanner id="backtest_hypothetical" />
-      <GlassCard as="section" data-tour="backtest-results-header" className="p-5">
+      <GlassCard as="section" data-tour="backtest-results-header" className="bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15 p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="truncate text-base font-semibold text-ink">{describeRequest(b.request, catalog)}</h2>
               <StatusBadge status={b.status} cancelling={b.cancel_requested && running} />
             </div>
-            <p className="num mt-1 text-[11.5px] text-ink/50">
+            <p className="num mt-1 text-[11.5px] text-ink/65">
               {dataset ? `${dataset.dataset_name} v${dataset.version} · Audited Dataset` : shortHash(b.request.dataset_version_id, 8)} · queued {ago(b.created_at)}
               {typeof b.request.config?.preset === 'string' && ` · ${b.request.config.preset} preset`}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               className="btn-ghost"
@@ -998,7 +1010,7 @@ export function RunDetail({
               <>
                 <button
                   type="button"
-                  className="btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10"
+                  className="btn-secondary shrink-0 whitespace-nowrap px-3 py-1.5 text-xs flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10"
                   onClick={() => b.summary && downloadBacktestOutputCsv(b, b.summary, monthly)}
                   title="Download complete backtest output metrics, trade statistics, and configuration CSV"
                 >
@@ -1007,7 +1019,7 @@ export function RunDetail({
                 </button>
                 <button
                   type="button"
-                  className="btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 text-accent border-accent/30 hover:bg-accent/10"
+                  className="btn-secondary shrink-0 whitespace-nowrap px-3 py-1.5 text-xs flex items-center gap-1.5 text-emerald-900 dark:text-emerald-400 border-emerald-900/30 hover:bg-emerald-900/10"
                   onClick={() => setTearSheetOpen(true)}
                   title="Export executive tear-sheet PDF and audit reports"
                 >
@@ -1023,7 +1035,12 @@ export function RunDetail({
                   'btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5',
                   isCompared && 'bg-accent/15 text-accent border-accent/40 font-semibold'
                 )}
-                onClick={() => onAddToCompare(b.id)}
+                onClick={() => {
+                  onAddToCompare(b.id);
+                  if (!isCompared) {
+                    document.querySelector('[data-tour="backtest-runs"]')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                  }
+                }}
                 title={isCompared ? 'Remove from comparison' : 'Add to comparison list'}
               >
                 <Scale className="h-3.5 w-3.5" />
@@ -1035,8 +1052,34 @@ export function RunDetail({
                 <Square className="h-3.5 w-3.5" /> Cancel
               </button>
             )}
+            {b.status === 'succeeded' && b.summary && (
+              <button
+                type="button"
+                className="btn-secondary shrink-0 whitespace-nowrap px-3 py-1.5 text-xs"
+                onClick={() => {
+                  const s = b.summary!;
+                  const lines = [
+                    `# ${describeRequest(b.request, catalog)}`,
+                    `Status: ${b.status} | Run ID: ${b.id}`,
+                    `- Total Return: ${signedPct(s.metrics.total_return)}`,
+                    `- CAGR: ${signedPct(s.performance.cagr)}`,
+                    `- Sharpe: ${ratio(s.metrics.sharpe)} | Sortino: ${ratio(s.performance.sortino)}`,
+                    `- Max Drawdown: ${pct(s.drawdown.max_drawdown)}`,
+                    `- Trades: ${int(s.trades.count)} (Win rate: ${pct(s.trades.win_rate)})`,
+                  ];
+                  navigator.clipboard?.writeText(lines.join('\n')).then(() => {
+                    setSummaryCopied(true);
+                    setTimeout(() => setSummaryCopied(false), 2000);
+                  });
+                }}
+                title="Copy Markdown summary of this backtest run"
+              >
+                {summaryCopied ? <Check className="h-3.5 w-3.5 text-emerald-700" /> : <Copy className="h-3.5 w-3.5" />}
+                <span>{summaryCopied ? 'Copied' : 'Copy summary'}</span>
+              </button>
+            )}
             {canRun && (
-              <button type="button" className="btn-secondary px-3 py-1.5 text-xs" onClick={() => onRerun(b.request)}>
+              <button type="button" className="btn-secondary shrink-0 whitespace-nowrap px-3 py-1.5 text-xs" onClick={() => onRerun(b.request)}>
                 <Pencil className="h-3.5 w-3.5" /> Edit and run again
               </button>
             )}
@@ -1045,7 +1088,7 @@ export function RunDetail({
 
         {running && (
           <div className="mt-4" aria-live="polite">
-            <div className="flex justify-between text-[11px] text-ink/55">
+            <div className="flex justify-between text-[11px] text-ink/70">
               <span>{b.status === 'queued' ? 'Waiting for a worker…' : b.cancel_requested ? 'Stopping at the next bar…' : 'Running on a worker'}</span>
               <span className="num">{Math.round(b.progress * 100)}%</span>
             </div>
@@ -1059,13 +1102,13 @@ export function RunDetail({
             <ErrorNote>{b.error ?? 'The backtest failed.'}</ErrorNote>
           </div>
         )}
-        {b.status === 'cancelled' && <p className="mt-4 text-[12px] text-ink/55">Cancelled before it finished; nothing was recorded.</p>}
+        {b.status === 'cancelled' && <p className="mt-4 text-[12px] text-ink/70">Cancelled before it finished; nothing was recorded.</p>}
         {error && (
           <div className="mt-4">
             <ErrorNote>{error}</ErrorNote>
           </div>
         )}
-        {b.status === 'succeeded' && !b.summary && <p className="mt-4 text-[12px] text-ink/55">Finished, but no summary was recorded.</p>}
+        {b.status === 'succeeded' && !b.summary && <p className="mt-4 text-[12px] text-ink/70">Finished, but no summary was recorded.</p>}
       </GlassCard>
 
       {b.status === 'succeeded' && b.summary && (
@@ -1081,20 +1124,20 @@ export function RunDetail({
         />
       )}
       {b.status === 'succeeded' && (
-        <GlassCard className="p-5">
+        <GlassCard className="bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15 p-5">
           <BacktestToPaperGap strategyId={b.request.strategy_version_id || b.run_id || b.id} runId={b.run_id || b.id} />
         </GlassCard>
       )}
       {b.status === 'succeeded' && b.summary && <BacktestReportPanel backtestId={backtestId} refreshKey={reportsRefresh} />}
 
       {b.status === 'succeeded' && holdoutHistory.length > 0 && (
-        <GlassCard className="p-5" aria-label="Holdout Vault History">
+        <GlassCard className="bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15 p-5" aria-label="Holdout Vault History">
           <div className="flex items-center justify-between">
             <h3 className="flex items-center gap-2 text-sm font-semibold text-accent">
               <Lock className="h-4 w-4" />
               Holdout Vault History ({holdoutHistory.length} unlock{holdoutHistory.length === 1 ? '' : 's'})
             </h3>
-            <span className="text-[11px] text-ink/50 font-sans">Audited holdout evaluations</span>
+            <span className="text-[11px] text-ink/65 font-sans">Audited holdout evaluations</span>
           </div>
           <p className="mt-1 text-xs text-ink/60">
             Audited evaluations of sealed holdouts for this strategy and dataset. Each evaluation consumes permanent budget and penalizes DSR.
@@ -1110,19 +1153,19 @@ export function RunDetail({
                 </div>
                 <div className="mt-2 grid grid-cols-2 gap-2 text-[11px] text-ink/60">
                   <div>
-                    <span className="text-[10px] uppercase text-ink/40">Holdout Sharpe</span>
+                    <span className="text-[10px] uppercase text-ink/60">Holdout Sharpe</span>
                     <p className="font-mono font-medium text-ink">
                       {typeof evalItem.metrics?.sharpe === 'number' ? evalItem.metrics.sharpe.toFixed(2) : '—'}
                     </p>
                   </div>
                   <div>
-                    <span className="text-[10px] uppercase text-ink/40">Deflated Sharpe</span>
+                    <span className="text-[10px] uppercase text-ink/60">Deflated Sharpe</span>
                     <p className="font-mono font-medium text-accent">
                       {evalItem.dsr != null ? `${(evalItem.dsr * 100).toFixed(1)}%` : '—'}
                     </p>
                   </div>
                 </div>
-                <div className="mt-2 flex items-center justify-between border-t border-ink/[0.04] pt-2 text-[10px] text-ink/45">
+                <div className="mt-2 flex items-center justify-between border-t border-ink/[0.04] pt-2 text-[10px] text-ink/65">
                   <span>Evaluated</span>
                   <span>{new Date(evalItem.evaluated_at).toLocaleDateString()}</span>
                 </div>
@@ -1170,6 +1213,7 @@ export function RunDetail({
           />
         );
       })()}
+      <RiskDisclaimerBanner id="backtest_hypothetical" />
     </div>
   );
 }

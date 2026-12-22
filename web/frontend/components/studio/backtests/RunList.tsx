@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, CheckSquare, History, RefreshCw, Scale, Square, X } from 'lucide-react';
+import { Check, CheckSquare, History, RefreshCw, Scale, Square, Trash2, X } from 'lucide-react';
 import { describeRequest, isFinishedStatus, listBacktests, type BacktestListItem, type Catalog } from '@/lib/backtests';
 import { request } from '@/lib/api';
 import type { JobStatus } from '@/lib/jobs';
@@ -14,7 +14,7 @@ export function StatusBadge({ status, cancelling }: { status: JobStatus; cancell
   const t = ({ queued: 'neutral', running: 'accent', succeeded: 'profit', failed: 'loss', cancelled: 'caution' } as const)[status];
   return (
     <Badge tone={t}>
-      {status === 'running' && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />}
+      {status === 'running' && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-900" />}
       {status}
     </Badge>
   );
@@ -119,10 +119,10 @@ export function RunList({
   };
 
   return (
-    <GlassCard as="section" data-tour="backtest-runs" className="flex max-h-[760px] flex-col overflow-hidden lg:max-h-[calc(100dvh-6rem)]">
+    <GlassCard as="section" aria-label="Backtest runs" data-tour="backtest-runs" className="flex max-h-[760px] flex-col overflow-hidden bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15 tabular-nums lg:max-h-[calc(100dvh-6rem)]">
       <div className="flex items-center justify-between border-b border-ink/[0.06] px-4 py-3">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
-          <History className="h-4 w-4 text-accent" /> Runs
+          <History className="h-4 w-4 text-emerald-900 dark:text-emerald-400" /> Runs
         </h2>
         <div className="flex items-center gap-1.5">
           <button
@@ -130,9 +130,9 @@ export function RunList({
             onClick={() => setMyRunsOnly((v) => !v)}
             aria-pressed={myRunsOnly}
             className={cn(
-              'rounded-md px-2 py-1 text-xs font-medium transition',
+              'shrink-0 whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium transition',
               myRunsOnly
-                ? 'bg-accent/15 text-accent font-semibold'
+                ? 'bg-emerald-900/15 text-emerald-900 dark:text-emerald-400 font-semibold'
                 : 'text-ink/60 hover:bg-ink/[0.04] hover:text-ink',
             )}
             title="Show only backtest runs created by your account"
@@ -145,7 +145,7 @@ export function RunList({
             className={cn(
               'flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition',
               compareMode || compareIds.length > 0
-                ? 'bg-accent/15 text-accent font-semibold'
+                ? 'bg-emerald-900/15 text-emerald-900 dark:text-emerald-400 font-semibold'
                 : 'text-ink/60 hover:bg-ink/[0.04] hover:text-ink'
             )}
             title="Toggle multi-run comparison selection"
@@ -153,7 +153,7 @@ export function RunList({
             <Scale className="h-3.5 w-3.5" />
             <span>Compare</span>
             {compareIds.length > 0 && (
-              <span className="ml-0.5 rounded-full bg-accent px-1.5 py-0.2 text-[10px] text-white">
+              <span className="ml-0.5 rounded-full bg-emerald-900 px-1.5 py-0.2 text-[10px] text-white">
                 {compareIds.length}
               </span>
             )}
@@ -161,12 +161,27 @@ export function RunList({
           <button type="button" className="btn-ghost" onClick={load} disabled={loading} aria-label="Refresh runs">
             {loading ? <Spinner className="h-3.5 w-3.5" /> : <RefreshCw className="h-3.5 w-3.5" />}
           </button>
+          <button
+            type="button"
+            className="btn-ghost text-ink/60 hover:text-rose-600 dark:hover:text-rose-400 disabled:opacity-30"
+            onClick={async () => {
+              if (items && items.length > 0 && window.confirm('Clear all runs from this workspace?')) {
+                await request('/api/v1/backtests', { method: 'DELETE' });
+                setItems([]);
+              }
+            }}
+            disabled={loading || !items || items.length === 0}
+            aria-label="Clear runs"
+            title="Clear runs"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
         </div>
       </div>
 
       {/* Comparison Action Bar when compareMode is active */}
       {compareMode && (
-        <div className="flex items-center justify-between border-b border-accent/20 bg-accent/[0.04] px-4 py-2 text-xs">
+        <div className="flex items-center justify-between border-b border-emerald-900/20 bg-emerald-900/[0.04] px-4 py-2 text-xs">
           <span className="text-ink/70">
             {compareIds.length === 0
               ? 'Select 2-4 runs to compare'
@@ -177,7 +192,7 @@ export function RunList({
               <button
                 type="button"
                 onClick={onOpenComparison}
-                className="flex items-center gap-1 rounded bg-accent px-2 py-0.5 text-[11px] font-semibold text-white transition hover:bg-accent/90"
+                className="flex items-center gap-1 rounded bg-emerald-900 px-2 py-0.5 text-[11px] font-semibold text-white transition hover:bg-emerald-900/90"
               >
                 <span>Compare</span>
                 <Check className="h-3 w-3" />
@@ -187,7 +202,7 @@ export function RunList({
               <button
                 type="button"
                 onClick={onClearComparison}
-                className="text-ink/50 hover:text-ink text-[11px]"
+                className="text-ink/65 hover:text-ink text-[11px]"
                 title="Clear selection"
               >
                 Clear
@@ -202,13 +217,31 @@ export function RunList({
           <ErrorNote>{error}</ErrorNote>
         </div>
       )}
-      <ul className="min-h-0 flex-1 overflow-y-auto overscroll-contain" aria-label="Backtests">
+      <ul
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        aria-label="Backtests"
+        onKeyDown={(e) => {
+          if (!items || items.length === 0) return;
+          if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+          e.preventDefault();
+          const idx = items.findIndex((it) => it.id === selectedId);
+          const nextIdx =
+            e.key === 'ArrowDown'
+              ? idx < items.length - 1
+                ? idx + 1
+                : 0
+              : idx > 0
+                ? idx - 1
+                : items.length - 1;
+          onSelect(items[nextIdx].id);
+        }}
+      >
         {items === null && !error && (
           <li className="flex justify-center p-6">
             <Spinner />
           </li>
         )}
-        {items?.length === 0 && <li className="p-5 text-center text-[12px] text-ink/50">No backtests yet. Run one to see it here.</li>}
+        {items?.length === 0 && <li className="p-5 text-center text-[12px] text-ink/65">No backtests yet. Run one to see it here.</li>}
         {items?.map((it) => {
           const h = it.headline;
           const selected = it.id === selectedId && !isComparing;
@@ -229,8 +262,8 @@ export function RunList({
                 aria-current={selected || undefined}
                 className={cn(
                   'w-full px-4 py-3 text-left transition flex items-start gap-2.5',
-                  selected ? 'bg-accent/[0.08]' : 'hover:bg-ink/[0.03]',
-                  isChecked && 'bg-accent/[0.05]'
+                  selected ? 'border-l-2 border-l-emerald-900 dark:border-l-emerald-400 bg-emerald-900/[0.08]' : 'hover:bg-ink/[0.03]',
+                  isChecked && 'bg-emerald-900/[0.05]'
                 )}
               >
                 {compareMode && (
@@ -240,11 +273,11 @@ export function RunList({
                     }}
                     className={cn(
                       'mt-0.5 shrink-0 transition',
-                      isEligibleForCompare ? 'cursor-pointer text-accent' : 'opacity-20 cursor-not-allowed'
+                      isEligibleForCompare ? 'cursor-pointer text-emerald-900 dark:text-emerald-400' : 'opacity-20 cursor-not-allowed'
                     )}
                   >
                     {isChecked ? (
-                      <CheckSquare className="h-4 w-4 text-accent" />
+                      <CheckSquare className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
                     ) : (
                       <Square className="h-4 w-4 text-ink/30" />
                     )}
@@ -255,7 +288,7 @@ export function RunList({
                     <span className="truncate text-[12.5px] font-medium text-ink/90">{describeRequest(it.request, catalog)}</span>
                     <StatusBadge status={it.status} cancelling={it.cancel_requested && !isFinishedStatus(it.status)} />
                   </div>
-                  <div className="num mt-1 flex items-center justify-between gap-2 text-[11px] text-ink/50">
+                  <div className="num mt-1 flex items-center justify-between gap-2 text-[11px] text-ink/65">
                     <span className="flex items-center gap-1.5">
                       <span>{ago(it.created_at)}</span>
                       <span className="rounded bg-ink/5 px-1 py-0.5 text-[9.5px] font-mono text-ink/60">
@@ -263,11 +296,13 @@ export function RunList({
                       </span>
                     </span>
                     {it.status === 'succeeded' && h ? (
-                      <span className="flex gap-2.5">
+                      <span className="flex flex-wrap justify-end gap-x-2 gap-y-0.5">
                         <span className={cn(tone(h.total_return) === 'profit' ? 'text-profit' : tone(h.total_return) === 'loss' ? 'text-loss' : '')}>{signedPct(h.total_return)}</span>
                         <span>SR {ratio(h.sharpe)}</span>
                         <span>DD {pct(h.max_drawdown, 1)}</span>
                       </span>
+                    ) : it.status === 'succeeded' ? (
+                      <span className="text-ink/50">—</span>
                     ) : it.status === 'running' ? (
                       <span>{Math.round(it.progress * 100)}%</span>
                     ) : it.status === 'failed' ? (

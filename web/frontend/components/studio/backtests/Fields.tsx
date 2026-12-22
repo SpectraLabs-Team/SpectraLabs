@@ -11,7 +11,7 @@ export function Field({ label, hint, error, changed, children, className }: { la
     <label className={cn('block min-w-0', className)}>
       <span className="mb-1 flex items-center gap-1.5 text-[11.5px] font-medium text-ink/60">
         <span className="truncate font-mono">{label}</span>
-        {changed && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" title="Changed from the preset" />}
+        {changed && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-900" title="Changed from the preset" />}
       </span>
       {children}
       {error ? (
@@ -19,7 +19,7 @@ export function Field({ label, hint, error, changed, children, className }: { la
           {error}
         </span>
       ) : hint ? (
-        <span className="mt-1 block text-[10.5px] leading-4 text-ink/45">{hint}</span>
+        <span className="mt-1 block text-[10.5px] leading-4 text-ink/65">{hint}</span>
       ) : null}
     </label>
   );
@@ -69,7 +69,7 @@ export function Toggle({ checked, onChange, label, disabled }: { checked: boolea
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={cn('relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition', checked ? 'border-accent/50 bg-accent/80' : 'border-ink/15 bg-ink/10', disabled && 'opacity-50')}
+      className={cn('relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition', checked ? 'border-emerald-900/50 bg-emerald-900/80' : 'border-ink/15 bg-ink/10', disabled && 'opacity-50')}
     >
       <span className={cn('inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform', checked ? 'translate-x-[18px]' : 'translate-x-[3px]')} />
     </button>
@@ -78,7 +78,7 @@ export function Toggle({ checked, onChange, label, disabled }: { checked: boolea
 
 /** Inputs for a strategy's parameters. `prefix` is the error-key prefix (e.g. "params." or "strategies[1].params."). */
 export function ParamFields({ strategy, values, onChange, errors, prefix, disabled }: { strategy: BuiltinStrategy; values: ParamValues; onChange: (v: ParamValues) => void; errors: Record<string, string>; prefix: string; disabled?: boolean }) {
-  if (!strategy.params.length) return <p className="text-[11.5px] text-ink/45">This strategy has no parameters.</p>;
+  if (!strategy.params.length) return <p className="text-[11.5px] text-ink/65">This strategy has no parameters.</p>;
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       {strategy.params.map((p) => {
@@ -157,7 +157,7 @@ export function ConfigFields({ schema, base, overrides, onChange, errors, disabl
         if (!fields.length) return null;
         return (
           <fieldset key={g.title}>
-            <legend className="mb-2 font-mono text-[10px] uppercase tracking-[0.16em] text-ink/40">{g.title}</legend>
+            <legend className="mb-2 font-mono text-[10px] uppercase tracking-[0.16em] text-ink/60">{g.title}</legend>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {fields.map((name) => {
                 const f = schema.properties[name];
@@ -179,7 +179,7 @@ export function ConfigFields({ schema, base, overrides, onChange, errors, disabl
                     <Field key={name} label={name} hint={f.description} error={err} changed={changed}>
                       <div className="flex items-center gap-2">
                         <NumberInput ariaLabel={name} value={off ? undefined : (value as number)} disabled={disabled || off} invalid={Boolean(err)} onChange={(n) => set(name, n)} />
-                        <span className="flex shrink-0 items-center gap-1.5 text-[11px] text-ink/55">
+                        <span className="flex shrink-0 items-center gap-1.5 text-[11px] text-ink/70">
                           <Toggle label={`${name}: no limit`} checked={off} disabled={disabled} onChange={(b) => set(name, b ? null : typeof base[name] === 'number' ? base[name] : 1)} />
                           no limit
                         </span>

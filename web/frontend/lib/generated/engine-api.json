@@ -268,7 +268,6 @@
         "tags": [
           "backtests"
         ],
-        "summary": "The workspace's backtests, newest first, with headline numbers once finished.",
         "operationId": "list_backtests",
         "parameters": [
           {

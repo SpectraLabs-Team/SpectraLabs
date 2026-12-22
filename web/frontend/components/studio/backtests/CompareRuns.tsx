@@ -259,7 +259,7 @@ export function CompareRuns({ runIds, catalog, onSelectRun, onRemoveRun, onClose
       <GlassCard as="section" className="p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/10 text-accent">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-900/10 text-emerald-900 dark:text-emerald-400">
               <Scale className="h-5 w-5" />
             </div>
             <div>
@@ -267,7 +267,7 @@ export function CompareRuns({ runIds, catalog, onSelectRun, onRemoveRun, onClose
                 <h2 className="text-base font-semibold text-ink">Multi-Backtest Comparison</h2>
                 <Badge tone="accent">{validRuns.length} Runs</Badge>
               </div>
-              <p className="mt-0.5 text-xs text-ink/50">
+              <p className="mt-0.5 text-xs text-ink/65">
                 Compare performance metrics, risk characteristics, and equity trajectories side-by-side.
               </p>
             </div>
@@ -278,7 +278,7 @@ export function CompareRuns({ runIds, catalog, onSelectRun, onRemoveRun, onClose
               type="button"
               onClick={() => setTearSheetOpen(true)}
               disabled={validRuns.length === 0}
-              className="btn-secondary px-3 py-1.5 text-xs text-accent border-accent/30 hover:bg-accent/10"
+              className="btn-secondary px-3 py-1.5 text-xs text-emerald-900 dark:text-emerald-400 border-emerald-900/30 hover:bg-emerald-900/10"
               title="Export comparative analysis tear-sheet and PDF report"
             >
               <FileText className="h-3.5 w-3.5" /> Tear-Sheet & PDF
@@ -337,7 +337,7 @@ export function CompareRuns({ runIds, catalog, onSelectRun, onRemoveRun, onClose
                   <button
                     type="button"
                     onClick={() => onSelectRun(r.backtest.id)}
-                    className="rounded p-0.5 text-ink/40 hover:bg-ink/10 hover:text-ink"
+                    className="rounded p-0.5 text-ink/60 hover:bg-ink/10 hover:text-ink"
                     title="Focus single run"
                   >
                     <Eye className="h-3 w-3" />
@@ -345,7 +345,7 @@ export function CompareRuns({ runIds, catalog, onSelectRun, onRemoveRun, onClose
                   <button
                     type="button"
                     onClick={() => onRemoveRun(r.backtest.id)}
-                    className="rounded p-0.5 text-ink/40 hover:bg-ink/10 hover:text-loss"
+                    className="rounded p-0.5 text-ink/60 hover:bg-ink/10 hover:text-loss"
                     title="Remove from comparison"
                   >
                     <X className="h-3 w-3" />
@@ -377,14 +377,14 @@ export function CompareRuns({ runIds, catalog, onSelectRun, onRemoveRun, onClose
           </GlassCard>
 
           {/* Best Sharpe */}
-          <GlassCard className="p-4 border border-accent/20 bg-accent/[0.02]">
+          <GlassCard className="p-4 border border-emerald-900/20 bg-emerald-900/[0.02]">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-accent">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-900 dark:text-emerald-400">
                 Best Sharpe Ratio
               </span>
-              <Zap className="h-4 w-4 text-accent" />
+              <Zap className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
             </div>
-            <p className="mt-2 text-xl font-bold font-mono text-accent">
+            <p className="mt-2 text-xl font-bold font-mono text-emerald-900 dark:text-emerald-400">
               {ratio(champions.bestSharpe.backtest.summary?.metrics.sharpe)}
             </p>
             <p className="mt-1 truncate text-xs text-ink/60 font-medium">
@@ -431,7 +431,8 @@ export function CompareRuns({ runIds, catalog, onSelectRun, onRemoveRun, onClose
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
             <h3 className="text-sm font-semibold text-ink">Comparative Equity Curves</h3>
-            <p className="text-xs text-ink/50">
+            <p className="text-[11px] text-ink/60">Normalized % or Absolute $ — note that large return differences (e.g. +800% vs +5%) compress smaller curves.</p>
+            <p className="text-xs text-ink/65">
               {chartMode === 'normalized'
                 ? 'Normalized percentage return (%) starting from zero base.'
                 : 'Absolute account equity value ($ USD) over historical period.'}
@@ -444,7 +445,7 @@ export function CompareRuns({ runIds, catalog, onSelectRun, onRemoveRun, onClose
               onClick={() => setChartMode('normalized')}
               className={cn(
                 'rounded-md px-2.5 py-1 font-medium transition',
-                chartMode === 'normalized' ? 'bg-accent/15 text-accent font-semibold' : 'text-ink/60 hover:text-ink'
+                chartMode === 'normalized' ? 'bg-emerald-900/15 text-emerald-900 dark:text-emerald-400 font-semibold' : 'text-ink/60 hover:text-ink'
               )}
             >
               Normalized Return %
@@ -454,7 +455,7 @@ export function CompareRuns({ runIds, catalog, onSelectRun, onRemoveRun, onClose
               onClick={() => setChartMode('absolute')}
               className={cn(
                 'rounded-md px-2.5 py-1 font-medium transition',
-                chartMode === 'absolute' ? 'bg-accent/15 text-accent font-semibold' : 'text-ink/60 hover:text-ink'
+                chartMode === 'absolute' ? 'bg-emerald-900/15 text-emerald-900 dark:text-emerald-400 font-semibold' : 'text-ink/60 hover:text-ink'
               )}
             >
               Absolute Equity $
@@ -467,7 +468,7 @@ export function CompareRuns({ runIds, catalog, onSelectRun, onRemoveRun, onClose
             <Spinner />
           </div>
         ) : chartRows.length === 0 ? (
-          <div className="flex h-[260px] items-center justify-center text-xs text-ink/40">
+          <div className="flex h-[260px] items-center justify-center text-xs text-ink/60">
             No equity series available for the selected backtests.
           </div>
         ) : (
@@ -537,7 +538,7 @@ export function CompareRuns({ runIds, catalog, onSelectRun, onRemoveRun, onClose
       <GlassCard as="section" className="overflow-hidden">
         <div className="border-b border-ink/[0.06] px-5 py-4">
           <h3 className="text-sm font-semibold text-ink">Institutional Performance Comparison</h3>
-          <p className="mt-0.5 text-xs text-ink/50">
+          <p className="mt-0.5 text-xs text-ink/65">
             Side-by-side scorecard across return, risk, trade execution, and portfolio statistics.
           </p>
         </div>
@@ -545,7 +546,7 @@ export function CompareRuns({ runIds, catalog, onSelectRun, onRemoveRun, onClose
         <div className="overflow-x-auto">
           <table className="w-full text-left font-mono text-xs">
             <thead>
-              <tr className="border-b border-ink/10 bg-ink/[0.02] text-[11px] text-ink/50">
+              <tr className="border-b border-ink/10 bg-ink/[0.02] text-[11px] text-ink/65">
                 <th className="py-3 px-4 font-semibold uppercase tracking-wider">Metric</th>
                 {validRuns.map((r, i) => (
                   <th key={r.backtest.id} className="py-3 px-4 text-right">
@@ -558,7 +559,7 @@ export function CompareRuns({ runIds, catalog, onSelectRun, onRemoveRun, onClose
                   </th>
                 ))}
                 {validRuns.length === 2 && (
-                  <th className="py-3 px-4 text-right text-accent font-semibold">
+                  <th className="py-3 px-4 text-right text-emerald-900 dark:text-emerald-400 font-semibold">
                     Delta (#1 vs #2)
                   </th>
                 )}
@@ -569,7 +570,7 @@ export function CompareRuns({ runIds, catalog, onSelectRun, onRemoveRun, onClose
               <tr className="bg-ink/[0.015]">
                 <td
                   colSpan={validRuns.length + (validRuns.length === 2 ? 2 : 1)}
-                  className="py-1.5 px-4 text-[10px] font-bold uppercase tracking-wider text-ink/40"
+                  className="py-1.5 px-4 text-[10px] font-bold uppercase tracking-wider text-ink/60"
                 >
                   Return & Growth
                 </td>
@@ -647,7 +648,7 @@ export function CompareRuns({ runIds, catalog, onSelectRun, onRemoveRun, onClose
               <tr className="bg-ink/[0.015]">
                 <td
                   colSpan={validRuns.length + (validRuns.length === 2 ? 2 : 1)}
-                  className="py-1.5 px-4 text-[10px] font-bold uppercase tracking-wider text-ink/40"
+                  className="py-1.5 px-4 text-[10px] font-bold uppercase tracking-wider text-ink/60"
                 >
                   Risk-Adjusted Efficiency
                 </td>
@@ -660,7 +661,7 @@ export function CompareRuns({ runIds, catalog, onSelectRun, onRemoveRun, onClose
                   </td>
                 ))}
                 {validRuns.length === 2 && (
-                  <td className="py-2.5 px-4 text-right font-semibold text-accent">
+                  <td className="py-2.5 px-4 text-right font-semibold text-emerald-900 dark:text-emerald-400">
                     {(
                       (validRuns[0].backtest.summary?.metrics.sharpe ?? 0) -
                       (validRuns[1].backtest.summary?.metrics.sharpe ?? 0)
@@ -707,7 +708,7 @@ export function CompareRuns({ runIds, catalog, onSelectRun, onRemoveRun, onClose
               <tr className="bg-ink/[0.015]">
                 <td
                   colSpan={validRuns.length + (validRuns.length === 2 ? 2 : 1)}
-                  className="py-1.5 px-4 text-[10px] font-bold uppercase tracking-wider text-ink/40"
+                  className="py-1.5 px-4 text-[10px] font-bold uppercase tracking-wider text-ink/60"
                 >
                   Risk & Tail Statistics
                 </td>
@@ -765,7 +766,7 @@ export function CompareRuns({ runIds, catalog, onSelectRun, onRemoveRun, onClose
               <tr className="bg-ink/[0.015]">
                 <td
                   colSpan={validRuns.length + (validRuns.length === 2 ? 2 : 1)}
-                  className="py-1.5 px-4 text-[10px] font-bold uppercase tracking-wider text-ink/40"
+                  className="py-1.5 px-4 text-[10px] font-bold uppercase tracking-wider text-ink/60"
                 >
                   Trade Execution & Fees
                 </td>
@@ -827,15 +828,16 @@ export function CompareRuns({ runIds, catalog, onSelectRun, onRemoveRun, onClose
                     ${cash(r.backtest.summary?.activity.total_fees)}
                   </td>
                 ))}
-                {validRuns.length === 2 && (
-                  <td className="py-2.5 px-4 text-right text-ink/60">
-                    $
-                    {cash(
-                      Number(validRuns[0].backtest.summary?.activity.total_fees ?? 0) -
-                        Number(validRuns[1].backtest.summary?.activity.total_fees ?? 0)
-                    )}
-                  </td>
-                )}
+                {validRuns.length === 2 && (() => {
+                  const feeDiff =
+                    Number(validRuns[0].backtest.summary?.activity.total_fees ?? 0) -
+                    Number(validRuns[1].backtest.summary?.activity.total_fees ?? 0);
+                  return (
+                    <td className="py-2.5 px-4 text-right text-ink/60">
+                      {feeDiff < 0 ? `-$${cash(Math.abs(feeDiff))}` : `$${cash(feeDiff)}`}
+                    </td>
+                  );
+                })()}
               </tr>
             </tbody>
           </table>
@@ -848,9 +850,9 @@ export function CompareRuns({ runIds, catalog, onSelectRun, onRemoveRun, onClose
           <div className="border-b border-ink/[0.06] px-5 py-4 flex items-center justify-between">
             <div>
               <h3 className="text-sm font-semibold text-ink flex items-center gap-2">
-                <SlidersHorizontal className="h-4 w-4 text-accent" /> Strategy Parameters Matrix
+                <SlidersHorizontal className="h-4 w-4 text-emerald-900 dark:text-emerald-400" /> Strategy Parameters Matrix
               </h3>
-              <p className="mt-0.5 text-xs text-ink/50">
+              <p className="mt-0.5 text-xs text-ink/65">
                 Input variables across configurations. Varied parameters are highlighted with a Diff tag.
               </p>
             </div>
@@ -859,7 +861,7 @@ export function CompareRuns({ runIds, catalog, onSelectRun, onRemoveRun, onClose
           <div className="overflow-x-auto">
             <table className="w-full text-left font-mono text-xs">
               <thead>
-                <tr className="border-b border-ink/10 bg-ink/[0.02] text-[11px] text-ink/50">
+                <tr className="border-b border-ink/10 bg-ink/[0.02] text-[11px] text-ink/65">
                   <th className="py-3 px-4 font-semibold uppercase tracking-wider">Parameter</th>
                   {validRuns.map((r, i) => (
                     <th key={r.backtest.id} className="py-3 px-4 text-right">
@@ -920,7 +922,7 @@ export function CompareRuns({ runIds, catalog, onSelectRun, onRemoveRun, onClose
                 <p className="mt-1 text-xs text-ink/60 font-medium truncate">
                   {describeRequest(r.backtest.request, catalog)}
                 </p>
-                <p className="mt-0.5 text-[11px] font-mono text-ink/40">
+                <p className="mt-0.5 text-[11px] font-mono text-ink/60">
                   ID: {r.backtest.id.slice(0, 8)}
                 </p>
               </div>

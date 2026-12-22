@@ -872,6 +872,21 @@ pub(crate) async fn backtest_monthly_returns(
 }
 
 /// The workspace's backtests, newest first, with headline numbers once finished.
+pub(crate) async fn clear_backtests(
+    State(st): State<AppState>,
+    Extension(id): Extension<Identity>,
+) -> Response {
+    let (pool, ws) = match context(&st, &id) {
+        Ok(c) => c,
+        Err(r) => return r,
+    };
+    if let Err(e) = sqlx::query("DELETE FROM backtests WHERE workspace_id = $1").bind(ws).execute(&pool).await
+    {
+        return error_response(500, format!("Failed to clear backtests: {e}"));
+    }
+    axum::http::StatusCode::NO_CONTENT.into_response()
+}
+
 #[utoipa::path(get, path = "/api/v1/backtests", tag = "backtests",
     params(
         ("status" = Option<String>, Query, description = "queued, running, succeeded, failed or cancelled"),

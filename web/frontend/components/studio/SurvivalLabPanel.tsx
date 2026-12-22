@@ -209,13 +209,13 @@ export function SurvivalLabPanel({ runId, enabled, strategy, params, datasetId }
   };
 
   return (
-    <section className="mt-6 rounded-2xl border border-accent/20 bg-accent/[0.025] p-4 sm:p-5" aria-label="Strategy Survival Lab">
+    <section className="mt-6 rounded-2xl border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel p-4 sm:p-5 shadow-sm" aria-label="Strategy Survival Lab">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="flex items-center gap-2 text-sm font-semibold text-ink"><ShieldAlert className="h-4 w-4 text-accent" />Strategy Survival Lab</h3>
+          <h3 className="flex items-center gap-2 text-sm font-semibold text-ink"><ShieldAlert className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />Strategy Survival Lab</h3>
           <p className="mt-1 text-xs text-ink/50">Stress-test this run across nine independent checks. No combined score.</p>
         </div>
-        <button type="button" disabled={!enabled || busy} onClick={() => void runLab()} className="btn-primary inline-flex items-center gap-2 text-xs">
+        <button type="button" disabled={!enabled || busy} onClick={() => void runLab()} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-900 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-800 transition disabled:opacity-45 inline-flex items-center gap-2 text-xs">
           {busy ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <ArrowRight className="h-3.5 w-3.5" />}
           {busy ? `Running · ${Math.round((progress?.progress ?? 0) * 100)}%` : 'Stress-test this run'}
         </button>
@@ -234,7 +234,7 @@ export function SurvivalLabPanel({ runId, enabled, strategy, params, datasetId }
       </div>}
       <div className="mt-3 flex flex-wrap items-end gap-2">
         <label className="min-w-48 flex-1 text-[10px] uppercase tracking-wider text-ink/45">Configuration preset
-          <select value={presetId} onChange={(e) => setPresetId(e.target.value)} className="input mt-1 block w-full text-xs">
+          <select value={presetId} onChange={(e) => setPresetId(e.target.value)} className="input mt-1 h-[34px] w-full py-1.5 text-xs">
             {presets.map((item) => <option key={item.id ?? `builtin:${item.name}`} value={item.id ?? `builtin:${item.name}`}>{item.name}{item.source === 'workspace' ? ' · workspace' : ''}</option>)}
           </select>
         </label>

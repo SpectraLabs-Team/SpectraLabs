@@ -19,7 +19,7 @@ export function EquityChart({ series, start, height = 260 }: { series: Series | 
   const cc = chartColors(useTheme().theme);
   const rows = useRows(series);
   const s = span(rows);
-  if (!rows.length) return <div style={{ height }} className="flex items-center justify-center text-xs text-ink/45">No equity series.</div>;
+  if (!rows.length) return <div style={{ height }} className="flex items-center justify-center text-xs text-ink/65">No equity series.</div>;
   const firstVal = rows[0].v;
   const lastVal = rows[rows.length - 1].v;
   const summaryText = `Equity curve across ${rows.length} points from ${compactCash(firstVal)} to ${compactCash(lastVal)}.`;
@@ -51,7 +51,7 @@ export function DrawdownChart({ series, height = 150 }: { series: Series | null;
   const cc = chartColors(useTheme().theme);
   const rows = useRows(series).map((r) => ({ t: r.t, v: -r.v }));
   const s = span(rows);
-  if (!rows.length) return <div style={{ height }} className="flex items-center justify-center text-xs text-ink/45">No drawdown series.</div>;
+  if (!rows.length) return <div style={{ height }} className="flex items-center justify-center text-xs text-ink/65">No drawdown series.</div>;
   const minDd = Math.min(...rows.map((r) => r.v));
   const ddText = `Drawdown chart across ${rows.length} points; maximum drawdown ${pct(minDd)}.`;
   return (

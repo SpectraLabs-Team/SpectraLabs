@@ -110,7 +110,7 @@ export function MonthlyHeatmap({ months, className }: MonthlyHeatmapProps) {
 
   if (!months || months.length === 0 || rows.length === 0) {
     return (
-      <div className={cn('flex h-32 items-center justify-center rounded-xl border border-ink/[0.06] bg-ink/[0.01] text-xs text-ink/45', className)}>
+      <div className={cn('flex h-32 items-center justify-center rounded-xl border border-ink/[0.06] bg-ink/[0.01] text-xs text-ink/65', className)}>
         No monthly returns available for this run.
       </div>
     );
@@ -121,7 +121,7 @@ export function MonthlyHeatmap({ months, className }: MonthlyHeatmapProps) {
       <div className="w-full overflow-x-auto">
         <table className="w-full min-w-[720px] border-collapse text-center text-xs">
           <thead>
-            <tr className="border-b border-ink/[0.06] text-[10.5px] uppercase tracking-wider text-ink/50">
+            <tr className="border-b border-ink/[0.06] text-[10.5px] uppercase tracking-wider text-ink/65">
               <th className="py-2 pl-3 pr-2 text-left font-medium">Year</th>
               {MONTH_NAMES.map((m) => (
                 <th key={m} className="px-1.5 py-2 font-medium">
@@ -190,7 +190,7 @@ export function MonthlyHeatmap({ months, className }: MonthlyHeatmapProps) {
         </table>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-ink/50">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-ink/65">
         <div className="flex items-center gap-1.5 font-mono text-[10.5px]">
           <span className="h-2 w-2 rounded-full bg-loss" />
           <span>Loss</span>
@@ -202,7 +202,7 @@ export function MonthlyHeatmap({ months, className }: MonthlyHeatmapProps) {
           <span>Profit</span>
         </div>
         {hasPartial && (
-          <div className="text-[10.5px] text-ink/45">
+          <div className="text-[10.5px] text-ink/65">
             <span className="font-mono font-bold text-accent">*</span> Partial calendar month
           </div>
         )}

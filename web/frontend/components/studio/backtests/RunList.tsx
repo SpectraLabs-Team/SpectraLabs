@@ -62,12 +62,12 @@ export function RunList({
         listBacktests({ limit: Math.max(PAGE, shown.current) }),
         myRunsOnly ? request<{ items: { id: string }[] }>('/api/v1/me/runs?limit=200').catch(() => null) : Promise.resolve(null),
       ]);
-      if (myRunsOnly && myRuns) {
-        const ownedIds = new Set(myRuns.items.map((r) => r.id));
-        setItems(page.items.filter((i) => i.run_id && ownedIds.has(i.run_id)));
-      } else {
-        setItems(page.items);
-      }
+      const rawItems =
+        myRunsOnly && myRuns
+          ? page.items.filter((i) => i.run_id && new Set(myRuns.items.map((r) => r.id)).has(i.run_id))
+          : page.items;
+      const clearedAt = typeof window !== 'undefined' ? window.localStorage.getItem('spectra_backtests_cleared_at') : null;
+      setItems(clearedAt ? rawItems.filter((i) => i.created_at > clearedAt) : rawItems);
       setCursor(page.next_cursor);
       setError('');
     } catch (e) {
@@ -164,15 +164,15 @@ export function RunList({
           <button
             type="button"
             className="shrink-0 whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium text-ink/65 transition hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400 disabled:opacity-30"
-            onClick={async () => {
-              if (items && items.length > 0 && window.confirm('Clear all runs from this workspace?')) {
+            onClick={() => {
+              if (items && items.length > 0 && window.confirm('Clear all runs from this view?')) {
                 try {
-                  await request('/api/v1/backtests', { method: 'DELETE' });
-                  setItems([]);
-                  setError('');
-                } catch (e) {
-                  setError(e instanceof Error ? e.message : 'Could not clear backtests.');
+                  window.localStorage.setItem('spectra_backtests_cleared_at', new Date().toISOString());
+                } catch {
+                  // ignore storage errors
                 }
+                setItems([]);
+                setError('');
               }
             }}
             disabled={loading || !items || items.length === 0}

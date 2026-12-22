@@ -147,7 +147,7 @@ export function CommonStrategiesModal({
                       className={`flex w-full flex-col items-start rounded-xl border p-3 text-left transition ${
                         isSelected
                           ? 'border-emerald-900 bg-emerald-50/70 dark:bg-emerald-950/40 ring-1 ring-emerald-900/30 shadow-sm'
-                          : 'border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-panel/60 hover:border-emerald-900/30 hover:bg-ink/[0.02]'
+                          : 'border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-panel/60 shadow-sm hover:border-emerald-900/30 hover:bg-ink/[0.02]'
                       }`}
                     >
                       <div className="flex w-full items-center justify-between gap-2">
@@ -254,7 +254,7 @@ export function CommonStrategiesModal({
 
               {/* Interactive Parameter Sliders (SEBI Mandatory Customization) */}
               {selected.parameterSchema && selected.parameterSchema.length > 0 && (
-                <div className="mt-3 rounded-xl border border-ink/10 bg-canvas/40 p-3">
+                <div className="mt-3 rounded-xl border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel p-3 shadow-sm">
                   <div className="mb-2 flex items-center justify-between">
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-ink/80">
                       <Sliders className="h-3.5 w-3.5 text-emerald-900 dark:text-emerald-400" />

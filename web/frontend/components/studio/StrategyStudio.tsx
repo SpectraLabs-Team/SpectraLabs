@@ -559,7 +559,7 @@ export function StrategyStudio() {
                     const found = strategies.find((s) => s.id === e.target.value);
                     if (found) setSelectedStrategy(found);
                   }}
-                  className="rounded-lg border border-ink/15 bg-white/70 px-3 py-1.5 text-base font-semibold text-ink shadow-sm dark:bg-ink/5"
+                  className="max-w-full truncate rounded-lg border border-ink/15 bg-white dark:bg-panel px-3 py-1.5 text-base font-semibold text-ink shadow-sm"
                 >
                   {strategies.length === 0 ? (
                     <option value="" disabled>No strategies found</option>

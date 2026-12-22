@@ -19,7 +19,7 @@ export function ActivityTracker() {
     const onInput = () => {
       lastInput.current = Date.now();
     };
-    const events = ['pointerdown', 'keydown', 'scroll', 'touchstart'] as const;
+    const events = ['pointerdown', 'mousemove', 'keydown', 'scroll', 'touchstart'] as const;
     events.forEach((e) => window.addEventListener(e, onInput, { passive: true }));
     const beat = () => {
       const active = isActive({ visible: document.visibilityState === 'visible', lastInputAt: lastInput.current, now: Date.now() });
@@ -32,9 +32,19 @@ export function ActivityTracker() {
         keepalive: true,
       }).catch(() => undefined);
     };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        lastInput.current = Date.now();
+        beat();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    // Record an initial anchor heartbeat immediately on mount so the very next 60s beat credits full active time.
+    beat();
     const timer = window.setInterval(beat, HEARTBEAT_MS);
     return () => {
       window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
       events.forEach((e) => window.removeEventListener(e, onInput));
     };
   }, [user]);

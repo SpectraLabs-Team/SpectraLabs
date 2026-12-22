@@ -78,6 +78,11 @@ interface RawGeminiResponse {
 
 const FALLBACK_MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-helium'];
 
+/** Fast Gemini 2.5 Flash models support disabling thinking tokens for sub-2s chat responses. */
+function supportsZeroThinkingBudget(model: string): boolean {
+  return model === 'gemini-2.5-flash' || model === 'gemini-2.5-flash-lite';
+}
+
 export async function callGemini(options: GeminiCallOptions): Promise<GeminiCallResult> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
@@ -85,31 +90,46 @@ export async function callGemini(options: GeminiCallOptions): Promise<GeminiCall
   }
 
   const primaryModel = getGeminiModel();
-  const timeoutMs = options.timeoutMs ?? 15_000;
+  const totalBudgetMs = Math.max(options.timeoutMs ?? 24_000, 12_000);
+  const deadline = Date.now() + totalBudgetMs;
   const candidateModels = [
     primaryModel,
     ...FALLBACK_MODELS.filter((m) => m !== primaryModel),
   ];
 
-  const baseBody: Record<string, unknown> = {
-    contents: options.contents,
-    generationConfig: {
-      temperature: options.temperature ?? 0.4,
-      maxOutputTokens: Math.max(options.maxOutputTokens ?? 2048, 2048),
-      ...(options.responseMimeType ? { responseMimeType: options.responseMimeType } : {}),
-    },
+  const baseGenerationConfig: Record<string, unknown> = {
+    temperature: options.temperature ?? 0.4,
+    maxOutputTokens: Math.max(options.maxOutputTokens ?? 2048, 2048),
+    ...(options.responseMimeType ? { responseMimeType: options.responseMimeType } : {}),
   };
 
-  if (options.systemInstruction) {
-    baseBody.systemInstruction = {
-      parts: [{ text: options.systemInstruction }],
-    };
-  }
-
   const doRequest = async (model: string, includeSearch: boolean): Promise<GeminiCallResult> => {
+    const remaining = deadline - Date.now();
+    if (remaining < 1_000) {
+      throw new GeminiError('Gemini request timed out. Please try again.', 'timeout', 504);
+    }
+    // Fail fast on slow google_search grounding so we still have budget for the non-search fallback.
+    const attemptTimeoutMs = includeSearch
+      ? Math.min(8_000, remaining)
+      : Math.min(12_000, remaining);
+
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    const reqBody: Record<string, unknown> = { ...baseBody };
+    const timer = setTimeout(() => controller.abort(), attemptTimeoutMs);
+    const generationConfig: Record<string, unknown> = {
+      ...baseGenerationConfig,
+      ...(supportsZeroThinkingBudget(model) && !options.responseMimeType
+        ? { thinkingConfig: { thinkingBudget: 0 } }
+        : {}),
+    };
+    const reqBody: Record<string, unknown> = {
+      contents: options.contents,
+      generationConfig,
+    };
+    if (options.systemInstruction) {
+      reqBody.systemInstruction = {
+        parts: [{ text: options.systemInstruction }],
+      };
+    }
     if (includeSearch) {
       reqBody.tools = [{ google_search: {} }];
     }
@@ -179,6 +199,7 @@ export async function callGemini(options: GeminiCallOptions): Promise<GeminiCall
 
   let lastError: GeminiError | null = null;
   for (const model of candidateModels) {
+    if (deadline - Date.now() < 1_000) break;
     try {
       return await doRequest(model, Boolean(options.useGoogleSearch));
     } catch (err) {
@@ -186,10 +207,10 @@ export async function callGemini(options: GeminiCallOptions): Promise<GeminiCall
       lastError = gErr;
       // Do not retry other models on auth failure (invalid API key).
       if (gErr.status === 401) throw gErr;
-      // Retry the same model without google_search grounding if it failed upstream.
-      if (options.useGoogleSearch && gErr.code === 'upstream_error') {
+      // Retry the same model without google_search grounding on ANY non-auth failure (including timeout & empty response).
+      if (options.useGoogleSearch && deadline - Date.now() >= 1_000) {
         try {
-          console.warn(`[gemini] ${model} failed with google_search (${gErr.message}); retrying without search.`);
+          console.warn(`[gemini] ${model} failed with google_search (${gErr.code}: ${gErr.message}); retrying without search.`);
           return await doRequest(model, false);
         } catch (retryErr) {
           const rErr = retryErr instanceof GeminiError ? retryErr : new GeminiError('Unable to reach Gemini service.', 'upstream_error', 502);

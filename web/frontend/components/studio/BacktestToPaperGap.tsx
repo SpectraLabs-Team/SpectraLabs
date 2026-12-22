@@ -296,7 +296,7 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-lg font-semibold text-ink">Backtest-to-Paper Gap Analysis</h2>
             {readOnly && (
               <Badge tone="neutral" className="text-[10px]">
@@ -308,7 +308,7 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
             Compare trade fills, slippage, price drift and P&L between paper execution and backtests.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={loadReports}
@@ -427,7 +427,7 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
       {showConfig && !readOnly && (
         <GlassCard className="p-4 border border-accent/20 bg-accent/[0.02]">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <SlidersHorizontal className="h-4 w-4 text-accent" />
               <h3 className="text-xs font-semibold text-ink">Execution Verification Tolerances</h3>
             </div>
@@ -436,7 +436,7 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
           <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
               <label className="block text-[11px] text-ink/60 mb-1">Max Slippage Drift (bps)</label>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <input
                   type="number"
                   min="1"
@@ -451,7 +451,7 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
             </div>
             <div>
               <label className="block text-[11px] text-ink/60 mb-1">Max Tracking Error (%)</label>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <input
                   type="number"
                   min="0.5"
@@ -466,7 +466,7 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
             </div>
             <div>
               <label className="block text-[11px] text-ink/60 mb-1">Min Fill Ratio (%)</label>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <input
                   type="number"
                   min="50"
@@ -496,7 +496,7 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
       {/* Daily Gap Warning Digest Card (M10) */}
       <GlassCard className="p-4 border-ink/10">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <AlertTriangle className={cn('h-4 w-4', (digest?.total_breaches ?? 0) > 0 ? 'text-loss animate-pulse' : (digest?.total_warnings ?? 0) > 0 ? 'text-amber-500' : 'text-emerald-500')} />
             <div>
               <h3 className="text-xs font-semibold text-ink">Daily Gap Warning Digest (Workspace 24h)</h3>
@@ -545,7 +545,7 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
                     <ShieldCheck className="h-6 w-6 text-accent" />
                   </div>
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-semibold text-ink">Execution Parity Scorecard</span>
                       <span className={`font-mono text-sm font-bold ${parityScore.tone}`}>
                         Grade {parityScore.grade} ({parityScore.score}/100)

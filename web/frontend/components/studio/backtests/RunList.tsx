@@ -130,7 +130,7 @@ export function RunList({
             onClick={() => setMyRunsOnly((v) => !v)}
             aria-pressed={myRunsOnly}
             className={cn(
-              'rounded-md px-2 py-1 text-xs font-medium transition',
+              'shrink-0 whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium transition',
               myRunsOnly
                 ? 'bg-emerald-900/15 text-emerald-900 dark:text-emerald-400 font-semibold'
                 : 'text-ink/60 hover:bg-ink/[0.04] hover:text-ink',

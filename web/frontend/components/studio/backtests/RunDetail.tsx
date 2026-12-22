@@ -405,32 +405,34 @@ function Results({
         />
       </div>
 
-      <StatCard
-        title="Alpha, Beta, Slippage, Time & Broker Charges"
-        rows={[
-          ['Alpha (annual)', bm.valid ? signedPct(bm.alpha_annualized) : 'Requires benchmark', bm.valid ? tone(bm.alpha_annualized) : undefined, 'alpha'],
-          ['Beta (market)', bm.valid ? ratio(bm.beta) : 'Requires benchmark', undefined, 'beta'],
-          ['Slippage & Impact Costs', 'Included in fill prices (slippage_bps)', undefined],
-          ['Broker Charges & Fees', `${cash(a.total_fees)} (Fin: ${cash(a.financing)})`, undefined, 'fees'],
-          ['Execution Time / Duration', duration(b), undefined],
-        ]}
-      />
-
-      {bm.valid && (
+      <div className="grid gap-4 lg:grid-cols-2">
         <StatCard
-          title="Against the benchmark"
-          note={bm.name ? `Benchmark: ${bm.name}.` : undefined}
+          title="Alpha, Beta, Slippage, Time & Broker Charges"
           rows={[
-            ['Benchmark return', signedPct(bm.total_return), tone(bm.total_return), 'benchmark_return'],
-            ['Excess return', signedPct(bm.excess_total_return), tone(bm.excess_total_return), 'excess_return'],
-            ['Beta', ratio(bm.beta), undefined, 'beta'],
-            ['Alpha (annual)', signedPct(bm.alpha_annualized), tone(bm.alpha_annualized), 'alpha'],
-            ['Correlation', ratio(bm.correlation), undefined, 'correlation'],
-            ['Information ratio', ratio(bm.information_ratio), undefined, 'information_ratio'],
-            ['Up / down capture', `${ratio(bm.up_capture)} / ${ratio(bm.down_capture)}`, undefined, 'capture_ratios'],
+            ['Alpha (annual)', bm.valid ? signedPct(bm.alpha_annualized) : 'Requires benchmark', bm.valid ? tone(bm.alpha_annualized) : undefined, 'alpha'],
+            ['Beta (market)', bm.valid ? ratio(bm.beta) : 'Requires benchmark', undefined, 'beta'],
+            ['Slippage & Impact Costs', 'Included in fill prices (slippage_bps)', undefined],
+            ['Broker Charges & Fees', `${cash(a.total_fees)} (Fin: ${cash(a.financing)})`, undefined, 'fees'],
+            ['Execution Time / Duration', duration(b), undefined],
           ]}
         />
-      )}
+
+        {bm.valid && (
+          <StatCard
+            title="Against the benchmark"
+            note={bm.name ? `Benchmark: ${bm.name}.` : undefined}
+            rows={[
+              ['Benchmark return', signedPct(bm.total_return), tone(bm.total_return), 'benchmark_return'],
+              ['Excess return', signedPct(bm.excess_total_return), tone(bm.excess_total_return), 'excess_return'],
+              ['Beta', ratio(bm.beta), undefined, 'beta'],
+              ['Alpha (annual)', signedPct(bm.alpha_annualized), tone(bm.alpha_annualized), 'alpha'],
+              ['Correlation', ratio(bm.correlation), undefined, 'correlation'],
+              ['Information ratio', ratio(bm.information_ratio), undefined, 'information_ratio'],
+              ['Up / down capture', `${ratio(bm.up_capture)} / ${ratio(bm.down_capture)}`, undefined, 'capture_ratios'],
+            ]}
+          />
+        )}
+      </div>
 
       {summary.instruments.length > 0 && (() => {
         const multiAsset = isMultiAsset(summary.instruments, summary.run.base_currency);

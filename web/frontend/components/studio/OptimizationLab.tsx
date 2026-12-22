@@ -1283,7 +1283,7 @@ export function OptimizationLab() {
 
           <div className="space-y-6 lg:col-span-8">
             {overfittingResult ? (
-              <div className="space-y-6">
+              <div id="overfitting-results" className="space-y-6">
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                   <div className="rounded-xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-4">
                     <span className="inline-flex items-center gap-1 text-[11px] text-ink/65 uppercase">DSR (Deflated Sharpe) <InfoTip metric="dsr" /></span>

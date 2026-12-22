@@ -366,7 +366,7 @@ export function BacktestForm({ catalog, datasets, canRun, onCreated, prefill, on
             {currentTier === 'free' && (
               <a
                 href="/settings/billing"
-                className="text-[10.5px] font-semibold text-accent hover:underline flex items-center gap-1"
+                className="text-[10.5px] font-semibold text-emerald-900 dark:text-emerald-400 hover:underline flex items-center gap-1"
                 title="Upgrade to unlock higher daily quotas"
               >
                 <Sparkles className="h-3 w-3" />
@@ -411,7 +411,7 @@ export function BacktestForm({ catalog, datasets, canRun, onCreated, prefill, on
 
       <div className="mt-4 space-y-5">
         {/* Dataset */}
-        <Field label="dataset" error={errors.dataset_version_id} hint={dataset ? `${int(dataset.row_count)} bars · v${dataset.version} · Audited & Verified` : undefined}>
+        <Field label="Dataset" error={errors.dataset_version_id} hint={dataset ? `${int(dataset.row_count)} bars · v${dataset.version} · Audited & Verified` : undefined}>
           <div className="space-y-2.5">
             {canRun && (
               <LiveMarketRangePicker
@@ -439,7 +439,7 @@ export function BacktestForm({ catalog, datasets, canRun, onCreated, prefill, on
                       type="button"
                       onClick={loadMissingSamples}
                       disabled={sampleBusy !== null}
-                      className="inline-flex items-center gap-1 text-accent font-medium hover:underline disabled:opacity-50"
+                      className="inline-flex items-center gap-1 text-emerald-900 dark:text-emerald-400 font-medium hover:underline disabled:opacity-50"
                     >
                       {sampleBusy ? <Spinner className="h-3 w-3" /> : <Sparkles className="h-3 w-3" />}
                       {sampleBusy ? sampleBusy : `Load remaining sample datasets (${missingSamples.length})`}
@@ -448,15 +448,15 @@ export function BacktestForm({ catalog, datasets, canRun, onCreated, prefill, on
                 )}
               </div>
           ) : (
-            <div className="rounded-xl border border-dashed border-accent/30 bg-accent/[0.03] p-4 text-xs text-ink/75">
+            <div className="rounded-xl border border-dashed border-emerald-900/30 bg-emerald-900/[0.03] p-4 text-xs text-ink/75">
               <div className="flex items-start gap-3">
-                <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-accent/30 bg-accent/10 text-accent">
+                <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-emerald-900/30 bg-emerald-900/10 text-emerald-900 dark:text-emerald-400">
                   <Database className="h-4 w-4" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="font-semibold text-ink">No Historical OHLCV Datasets Registered</p>
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-accent">Schema: OHLCV</span>
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-emerald-900 dark:text-emerald-400">Schema: OHLCV</span>
                   </div>
                   <p className="mt-1 text-[11.5px] leading-relaxed text-ink/60">
                     Backtests simulate order execution against tick or bar series without look-ahead bias. Expected CSV columns:
@@ -600,7 +600,7 @@ export function BacktestForm({ catalog, datasets, canRun, onCreated, prefill, on
                 {version && current && (
                   <>
                     <p className="flex items-center gap-1.5 text-[11px] text-ink/50">
-                      <BookmarkCheck className="h-3.5 w-3.5 text-accent" /> Saved parameters: a version never changes.
+                      <BookmarkCheck className="h-3.5 w-3.5 text-emerald-900 dark:text-emerald-400" /> Saved parameters: a version never changes.
                     </p>
                     <ParamFields strategy={current} values={version.params} onChange={() => {}} errors={{}} prefix="params." disabled />
                   </>
@@ -640,7 +640,7 @@ export function BacktestForm({ catalog, datasets, canRun, onCreated, prefill, on
               </span>
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-ink/5" aria-hidden>
-              <div className={cn('h-full rounded-full transition-[width]', overAllocated ? 'bg-loss' : 'bg-accent')} style={{ width: `${Math.min(100, totalPct)}%` }} />
+              <div className={cn('h-full rounded-full transition-[width]', overAllocated ? 'bg-loss' : 'bg-emerald-900')} style={{ width: `${Math.min(100, totalPct)}%` }} />
             </div>
             {errors.strategies && <p className="text-[11px] text-loss">{errors.strategies}</p>}
             {slots.map((slot, i) => {

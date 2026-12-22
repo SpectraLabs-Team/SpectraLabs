@@ -931,7 +931,11 @@ fn backtest_routes() -> Router<AppState> {
     Router::new()
         .route(
             "/api/v1/backtests",
-            only(get(backtests_api::list_backtests).post(backtests_api::create_backtest)),
+            only(
+                get(backtests_api::list_backtests)
+                    .post(backtests_api::create_backtest)
+                    .delete(backtests_api::clear_backtests),
+            ),
         )
         .route("/api/v1/backtests/{id}", only(get(backtests_api::get_backtest)))
         .route("/api/v1/backtests/{id}/cancel", only(post(backtests_api::cancel_backtest)))

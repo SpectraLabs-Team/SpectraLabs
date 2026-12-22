@@ -497,7 +497,17 @@ export function OptimizationLab() {
                     id={sweepStrategySelectId}
                     aria-label="Strategy"
                     value={sweepStrategy}
-                    onChange={(e) => setSweepStrategy(e.target.value)}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setSweepStrategy(next);
+                      const templates: Record<string, string> = {
+                        sma_cross: '{\n  "fast": [5, 10, 15],\n  "slow": [25, 40, 60]\n}',
+                        ema_cross: '{\n  "fast": [8, 12, 20],\n  "slow": [26, 50, 100]\n}',
+                        rsi_reversion: '{\n  "period": [10, 14],\n  "oversold": [25, 30],\n  "overbought": [70, 75]\n}',
+                        buy_and_hold: '{\n  "allocation": [0.5, 0.95]\n}',
+                      };
+                      if (templates[next]) setSweepParamGridText(templates[next]);
+                    }}
                     className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-xs text-ink outline-none focus:border-emerald-900/40 dark:border-emerald-500/40"
                   >
                     <option value="sma_cross">sma_cross (Dual SMA Moving Average)</option>
@@ -1083,7 +1093,7 @@ export function OptimizationLab() {
                   </div>
                   <div className="rounded-xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-4">
                     <span className="inline-flex items-center gap-1 text-xs text-ink/65">Out-of-Sample Mean Sharpe <InfoTip metric="is_oos_sharpe" /></span>
-                    <p className="mt-1 text-2xl font-bold text-emerald-600">
+                    <p className={cn('mt-1 text-2xl font-bold', (selectedReport.out_of_sample_sharpe ?? 0) >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400')}>
                       {selectedReport.out_of_sample_sharpe?.toFixed(2) ?? '—'}
                     </p>
                     <span className="text-[10px] text-ink/65">Realized forward performance</span>

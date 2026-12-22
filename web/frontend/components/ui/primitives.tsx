@@ -62,7 +62,7 @@ export function Segmented<T extends string | number>({
             className={cn(
               'relative flex-1 whitespace-nowrap rounded-md font-medium transition-colors',
               size === 'sm' ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs',
-              active ? 'text-onaccent' : 'text-ink/60 hover:text-ink/90',
+              active ? 'text-white' : 'text-ink/60 hover:text-ink/90',
             )}
           >
             {active && <motion.span layoutId={`seg-${label}`} className="absolute inset-0 rounded-md bg-emerald-900 shadow-sm" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}

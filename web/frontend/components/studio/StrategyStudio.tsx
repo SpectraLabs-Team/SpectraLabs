@@ -1098,9 +1098,10 @@ export function StrategyStudio() {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold text-ink">Compare:</span>
                 <select
+                  aria-label="Compare version"
                   value={selectedVersionForDiffFrom}
                   onChange={(e) => setSelectedVersionForDiffFrom(Number(e.target.value))}
-                  className="rounded border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel px-2.5 py-1 text-ink"
+                  className="rounded border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel px-2.5 py-1 text-ink shadow-sm"
                 >
                   {versions.map((v) => (
                     <option key={v.id} value={v.version_num}>
@@ -1113,9 +1114,10 @@ export function StrategyStudio() {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold text-ink">With:</span>
                 <select
+                  aria-label="With version"
                   value={selectedVersionForDiffTo}
                   onChange={(e) => setSelectedVersionForDiffTo(Number(e.target.value))}
-                  className="rounded border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel px-2.5 py-1 text-ink"
+                  className="rounded border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel px-2.5 py-1 text-ink shadow-sm"
                 >
                   {versions.map((v) => (
                     <option key={v.id} value={v.version_num}>
@@ -1140,7 +1142,7 @@ export function StrategyStudio() {
               {diffResult.parameters_changed.length > 0 && (
                 <div className="rounded-xl border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel shadow-sm p-4 text-xs">
                   <h4 className="font-bold text-emerald-900 dark:text-emerald-400">Parameter Changes</h4>
-                  <div className="mt-2 divide-y divide-[#DDE5DF] dark:divide-ink/10 font-mono">
+                  <div className="mt-2 overflow-x-auto divide-y divide-[#DDE5DF] dark:divide-ink/10 font-mono">
                     {diffResult.parameters_changed.map((pc, idx) => (
                       <div key={idx} className="flex items-center justify-between py-1">
                         <span className="font-semibold">{pc.name}</span>
@@ -1189,7 +1191,7 @@ export function StrategyStudio() {
                             : 'border-transparent text-ink/80'
                         }`}
                       >
-                        <div className="flex shrink-0 select-none border-r border-[#DDE5DF] dark:border-ink/10 pr-2.5 mr-3 text-right tabular-nums text-ink/35">
+                        <div className="flex shrink-0 select-none border-r border-[#DDE5DF] dark:border-ink/10 pr-2.5 mr-3 text-right tabular-nums text-ink/50">
                           <span className="w-7">{l.line_num_from ?? ''}</span>
                           <span className="w-7">{l.line_num_to ?? ''}</span>
                         </div>

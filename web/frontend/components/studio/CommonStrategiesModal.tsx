@@ -74,7 +74,7 @@ export function CommonStrategiesModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm"
+          className="fixed inset-0 bg-black/50"
         />
 
         <motion.div

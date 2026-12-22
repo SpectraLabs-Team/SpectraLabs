@@ -262,7 +262,7 @@ export function RunList({
                 aria-current={selected || undefined}
                 className={cn(
                   'w-full px-4 py-3 text-left transition flex items-start gap-2.5',
-                  selected ? 'bg-emerald-900/[0.08]' : 'hover:bg-ink/[0.03]',
+                  selected ? 'border-l-2 border-l-emerald-900 dark:border-l-emerald-400 bg-emerald-900/[0.08]' : 'hover:bg-ink/[0.03]',
                   isChecked && 'bg-emerald-900/[0.05]'
                 )}
               >

@@ -537,10 +537,10 @@ function Results({
           {!stored.size && <p className="text-[11.5px] text-ink/65">No files were stored for this run.</p>}
         </div>
         <h4 className="mt-4 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-ink/60">Configuration</h4>
-        <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11.5px] sm:grid-cols-3 lg:grid-cols-4">
+        <dl className="mt-2 grid grid-cols-2 gap-2 text-[11.5px] sm:grid-cols-3 lg:grid-cols-4">
           {Object.entries(summary.run.config).map(([k, v]) => (
-            <div key={k} className="flex justify-between gap-2">
-              <dt className="truncate font-mono text-ink/70">{k}</dt>
+            <div key={k} className="flex justify-between gap-2 rounded-md bg-ink/[0.025] px-2.5 py-1">
+              <dt className="truncate capitalize text-ink/70">{k.replace(/_/g, ' ')}</dt>
               <dd className="num font-semibold text-ink">{v === null ? 'none' : String(v)}</dd>
             </div>
           ))}
@@ -960,7 +960,18 @@ export function RunDetail({
   if (!b) {
     return (
       <GlassCard className="flex min-h-[200px] items-center justify-center p-5 text-sm text-ink/65">
-        {error ? <ErrorNote>{error}</ErrorNote> : <Spinner />}
+        {error ? (
+          <ErrorNote>{error}</ErrorNote>
+        ) : (
+          <div className="w-full space-y-3 animate-pulse">
+            <div className="h-5 w-48 rounded bg-ink/[0.07]" />
+            <div className="grid grid-cols-3 gap-3">
+              <div className="h-16 rounded-lg bg-ink/[0.05]" />
+              <div className="h-16 rounded-lg bg-ink/[0.05]" />
+              <div className="h-16 rounded-lg bg-ink/[0.05]" />
+            </div>
+          </div>
+        )}
       </GlassCard>
     );
   }

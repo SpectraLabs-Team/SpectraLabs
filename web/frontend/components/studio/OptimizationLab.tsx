@@ -765,9 +765,9 @@ export function OptimizationLab() {
                           </div>
 
                           <div className="flex">
-                            {/* Y-axis values */}
+                            {/* Y-axis values (ascending bottom-to-top to match ↑ label) */}
                             <div className="flex flex-col justify-around pr-2 text-[10px] font-mono text-ink/65">
-                              {selectedSweepDetail.sensitivity.values_y.map((y) => (
+                              {[...selectedSweepDetail.sensitivity.values_y].reverse().map((y) => (
                                 <div key={y} className="h-9 flex items-center">{y}</div>
                               ))}
                             </div>
@@ -781,7 +781,9 @@ export function OptimizationLab() {
                               const maxVal = flatVals.length ? Math.max(...flatVals) : 1;
                               return (
                                 <div className="flex flex-col gap-1">
-                                  {selectedSweepDetail.sensitivity.matrix.map((row, rIdx) => (
+                                  {[...selectedSweepDetail.sensitivity.matrix].reverse().map((row, revIdx) => {
+                                    const rIdx = selectedSweepDetail.sensitivity!.matrix.length - 1 - revIdx;
+                                    return (
                                     <div key={rIdx} className="flex gap-1">
                                       {row.map((val, cIdx) => {
                                         const x_val = selectedSweepDetail.sensitivity?.values_x[cIdx];
@@ -810,7 +812,8 @@ export function OptimizationLab() {
                                         );
                                       })}
                                     </div>
-                                  ))}
+                                    );
+                                  })}
                                 </div>
                               );
                             })()}

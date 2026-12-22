@@ -513,7 +513,7 @@ function Results({
         <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
           <Download className="h-4 w-4 text-accent" /> Run Artifacts & Configuration
         </h3>
-        <p className="mt-0.5 text-xs text-ink/50">Stored run artifacts and backtest configuration parameters.</p>
+        <p className="mt-0.5 text-xs text-ink/65">Stored run artifacts and backtest configuration parameters.</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {b.status === 'succeeded' && b.summary && (
             <button
@@ -534,12 +534,12 @@ function Results({
           ))}
           {!stored.size && <p className="text-[11.5px] text-ink/45">No files were stored for this run.</p>}
         </div>
-        <h4 className="mt-4 font-mono text-[10px] uppercase tracking-[0.16em] text-ink/40">Configuration</h4>
-        <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-[11.5px] sm:grid-cols-3 lg:grid-cols-4">
+        <h4 className="mt-4 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-ink/60">Configuration</h4>
+        <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11.5px] sm:grid-cols-3 lg:grid-cols-4">
           {Object.entries(summary.run.config).map(([k, v]) => (
             <div key={k} className="flex justify-between gap-2">
-              <dt className="truncate font-mono text-ink/45">{k}</dt>
-              <dd className="num text-ink/80">{v === null ? 'none' : String(v)}</dd>
+              <dt className="truncate font-mono text-ink/70">{k}</dt>
+              <dd className="num font-semibold text-ink">{v === null ? 'none' : String(v)}</dd>
             </div>
           ))}
         </dl>

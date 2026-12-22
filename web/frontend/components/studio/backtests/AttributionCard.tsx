@@ -502,7 +502,7 @@ export function AttributionCard({
         <div>
           <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
             <Layers className="h-4 w-4 text-emerald-900 dark:text-emerald-400" /> P&amp;L attribution
-            {source === 'backtest' && <span className="rounded bg-caution/15 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-caution">Simulated</span>}
+            {source === 'backtest' && <span className="rounded border border-emerald-900/20 bg-emerald-900/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-900 dark:border-emerald-400/30 dark:bg-emerald-400/15 dark:text-emerald-300">Simulated</span>}
           </h3>
           <p className="mt-0.5 text-xs text-ink/50">
             Where the result came from. {caption}

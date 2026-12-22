@@ -80,7 +80,6 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The workspace's backtests, newest first, with headline numbers once finished. */
         get: operations["list_backtests"];
         put?: never;
         /** Queue a backtest. */

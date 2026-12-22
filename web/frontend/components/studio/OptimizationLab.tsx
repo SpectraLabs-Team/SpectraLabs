@@ -288,6 +288,7 @@ export function OptimizationLab() {
         confidence: 0.95,
       });
       setOverfittingResult(res);
+      setTimeout(() => document.getElementById('overfitting-results')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100);
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Could not compute overfitting statistics');
     } finally {

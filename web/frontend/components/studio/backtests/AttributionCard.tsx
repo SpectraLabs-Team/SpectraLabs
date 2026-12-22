@@ -497,7 +497,7 @@ export function AttributionCard({
         ? 'Replayed from every paper account’s fills in this workspace.'
         : 'Replayed from this account’s fills.';
   return (
-    <GlassCard as="section" className="overflow-hidden">
+    <GlassCard as="section" className="overflow-hidden bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/[0.06] px-5 py-4">
         <div>
           <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">

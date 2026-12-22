@@ -1056,17 +1056,17 @@ export function StrategyStudio() {
                 ) : (
                   versions.map((v) => (
                     <tr key={v.id} className="hover:bg-ink/[0.02]">
-                      <td className="px-4 py-3 font-bold text-emerald-900 dark:text-emerald-400">v{v.version_num}</td>
-                      <td className="px-4 py-3 text-ink/70" title={v.code_sha256}>
+                      <td className="px-2.5 py-2.5 lg:px-4 lg:py-3 font-bold text-emerald-900 dark:text-emerald-400">v{v.version_num}</td>
+                      <td className="px-2.5 py-2.5 lg:px-4 lg:py-3 text-ink/70" title={v.code_sha256}>
                         {v.code_sha256.slice(0, 12)}...
                       </td>
-                      <td className="px-4 py-3 text-ink/60">
+                      <td className="px-2.5 py-2.5 lg:px-4 lg:py-3 text-ink/60">
                         {JSON.stringify(v.parameters || {})}
                       </td>
-                      <td className="px-4 py-3 font-sans text-ink/50">
+                      <td className="px-2.5 py-2.5 lg:px-4 lg:py-3 font-sans text-ink/50">
                         {new Date(v.created_at).toLocaleString()}
                       </td>
-                      <td className="px-4 py-3 text-right font-sans">
+                      <td className="px-2.5 py-2.5 lg:px-4 lg:py-3 text-right font-sans">
                         <button
                           type="button"
                           onClick={() => {

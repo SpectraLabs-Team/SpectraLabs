@@ -357,17 +357,17 @@ export function CommonStrategiesModal({
                 <button
                   type="button"
                   onClick={() => handleApply('load')}
-                  className="rounded-xl border border-ink/15 px-3.5 py-2 text-xs font-semibold text-ink/80 transition hover:bg-ink/[0.05] hover:text-ink"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-ink/15 px-3.5 py-2 text-xs font-semibold text-ink/80 transition hover:bg-ink/[0.05] hover:text-ink"
                 >
-                  <FileCode2 className="mr-1.5 inline-block h-3.5 w-3.5" />
+                  <FileCode2 className="h-3.5 w-3.5" />
                   Load into Current Editor
                 </button>
                 <button
                   type="button"
                   onClick={() => handleApply('create')}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-900 px-4 py-2 text-xs font-bold text-white shadow-glow transition hover:brightness-110 active:scale-95"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-transparent bg-emerald-900 px-4 py-2 text-xs font-bold text-white shadow-glow transition hover:brightness-110 active:scale-95"
                 >
-                  <Plus className="h-4 w-4" />
+                  <Plus className="h-3.5 w-3.5" />
                   1-Click Clone to Studio
                 </button>
               </div>

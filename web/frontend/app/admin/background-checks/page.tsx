@@ -50,9 +50,9 @@ export default function AdminBackgroundChecksPage() {
         {error && (
           <p className="mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-700 dark:text-rose-300">{error}</p>
         )}
-        <div className="mt-8 overflow-x-auto rounded-2xl border border-ink/10 bg-surface shadow-xs">
+        <div className="mt-8 overflow-x-auto rounded-2xl border border-black/10 bg-white shadow-sm dark:border-white/10 dark:bg-[#101015]">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-ink/10 bg-canvas/60 text-[11px] font-semibold uppercase tracking-wider text-ink/55">
+            <thead className="border-b border-black/10 bg-black/[0.02] text-[11px] font-semibold uppercase tracking-wider text-black/60 dark:border-white/10 dark:bg-white/[0.03] dark:text-white/60">
               <tr>
                 <th className="p-3.5">Applicant</th>
                 <th className="p-3.5">Status</th>
@@ -62,10 +62,10 @@ export default function AdminBackgroundChecksPage() {
             </thead>
             <tbody>
               {checks.map((c) => (
-                <tr key={c.user_id} className="border-t border-ink/[0.06] transition hover:bg-canvas/50">
+                <tr key={c.user_id} className="border-t border-black/[0.06] transition hover:bg-black/[0.02] dark:border-white/10 dark:hover:bg-white/[0.02]">
                   <td className="p-3.5">
-                    <div className="font-semibold text-ink">{c.name || 'Unnamed'}</div>
-                    <div className="text-xs text-ink/55">{c.email}</div>
+                    <div className="font-semibold text-black dark:text-white">{c.name || 'Unnamed'}</div>
+                    <div className="text-xs text-black/60 dark:text-white/60">{c.email}</div>
                   </td>
                   <td className="p-3.5">
                     <span className="rounded-full border border-emerald-600/20 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold capitalize text-emerald-700 dark:text-emerald-300">

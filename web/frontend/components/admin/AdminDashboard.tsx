@@ -91,18 +91,18 @@ function timeAgo(ms: number): string {
 
 function Kpi({ label, value, sub, badge, tone }: { label: string; value: ReactNode; sub?: string; badge?: string; tone?: 'loss' | 'profit' | 'emerald' }) {
   return (
-    <div className="flex flex-col justify-between rounded-2xl border border-ink/10 bg-surface p-4 shadow-xs transition hover:border-emerald-700/30">
+    <div className="flex flex-col justify-between rounded-2xl border border-black/10 bg-white p-4 shadow-sm transition hover:border-emerald-700/35 dark:border-white/10 dark:bg-[#101015]">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink/55">{label}</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-black/60 dark:text-white/60">{label}</p>
         {badge && (
-          <span className="shrink-0 rounded-md border border-emerald-600/20 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+          <span className="shrink-0 rounded-md border border-emerald-600/25 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 dark:text-emerald-300">
             {badge}
           </span>
         )}
       </div>
       <p
         className={cn(
-          'mt-2.5 font-mono text-2xl font-bold tabular-nums text-ink',
+          'mt-2.5 font-mono text-2xl font-bold tabular-nums text-black dark:text-white',
           tone === 'loss' && 'text-rose-600 dark:text-rose-400',
           (tone === 'profit' || tone === 'emerald') && 'text-emerald-700 dark:text-emerald-400',
         )}
@@ -110,7 +110,7 @@ function Kpi({ label, value, sub, badge, tone }: { label: string; value: ReactNo
         {value}
       </p>
       {sub && (
-        <p className="mt-2.5 border-t border-ink/[0.06] pt-2 text-[11.5px] text-ink/55">
+        <p className="mt-2.5 border-t border-black/[0.08] pt-2 text-[11.5px] text-black/60 dark:border-white/10 dark:text-white/55">
           {sub}
         </p>
       )}
@@ -120,7 +120,7 @@ function Kpi({ label, value, sub, badge, tone }: { label: string; value: ReactNo
 
 function Notice({ children }: { children: ReactNode }) {
   return (
-    <p className="rounded-2xl border border-ink/10 bg-surface p-4 text-[13px] leading-6 text-ink/65">
+    <p className="rounded-2xl border border-black/10 bg-white p-4 text-[13px] leading-6 text-black/70 shadow-sm dark:border-white/10 dark:bg-[#101015] dark:text-white/70">
       {children}
     </p>
   );
@@ -135,20 +135,20 @@ function OverviewPanel() {
   const workersOnline = data.workers?.filter((w) => w.online).length ?? null;
   return (
     <div className="space-y-5">
-      <section aria-labelledby="kpi-accounts" className="rounded-2xl border border-ink/10 bg-surface p-5 shadow-xs">
+      <section aria-labelledby="kpi-accounts" className="rounded-2xl border border-black/10 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#101015]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h2 id="kpi-accounts" className="text-base font-semibold text-ink">Accounts &amp; Engagement</h2>
+            <h2 id="kpi-accounts" className="text-base font-semibold text-black dark:text-white">Accounts &amp; Engagement</h2>
             <span className="rounded-full bg-[#064E3B] px-2.5 py-0.5 text-[10.5px] font-semibold text-white">
               Live UTC
             </span>
           </div>
-          <div className="flex items-center gap-2.5 text-[11.5px] text-ink/55">
+          <div className="flex items-center gap-2.5 text-[11.5px] text-black/60 dark:text-white/60">
             <span>Updated {timeAgo(data.generatedAt)}</span>
             <button
               type="button"
               onClick={reload}
-              className="rounded-lg border border-ink/12 bg-canvas px-3 py-1.5 text-[12px] font-medium text-ink transition hover:border-emerald-700/40 hover:bg-surface"
+              className="rounded-lg border border-black/15 bg-white px-3 py-1.5 text-[12px] font-medium text-black transition hover:border-emerald-700/40 hover:bg-black/[0.02] dark:border-white/15 dark:bg-white/5 dark:text-white"
             >
               Refresh
             </button>
@@ -162,9 +162,9 @@ function OverviewPanel() {
         </div>
       </section>
 
-      <section aria-labelledby="kpi-engine" className="rounded-2xl border border-ink/10 bg-surface p-5 shadow-xs">
+      <section aria-labelledby="kpi-engine" className="rounded-2xl border border-black/10 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#101015]">
         <div className="flex flex-wrap items-center gap-2.5">
-          <h2 id="kpi-engine" className="text-base font-semibold text-ink">Simulations &amp; Trading</h2>
+          <h2 id="kpi-engine" className="text-base font-semibold text-black dark:text-white">Simulations &amp; Trading</h2>
           <span className="rounded-full bg-[#064E3B] px-2.5 py-0.5 text-[10.5px] font-semibold text-white">
             Last 24h
           </span>
@@ -185,9 +185,9 @@ function OverviewPanel() {
         </div>
       </section>
 
-      <section aria-labelledby="kpi-security" className="rounded-2xl border border-ink/10 bg-surface p-5 shadow-xs">
+      <section aria-labelledby="kpi-security" className="rounded-2xl border border-black/10 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#101015]">
         <div className="flex flex-wrap items-center gap-2.5">
-          <h2 id="kpi-security" className="text-base font-semibold text-ink">Security &amp; Workers</h2>
+          <h2 id="kpi-security" className="text-base font-semibold text-black dark:text-white">Security &amp; Workers</h2>
           <span className="rounded-full border border-emerald-600/20 bg-emerald-500/10 px-2.5 py-0.5 text-[10.5px] font-semibold text-emerald-700 dark:text-emerald-300">
             {workersOnline !== null && workersOnline > 0 ? 'Workers Active' : 'Status'}
           </span>
@@ -285,9 +285,9 @@ function UsersPanel() {
             {data.total} {data.total === 1 ? 'account' : 'accounts'}
             {q || role !== 'all' || status !== 'all' ? ' match these filters' : ''}
           </p>
-          <div className="overflow-x-auto rounded-xl border border-ink/[0.08]">
-            <table className="w-full min-w-[760px] text-[13px]">
-              <thead className="bg-ink/[0.03] text-[11.5px] uppercase tracking-wide text-ink/55">
+          <div className="overflow-x-auto rounded-2xl border border-black/10 bg-white shadow-sm dark:border-white/10 dark:bg-[#101015]">
+            <table className="w-full min-w-[760px] text-[13px] text-black dark:text-white">
+              <thead className="bg-black/[0.02] text-[11.5px] uppercase tracking-wide text-black/60 dark:bg-white/[0.03] dark:text-white/60">
                 <tr>
                   {th('email', 'Email')}
                   {th('name', 'Name')}
@@ -412,8 +412,8 @@ function AnalyticsPanel() {
             <Kpi label="Background jobs failed" value={data.totals.jobsFailed.toLocaleString()} tone={data.totals.jobsFailed > 0 ? 'loss' : undefined} sub="Failed worker jobs" />
           </div>
 
-          <figure className="rounded-2xl border border-ink/10 bg-surface p-5 shadow-xs">
-            <figcaption className="mb-3 flex items-center justify-between text-[12px] text-ink/60">
+          <figure className="rounded-2xl border border-black/10 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#101015]">
+            <figcaption className="mb-3 flex items-center justify-between text-[12px] text-black/65 dark:text-white/60">
               <span className="font-semibold uppercase tracking-[0.08em]">Active Time per Day</span>
               <span className="rounded-md border border-emerald-600/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">Peak: {formatDuration(maxMinutes)}</span>
             </figcaption>
@@ -433,10 +433,10 @@ function AnalyticsPanel() {
             </p>
           </figure>
 
-          <div className="max-h-[480px] overflow-auto rounded-xl border border-ink/[0.08]">
-            <table className="w-full min-w-[860px] text-[12.5px]">
+          <div className="max-h-[480px] overflow-auto rounded-2xl border border-black/10 bg-white shadow-sm dark:border-white/10 dark:bg-[#101015]">
+            <table className="w-full min-w-[860px] text-[12.5px] text-black dark:text-white">
               <caption className="sr-only">Daily figures for the selected range</caption>
-              <thead className="sticky top-0 bg-panel/95 text-[11px] uppercase tracking-wide text-ink/55 backdrop-blur">
+              <thead className="sticky top-0 bg-white/95 text-[11px] uppercase tracking-wide text-black/60 backdrop-blur dark:bg-[#101015]/95 dark:text-white/60">
                 <tr>
                   {['Day', 'Active min', 'Active accounts', 'New', 'Sign-ins', 'Failed sign-ins', 'Backtests', 'Failed', 'Paper orders', 'Rejected', 'Jobs failed'].map((h) => (
                     <th key={h} scope="col" className="px-2.5 py-2 text-left font-medium">{h}</th>
@@ -519,9 +519,9 @@ function EnginePanel() {
           {data && data.workers === null && <Notice>Worker status needs the engine tables. Run the database migrations (npm run db:migrate) and start a worker.</Notice>}
           {data && data.workers && data.workers.length === 0 && <Notice>No workers have registered yet. Start one with the engine worker binary.</Notice>}
           {data && data.workers && data.workers.length > 0 && (
-            <div className="overflow-x-auto rounded-xl border border-ink/[0.08]">
-              <table className="w-full min-w-[640px] text-[13px]">
-                <thead className="bg-ink/[0.03] text-[11.5px] uppercase tracking-wide text-ink/55">
+            <div className="overflow-x-auto rounded-2xl border border-black/10 bg-white shadow-sm dark:border-white/10 dark:bg-[#101015]">
+              <table className="w-full min-w-[640px] text-[13px] text-black dark:text-white">
+                <thead className="bg-black/[0.02] text-[11.5px] uppercase tracking-wide text-black/60 dark:bg-white/[0.03] dark:text-white/60">
                   <tr>
                     {['Worker', 'Host', 'Version', 'Job kinds', 'Concurrency', 'Running', 'Status', 'Last heartbeat'].map((h) => (
                       <th key={h} scope="col" className="px-3 py-2 text-left font-medium">{h}</th>
@@ -588,7 +588,7 @@ function FailuresPanel() {
 
   return (
     <div className="space-y-6">
-      <section aria-labelledby="failed-alerts-h" className="glass p-5">
+      <section aria-labelledby="failed-alerts-h" className="rounded-2xl border border-black/10 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#101015]">
         <div className="flex items-center justify-between">
           <div>
             <h2 id="failed-alerts-h" className="text-sm font-semibold text-ink">
@@ -663,39 +663,39 @@ export function AdminDashboard() {
 
   return (
     <>
-      <div className="rounded-2xl border border-ink/10 bg-surface p-5 shadow-xs sm:p-6">
+      <div className="rounded-2xl border border-black/10 bg-white p-5 shadow-sm sm:p-6 dark:border-white/10 dark:bg-[#101015]">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-[1.75rem]">Admin Console</h1>
+              <h1 className="text-2xl font-bold tracking-tight text-black sm:text-[1.75rem] dark:text-white">Admin Console</h1>
               <span className="rounded-full bg-[#064E3B] px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-white">
                 Platform Ops
               </span>
-              <span className="rounded-full border border-ink/10 bg-canvas px-2.5 py-0.5 text-[11px] font-medium text-ink/65">
+              <span className="rounded-full border border-black/10 bg-black/[0.03] px-2.5 py-0.5 text-[11px] font-medium text-black/75 dark:border-white/10 dark:bg-white/5 dark:text-white/75">
                 {user ? displayName(user) : 'Admin'}
               </span>
             </div>
-            <p className="mt-1.5 text-sm text-ink/60">
+            <p className="mt-1.5 text-sm text-black/65 dark:text-white/65">
               Every figure is read live from the database. Views of the directory, analytics, and individual accounts are audit-logged.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/admin/background-checks"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/12 bg-surface px-3.5 py-2 text-xs font-medium text-ink transition hover:border-emerald-700/40 hover:bg-canvas"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-black/15 bg-white px-3.5 py-2 text-xs font-medium text-black transition hover:border-emerald-700/40 hover:bg-black/[0.02] dark:border-white/15 dark:bg-white/5 dark:text-white"
             >
               Background Checks
             </Link>
             <Link
               href="/studio"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-ink px-4 py-2 text-xs font-semibold text-canvas transition hover:opacity-90"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-black px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90 dark:bg-white dark:text-black"
             >
               Open Quant Studio <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
         </div>
 
-        <div role="tablist" aria-label="Admin sections" className="mt-5 flex gap-1.5 overflow-x-auto border-t border-ink/[0.08] pt-4">
+        <div role="tablist" aria-label="Admin sections" className="mt-5 flex gap-1.5 overflow-x-auto border-t border-black/[0.08] pt-4 dark:border-white/10">
           {SECTIONS.map((s) => (
             <button
               key={s.id}
@@ -709,7 +709,7 @@ export function AdminDashboard() {
                 'inline-flex shrink-0 items-center gap-2 rounded-lg border px-3.5 py-2 text-[12.5px] font-medium transition',
                 section === s.id
                   ? 'border-[#064E3B] bg-[#064E3B] text-white'
-                  : 'border-ink/10 bg-canvas text-ink/70 hover:border-emerald-700/40 hover:text-ink',
+                  : 'border-black/12 bg-white text-black/80 hover:border-emerald-700/40 hover:text-black dark:border-white/10 dark:bg-white/5 dark:text-white/75 dark:hover:text-white',
               )}
             >
               <s.icon className="h-3.5 w-3.5" /> {s.label}
@@ -725,8 +725,8 @@ export function AdminDashboard() {
         {section === 'engine' && <EnginePanel />}
         {section === 'failures' && <FailuresPanel />}
         {section === 'audit' && (
-          <section aria-labelledby="audit-h" className="glass p-5">
-            <h2 id="audit-h" className="mb-4 text-sm font-semibold text-ink">Audit log</h2>
+          <section aria-labelledby="audit-h" className="rounded-2xl border border-black/10 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#101015]">
+            <h2 id="audit-h" className="mb-4 text-sm font-semibold text-black dark:text-white">Audit log</h2>
             <AuditLog endpoint="/api/admin/audit" admin />
           </section>
         )}

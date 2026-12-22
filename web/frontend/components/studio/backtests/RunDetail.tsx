@@ -1196,6 +1196,7 @@ export function RunDetail({
           />
         );
       })()}
+      <RiskDisclaimerBanner id="backtest_hypothetical" />
     </div>
   );
 }

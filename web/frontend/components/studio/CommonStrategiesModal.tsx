@@ -48,7 +48,11 @@ export function CommonStrategiesModal({
     setParamOverrides({});
   };
 
-  const displayCode = language === 'python' && selected.pythonCode ? selected.pythonCode : selected.code;
+  const rawCode = language === 'python' && selected.pythonCode ? selected.pythonCode : selected.code;
+  const displayCode = Object.entries(paramOverrides).reduce((acc, [key, val]) => {
+    const dslRe = new RegExp(`(param\\s+${key}\\s*:\\s*\\w+\\s*=\\s*)([0-9.-]+)`, 'g');
+    return acc.replace(dslRe, `$1${val}`);
+  }, rawCode);
 
   const handleCopy = () => {
     navigator.clipboard.writeText(displayCode);

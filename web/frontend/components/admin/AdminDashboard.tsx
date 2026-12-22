@@ -89,28 +89,38 @@ function timeAgo(ms: number): string {
   return shortDate(ms);
 }
 
-function Kpi({ label, value, sub, tone }: { label: string; value: ReactNode; sub?: string; tone?: 'loss' | 'profit' | 'gold' }) {
+function Kpi({ label, value, sub, badge, tone }: { label: string; value: ReactNode; sub?: string; badge?: string; tone?: 'loss' | 'profit' | 'emerald' }) {
   return (
-    <div className="rounded-xl border border-[#F4F0E8]/10 bg-[#101015] p-4 transition hover:border-[#C8A96E]/35">
-      <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-[#A1A1AA]">{label}</p>
+    <div className="flex flex-col justify-between rounded-2xl border border-ink/10 bg-surface p-4 shadow-xs transition hover:border-emerald-700/30">
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink/55">{label}</p>
+        {badge && (
+          <span className="shrink-0 rounded-md border border-emerald-600/20 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+            {badge}
+          </span>
+        )}
+      </div>
       <p
         className={cn(
-          'mt-2 font-mono text-2xl font-semibold tabular-nums text-[#F4F0E8]',
-          tone === 'loss' && 'text-rose-400',
-          tone === 'profit' && 'text-emerald-400',
-          tone === 'gold' && 'text-[#C8A96E]',
+          'mt-2.5 font-mono text-2xl font-bold tabular-nums text-ink',
+          tone === 'loss' && 'text-rose-600 dark:text-rose-400',
+          (tone === 'profit' || tone === 'emerald') && 'text-emerald-700 dark:text-emerald-400',
         )}
       >
         {value}
       </p>
-      {sub && <p className="mt-1 text-[11.5px] text-[#71717A]">{sub}</p>}
+      {sub && (
+        <p className="mt-2.5 border-t border-ink/[0.06] pt-2 text-[11.5px] text-ink/55">
+          {sub}
+        </p>
+      )}
     </div>
   );
 }
 
 function Notice({ children }: { children: ReactNode }) {
   return (
-    <p className="rounded-xl border border-[#F4F0E8]/10 bg-[#101015] p-4 text-[13px] leading-6 text-[#A1A1AA]">
+    <p className="rounded-2xl border border-ink/10 bg-surface p-4 text-[13px] leading-6 text-ink/65">
       {children}
     </p>
   );
@@ -124,34 +134,47 @@ function OverviewPanel() {
   if (!data) return <Notice>Loading the overview…</Notice>;
   const workersOnline = data.workers?.filter((w) => w.online).length ?? null;
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[#71717A]">
-        <span className="font-mono">Updated {timeAgo(data.generatedAt)} · auto-refreshes every 15s</span>
-        <button
-          type="button"
-          onClick={reload}
-          className="rounded-lg border border-[#F4F0E8]/12 bg-[#101015] px-2.5 py-1 text-[11.5px] font-medium text-[#D4D4D8] transition hover:border-[#C8A96E]/45 hover:text-[#F4F0E8]"
-        >
-          Refresh
-        </button>
-      </div>
-      <section aria-labelledby="kpi-accounts">
-        <h2 id="kpi-accounts" className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#C8A96E]">Accounts</h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <Kpi label="Registered accounts" value={data.users.total.toLocaleString()} sub={`${data.users.admins} admin · ${data.users.disabled} disabled`} />
-          <Kpi label="New in last 30 days" value={data.users.registeredLast30Days.toLocaleString()} tone="gold" />
-          <Kpi label="Active today (UTC)" value={data.activity.activeToday.toLocaleString()} sub="Distinct accounts with active time" tone={data.activity.activeToday > 0 ? 'profit' : undefined} />
+    <div className="space-y-5">
+      <section aria-labelledby="kpi-accounts" className="rounded-2xl border border-ink/10 bg-surface p-5 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 id="kpi-accounts" className="text-base font-semibold text-ink">Accounts &amp; Engagement</h2>
+            <span className="rounded-full bg-[#064E3B] px-2.5 py-0.5 text-[10.5px] font-semibold text-white">
+              Live UTC
+            </span>
+          </div>
+          <div className="flex items-center gap-2.5 text-[11.5px] text-ink/55">
+            <span>Updated {timeAgo(data.generatedAt)}</span>
+            <button
+              type="button"
+              onClick={reload}
+              className="rounded-lg border border-ink/12 bg-canvas px-3 py-1.5 text-[12px] font-medium text-ink transition hover:border-emerald-700/40 hover:bg-surface"
+            >
+              Refresh
+            </button>
+          </div>
+        </div>
+        <div className="mt-4 grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+          <Kpi label="Registered accounts" value={data.users.total.toLocaleString()} badge="All Time" sub={`${data.users.admins} admin · ${data.users.disabled} disabled`} />
+          <Kpi label="New sign-ups" value={data.users.registeredLast30Days.toLocaleString()} badge="30d" tone="emerald" sub="Accounts created in last 30 days" />
+          <Kpi label="Active today (UTC)" value={data.activity.activeToday.toLocaleString()} badge={data.activity.activeToday > 0 ? 'Active' : 'Idle'} tone={data.activity.activeToday > 0 ? 'profit' : undefined} sub="Distinct accounts with active time" />
           <Kpi label="Active 7d / 30d" value={`${data.activity.activeLast7Days} / ${data.activity.activeLast30Days}`} sub="Weekly / monthly active accounts" />
         </div>
       </section>
-      <section aria-labelledby="kpi-engine">
-        <h2 id="kpi-engine" className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#C8A96E]">Simulations &amp; Trading (24h)</h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+
+      <section aria-labelledby="kpi-engine" className="rounded-2xl border border-ink/10 bg-surface p-5 shadow-xs">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h2 id="kpi-engine" className="text-base font-semibold text-ink">Simulations &amp; Trading</h2>
+          <span className="rounded-full bg-[#064E3B] px-2.5 py-0.5 text-[10.5px] font-semibold text-white">
+            Last 24h
+          </span>
+        </div>
+        <div className="mt-4 grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
           {data.simulations ? (
             <>
-              <Kpi label="Backtests started" value={data.simulations.runsLast24h.toLocaleString()} />
-              <Kpi label="Backtests failed" value={data.simulations.runsFailedLast24h.toLocaleString()} tone={data.simulations.runsFailedLast24h > 0 ? 'loss' : undefined} />
-              <Kpi label="Background jobs failed" value={data.simulations.jobsFailedLast24h.toLocaleString()} tone={data.simulations.jobsFailedLast24h > 0 ? 'loss' : undefined} />
+              <Kpi label="Backtests started" value={data.simulations.runsLast24h.toLocaleString()} sub="Engine simulation runs" />
+              <Kpi label="Backtests failed" value={data.simulations.runsFailedLast24h.toLocaleString()} tone={data.simulations.runsFailedLast24h > 0 ? 'loss' : undefined} sub="Failed run count (24h)" />
+              <Kpi label="Background jobs failed" value={data.simulations.jobsFailedLast24h.toLocaleString()} tone={data.simulations.jobsFailedLast24h > 0 ? 'loss' : undefined} sub="Worker queue failures (24h)" />
             </>
           ) : (
             <Notice>Simulation counts need the engine tables. They are not in this database yet.</Notice>
@@ -161,12 +184,18 @@ function OverviewPanel() {
           ) : null}
         </div>
       </section>
-      <section aria-labelledby="kpi-security">
-        <h2 id="kpi-security" className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#C8A96E]">Security &amp; Workers (24h)</h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <Kpi label="Failed sign-ins" value={data.security.failedLoginsLast24h.toLocaleString()} tone={data.security.failedLoginsLast24h > 0 ? 'loss' : undefined} />
-          <Kpi label="Security alerts" value={data.security.alertsLast24h.toLocaleString()} tone={data.security.alertsLast24h > 0 ? 'loss' : undefined} />
-          <Kpi label="Workers online" value={workersOnline === null ? '—' : `${workersOnline} / ${data.workers?.length ?? 0}`} tone={workersOnline && workersOnline > 0 ? 'profit' : undefined} />
+
+      <section aria-labelledby="kpi-security" className="rounded-2xl border border-ink/10 bg-surface p-5 shadow-xs">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h2 id="kpi-security" className="text-base font-semibold text-ink">Security &amp; Workers</h2>
+          <span className="rounded-full border border-emerald-600/20 bg-emerald-500/10 px-2.5 py-0.5 text-[10.5px] font-semibold text-emerald-700 dark:text-emerald-300">
+            {workersOnline !== null && workersOnline > 0 ? 'Workers Active' : 'Status'}
+          </span>
+        </div>
+        <div className="mt-4 grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+          <Kpi label="Failed sign-ins (24h)" value={data.security.failedLoginsLast24h.toLocaleString()} tone={data.security.failedLoginsLast24h > 0 ? 'loss' : undefined} sub="Auth failure audit events" />
+          <Kpi label="Security alerts (24h)" value={data.security.alertsLast24h.toLocaleString()} tone={data.security.alertsLast24h > 0 ? 'loss' : undefined} sub="Triggered spike / threat alerts" />
+          <Kpi label="Workers online" value={workersOnline === null ? '—' : `${workersOnline} / ${data.workers?.length ?? 0}`} tone={workersOnline && workersOnline > 0 ? 'profit' : undefined} sub="Active background runners" />
           <Kpi label="Queue status" value={data.engine ? `${data.engine.runningJobs} / ${data.engine.queuedJobs}` : '—'} sub={data.engine ? 'Running / waiting jobs' : 'Engine tables unavailable'} />
         </div>
       </section>
@@ -289,9 +318,9 @@ function UsersPanel() {
                         {u.status === 'active' ? 'Active' : 'Disabled'}
                       </span>
                     </td>
-                    <td className="px-3 py-2.5 text-[#A1A1AA]">{shortDate(u.createdAt)}</td>
-                    <td className="px-3 py-2.5 font-mono tabular-nums text-[#F4F0E8]" title={`${u.activeMinutes30d} min`}>{formatDuration(u.activeMinutes30d)}</td>
-                    <td className="px-3 py-2.5 text-[#A1A1AA]" title={u.lastSeenAt ? shortDateTime(u.lastSeenAt) : undefined}>{u.lastSeenAt ? timeAgo(u.lastSeenAt) : 'Never'}</td>
+                    <td className="px-3 py-2.5 text-ink/65">{shortDate(u.createdAt)}</td>
+                    <td className="px-3 py-2.5 font-mono tabular-nums text-ink font-medium" title={`${u.activeMinutes30d} min`}>{formatDuration(u.activeMinutes30d)}</td>
+                    <td className="px-3 py-2.5 text-ink/65" title={u.lastSeenAt ? shortDateTime(u.lastSeenAt) : undefined}>{u.lastSeenAt ? timeAgo(u.lastSeenAt) : 'Never'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -349,23 +378,23 @@ function AnalyticsPanel() {
               className={cn(
                 'rounded-lg border px-3 py-1.5 text-[12px] font-medium transition',
                 activePreset === d
-                  ? 'border-[#C8A96E] bg-[#C8A96E] text-[#09090C]'
-                  : 'border-[#F4F0E8]/12 bg-[#101015] text-[#D4D4D8] hover:border-[#C8A96E]/45 hover:text-[#F4F0E8]',
+                  ? 'border-[#064E3B] bg-[#064E3B] text-white'
+                  : 'border-ink/12 bg-surface text-ink/75 hover:border-emerald-700/40 hover:text-ink',
               )}
             >
               Last {d} days
             </button>
           ))}
         </div>
-        <label className="text-[12.5px] text-[#A1A1AA]">
+        <label className="text-[12.5px] text-ink/65">
           From
-          <input type="date" value={from} max={to} onChange={(e) => { if (e.target.value) { setFrom(e.target.value); setActivePreset(null); } }} className="input ml-2 h-9 border-[#F4F0E8]/15 bg-[#101015] text-[#F4F0E8]" />
+          <input type="date" value={from} max={to} onChange={(e) => { if (e.target.value) { setFrom(e.target.value); setActivePreset(null); } }} className="input ml-2 h-9" />
         </label>
-        <label className="text-[12.5px] text-[#A1A1AA]">
+        <label className="text-[12.5px] text-ink/65">
           To
-          <input type="date" value={to} min={from} max={today} onChange={(e) => { if (e.target.value) { setTo(e.target.value); setActivePreset(null); } }} className="input ml-2 h-9 border-[#F4F0E8]/15 bg-[#101015] text-[#F4F0E8]" />
+          <input type="date" value={to} min={from} max={today} onChange={(e) => { if (e.target.value) { setTo(e.target.value); setActivePreset(null); } }} className="input ml-2 h-9" />
         </label>
-        <p className="text-[11.5px] text-[#71717A]">UTC days, inclusive. Up to one year.</p>
+        <p className="text-[11.5px] text-ink/50">UTC days, inclusive. Up to one year.</p>
       </div>
 
       {error && <Notice>{error}</Notice>}
@@ -373,32 +402,32 @@ function AnalyticsPanel() {
 
       {data && (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Kpi label="Active time" value={formatDuration(data.totals.activeMinutes)} sub={`${data.totals.activeMinutes.toLocaleString()} min across ${data.range.days}d`} tone="gold" />
-            <Kpi label="Peak daily active accounts" value={data.totals.activeUsers.toLocaleString()} />
-            <Kpi label="New accounts" value={data.totals.signups.toLocaleString()} />
+          <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+            <Kpi label="Active time" value={formatDuration(data.totals.activeMinutes)} badge={`${data.range.days}d`} sub={`${data.totals.activeMinutes.toLocaleString()} min total`} tone="emerald" />
+            <Kpi label="Peak daily active accounts" value={data.totals.activeUsers.toLocaleString()} sub="Highest single-day DAU" />
+            <Kpi label="New accounts" value={data.totals.signups.toLocaleString()} sub="Registered in selected range" />
             <Kpi label="Sign-ins" value={data.totals.logins.toLocaleString()} sub={`${data.totals.loginFailures} failed`} tone={data.totals.loginFailures > 0 ? 'loss' : undefined} />
             <Kpi label="Backtests" value={data.totals.runs.toLocaleString()} sub={`${data.totals.runsFailed} failed`} tone={data.totals.runsFailed > 0 ? 'loss' : undefined} />
             <Kpi label="Paper orders" value={data.totals.paperOrders.toLocaleString()} sub={`${data.totals.paperRejected} rejected`} />
-            <Kpi label="Background jobs failed" value={data.totals.jobsFailed.toLocaleString()} tone={data.totals.jobsFailed > 0 ? 'loss' : undefined} />
+            <Kpi label="Background jobs failed" value={data.totals.jobsFailed.toLocaleString()} tone={data.totals.jobsFailed > 0 ? 'loss' : undefined} sub="Failed worker jobs" />
           </div>
 
-          <figure className="rounded-xl border border-[#F4F0E8]/10 bg-[#101015] p-4">
-            <figcaption className="mb-3 flex items-center justify-between text-[12px] text-[#A1A1AA]">
-              <span className="font-mono uppercase tracking-[0.14em]">Active Time per Day</span>
-              <span className="font-mono text-[#C8A96E]">Peak: {formatDuration(maxMinutes)}</span>
+          <figure className="rounded-2xl border border-ink/10 bg-surface p-5 shadow-xs">
+            <figcaption className="mb-3 flex items-center justify-between text-[12px] text-ink/60">
+              <span className="font-semibold uppercase tracking-[0.08em]">Active Time per Day</span>
+              <span className="rounded-md border border-emerald-600/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">Peak: {formatDuration(maxMinutes)}</span>
             </figcaption>
             <div className="flex h-36 items-end gap-[3px]" aria-hidden>
               {data.series.map((d) => (
                 <div
                   key={d.day}
-                  className="flex-1 rounded-t bg-[#C8A96E]/65 transition hover:bg-[#C8A96E]"
+                  className="flex-1 rounded-t bg-[#064E3B]/75 transition hover:bg-[#064E3B]"
                   style={{ height: `${(d.activeMinutes / maxMinutes) * 100}%`, minHeight: d.activeMinutes > 0 ? 3 : 0 }}
                   title={`${d.day}: ${formatDuration(d.activeMinutes)} (${d.activeMinutes} min)`}
                 />
               ))}
             </div>
-            <p className="mt-2 flex justify-between font-mono text-[10.5px] text-[#71717A]">
+            <p className="mt-2 flex justify-between font-mono text-[10.5px] text-ink/45">
               <span>{data.range.from}</span>
               <span>{data.range.to}</span>
             </p>
@@ -500,7 +529,7 @@ function EnginePanel() {
                           {w.online ? 'Online' : 'Offline'}
                         </span>
                       </td>
-                      <td className="px-3 py-2.5 text-[#A1A1AA]" title={shortDateTime(w.heartbeatAt)}>{timeAgo(w.heartbeatAt)}</td>
+                      <td className="px-3 py-2.5 text-ink/65" title={shortDateTime(w.heartbeatAt)}>{timeAgo(w.heartbeatAt)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -621,53 +650,59 @@ export function AdminDashboard() {
 
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.24em] text-[#C8A96E]">Admin Console</p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-[-0.025em] text-[#F4F0E8] sm:text-[2.25rem]">
-            Platform{' '}
-            <span className="font-[family-name:var(--font-editorial)] font-normal italic text-[#C8A96E]">
-              operations
-            </span>
-          </h1>
+      <div className="rounded-2xl border border-ink/10 bg-surface p-5 shadow-xs sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-[1.75rem]">Admin Console</h1>
+              <span className="rounded-full bg-[#064E3B] px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-white">
+                Platform Ops
+              </span>
+              <span className="rounded-full border border-ink/10 bg-canvas px-2.5 py-0.5 text-[11px] font-medium text-ink/65">
+                {user ? displayName(user) : 'Admin'}
+              </span>
+            </div>
+            <p className="mt-1.5 text-sm text-ink/60">
+              Every figure is read live from the database. Views of the directory, analytics, and individual accounts are audit-logged.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/admin/background-checks"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/12 bg-surface px-3.5 py-2 text-xs font-medium text-ink transition hover:border-emerald-700/40 hover:bg-canvas"
+            >
+              Background Checks
+            </Link>
+            <Link
+              href="/studio"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-ink px-4 py-2 text-xs font-semibold text-canvas transition hover:opacity-90"
+            >
+              Open Quant Studio <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Link
-            href="/admin/background-checks"
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#F4F0E8]/15 bg-[#101015] px-4 py-2 text-xs font-medium text-[#D4D4D8] transition hover:border-[#C8A96E]/45 hover:text-[#F4F0E8]"
-          >
-            Background Checks
-          </Link>
-          <Link
-            href="/studio"
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F0E8] px-5 py-2 text-xs font-semibold text-[#09090C] transition hover:bg-[#C8A96E]"
-          >
-            Open Quant Studio <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-      </div>
-      <p className="mt-3 text-sm text-[#A1A1AA]">
-        Signed in as <span className="font-medium text-[#F4F0E8]">{user ? displayName(user) : ''}</span>. Every figure is read from the database. Views of the directory, analytics and individual accounts are recorded in the audit log.
-      </p>
 
-      <div role="tablist" aria-label="Admin sections" className="mt-7 flex gap-1 overflow-x-auto border-b border-[#F4F0E8]/10">
-        {SECTIONS.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            role="tab"
-            id={`admin-tab-${s.id}`}
-            aria-selected={section === s.id}
-            aria-controls="admin-panel"
-            onClick={() => setSection(s.id)}
-            className={cn(
-              '-mb-px inline-flex shrink-0 items-center gap-2 border-b-2 px-3.5 py-2.5 text-[13px] font-medium transition',
-              section === s.id ? 'border-[#C8A96E] text-[#F4F0E8]' : 'border-transparent text-[#A1A1AA] hover:text-[#F4F0E8]',
-            )}
-          >
-            <s.icon className={cn('h-4 w-4', section === s.id && 'text-[#C8A96E]')} /> {s.label}
-          </button>
-        ))}
+        <div role="tablist" aria-label="Admin sections" className="mt-5 flex gap-1.5 overflow-x-auto border-t border-ink/[0.08] pt-4">
+          {SECTIONS.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              role="tab"
+              id={`admin-tab-${s.id}`}
+              aria-selected={section === s.id}
+              aria-controls="admin-panel"
+              onClick={() => setSection(s.id)}
+              className={cn(
+                'inline-flex shrink-0 items-center gap-2 rounded-lg border px-3.5 py-2 text-[12.5px] font-medium transition',
+                section === s.id
+                  ? 'border-[#064E3B] bg-[#064E3B] text-white'
+                  : 'border-ink/10 bg-canvas text-ink/70 hover:border-emerald-700/40 hover:text-ink',
+              )}
+            >
+              <s.icon className="h-3.5 w-3.5" /> {s.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div id="admin-panel" role="tabpanel" aria-labelledby={`admin-tab-${section}`} className="mt-6 min-w-0">

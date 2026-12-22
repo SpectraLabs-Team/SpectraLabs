@@ -681,7 +681,7 @@ export function OptimizationLab() {
                       href={`/api/engine/api/v1/optimization/sweep/${selectedSweepDetail.sweep.id}/export?format=pdf`}
                       download
                       onClick={refreshReportsSoon}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-900 px-3 py-1.5 text-xs font-medium text-white shadow-xs hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600"
+                      className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 px-3 py-1.5 text-xs font-medium text-white shadow-xs hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600"
                       title="Export 1-page validation report as PDF (saved as a new version)"
                     >
                       <FileText className="h-3.5 w-3.5" />

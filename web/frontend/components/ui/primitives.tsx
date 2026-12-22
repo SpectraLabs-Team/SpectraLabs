@@ -65,7 +65,7 @@ export function Segmented<T extends string | number>({
               active ? 'text-onaccent' : 'text-ink/60 hover:text-ink/90',
             )}
           >
-            {active && <motion.span layoutId={`seg-${label}`} className="absolute inset-0 rounded-md bg-accent shadow-glow" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
+            {active && <motion.span layoutId={`seg-${label}`} className="absolute inset-0 rounded-md bg-emerald-900 shadow-sm" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
             <span className="relative">{o.label}</span>
           </button>
         );

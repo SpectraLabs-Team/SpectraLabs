@@ -623,11 +623,16 @@ export function OptimizationLab() {
                       </span>
                     </div>
                     <div className="mt-1 flex items-center justify-between text-ink/60 text-[11px]">
-                      <span>{s.trial_count} trials</span>
+                      <span>{s.trial_count} trials · {s.objective || 'sharpe'}</span>
                       {s.best_objective != null && (
                         <span>Best SR: {s.best_objective.toFixed(2)}</span>
                       )}
                     </div>
+                    {s.created_at && (
+                      <div className="mt-0.5 text-[10px] text-ink/50">
+                        {new Date(s.created_at).toLocaleString()}
+                      </div>
+                    )}
                   </button>
                 ))}
               </div>
@@ -1151,7 +1156,7 @@ export function OptimizationLab() {
                               className="absolute top-0 bottom-0 bg-emerald-500 flex items-center px-1.5 text-[9px] font-mono text-white truncate font-medium"
                               title={`Window #${f.fold} Test: [${f.test_begin}..${f.test_end}] (OOS Sharpe: ${f.out_of_sample_objective.toFixed(2)})`}
                             >
-                              Test [{f.test_begin}..{f.test_end}]
+                              Test
                             </div>
                           </div>
 

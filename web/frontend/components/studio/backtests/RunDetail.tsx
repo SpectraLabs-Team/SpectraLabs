@@ -1081,14 +1081,14 @@ export function RunDetail({
         />
       )}
       {b.status === 'succeeded' && (
-        <GlassCard className="p-5">
+        <GlassCard className="bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15 p-5">
           <BacktestToPaperGap strategyId={b.request.strategy_version_id || b.run_id || b.id} runId={b.run_id || b.id} />
         </GlassCard>
       )}
       {b.status === 'succeeded' && b.summary && <BacktestReportPanel backtestId={backtestId} refreshKey={reportsRefresh} />}
 
       {b.status === 'succeeded' && holdoutHistory.length > 0 && (
-        <GlassCard className="p-5" aria-label="Holdout Vault History">
+        <GlassCard className="bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15 p-5" aria-label="Holdout Vault History">
           <div className="flex items-center justify-between">
             <h3 className="flex items-center gap-2 text-sm font-semibold text-accent">
               <Lock className="h-4 w-4" />

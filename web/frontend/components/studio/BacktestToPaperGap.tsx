@@ -342,7 +342,7 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
 
       {/* Forward Live Paper Monitoring Window */}
       {!readOnly && (
-        <GlassCard className="p-4 border border-ink/10 bg-panel/50">
+        <GlassCard className="p-4 border border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-panel">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-start gap-3">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
@@ -578,7 +578,7 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
 
           {/* Top Status & Key Metrics */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <GlassCard className="p-4">
+            <GlassCard className="bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15 p-4">
               <div className="flex items-center justify-between text-xs text-ink/60">
                 <span>Alert Status</span>
                 {selectedReport.alert_status === 'normal' && (
@@ -603,7 +603,7 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
               <p className="mt-1 text-[11px] text-ink/50"><MetricLabel metric="tracking_error">Tracking error</MetricLabel> {formatPercent(selectedReport.tracking_error_pct / 100)}</p>
             </GlassCard>
 
-            <GlassCard className="p-4">
+            <GlassCard className="bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15 p-4">
               <div className="flex items-center justify-between text-xs text-ink/60">
                 <span className="inline-flex items-center gap-1">Total P&L Gap <InfoTip metric="pnl_gap" /></span>
                 <DollarSign className="h-4 w-4 text-ink/40" />
@@ -614,7 +614,7 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
               <p className="mt-1 text-[11px] text-ink/50">Paper vs backtest P&L discrepancy</p>
             </GlassCard>
 
-            <GlassCard className="p-4">
+            <GlassCard className="bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15 p-4">
               <div className="flex items-center justify-between text-xs text-ink/60">
                 <span className="inline-flex items-center gap-1">Mean Slippage Drift <InfoTip metric="slippage_drift" /></span>
                 <TrendingDown className="h-4 w-4 text-ink/40" />
@@ -625,7 +625,7 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
               <p className="mt-1 text-[11px] text-ink/50">Realized vs modeled spread</p>
             </GlassCard>
 
-            <GlassCard className="p-4">
+            <GlassCard className="bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15 p-4">
               <div className="flex items-center justify-between text-xs text-ink/60">
                 <span className="inline-flex items-center gap-1">Fill Ratio <InfoTip metric="orders_fills" /></span>
                 <CheckCircle2 className="h-4 w-4 text-ink/40" />
@@ -638,7 +638,7 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
           </div>
 
           {/* Gap Attribution Waterfall Breakdown */}
-          <GlassCard className="p-5">
+          <GlassCard className="bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15 p-5">
             <h3 className="text-sm font-semibold text-ink">Gap Attribution by Cause</h3>
             <p className="text-xs text-ink/60">Decomposition of dollar difference between paper execution and backtest simulation.</p>
 
@@ -679,7 +679,7 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
 
           {/* Cumulative P&L Divergence History Chart */}
           {cumulativeGapSeries.length > 0 && (
-            <GlassCard className="p-5">
+            <GlassCard className="bg-white dark:bg-panel border-[#DDE5DF] dark:border-ink/15 p-5">
               <div className="mb-3">
                 <h3 className="text-sm font-semibold text-ink">Cumulative Backtest vs. Paper P&amp;L Gap History</h3>
                 <p className="text-xs text-ink/60">
@@ -772,7 +772,7 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
 
       {/* Comprehensive Empty State */}
       {!selectedReport && !loading && (
-        <GlassCard className="p-8 text-center border-dashed border-ink/20">
+        <GlassCard className="p-8 text-center border-dashed border-[#DDE5DF] dark:border-ink/20 bg-white dark:bg-panel">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-accent/10 text-accent">
             <Scale className="h-6 w-6" />
           </div>

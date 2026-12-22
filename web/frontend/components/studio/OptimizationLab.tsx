@@ -811,17 +811,6 @@ export function OptimizationLab() {
                                       })}
                                     </div>
                                   ))}
-                                  <div className="mt-2 flex items-center justify-center gap-2 text-[10px] font-mono text-ink/55">
-                                    <span>Low ({minVal.toFixed(2)})</span>
-                                    <span className="inline-flex h-2.5 w-28 overflow-hidden rounded-full">
-                                      <span className="flex-1 bg-[#be123c]" />
-                                      <span className="flex-1 bg-[#ea580c]" />
-                                      <span className="flex-1 bg-[#f59e0b]" />
-                                      <span className="flex-1 bg-[#84cc16]" />
-                                      <span className="flex-1 bg-[#059669]" />
-                                    </span>
-                                    <span>High ({maxVal.toFixed(2)})</span>
-                                  </div>
                                 </div>
                               );
                             })()}
@@ -837,6 +826,24 @@ export function OptimizationLab() {
                           <div className="text-[11px] font-semibold text-ink/60 mt-1">
                             {selectedSweepDetail.sensitivity.axis_x} →
                           </div>
+                          {(() => {
+                            const flat = selectedSweepDetail.sensitivity.matrix.flat().filter((v): v is number => v !== null);
+                            const minVal = flat.length ? Math.min(...flat) : 0;
+                            const maxVal = flat.length ? Math.max(...flat) : 1;
+                            return (
+                              <div className="mt-2 flex items-center justify-center gap-2 text-[10px] font-mono text-ink/55">
+                                <span>Low ({minVal.toFixed(2)})</span>
+                                <span className="inline-flex h-2.5 w-28 overflow-hidden rounded-full">
+                                  <span className="flex-1 bg-[#be123c]" />
+                                  <span className="flex-1 bg-[#ea580c]" />
+                                  <span className="flex-1 bg-[#f59e0b]" />
+                                  <span className="flex-1 bg-[#84cc16]" />
+                                  <span className="flex-1 bg-[#059669]" />
+                                </span>
+                                <span>High ({maxVal.toFixed(2)})</span>
+                              </div>
+                            );
+                          })()}
                         </div>
                       </div>
                     </div>

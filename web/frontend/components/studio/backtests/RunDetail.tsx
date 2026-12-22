@@ -998,7 +998,7 @@ export function RunDetail({
               <>
                 <button
                   type="button"
-                  className="btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10"
+                  className="btn-secondary shrink-0 whitespace-nowrap px-3 py-1.5 text-xs flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10"
                   onClick={() => b.summary && downloadBacktestOutputCsv(b, b.summary, monthly)}
                   title="Download complete backtest output metrics, trade statistics, and configuration CSV"
                 >
@@ -1007,7 +1007,7 @@ export function RunDetail({
                 </button>
                 <button
                   type="button"
-                  className="btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 text-accent border-accent/30 hover:bg-accent/10"
+                  className="btn-secondary shrink-0 whitespace-nowrap px-3 py-1.5 text-xs flex items-center gap-1.5 text-emerald-900 dark:text-emerald-400 border-emerald-900/30 hover:bg-emerald-900/10"
                   onClick={() => setTearSheetOpen(true)}
                   title="Export executive tear-sheet PDF and audit reports"
                 >

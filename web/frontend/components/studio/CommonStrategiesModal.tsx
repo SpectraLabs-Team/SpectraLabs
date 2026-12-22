@@ -185,7 +185,7 @@ export function CommonStrategiesModal({
             {/* Code & Details View (3 cols) */}
             <div className="flex flex-col overflow-y-auto p-5 md:col-span-3">
               <div>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="text-sm font-bold text-ink">{selected.name}</h3>
                     {selected.universe && (

@@ -1018,7 +1018,7 @@ export function StrategyStudio() {
                             )}
                           </div>
                         )}
-                        <p className="text-[11px] text-ink/40">
+                        <p className="text-[11px] tabular-nums text-ink/40">
                           Default: {String(p.default)}
                           {p.min !== undefined && ` · Range: [${p.min}, ${p.max}]`}
                         </p>

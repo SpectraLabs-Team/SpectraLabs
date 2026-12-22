@@ -891,12 +891,12 @@ export function StrategyStudio() {
                         className="flex w-full items-center justify-between rounded px-2.5 py-1 text-left text-rose-700 hover:bg-rose-500/20 dark:text-rose-300 transition group"
                       >
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded bg-rose-500/25 px-1.5 py-0.5 text-[10px] font-bold text-rose-800 dark:text-rose-200">
+                          <span className="shrink-0 whitespace-nowrap rounded bg-rose-500/25 px-1.5 py-0.5 text-[10px] font-bold text-rose-800 dark:text-rose-200">
                             Line {err.line}:{err.col}
                           </span>
                           <span>{err.message}</span>
                         </div>
-                        <span className="text-[10px] font-sans text-rose-600 opacity-60 group-hover:opacity-100 underline dark:text-rose-400">
+                        <span className="shrink-0 whitespace-nowrap text-[10px] font-sans text-rose-800 dark:text-rose-300 opacity-80 group-hover:opacity-100 underline">
                           Jump to code →
                         </span>
                       </button>

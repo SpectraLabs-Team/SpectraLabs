@@ -230,7 +230,7 @@ export function CommonStrategiesModal({
 
               {/* Benchmark Metrics Strip */}
               {selected.benchmarkMetrics && (
-                <div className="mt-3 grid grid-cols-4 gap-2 rounded-xl border border-ink/10 bg-canvas/60 p-2.5 text-center">
+                <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2 rounded-xl border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel p-2.5 text-center shadow-sm">
                   <div>
                     <div className="text-[10px] text-ink/50">3Y CAGR</div>
                     <div className="text-xs font-bold text-emerald-800 dark:text-emerald-400">+{selected.benchmarkMetrics.cagrPct}%</div>
@@ -275,7 +275,7 @@ export function CommonStrategiesModal({
                       const val = paramOverrides[p.name] ?? p.defaultValue;
                       return (
                         <div key={p.name} className="space-y-1">
-                          <div className="flex justify-between text-[10.5px]">
+                          <div className="flex items-center justify-between gap-2 text-[10.5px]">
                             <span className="text-ink/70">{p.label}</span>
                             <span className="font-mono font-semibold text-emerald-900 dark:text-emerald-400">
                               {val} {p.unit}

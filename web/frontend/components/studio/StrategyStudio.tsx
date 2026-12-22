@@ -1046,7 +1046,7 @@ export function StrategyStudio() {
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-ink/10 font-mono">
+              <tbody className="divide-y divide-ink/10 font-mono tabular-nums">
                 {versions.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-4 py-8 text-center text-ink/40">

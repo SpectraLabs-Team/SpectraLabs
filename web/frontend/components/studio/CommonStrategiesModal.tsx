@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertTriangle, BookOpen, Check, Copy, FileCode2, Plus, Sliders, Sparkles, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { COMMON_STRATEGY_TEMPLATES, type CommonStrategyTemplate } from './commonStrategies';
 
 interface CommonStrategiesModalProps {
@@ -30,6 +30,15 @@ export function CommonStrategiesModal({
     if (category === 'All') return COMMON_STRATEGY_TEMPLATES;
     return COMMON_STRATEGY_TEMPLATES.filter((t) => t.category === category);
   }, [category]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -235,13 +244,13 @@ export function CommonStrategiesModal({
 
               {/* Benchmark Metrics Strip */}
               {selected.benchmarkMetrics && (
-                <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2 rounded-xl border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel p-2.5 text-center shadow-sm">
+                <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2 rounded-xl border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel p-2.5 text-center shadow-sm tabular-nums">
                   <div>
-                    <div className="text-[10px] text-ink/50">3Y CAGR</div>
+                    <div className="text-[10px] text-ink/65">3Y CAGR</div>
                     <div className="text-xs font-bold text-emerald-800 dark:text-emerald-400">+{selected.benchmarkMetrics.cagrPct}%</div>
                   </div>
                   <div>
-                    <div className="text-[10px] text-ink/50">Max Drawdown</div>
+                    <div className="text-[10px] text-ink/65">Max Drawdown</div>
                     <div className="text-xs font-bold text-rose-400">{selected.benchmarkMetrics.maxDrawdownPct}%</div>
                   </div>
                   <div>

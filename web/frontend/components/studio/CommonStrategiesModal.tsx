@@ -161,7 +161,7 @@ export function CommonStrategiesModal({
                           {strat.category}
                         </span>
                         {strat.benchmarkMetrics && (
-                          <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                          <span className="rounded bg-emerald-100 dark:bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-900 dark:text-emerald-300">
                             Grade {strat.benchmarkMetrics.overfittingGrade}
                           </span>
                         )}

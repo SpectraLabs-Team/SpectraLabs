@@ -518,7 +518,7 @@ export function BacktestForm({ catalog, datasets, canRun, onCreated, prefill, on
         {/* Strategy or strategies */}
         {mode === 'single' ? (
           <div className="space-y-3" data-tour="strategy-picker">
-            <Field label="strategy" error={errors.strategy ?? errors.strategy_version_id} hint={usingSaved ? detail?.strategy.description || current?.description : current?.description}>
+            <Field label="Strategy" error={errors.strategy ?? errors.strategy_version_id} hint={usingSaved ? detail?.strategy.description || current?.description : current?.description}>
               <select
                 className="input py-1.5 text-[13px]"
                 aria-label="Strategy"
@@ -791,7 +791,7 @@ export function BacktestForm({ catalog, datasets, canRun, onCreated, prefill, on
                 : 'Pick a dataset to run on.'
               : 'Viewers can look at runs; running one needs the editor role.'}
           </p>
-          <button type="button" className="btn-primary px-4 py-2 text-xs" onClick={submit} disabled={disabled || !body || stale || (mode === 'multi' && overAllocated)}>
+          <button type="button" className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-900 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-800 transition disabled:opacity-45" onClick={submit} disabled={disabled || !body || stale || (mode === 'multi' && overAllocated)}>
             {busy ? <Spinner className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
             {busy ? 'Queuing…' : 'Run backtest'}
           </button>

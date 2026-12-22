@@ -58,7 +58,7 @@ export function CommonStrategiesModal({
   };
 
   const rawCode = language === 'python' && selected.pythonCode ? selected.pythonCode : selected.code;
-  const displayCode = Object.entries(paramOverrides).reduce((acc, [key, val]) => {
+  const syncedCode = Object.entries(paramOverrides).reduce((acc, [key, val]) => {
     const dslRe = new RegExp(`(param\\s+${key}\\s*:\\s*\\w+\\s*=\\s*)([0-9.-]+)`, 'g');
     const pyRe = new RegExp(`(^|\\n)(\\s*${key}\\s*=\\s*)([0-9.-]+)`, 'g');
     let next = acc.replace(dslRe, `$1${val}`).replace(pyRe, `$1$2${val}`);
@@ -75,6 +75,10 @@ export function CommonStrategiesModal({
     });
     return next;
   }, rawCode);
+  const displayCode =
+    language === 'python' && isCustomized && syncedCode === rawCode
+      ? `# Customized: ${Object.entries(paramOverrides).map(([k, v]) => `${k}=${v}`).join(', ')}\n${syncedCode}`
+      : syncedCode;
 
   const handleCopy = () => {
     navigator.clipboard.writeText(displayCode);

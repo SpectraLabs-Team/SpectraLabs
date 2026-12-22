@@ -89,6 +89,7 @@ export function OptimizationLab() {
     JSON.stringify({ fast: [5, 10, 15, 20], slow: [25, 30, 40, 50] }, null, 2)
   );
   const [sweepMethod, setSweepMethod] = useState<'grid' | 'random'>('grid');
+  const [sweepObjective, setSweepObjective] = useState<'sharpe' | 'total_return'>('sharpe');
   const [sweepMaxTrials, setSweepMaxTrials] = useState<number>(16);
 
   // Walk-Forward State
@@ -229,7 +230,7 @@ export function OptimizationLab() {
         param_grid: grid,
         method: effectiveMaxTrials !== undefined && sweepMethod === 'grid' ? 'random' : sweepMethod,
         max_trials: effectiveMaxTrials,
-        objective: 'sharpe',
+        objective: sweepObjective,
       });
       refreshSweeps();
     } catch (e: unknown) {
@@ -256,7 +257,7 @@ export function OptimizationLab() {
         train_size: Number(wfTrainSize),
         test_size: Number(wfTestSize),
         param_grid: grid,
-        objective: 'sharpe',
+        objective: sweepObjective,
       });
       refreshWalkForwards();
     } catch (e: unknown) {
@@ -517,6 +518,19 @@ export function OptimizationLab() {
                     {strategies.map((s) => (
                       <option key={s.id} value={`custom:${s.id}`}>Custom: {s.name}</option>
                     ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="font-medium text-ink/80">Objective Metric</label>
+                  <select
+                    aria-label="Objective Metric"
+                    value={sweepObjective}
+                    onChange={(e) => setSweepObjective(e.target.value as 'sharpe' | 'total_return')}
+                    className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-xs text-ink outline-none focus:border-emerald-900/40 dark:border-emerald-500/40"
+                  >
+                    <option value="sharpe">Sharpe Ratio</option>
+                    <option value="total_return">Total Return</option>
                   </select>
                 </div>
 
@@ -983,6 +997,19 @@ export function OptimizationLab() {
                         <option key={d.id} value={d.id}>{d.dataset_name} (v{d.version})</option>
                       ))
                     )}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="font-medium text-ink/80">Objective Metric</label>
+                  <select
+                    aria-label="Objective Metric"
+                    value={sweepObjective}
+                    onChange={(e) => setSweepObjective(e.target.value as 'sharpe' | 'total_return')}
+                    className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-xs text-ink outline-none focus:border-emerald-900/40 dark:border-emerald-500/40"
+                  >
+                    <option value="sharpe">Sharpe Ratio</option>
+                    <option value="total_return">Total Return</option>
                   </select>
                 </div>
 

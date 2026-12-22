@@ -84,10 +84,10 @@ export function CommonStrategiesModal({
           initial={{ opacity: 0, scale: 0.95, y: 15 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
-          className="relative z-10 flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-ink/10 bg-white dark:bg-panel shadow-2xl"
+          className="relative z-10 flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-zinc-950 shadow-2xl"
         >
           {/* Header */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/[0.08] px-6 py-4">
+          <div className="flex items-start justify-between gap-3 border-b border-ink/[0.08] px-6 py-4">
             <div className="flex items-center gap-2.5">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-900/10 text-emerald-900 dark:text-emerald-400">
                 <BookOpen className="h-5 w-5" />
@@ -104,7 +104,7 @@ export function CommonStrategiesModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg p-1.5 text-ink/40 transition hover:bg-ink/[0.06] hover:text-ink"
+              className="shrink-0 rounded-lg p-1.5 text-ink/40 transition hover:bg-ink/[0.06] hover:text-ink"
               aria-label="Close"
             >
               <X className="h-4 w-4" />
@@ -218,7 +218,7 @@ export function CommonStrategiesModal({
                     <button
                       type="button"
                       onClick={handleCopy}
-                      className="inline-flex items-center gap-1 rounded-lg border border-ink/10 bg-canvas/60 px-2.5 py-1 text-[11px] font-medium text-ink/70 transition hover:bg-ink/[0.05]"
+                      className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-lg border border-ink/10 bg-canvas/60 px-2.5 py-1 text-[11px] font-medium text-ink/70 transition hover:bg-ink/[0.05]"
                     >
                       {copied ? <Check className="h-3 w-3 text-profit" /> : <Copy className="h-3 w-3" />}
                       {copied ? 'Copied' : 'Copy Code'}

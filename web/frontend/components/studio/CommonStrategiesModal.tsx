@@ -162,8 +162,8 @@ export function CommonStrategiesModal({
           {/* Body */}
           <div className="grid flex-1 grid-cols-1 overflow-y-auto md:overflow-hidden md:grid-cols-5">
             {/* Strategy List (2 cols) */}
-            <div className="space-y-2 overflow-y-auto border-b border-ink/[0.08] md:border-b-0 md:border-r bg-canvas/30 p-4 md:col-span-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-ink/50">
+            <div className="max-h-[180px] md:max-h-none space-y-2 overflow-y-auto border-b border-ink/[0.08] md:border-b-0 md:border-r bg-canvas/30 p-4 md:col-span-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-ink/70">
                 Templates ({filtered.length})
               </span>
               <div className="mt-2 space-y-2">
@@ -305,7 +305,7 @@ export function CommonStrategiesModal({
                       const val = paramOverrides[p.name] ?? p.defaultValue;
                       return (
                         <div key={p.name} className="flex flex-col justify-between space-y-1">
-                          <div className="flex min-h-[28px] items-start justify-between gap-2 text-[10.5px]">
+                          <div className="flex min-h-[32px] items-start justify-between gap-2 text-[10.5px]">
                             <span className="text-ink/70">{p.label}</span>
                             <span className="shrink-0 whitespace-nowrap font-mono font-semibold text-emerald-900 dark:text-emerald-400">
                               {val} {p.unit}

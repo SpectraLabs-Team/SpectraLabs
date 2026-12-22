@@ -1039,11 +1039,11 @@ export function StrategyStudio() {
             <table className="w-full text-left text-xs">
               <thead className="border-b border-ink/10 bg-ink/[0.03] text-[11px] font-semibold uppercase tracking-wider text-ink/60">
                 <tr>
-                  <th className="px-3 py-3 lg:px-4">Version</th>
-                  <th className="px-3 py-3 lg:px-4">Code Hash</th>
-                  <th className="px-3 py-3 lg:px-4">Parameters</th>
-                  <th className="px-3 py-3 lg:px-4">Created</th>
-                  <th className="px-3 py-3 lg:px-4 text-right">Actions</th>
+                  <th className="px-2.5 py-2.5 lg:px-4 lg:py-3">Version</th>
+                  <th className="px-2.5 py-2.5 lg:px-4 lg:py-3">Code Hash</th>
+                  <th className="px-2.5 py-2.5 lg:px-4 lg:py-3">Parameters</th>
+                  <th className="px-2.5 py-2.5 lg:px-4 lg:py-3">Created</th>
+                  <th className="px-2.5 py-2.5 lg:px-4 lg:py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ink/10 font-mono tabular-nums">

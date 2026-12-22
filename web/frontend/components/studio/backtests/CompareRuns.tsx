@@ -259,7 +259,7 @@ export function CompareRuns({ runIds, catalog, onSelectRun, onRemoveRun, onClose
       <GlassCard as="section" className="p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/10 text-accent">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-900/10 text-emerald-900 dark:text-emerald-400">
               <Scale className="h-5 w-5" />
             </div>
             <div>
@@ -278,7 +278,7 @@ export function CompareRuns({ runIds, catalog, onSelectRun, onRemoveRun, onClose
               type="button"
               onClick={() => setTearSheetOpen(true)}
               disabled={validRuns.length === 0}
-              className="btn-secondary px-3 py-1.5 text-xs text-accent border-accent/30 hover:bg-accent/10"
+              className="btn-secondary px-3 py-1.5 text-xs text-emerald-900 dark:text-emerald-400 border-emerald-900/30 hover:bg-emerald-900/10"
               title="Export comparative analysis tear-sheet and PDF report"
             >
               <FileText className="h-3.5 w-3.5" /> Tear-Sheet & PDF
@@ -377,14 +377,14 @@ export function CompareRuns({ runIds, catalog, onSelectRun, onRemoveRun, onClose
           </GlassCard>
 
           {/* Best Sharpe */}
-          <GlassCard className="p-4 border border-accent/20 bg-accent/[0.02]">
+          <GlassCard className="p-4 border border-emerald-900/20 bg-emerald-900/[0.02]">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-accent">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-900 dark:text-emerald-400">
                 Best Sharpe Ratio
               </span>
-              <Zap className="h-4 w-4 text-accent" />
+              <Zap className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
             </div>
-            <p className="mt-2 text-xl font-bold font-mono text-accent">
+            <p className="mt-2 text-xl font-bold font-mono text-emerald-900 dark:text-emerald-400">
               {ratio(champions.bestSharpe.backtest.summary?.metrics.sharpe)}
             </p>
             <p className="mt-1 truncate text-xs text-ink/60 font-medium">
@@ -444,7 +444,7 @@ export function CompareRuns({ runIds, catalog, onSelectRun, onRemoveRun, onClose
               onClick={() => setChartMode('normalized')}
               className={cn(
                 'rounded-md px-2.5 py-1 font-medium transition',
-                chartMode === 'normalized' ? 'bg-accent/15 text-accent font-semibold' : 'text-ink/60 hover:text-ink'
+                chartMode === 'normalized' ? 'bg-emerald-900/15 text-emerald-900 dark:text-emerald-400 font-semibold' : 'text-ink/60 hover:text-ink'
               )}
             >
               Normalized Return %
@@ -454,7 +454,7 @@ export function CompareRuns({ runIds, catalog, onSelectRun, onRemoveRun, onClose
               onClick={() => setChartMode('absolute')}
               className={cn(
                 'rounded-md px-2.5 py-1 font-medium transition',
-                chartMode === 'absolute' ? 'bg-accent/15 text-accent font-semibold' : 'text-ink/60 hover:text-ink'
+                chartMode === 'absolute' ? 'bg-emerald-900/15 text-emerald-900 dark:text-emerald-400 font-semibold' : 'text-ink/60 hover:text-ink'
               )}
             >
               Absolute Equity $
@@ -558,7 +558,7 @@ export function CompareRuns({ runIds, catalog, onSelectRun, onRemoveRun, onClose
                   </th>
                 ))}
                 {validRuns.length === 2 && (
-                  <th className="py-3 px-4 text-right text-accent font-semibold">
+                  <th className="py-3 px-4 text-right text-emerald-900 dark:text-emerald-400 font-semibold">
                     Delta (#1 vs #2)
                   </th>
                 )}
@@ -660,7 +660,7 @@ export function CompareRuns({ runIds, catalog, onSelectRun, onRemoveRun, onClose
                   </td>
                 ))}
                 {validRuns.length === 2 && (
-                  <td className="py-2.5 px-4 text-right font-semibold text-accent">
+                  <td className="py-2.5 px-4 text-right font-semibold text-emerald-900 dark:text-emerald-400">
                     {(
                       (validRuns[0].backtest.summary?.metrics.sharpe ?? 0) -
                       (validRuns[1].backtest.summary?.metrics.sharpe ?? 0)
@@ -848,7 +848,7 @@ export function CompareRuns({ runIds, catalog, onSelectRun, onRemoveRun, onClose
           <div className="border-b border-ink/[0.06] px-5 py-4 flex items-center justify-between">
             <div>
               <h3 className="text-sm font-semibold text-ink flex items-center gap-2">
-                <SlidersHorizontal className="h-4 w-4 text-accent" /> Strategy Parameters Matrix
+                <SlidersHorizontal className="h-4 w-4 text-emerald-900 dark:text-emerald-400" /> Strategy Parameters Matrix
               </h3>
               <p className="mt-0.5 text-xs text-ink/50">
                 Input variables across configurations. Varied parameters are highlighted with a Diff tag.

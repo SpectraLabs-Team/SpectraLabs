@@ -11,7 +11,7 @@ export function Field({ label, hint, error, changed, children, className }: { la
     <label className={cn('block min-w-0', className)}>
       <span className="mb-1 flex items-center gap-1.5 text-[11.5px] font-medium text-ink/60">
         <span className="truncate font-mono">{label}</span>
-        {changed && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" title="Changed from the preset" />}
+        {changed && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-900" title="Changed from the preset" />}
       </span>
       {children}
       {error ? (
@@ -69,7 +69,7 @@ export function Toggle({ checked, onChange, label, disabled }: { checked: boolea
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={cn('relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition', checked ? 'border-accent/50 bg-accent/80' : 'border-ink/15 bg-ink/10', disabled && 'opacity-50')}
+      className={cn('relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition', checked ? 'border-emerald-900/50 bg-emerald-900/80' : 'border-ink/15 bg-ink/10', disabled && 'opacity-50')}
     >
       <span className={cn('inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform', checked ? 'translate-x-[18px]' : 'translate-x-[3px]')} />
     </button>

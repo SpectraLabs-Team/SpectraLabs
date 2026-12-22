@@ -451,6 +451,7 @@ function Results({
                   .</>
               )}
             </p>
+            <p className="mt-1 text-[11px] text-ink/55 lg:hidden">Scroll horizontally to view all columns →</p>
           </div>
           <div className="max-h-[420px] overflow-auto">
             <table className="w-full min-w-[820px] text-[12.5px]">

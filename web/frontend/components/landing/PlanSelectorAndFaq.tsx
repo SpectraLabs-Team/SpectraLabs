@@ -64,7 +64,7 @@ export function PlanSelectorAndFaq() {
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-[#C8A96E]">
-              Choose your research stack
+              06 / Choose your research stack
             </p>
             <h2 className="mt-3 text-3xl font-semibold tracking-[-0.025em] text-[#F4F0E8] sm:text-4xl">
               Start free. Scale when your{' '}
@@ -210,7 +210,7 @@ export function PlanSelectorAndFaq() {
         <div className="mt-20 grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-[#C8A96E]">
-              The MathVest Story
+              07 / The MathVest Story
             </p>
             <h2 className="mt-3 text-2xl font-semibold tracking-[-0.02em] text-[#F4F0E8] sm:text-3xl">
               Institutional statistical rigor, built for independent &amp; desk quants.

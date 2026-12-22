@@ -69,61 +69,105 @@ const utcDay = (d: Date) => d.toISOString().slice(0, 10);
 const shortDate = (ms: number) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 const shortDateTime = (ms: number) => new Date(ms).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
-function Kpi({ label, value, sub, tone }: { label: string; value: ReactNode; sub?: string; tone?: 'loss' | 'profit' }) {
+function formatDuration(minutes: number): string {
+  const m = Math.max(0, Math.round(minutes || 0));
+  if (m < 60) return `${m}m`;
+  const h = Math.floor(m / 60);
+  const rem = m % 60;
+  return rem === 0 ? `${h}h` : `${h}h ${String(rem).padStart(2, '0')}m`;
+}
+
+function timeAgo(ms: number): string {
+  const diffSec = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+  if (diffSec < 60) return 'Just now';
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay < 30) return `${diffDay}d ago`;
+  return shortDate(ms);
+}
+
+function Kpi({ label, value, sub, tone }: { label: string; value: ReactNode; sub?: string; tone?: 'loss' | 'profit' | 'gold' }) {
   return (
-    <div className="glass-subtle p-4">
-      <p className="text-[12px] text-ink/55">{label}</p>
-      <p className={cn('mt-1.5 font-mono text-2xl font-semibold tabular-nums text-ink', tone === 'loss' && 'text-loss', tone === 'profit' && 'text-profit')}>{value}</p>
-      {sub && <p className="mt-1 text-[11.5px] text-ink/45">{sub}</p>}
+    <div className="rounded-xl border border-[#F4F0E8]/10 bg-[#101015] p-4 transition hover:border-[#C8A96E]/35">
+      <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-[#A1A1AA]">{label}</p>
+      <p
+        className={cn(
+          'mt-2 font-mono text-2xl font-semibold tabular-nums text-[#F4F0E8]',
+          tone === 'loss' && 'text-rose-400',
+          tone === 'profit' && 'text-emerald-400',
+          tone === 'gold' && 'text-[#C8A96E]',
+        )}
+      >
+        {value}
+      </p>
+      {sub && <p className="mt-1 text-[11.5px] text-[#71717A]">{sub}</p>}
     </div>
   );
 }
 
 function Notice({ children }: { children: ReactNode }) {
-  return <p className="rounded-xl border border-ink/[0.08] bg-ink/[0.02] p-4 text-[13px] leading-6 text-ink/65">{children}</p>;
+  return (
+    <p className="rounded-xl border border-[#F4F0E8]/10 bg-[#101015] p-4 text-[13px] leading-6 text-[#A1A1AA]">
+      {children}
+    </p>
+  );
 }
 
 // ── Overview ──
 
 function OverviewPanel() {
-  const { data, error } = useJson<AdminOverview>('/api/admin/overview', 15_000);
+  const { data, error, reload } = useJson<AdminOverview>('/api/admin/overview', 15_000);
   if (error) return <Notice>{error}</Notice>;
   if (!data) return <Notice>Loading the overview…</Notice>;
   const workersOnline = data.workers?.filter((w) => w.online).length ?? null;
   return (
     <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[#71717A]">
+        <span className="font-mono">Updated {timeAgo(data.generatedAt)} · auto-refreshes every 15s</span>
+        <button
+          type="button"
+          onClick={reload}
+          className="rounded-lg border border-[#F4F0E8]/12 bg-[#101015] px-2.5 py-1 text-[11.5px] font-medium text-[#D4D4D8] transition hover:border-[#C8A96E]/45 hover:text-[#F4F0E8]"
+        >
+          Refresh
+        </button>
+      </div>
       <section aria-labelledby="kpi-accounts">
-        <h2 id="kpi-accounts" className="text-sm font-semibold text-ink">Accounts</h2>
+        <h2 id="kpi-accounts" className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#C8A96E]">Accounts</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <Kpi label="Registered accounts" value={data.users.total} sub={`${data.users.admins} admin · ${data.users.disabled} disabled`} />
-          <Kpi label="New in the last 30 days" value={data.users.registeredLast30Days} />
-          <Kpi label="Active today" value={data.activity.activeToday} sub="Distinct accounts with active time (UTC day)" />
-          <Kpi label="Active in 7 / 30 days" value={`${data.activity.activeLast7Days} / ${data.activity.activeLast30Days}`} sub={`Weekly / monthly active accounts`} />
+          <Kpi label="Registered accounts" value={data.users.total.toLocaleString()} sub={`${data.users.admins} admin · ${data.users.disabled} disabled`} />
+          <Kpi label="New in last 30 days" value={data.users.registeredLast30Days.toLocaleString()} tone="gold" />
+          <Kpi label="Active today (UTC)" value={data.activity.activeToday.toLocaleString()} sub="Distinct accounts with active time" tone={data.activity.activeToday > 0 ? 'profit' : undefined} />
+          <Kpi label="Active 7d / 30d" value={`${data.activity.activeLast7Days} / ${data.activity.activeLast30Days}`} sub="Weekly / monthly active accounts" />
         </div>
       </section>
       <section aria-labelledby="kpi-engine">
-        <h2 id="kpi-engine" className="text-sm font-semibold text-ink">Simulations and trading, last 24 hours</h2>
+        <h2 id="kpi-engine" className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#C8A96E]">Simulations &amp; Trading (24h)</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {data.simulations ? (
             <>
-              <Kpi label="Backtests started" value={data.simulations.runsLast24h} />
-              <Kpi label="Backtests failed" value={data.simulations.runsFailedLast24h} tone={data.simulations.runsFailedLast24h > 0 ? 'loss' : undefined} />
-              <Kpi label="Background jobs failed" value={data.simulations.jobsFailedLast24h} tone={data.simulations.jobsFailedLast24h > 0 ? 'loss' : undefined} />
+              <Kpi label="Backtests started" value={data.simulations.runsLast24h.toLocaleString()} />
+              <Kpi label="Backtests failed" value={data.simulations.runsFailedLast24h.toLocaleString()} tone={data.simulations.runsFailedLast24h > 0 ? 'loss' : undefined} />
+              <Kpi label="Background jobs failed" value={data.simulations.jobsFailedLast24h.toLocaleString()} tone={data.simulations.jobsFailedLast24h > 0 ? 'loss' : undefined} />
             </>
           ) : (
             <Notice>Simulation counts need the engine tables. They are not in this database yet.</Notice>
           )}
           {data.paperOrders ? (
-            <Kpi label="Paper orders" value={data.paperOrders.placedLast24h} sub={`${data.paperOrders.rejectedLast24h} rejected`} />
+            <Kpi label="Paper orders" value={data.paperOrders.placedLast24h.toLocaleString()} sub={`${data.paperOrders.rejectedLast24h} rejected`} />
           ) : null}
         </div>
       </section>
       <section aria-labelledby="kpi-security">
-        <h2 id="kpi-security" className="text-sm font-semibold text-ink">Security, last 24 hours</h2>
+        <h2 id="kpi-security" className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#C8A96E]">Security &amp; Workers (24h)</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <Kpi label="Failed sign-ins" value={data.security.failedLoginsLast24h} tone={data.security.failedLoginsLast24h > 0 ? 'loss' : undefined} />
-          <Kpi label="Security alerts" value={data.security.alertsLast24h} tone={data.security.alertsLast24h > 0 ? 'loss' : undefined} />
-          <Kpi label="Workers online" value={workersOnline === null ? '—' : `${workersOnline} / ${data.workers?.length ?? 0}`} />
+          <Kpi label="Failed sign-ins" value={data.security.failedLoginsLast24h.toLocaleString()} tone={data.security.failedLoginsLast24h > 0 ? 'loss' : undefined} />
+          <Kpi label="Security alerts" value={data.security.alertsLast24h.toLocaleString()} tone={data.security.alertsLast24h > 0 ? 'loss' : undefined} />
+          <Kpi label="Workers online" value={workersOnline === null ? '—' : `${workersOnline} / ${data.workers?.length ?? 0}`} tone={workersOnline && workersOnline > 0 ? 'profit' : undefined} />
+          <Kpi label="Queue status" value={data.engine ? `${data.engine.runningJobs} / ${data.engine.queuedJobs}` : '—'} sub={data.engine ? 'Running / waiting jobs' : 'Engine tables unavailable'} />
         </div>
       </section>
     </div>
@@ -245,9 +289,9 @@ function UsersPanel() {
                         {u.status === 'active' ? 'Active' : 'Disabled'}
                       </span>
                     </td>
-                    <td className="px-3 py-2.5 text-ink/65">{shortDate(u.createdAt)}</td>
-                    <td className="px-3 py-2.5 font-mono tabular-nums text-ink/75">{u.activeMinutes30d} min</td>
-                    <td className="px-3 py-2.5 text-ink/65">{u.lastSeenAt ? shortDateTime(u.lastSeenAt) : 'Never'}</td>
+                    <td className="px-3 py-2.5 text-[#A1A1AA]">{shortDate(u.createdAt)}</td>
+                    <td className="px-3 py-2.5 font-mono tabular-nums text-[#F4F0E8]" title={`${u.activeMinutes30d} min`}>{formatDuration(u.activeMinutes30d)}</td>
+                    <td className="px-3 py-2.5 text-[#A1A1AA]" title={u.lastSeenAt ? shortDateTime(u.lastSeenAt) : undefined}>{u.lastSeenAt ? timeAgo(u.lastSeenAt) : 'Never'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -281,13 +325,16 @@ function AnalyticsPanel() {
   const [today] = useState(() => utcDay(new Date()));
   const [from, setFrom] = useState(() => utcDay(new Date(Date.now() - 29 * 86_400_000)));
   const [to, setTo] = useState(today);
+  const [activePreset, setActivePreset] = useState<number | null>(30);
   const url = `/api/admin/analytics?from=${from}&to=${to}`;
   const { data, error } = useJson<AdminAnalytics>(url);
 
   const preset = useCallback((days: number) => {
-    setTo(today);
-    setFrom(utcDay(new Date(Date.now() - (days - 1) * 86_400_000)));
-  }, [today]);
+    const end = utcDay(new Date());
+    setTo(end);
+    setFrom(utcDay(new Date(Date.parse(`${end}T00:00:00Z`) - (days - 1) * 86_400_000)));
+    setActivePreset(days);
+  }, []);
   const maxMinutes = Math.max(1, ...(data?.series.map((d) => d.activeMinutes) ?? [1]));
 
   return (
@@ -295,20 +342,30 @@ function AnalyticsPanel() {
       <div className="flex flex-wrap items-end gap-3">
         <div role="group" aria-label="Date range presets" className="flex gap-1.5">
           {[7, 30, 90].map((d) => (
-            <button key={d} type="button" onClick={() => preset(d)} className="btn-ghost text-[12.5px]">
+            <button
+              key={d}
+              type="button"
+              onClick={() => preset(d)}
+              className={cn(
+                'rounded-lg border px-3 py-1.5 text-[12px] font-medium transition',
+                activePreset === d
+                  ? 'border-[#C8A96E] bg-[#C8A96E] text-[#09090C]'
+                  : 'border-[#F4F0E8]/12 bg-[#101015] text-[#D4D4D8] hover:border-[#C8A96E]/45 hover:text-[#F4F0E8]',
+              )}
+            >
               Last {d} days
             </button>
           ))}
         </div>
-        <label className="text-[12.5px] text-ink/65">
+        <label className="text-[12.5px] text-[#A1A1AA]">
           From
-          <input type="date" value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} className="input ml-2 h-9" />
+          <input type="date" value={from} max={to} onChange={(e) => { if (e.target.value) { setFrom(e.target.value); setActivePreset(null); } }} className="input ml-2 h-9 border-[#F4F0E8]/15 bg-[#101015] text-[#F4F0E8]" />
         </label>
-        <label className="text-[12.5px] text-ink/65">
+        <label className="text-[12.5px] text-[#A1A1AA]">
           To
-          <input type="date" value={to} min={from} max={today} onChange={(e) => e.target.value && setTo(e.target.value)} className="input ml-2 h-9" />
+          <input type="date" value={to} min={from} max={today} onChange={(e) => { if (e.target.value) { setTo(e.target.value); setActivePreset(null); } }} className="input ml-2 h-9 border-[#F4F0E8]/15 bg-[#101015] text-[#F4F0E8]" />
         </label>
-        <p className="text-[11.5px] text-ink/45">UTC days, inclusive. Up to one year.</p>
+        <p className="text-[11.5px] text-[#71717A]">UTC days, inclusive. Up to one year.</p>
       </div>
 
       {error && <Notice>{error}</Notice>}
@@ -317,23 +374,31 @@ function AnalyticsPanel() {
       {data && (
         <>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Kpi label="Active time" value={`${data.totals.activeMinutes.toLocaleString()} min`} sub="Summed over the range" />
-            <Kpi label="Peak daily active accounts" value={data.totals.activeUsers} />
-            <Kpi label="New accounts" value={data.totals.signups} />
-            <Kpi label="Sign-ins" value={data.totals.logins} sub={`${data.totals.loginFailures} failed`} tone={data.totals.loginFailures > 0 ? 'loss' : undefined} />
-            <Kpi label="Backtests" value={data.totals.runs} sub={`${data.totals.runsFailed} failed`} tone={data.totals.runsFailed > 0 ? 'loss' : undefined} />
-            <Kpi label="Paper orders" value={data.totals.paperOrders} sub={`${data.totals.paperRejected} rejected`} />
-            <Kpi label="Background jobs failed" value={data.totals.jobsFailed} tone={data.totals.jobsFailed > 0 ? 'loss' : undefined} />
+            <Kpi label="Active time" value={formatDuration(data.totals.activeMinutes)} sub={`${data.totals.activeMinutes.toLocaleString()} min across ${data.range.days}d`} tone="gold" />
+            <Kpi label="Peak daily active accounts" value={data.totals.activeUsers.toLocaleString()} />
+            <Kpi label="New accounts" value={data.totals.signups.toLocaleString()} />
+            <Kpi label="Sign-ins" value={data.totals.logins.toLocaleString()} sub={`${data.totals.loginFailures} failed`} tone={data.totals.loginFailures > 0 ? 'loss' : undefined} />
+            <Kpi label="Backtests" value={data.totals.runs.toLocaleString()} sub={`${data.totals.runsFailed} failed`} tone={data.totals.runsFailed > 0 ? 'loss' : undefined} />
+            <Kpi label="Paper orders" value={data.totals.paperOrders.toLocaleString()} sub={`${data.totals.paperRejected} rejected`} />
+            <Kpi label="Background jobs failed" value={data.totals.jobsFailed.toLocaleString()} tone={data.totals.jobsFailed > 0 ? 'loss' : undefined} />
           </div>
 
-          <figure className="glass-subtle p-4">
-            <figcaption className="mb-3 text-[12.5px] text-ink/60">Active minutes per day</figcaption>
+          <figure className="rounded-xl border border-[#F4F0E8]/10 bg-[#101015] p-4">
+            <figcaption className="mb-3 flex items-center justify-between text-[12px] text-[#A1A1AA]">
+              <span className="font-mono uppercase tracking-[0.14em]">Active Time per Day</span>
+              <span className="font-mono text-[#C8A96E]">Peak: {formatDuration(maxMinutes)}</span>
+            </figcaption>
             <div className="flex h-36 items-end gap-[3px]" aria-hidden>
               {data.series.map((d) => (
-                <div key={d.day} className="flex-1 rounded-t bg-accent/35" style={{ height: `${(d.activeMinutes / maxMinutes) * 100}%`, minHeight: d.activeMinutes > 0 ? 2 : 0 }} title={`${d.day}: ${d.activeMinutes} min`} />
+                <div
+                  key={d.day}
+                  className="flex-1 rounded-t bg-[#C8A96E]/65 transition hover:bg-[#C8A96E]"
+                  style={{ height: `${(d.activeMinutes / maxMinutes) * 100}%`, minHeight: d.activeMinutes > 0 ? 3 : 0 }}
+                  title={`${d.day}: ${formatDuration(d.activeMinutes)} (${d.activeMinutes} min)`}
+                />
               ))}
             </div>
-            <p className="mt-2 flex justify-between font-mono text-[10.5px] text-ink/40">
+            <p className="mt-2 flex justify-between font-mono text-[10.5px] text-[#71717A]">
               <span>{data.range.from}</span>
               <span>{data.range.to}</span>
             </p>
@@ -435,7 +500,7 @@ function EnginePanel() {
                           {w.online ? 'Online' : 'Offline'}
                         </span>
                       </td>
-                      <td className="px-3 py-2.5 text-ink/65">{shortDateTime(w.heartbeatAt)}</td>
+                      <td className="px-3 py-2.5 text-[#A1A1AA]" title={shortDateTime(w.heartbeatAt)}>{timeAgo(w.heartbeatAt)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -558,23 +623,34 @@ export function AdminDashboard() {
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="font-mono text-[11.5px] font-medium uppercase tracking-[0.22em] text-ink/60">Admin console</p>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight text-ink sm:text-[2.15rem]">Platform operations</h1>
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.24em] text-[#C8A96E]">Admin Console</p>
+          <h1 className="mt-3 text-3xl font-semibold tracking-[-0.025em] text-[#F4F0E8] sm:text-[2.25rem]">
+            Platform{' '}
+            <span className="font-[family-name:var(--font-editorial)] font-normal italic text-[#C8A96E]">
+              operations
+            </span>
+          </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
-            href="/studio"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#00F2FE] via-[#38BDF8] to-[#0284C7] px-4 py-2 text-sm font-bold text-[#03131A] shadow-glow transition hover:brightness-110 active:scale-[0.98]"
+            href="/admin/background-checks"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#F4F0E8]/15 bg-[#101015] px-4 py-2 text-xs font-medium text-[#D4D4D8] transition hover:border-[#C8A96E]/45 hover:text-[#F4F0E8]"
           >
-            Open Quant Studio <ArrowRight className="h-4 w-4" />
+            Background Checks
+          </Link>
+          <Link
+            href="/studio"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F0E8] px-5 py-2 text-xs font-semibold text-[#09090C] transition hover:bg-[#C8A96E]"
+          >
+            Open Quant Studio <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
       </div>
-      <p className="mt-3 text-sm text-ink/60">
-        Signed in as <span className="font-medium text-ink/85">{user ? displayName(user) : ''}</span>. Every figure is read from the database. Views of the directory, analytics and individual accounts are recorded in the audit log.
+      <p className="mt-3 text-sm text-[#A1A1AA]">
+        Signed in as <span className="font-medium text-[#F4F0E8]">{user ? displayName(user) : ''}</span>. Every figure is read from the database. Views of the directory, analytics and individual accounts are recorded in the audit log.
       </p>
 
-      <div role="tablist" aria-label="Admin sections" className="mt-7 flex gap-1 overflow-x-auto border-b border-ink/[0.08]">
+      <div role="tablist" aria-label="Admin sections" className="mt-7 flex gap-1 overflow-x-auto border-b border-[#F4F0E8]/10">
         {SECTIONS.map((s) => (
           <button
             key={s.id}
@@ -585,11 +661,11 @@ export function AdminDashboard() {
             aria-controls="admin-panel"
             onClick={() => setSection(s.id)}
             className={cn(
-              '-mb-px inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-[13px] transition',
-              section === s.id ? 'border-accent text-ink' : 'border-transparent text-ink/55 hover:text-ink',
+              '-mb-px inline-flex shrink-0 items-center gap-2 border-b-2 px-3.5 py-2.5 text-[13px] font-medium transition',
+              section === s.id ? 'border-[#C8A96E] text-[#F4F0E8]' : 'border-transparent text-[#A1A1AA] hover:text-[#F4F0E8]',
             )}
           >
-            <s.icon className="h-4 w-4" /> {s.label}
+            <s.icon className={cn('h-4 w-4', section === s.id && 'text-[#C8A96E]')} /> {s.label}
           </button>
         ))}
       </div>

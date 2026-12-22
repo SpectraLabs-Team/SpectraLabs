@@ -251,7 +251,7 @@ export function StrategyStackBuilder() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-[#C8A96E]">
-              Inside every validated strategy
+              01 / Inside every validated strategy
             </p>
             <h2 className="mt-3 text-3xl font-semibold tracking-[-0.025em] text-[#F4F0E8] sm:text-4xl lg:text-[2.75rem]">
               Seven transparent layers.{' '}

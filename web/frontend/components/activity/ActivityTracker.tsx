@@ -39,10 +39,12 @@ export function ActivityTracker() {
       }
     };
     document.addEventListener('visibilitychange', onVisibility);
-    // Record an initial anchor heartbeat immediately on mount so the very next 60s beat credits full active time.
-    beat();
+    // Record an initial anchor heartbeat shortly after mount so it doesn't stall initial load
+    // while ensuring the next 60s beat credits full active time.
+    const initialTimer = window.setTimeout(beat, 2_000);
     const timer = window.setInterval(beat, HEARTBEAT_MS);
     return () => {
+      window.clearTimeout(initialTimer);
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibility);
       events.forEach((e) => window.removeEventListener(e, onInput));

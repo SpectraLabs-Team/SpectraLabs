@@ -244,7 +244,7 @@ try {
       try {
         await context.addCookies([{ name: 'spectra_session', value: admin.token, domain: host, path: '/' }]);
         const page = await context.newPage();
-        await page.goto(`${BASE}/admin`, { waitUntil: 'networkidle' });
+        await page.goto(`${BASE}/admin`, { waitUntil: 'domcontentloaded' });
         await page.locator('#kpi-accounts').waitFor({ state: 'visible', timeout: 15000 });
         const blocked = await page.getByText('Admin Privileges Required').first().isVisible().catch(() => false);
         expect(!blocked, 'an admin saw the unauthorized screen');

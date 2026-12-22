@@ -1039,11 +1039,11 @@ export function StrategyStudio() {
             <table className="w-full text-left text-xs">
               <thead className="border-b border-ink/10 bg-ink/[0.03] text-[11px] font-semibold uppercase tracking-wider text-ink/60">
                 <tr>
-                  <th className="px-4 py-3">Version</th>
-                  <th className="px-4 py-3">Code Hash</th>
-                  <th className="px-4 py-3">Parameters</th>
-                  <th className="px-4 py-3">Created</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th className="px-3 py-3 lg:px-4">Version</th>
+                  <th className="px-3 py-3 lg:px-4">Code Hash</th>
+                  <th className="px-3 py-3 lg:px-4">Parameters</th>
+                  <th className="px-3 py-3 lg:px-4">Created</th>
+                  <th className="px-3 py-3 lg:px-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ink/10 font-mono tabular-nums">
@@ -1141,7 +1141,7 @@ export function StrategyStudio() {
               {/* Parameter Differences */}
               {diffResult.parameters_changed.length > 0 && (
                 <div className="rounded-xl border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel shadow-sm p-4 text-xs">
-                  <h4 className="font-bold text-emerald-900 dark:text-emerald-400">Parameter Changes</h4>
+                  <h4 className="border-b border-[#DDE5DF] dark:border-ink/10 pb-2 font-bold text-emerald-900 dark:text-emerald-400">Parameter Changes</h4>
                   <div className="mt-2 overflow-x-auto divide-y divide-[#DDE5DF] dark:divide-ink/10 font-mono">
                     {diffResult.parameters_changed.map((pc, idx) => (
                       <div key={idx} className="flex items-center justify-between py-1">

@@ -130,7 +130,7 @@ export function CommonStrategiesModal({
             <button
               type="button"
               onClick={onClose}
-              className="shrink-0 rounded-lg p-1.5 text-ink/40 transition hover:bg-ink/[0.06] hover:text-ink"
+              className="shrink-0 rounded-lg p-1.5 text-ink/60 transition hover:bg-ink/[0.06] hover:text-ink"
               aria-label="Close"
             >
               <X className="h-4 w-4" />
@@ -296,7 +296,7 @@ export function CommonStrategiesModal({
                       {isCustomized ? 'SEBI Customized' : 'Baseline Defaults'}
                     </span>
                   </div>
-                  <div className="grid gap-2.5 sm:grid-cols-3">
+                  <div className="grid gap-2.5 gap-x-4 sm:grid-cols-3">
                     {selected.parameterSchema.map((p) => {
                       const val = paramOverrides[p.name] ?? p.defaultValue;
                       return (

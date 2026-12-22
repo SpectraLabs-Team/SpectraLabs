@@ -331,7 +331,7 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
                 type="button"
                 onClick={runAnalysis}
                 disabled={analyzing}
-                className="btn-primary flex items-center gap-1.5 px-3 py-1.5 text-xs"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-900 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-800 transition disabled:opacity-45 flex items-center gap-1.5 px-3 py-1.5 text-xs"
               >
                 <Play className="h-3.5 w-3.5 fill-current" /> {analyzing ? 'Analyzing...' : 'Run Gap Comparison'}
               </button>
@@ -381,7 +381,7 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
                 <button
                   type="button"
                   onClick={startMonitoring}
-                  className="btn-primary flex items-center gap-1.5 px-3 py-1.5 text-xs"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-900 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-800 transition disabled:opacity-45 flex items-center gap-1.5 px-3 py-1.5 text-xs"
                 >
                   <Play className="h-3.5 w-3.5" /> Start {monitorDays}d Live Monitor
                 </button>
@@ -790,7 +790,7 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
               type="button"
               onClick={runAnalysis}
               disabled={analyzing}
-              className="btn-primary inline-flex items-center gap-2 px-4 py-2 text-xs"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-900 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-800 transition disabled:opacity-45 inline-flex items-center gap-2 px-4 py-2 text-xs"
             >
               {analyzing ? <Spinner className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5 fill-current" />}
               {analyzing ? 'Verifying Telemetry...' : 'Run Real Parity Verification'}

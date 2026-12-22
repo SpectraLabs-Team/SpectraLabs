@@ -215,7 +215,7 @@ export function SurvivalLabPanel({ runId, enabled, strategy, params, datasetId }
           <h3 className="flex items-center gap-2 text-sm font-semibold text-ink"><ShieldAlert className="h-4 w-4 text-accent" />Strategy Survival Lab</h3>
           <p className="mt-1 text-xs text-ink/50">Stress-test this run across nine independent checks. No combined score.</p>
         </div>
-        <button type="button" disabled={!enabled || busy} onClick={() => void runLab()} className="btn-primary inline-flex items-center gap-2 text-xs">
+        <button type="button" disabled={!enabled || busy} onClick={() => void runLab()} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-900 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-800 transition disabled:opacity-45 inline-flex items-center gap-2 text-xs">
           {busy ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <ArrowRight className="h-3.5 w-3.5" />}
           {busy ? `Running · ${Math.round((progress?.progress ?? 0) * 100)}%` : 'Stress-test this run'}
         </button>

@@ -57,7 +57,7 @@ export function HelpTip({
       }}
       title={`${entry.term}: ${entry.short} (Click for full glossary)`}
       aria-label={`Learn about ${entry.term}`}
-      className="inline-flex items-center justify-center text-ink/35 hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded transition-colors"
+      className="inline-flex items-center justify-center text-ink/35 hover:text-emerald-900 dark:text-emerald-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded transition-colors"
     >
       <HelpCircle className="h-3 w-3" />
     </button>
@@ -163,7 +163,7 @@ export function Glossary({
         {/* Header */}
         <div className="flex items-center justify-between border-b border-ink/10 px-5 py-3.5">
           <div className="flex items-center gap-2">
-            <BookOpen className="h-4 w-4 text-accent" />
+            <BookOpen className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
             <h3 id="attribution-glossary-title" className="text-sm font-semibold text-ink">
               Attribution Glossary &amp; Help
             </h3>
@@ -190,7 +190,7 @@ export function Glossary({
                 className={cn(
                   'rounded-md px-2.5 py-1 text-xs font-medium capitalize transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent',
                   category === cat
-                    ? 'bg-accent/15 text-accent font-semibold'
+                    ? 'bg-emerald-900/15 text-emerald-900 dark:text-emerald-400 font-semibold'
                     : 'text-ink/60 hover:text-ink hover:bg-ink/[0.04]'
                 )}
               >
@@ -207,7 +207,7 @@ export function Glossary({
             placeholder="Search terms…"
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            className="rounded border border-ink/15 bg-surface px-2.5 py-1 text-xs text-ink placeholder:text-ink/35 focus:outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent"
+            className="rounded border border-ink/15 bg-surface px-2.5 py-1 text-xs text-ink placeholder:text-ink/35 focus:outline-none focus:border-emerald-900 focus-visible:ring-2 focus-visible:ring-accent"
           />
         </div>
 
@@ -227,7 +227,7 @@ export function Glossary({
                   className={cn(
                     'rounded-xl border p-3.5 transition-colors',
                     isHighlight
-                      ? 'border-accent/40 bg-accent/[0.03]'
+                      ? 'border-emerald-900/40 bg-emerald-900/[0.03]'
                       : 'border-ink/5 bg-ink/[0.02]'
                   )}
                 >
@@ -289,7 +289,7 @@ function Waterfall({ a, currency, onOpenGlossary }: { a: Attribution; currency?:
                       className={cn(
                         'absolute top-0 h-3 rounded',
                         b.tone === 'profit' ? 'bg-profit/70' : b.tone === 'loss' ? 'bg-loss/70' : 'bg-ink/30',
-                        b.subtotal && 'bg-accent/70',
+                        b.subtotal && 'bg-emerald-900/70',
                       )}
                       style={{ left: `${b.left * 100}%`, width: `${Math.max(b.width * 100, 0.5)}%` }}
                     />
@@ -501,7 +501,7 @@ export function AttributionCard({
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/[0.06] px-5 py-4">
         <div>
           <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
-            <Layers className="h-4 w-4 text-accent" /> P&amp;L attribution
+            <Layers className="h-4 w-4 text-emerald-900 dark:text-emerald-400" /> P&amp;L attribution
             {source === 'backtest' && <span className="rounded bg-caution/15 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-caution">Simulated</span>}
           </h3>
           <p className="mt-0.5 text-xs text-ink/50">

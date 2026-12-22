@@ -39,12 +39,13 @@ const LIVE_INGEST_SETTINGS: IngestSettings = {
 };
 
 function toIsoTimestamp(time: number | string): string {
+  const fmt = (d: Date) => d.toISOString().replace(/\.\d{3}Z$/, 'Z');
   if (typeof time === 'number') {
     const ms = time > 1e12 ? time : time * 1000;
-    return new Date(ms).toISOString();
+    return fmt(new Date(ms));
   }
   const d = new Date(time);
-  return Number.isNaN(d.getTime()) ? String(time) : d.toISOString();
+  return Number.isNaN(d.getTime()) ? String(time) : fmt(d);
 }
 
 export interface LiveMarketCsvResult {
@@ -120,12 +121,13 @@ export async function fetchLiveMarketCsv(opts: {
     .sort((a, b) => a.ms - b.ms);
 
   // Deduplicate identical timestamps so strict ingest validation passes cleanly
+  const r4 = (n: number) => Number(n.toFixed(4));
   const seenTs = new Set<string>();
   const lines = ['timestamp,symbol,open,high,low,close,volume'];
   for (const row of normalized) {
     if (seenTs.has(row.ts)) continue;
     seenTs.add(row.ts);
-    lines.push(`${row.ts},${sym},${row.open},${row.high},${row.low},${row.close},${row.volume}`);
+    lines.push(`${row.ts},${sym},${r4(row.open)},${r4(row.high)},${r4(row.low)},${r4(row.close)},${row.volume}`);
   }
 
   if (lines.length <= 1) {
@@ -133,7 +135,7 @@ export async function fetchLiveMarketCsv(opts: {
   }
 
   return {
-    csv: lines.join('\n'),
+    csv: `${lines.join('\n')}\n`,
     rows: lines.length - 1,
     symbol: sym,
     fromYear,
@@ -169,7 +171,17 @@ export async function loadLiveMarketDataset(opts: {
   });
   const done = await followIngest(job.id, () => undefined, opts.signal);
   if (!done || done.status !== 'succeeded' || !done.result || !('dataset_version_id' in done.result)) {
-    throw new Error(`Failed to ingest live bars for ${sym} (${fromYear}-${toYear}).`);
+    const rejectedReason =
+      done?.result && typeof done.result === 'object' && 'error' in done.result && typeof (done.result as { error?: unknown }).error === 'string'
+        ? (done.result as { error: string }).error
+        : undefined;
+    const jobReason =
+      done && 'error' in done && typeof (done as { error?: unknown }).error === 'string'
+        ? (done as { error: string }).error
+        : undefined;
+    const detail = rejectedReason || jobReason || (done ? `status: ${done.status}` : 'no response from worker');
+    console.warn('[liveMarketDataset] ingest failed:', { sym, fromYear, toYear, done });
+    throw new Error(`Failed to ingest live bars for ${sym} (${fromYear}-${toYear}): ${detail}`);
   }
 
   const result = done.result as unknown as IngestResult;

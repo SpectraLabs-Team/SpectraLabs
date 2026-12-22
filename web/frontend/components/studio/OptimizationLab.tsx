@@ -397,7 +397,7 @@ export function OptimizationLab() {
       </div>
 
       {/* Clear 4-Mode Guide Strip */}
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="hidden md:grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         {[
           {
             id: 'sweeps' as const,
@@ -694,6 +694,16 @@ export function OptimizationLab() {
                 <div className="flex items-center justify-between">
                   <div className="text-xs text-ink/60">
                     Sweep status: <span className="font-semibold text-ink">{selectedSweepDetail.sweep.status}</span> · Method: <span className="font-mono text-ink">{selectedSweepDetail.sweep.method}</span> · Trials: <span className="font-bold text-ink">{selectedSweepDetail.sweep.trial_count}</span> · Child runs: <span className="font-bold text-emerald-900 dark:text-emerald-400">{selectedSweepDetail.child_runs?.length ?? selectedSweepDetail.trials.length}</span>
+                    {selectedSweepDetail.sweep.best_params && (
+                      <button
+                        type="button"
+                        onClick={() => navigator.clipboard?.writeText(JSON.stringify(selectedSweepDetail.sweep.best_params, null, 2))}
+                        className="ml-2 inline-flex items-center gap-1 rounded border border-emerald-900/30 bg-emerald-900/10 px-2 py-0.5 text-[10px] font-medium text-emerald-900 hover:bg-emerald-900/20 dark:border-emerald-400/30 dark:text-emerald-300"
+                        title="Copy best parameters JSON"
+                      >
+                        Copy Best Params
+                      </button>
+                    )}
                   </div>
                   <div className="flex items-center gap-2">
                     <a
@@ -978,7 +988,7 @@ export function OptimizationLab() {
           <div className="space-y-4 lg:col-span-4">
             <div data-tour="optimization-sweeps" className="rounded-2xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-5 shadow-xs">
               <h2 className="text-sm font-semibold text-ink">Walk-Forward Validation</h2>
-              <p className="mt-1 text-xs text-ink/65">Stitch non-overlapping out-of-sample test windows to compute Walk-Forward Efficiency (WFE).</p>
+              <p className="mt-1 text-xs text-ink/65">Stitch non-overlapping out-of-sample test windows to compute Walk-Forward Efficiency (WFE). Strategy: <span className="font-mono text-ink">{sweepStrategy}</span></p>
 
               <div className="mt-4 space-y-3 text-xs">
                 <div>

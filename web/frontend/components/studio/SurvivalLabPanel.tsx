@@ -234,7 +234,7 @@ export function SurvivalLabPanel({ runId, enabled, strategy, params, datasetId }
       </div>}
       <div className="mt-3 flex flex-wrap items-end gap-2">
         <label className="min-w-48 flex-1 text-[10px] uppercase tracking-wider text-ink/45">Configuration preset
-          <select value={presetId} onChange={(e) => setPresetId(e.target.value)} className="input mt-1 block w-full text-xs">
+          <select value={presetId} onChange={(e) => setPresetId(e.target.value)} className="input mt-1 block w-full whitespace-nowrap text-xs">
             {presets.map((item) => <option key={item.id ?? `builtin:${item.name}`} value={item.id ?? `builtin:${item.name}`}>{item.name}{item.source === 'workspace' ? ' · workspace' : ''}</option>)}
           </select>
         </label>

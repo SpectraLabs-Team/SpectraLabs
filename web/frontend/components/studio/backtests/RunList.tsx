@@ -296,11 +296,13 @@ export function RunList({
                       </span>
                     </span>
                     {it.status === 'succeeded' && h ? (
-                      <span className="flex gap-2.5">
+                      <span className="flex flex-wrap justify-end gap-x-2 gap-y-0.5">
                         <span className={cn(tone(h.total_return) === 'profit' ? 'text-profit' : tone(h.total_return) === 'loss' ? 'text-loss' : '')}>{signedPct(h.total_return)}</span>
                         <span>SR {ratio(h.sharpe)}</span>
                         <span>DD {pct(h.max_drawdown, 1)}</span>
                       </span>
+                    ) : it.status === 'succeeded' ? (
+                      <span className="text-ink/50">—</span>
                     ) : it.status === 'running' ? (
                       <span>{Math.round(it.progress * 100)}%</span>
                     ) : it.status === 'failed' ? (

@@ -289,7 +289,7 @@ function Waterfall({ a, currency, onOpenGlossary }: { a: Attribution; currency?:
                       className={cn(
                         'absolute top-0 h-3 rounded',
                         b.tone === 'profit' ? 'bg-profit/70' : b.tone === 'loss' ? 'bg-loss/70' : 'bg-ink/30',
-                        b.subtotal && 'bg-emerald-900/70',
+                        b.subtotal && b.tone !== 'loss' && 'bg-emerald-900/70',
                       )}
                       style={{ left: `${b.left * 100}%`, width: `${Math.max(b.width * 100, 0.5)}%` }}
                     />

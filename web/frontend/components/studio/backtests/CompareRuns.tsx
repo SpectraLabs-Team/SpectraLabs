@@ -431,6 +431,7 @@ export function CompareRuns({ runIds, catalog, onSelectRun, onRemoveRun, onClose
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
             <h3 className="text-sm font-semibold text-ink">Comparative Equity Curves</h3>
+            <p className="text-[11px] text-ink/60">Normalized % or Absolute $ — note that large return differences (e.g. +800% vs +5%) compress smaller curves.</p>
             <p className="text-xs text-ink/65">
               {chartMode === 'normalized'
                 ? 'Normalized percentage return (%) starting from zero base.'
@@ -827,15 +828,16 @@ export function CompareRuns({ runIds, catalog, onSelectRun, onRemoveRun, onClose
                     ${cash(r.backtest.summary?.activity.total_fees)}
                   </td>
                 ))}
-                {validRuns.length === 2 && (
-                  <td className="py-2.5 px-4 text-right text-ink/60">
-                    $
-                    {cash(
-                      Number(validRuns[0].backtest.summary?.activity.total_fees ?? 0) -
-                        Number(validRuns[1].backtest.summary?.activity.total_fees ?? 0)
-                    )}
-                  </td>
-                )}
+                {validRuns.length === 2 && (() => {
+                  const feeDiff =
+                    Number(validRuns[0].backtest.summary?.activity.total_fees ?? 0) -
+                    Number(validRuns[1].backtest.summary?.activity.total_fees ?? 0);
+                  return (
+                    <td className="py-2.5 px-4 text-right text-ink/60">
+                      {feeDiff < 0 ? `-$${cash(Math.abs(feeDiff))}` : `$${cash(feeDiff)}`}
+                    </td>
+                  );
+                })()}
               </tr>
             </tbody>
           </table>

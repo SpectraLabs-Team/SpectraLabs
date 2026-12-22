@@ -1035,7 +1035,7 @@ export function RunDetail({
               </button>
             )}
             {canRun && (
-              <button type="button" className="btn-secondary px-3 py-1.5 text-xs" onClick={() => onRerun(b.request)}>
+              <button type="button" className="btn-secondary shrink-0 whitespace-nowrap px-3 py-1.5 text-xs" onClick={() => onRerun(b.request)}>
                 <Pencil className="h-3.5 w-3.5" /> Edit and run again
               </button>
             )}

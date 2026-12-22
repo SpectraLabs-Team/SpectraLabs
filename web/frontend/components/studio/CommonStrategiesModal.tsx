@@ -154,7 +154,7 @@ export function CommonStrategiesModal({
                         <span
                           className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
                             strat.isIndianTemplate
-                              ? 'bg-cyan-500/15 text-cyan-300'
+                              ? 'bg-sky-100 dark:bg-sky-500/15 text-sky-800 dark:text-sky-300'
                               : 'bg-ink/[0.06] text-ink/60'
                           }`}
                         >
@@ -184,7 +184,7 @@ export function CommonStrategiesModal({
                   <div>
                     <h3 className="text-sm font-bold text-ink">{selected.name}</h3>
                     {selected.universe && (
-                      <span className="text-[11px] font-medium text-cyan-400">{selected.universe}</span>
+                      <span className="text-[11px] font-medium text-sky-700 dark:text-sky-400">{selected.universe}</span>
                     )}
                   </div>
                   <div className="flex items-center gap-2">
@@ -233,7 +233,7 @@ export function CommonStrategiesModal({
                 <div className="mt-3 grid grid-cols-4 gap-2 rounded-xl border border-ink/10 bg-canvas/60 p-2.5 text-center">
                   <div>
                     <div className="text-[10px] text-ink/50">3Y CAGR</div>
-                    <div className="text-xs font-bold text-emerald-400">+{selected.benchmarkMetrics.cagrPct}%</div>
+                    <div className="text-xs font-bold text-emerald-800 dark:text-emerald-400">+{selected.benchmarkMetrics.cagrPct}%</div>
                   </div>
                   <div>
                     <div className="text-[10px] text-ink/50">Max Drawdown</div>
@@ -245,7 +245,7 @@ export function CommonStrategiesModal({
                   </div>
                   <div>
                     <div className="text-[10px] text-ink/50">DSR / Grade</div>
-                    <div className="text-xs font-bold text-cyan-400">
+                    <div className="text-xs font-bold text-sky-700 dark:text-sky-400">
                       {(selected.benchmarkMetrics.dsrProb * 100).toFixed(0)}% ({selected.benchmarkMetrics.overfittingGrade})
                     </div>
                   </div>

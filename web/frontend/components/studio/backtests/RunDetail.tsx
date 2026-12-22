@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Beaker, Copy, Download, ExternalLink, FileSpreadsheet, FileText, GitFork, Layers, Lock, Pencil, Scale, Square } from 'lucide-react';
+import { Beaker, Check, Copy, Download, ExternalLink, FileSpreadsheet, FileText, GitFork, Layers, Lock, Pencil, Scale, Square } from 'lucide-react';
 import { ApiError, request } from '@/lib/api';
 import {
   cancelBacktest,
@@ -851,6 +851,7 @@ export function RunDetail({
   const [downloading, setDownloading] = useState<DownloadKind | null>(null);
   const [copied, setCopied] = useState(false);
   const [tearSheetOpen, setTearSheetOpen] = useState(false);
+  const [summaryCopied, setSummaryCopied] = useState(false);
   const [tearSheet, setTearSheet] = useState<TearSheetResponse | null>(null);
   const [reportsRefresh, setReportsRefresh] = useState(0);
   const [holdoutHistory, setHoldoutHistory] = useState<HoldoutEvaluationItem[]>([]);
@@ -1032,6 +1033,32 @@ export function RunDetail({
             {canRun && running && !b.cancel_requested && (
               <button type="button" className="btn-secondary px-3 py-1.5 text-xs" onClick={cancel}>
                 <Square className="h-3.5 w-3.5" /> Cancel
+              </button>
+            )}
+            {b.status === 'succeeded' && b.summary && (
+              <button
+                type="button"
+                className="btn-secondary shrink-0 whitespace-nowrap px-3 py-1.5 text-xs"
+                onClick={() => {
+                  const s = b.summary!;
+                  const lines = [
+                    `# ${describeRequest(b.request, catalog)}`,
+                    `Status: ${b.status} | Run ID: ${b.id}`,
+                    `- Total Return: ${signedPct(s.metrics.total_return)}`,
+                    `- CAGR: ${signedPct(s.performance.cagr)}`,
+                    `- Sharpe: ${ratio(s.metrics.sharpe)} | Sortino: ${ratio(s.performance.sortino)}`,
+                    `- Max Drawdown: ${pct(s.drawdown.max_drawdown)}`,
+                    `- Trades: ${int(s.trades.count)} (Win rate: ${pct(s.trades.win_rate)})`,
+                  ];
+                  navigator.clipboard?.writeText(lines.join('\n')).then(() => {
+                    setSummaryCopied(true);
+                    setTimeout(() => setSummaryCopied(false), 2000);
+                  });
+                }}
+                title="Copy Markdown summary of this backtest run"
+              >
+                {summaryCopied ? <Check className="h-3.5 w-3.5 text-emerald-700" /> : <Copy className="h-3.5 w-3.5" />}
+                <span>{summaryCopied ? 'Copied' : 'Copy summary'}</span>
               </button>
             )}
             {canRun && (

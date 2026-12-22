@@ -217,7 +217,25 @@ export function RunList({
           <ErrorNote>{error}</ErrorNote>
         </div>
       )}
-      <ul className="min-h-0 flex-1 overflow-y-auto overscroll-contain" aria-label="Backtests">
+      <ul
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        aria-label="Backtests"
+        onKeyDown={(e) => {
+          if (!items || items.length === 0) return;
+          if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+          e.preventDefault();
+          const idx = items.findIndex((it) => it.id === selectedId);
+          const nextIdx =
+            e.key === 'ArrowDown'
+              ? idx < items.length - 1
+                ? idx + 1
+                : 0
+              : idx > 0
+                ? idx - 1
+                : items.length - 1;
+          onSelect(items[nextIdx].id);
+        }}
+      >
         {items === null && !error && (
           <li className="flex justify-center p-6">
             <Spinner />

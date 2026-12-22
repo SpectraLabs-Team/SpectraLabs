@@ -202,16 +202,19 @@ export function StrategyStackBuilder() {
       </div>
 
       {/* Clear Platform Features Overview */}
-      <section id="features" className="bg-[#F7F4EE] text-[#14141A]">
+      <section id="features" className="bg-[#F4F0E8] text-[#111115]">
         <div className="mx-auto max-w-[1380px] px-6 pt-20 pb-16 sm:px-10 sm:pt-24">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-[#8B6F3E]">
-                Platform Features
-              </p>
-              <h2 className="mt-3 text-3xl font-semibold tracking-[-0.025em] text-[#14141A] sm:text-4xl">
+              <div className="flex items-center gap-3">
+                <span className="h-px w-8 bg-[#8B6F3D]" aria-hidden />
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.26em] text-[#8B6F3D]">
+                  01 / Platform Features
+                </p>
+              </div>
+              <h2 className="mt-3 text-3xl font-semibold tracking-[-0.025em] text-[#111115] sm:text-4xl">
                 Everything inside{' '}
-                <span className="font-[family-name:var(--font-editorial)] font-normal italic text-[#8B6F3E]">
+                <span className="font-[family-name:var(--font-editorial)] font-normal italic text-[#8B6F3D]">
                   MathVest.
                 </span>
               </h2>
@@ -246,13 +249,17 @@ export function StrategyStackBuilder() {
         </div>
       </section>
 
-      {/* Interactive 01 / 07 Transparent Architecture Builder (inspired by activbite.com ingredients) */}
-      <section className="mx-auto max-w-[1380px] px-6 py-16 sm:px-10 sm:py-20">
+      {/* Interactive 02 / Seven Transparent Layers */}
+      <section className="bg-[#09090C] text-[#F4F0E8]">
+        <div className="mx-auto max-w-[1380px] px-6 py-16 sm:px-10 sm:py-20">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-[#C8A96E]">
-              01 / Inside every validated strategy
-            </p>
+            <div className="flex items-center gap-3">
+              <span className="h-px w-8 bg-[#C8A96E]" aria-hidden />
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.26em] text-[#C8A96E]">
+                02 / Inside every validated strategy
+              </p>
+            </div>
             <h2 className="mt-3 text-3xl font-semibold tracking-[-0.025em] text-[#F4F0E8] sm:text-4xl lg:text-[2.75rem]">
               Seven transparent layers.{' '}
               <span className="font-[family-name:var(--font-editorial)] font-normal italic text-[#C8A96E]">
@@ -260,7 +267,7 @@ export function StrategyStackBuilder() {
               </span>
             </h2>
           </div>
-          <p className="max-w-md text-sm leading-6 text-[#52525B]">
+          <p className="max-w-md text-sm leading-6 text-[#A1A1AA]">
             Click any layer below to inspect how MathVest turns raw market hypotheses into statistically audited research.
           </p>
         </div>
@@ -407,6 +414,7 @@ export function StrategyStackBuilder() {
               </div>
             ))}
           </div>
+        </div>
         </div>
       </section>
     </>

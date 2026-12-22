@@ -142,7 +142,7 @@ export function Capabilities() {
           <div className="flex items-center gap-3">
             <span className="h-px w-8 bg-[#8B6F3D]" aria-hidden />
             <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.26em] text-[#8B6F3D]">
-              02 / Why Validation Matters
+              03 / Why Validation Matters
             </p>
           </div>
 

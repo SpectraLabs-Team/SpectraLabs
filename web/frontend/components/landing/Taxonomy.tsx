@@ -324,7 +324,7 @@ export function Taxonomy() {
             <div className="flex items-center gap-3">
               <span className="h-px w-8 bg-[#C8A96E]" aria-hidden />
               <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.26em] text-[#C8A96E]">
-                03 / Research Pipeline
+                04 / Research Pipeline
               </p>
             </div>
             <h2

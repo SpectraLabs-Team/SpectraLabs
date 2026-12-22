@@ -28,25 +28,42 @@ const TOP_TICKER_ITEMS: { sym: string; price: string; delta: string; up: boolean
   }),
 ];
 
+const TICKER_LABELS = ['NIFTY 50', 'S&P 500', 'AAPL', 'MSFT', 'GOOGL'] as const;
+
 export function Hero() {
   const reduce = useReducedMotion();
   const sectionRef = useRef<HTMLElement>(null);
   const launch = useLaunchStudio();
   const [pointer, setPointer] = useState({ x: 0, y: 0 });
   const [modelsReady, setModelsReady] = useState(true);
-  const [tickerItems, setTickerItems] = useState(TOP_TICKER_ITEMS);
+  const [tickerItems, setTickerItems] = useState<{ sym: string; price: string; delta: string; up: boolean }[] | null>(null);
   const [liveFeed, setLiveFeed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
+    try {
+      const cached = window.sessionStorage.getItem('mathvest_landing_quotes_v1');
+      if (cached) {
+        const parsed = JSON.parse(cached) as { items: { sym: string; price: string; delta: string; up: boolean }[]; at: number };
+        if (Array.isArray(parsed?.items) && parsed.items.length > 0 && Date.now() - (parsed.at || 0) < 10 * 60_000) {
+          setTickerItems(parsed.items);
+          setLiveFeed(true);
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+
     async function loadQuotes() {
       try {
         const res = await fetch('/api/market/landing-quotes', { cache: 'no-store' });
-        if (!res.ok) return;
+        if (!res.ok) {
+          if (!cancelled) setTickerItems((prev) => prev ?? TOP_TICKER_ITEMS);
+          return;
+        }
         const data = await res.json();
         if (!cancelled && data?.ok && data.live && Array.isArray(data.quotes) && data.quotes.length > 0) {
-          const order = ['NIFTY 50', 'S&P 500', 'AAPL', 'MSFT', 'GOOGL'];
-          const mapped = order
+          const mapped = TICKER_LABELS
             .map((label) => {
               const q = data.quotes.find((item: { label: string }) => item.label === label);
               if (!q) return null;
@@ -62,10 +79,17 @@ export function Hero() {
           if (mapped.length > 0) {
             setTickerItems(mapped);
             setLiveFeed(true);
+            try {
+              window.sessionStorage.setItem('mathvest_landing_quotes_v1', JSON.stringify({ items: mapped, at: Date.now() }));
+            } catch {
+              // ignore storage errors
+            }
+            return;
           }
         }
+        if (!cancelled) setTickerItems((prev) => prev ?? TOP_TICKER_ITEMS);
       } catch {
-        // Keep fallback quotes if offline
+        if (!cancelled) setTickerItems((prev) => prev ?? TOP_TICKER_ITEMS);
       }
     }
     loadQuotes();
@@ -148,16 +172,24 @@ export function Hero() {
       <div className="relative mt-16 border-y border-[#F4F0E8]/[0.08] bg-[#070709]/75 backdrop-blur-sm">
         <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-4 px-6 py-2.5 sm:px-10">
           <div className="flex flex-wrap items-center gap-x-8 gap-y-1 font-mono text-[11px] tabular-nums">
-            {tickerItems.map((item) => (
-              <span key={item.sym} className="inline-flex items-center gap-2">
-                <span className={liveFeed ? 'h-1.5 w-1.5 rounded-full bg-emerald-400' : 'h-1.5 w-1.5 rounded-full border border-[#F4F0E8]/25'} aria-hidden />
-                <span className="font-medium text-[#A1A1AA]">{item.sym}</span>
-                <span className="font-semibold text-[#F4F0E8]">{item.price}</span>
-                <span className={item.up ? 'text-emerald-400' : 'text-rose-400'}>
-                  {item.up ? '▲' : '▼'} {item.delta}
-                </span>
-              </span>
-            ))}
+            {tickerItems
+              ? tickerItems.map((item) => (
+                  <span key={item.sym} className="inline-flex items-center gap-2">
+                    <span className={liveFeed ? 'h-1.5 w-1.5 rounded-full bg-emerald-400' : 'h-1.5 w-1.5 rounded-full border border-[#F4F0E8]/25'} aria-hidden />
+                    <span className="font-medium text-[#A1A1AA]">{item.sym}</span>
+                    <span className="font-semibold text-[#F4F0E8]">{item.price}</span>
+                    <span className={item.up ? 'text-emerald-400' : 'text-rose-400'}>
+                      {item.up ? '▲' : '▼'} {item.delta}
+                    </span>
+                  </span>
+                ))
+              : TICKER_LABELS.map((sym) => (
+                  <span key={sym} className="inline-flex items-center gap-2 opacity-60">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#F4F0E8]/30" aria-hidden />
+                    <span className="font-medium text-[#A1A1AA]">{sym}</span>
+                    <span className="font-semibold text-[#F4F0E8]/50">—</span>
+                  </span>
+                ))}
           </div>
           <span className="hidden shrink-0 font-mono text-[10px] uppercase tracking-[0.16em] text-[#A1A1AA]/75 xl:inline">
             {liveFeed ? 'Live market feed' : 'Connecting live feed…'}

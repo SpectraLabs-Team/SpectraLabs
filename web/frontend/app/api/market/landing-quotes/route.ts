@@ -27,7 +27,7 @@ const CACHE_TTL_MS = 60_000;
 async function fetchYahooQuote(item: (typeof SYMBOLS)[number]): Promise<LandingQuoteItem | null> {
   try {
     const res = await fetch(
-      `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(item.query)}?interval=1d&range=2d`,
+      `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(item.query)}?interval=1d&range=1d`,
       {
         headers: { 'User-Agent': 'SpectraLabs-Landing/1.0' },
         cache: 'no-store',
@@ -40,7 +40,7 @@ async function fetchYahooQuote(item: (typeof SYMBOLS)[number]): Promise<LandingQ
     const price = Number(meta?.regularMarketPrice);
     if (!Number.isFinite(price) || price <= 0) return null;
 
-    const prevClose = Number(meta?.chartPreviousClose ?? meta?.previousClose ?? price);
+    const prevClose = Number(meta?.regularMarketPreviousClose ?? meta?.previousClose ?? meta?.chartPreviousClose ?? price);
     const changePct = prevClose > 0 ? ((price - prevClose) / prevClose) * 100 : 0;
 
     return {

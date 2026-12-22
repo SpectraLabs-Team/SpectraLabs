@@ -551,7 +551,7 @@ export function StrategyStudio() {
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-900/10 text-emerald-900 dark:text-emerald-400">
               <FileCode2 className="h-6 w-6" />
             </div>
-            <div>
+            <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <select
                   value={selectedStrategy?.id || ''}

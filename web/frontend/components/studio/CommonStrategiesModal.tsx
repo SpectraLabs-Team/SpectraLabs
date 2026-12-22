@@ -51,7 +51,8 @@ export function CommonStrategiesModal({
   const rawCode = language === 'python' && selected.pythonCode ? selected.pythonCode : selected.code;
   const displayCode = Object.entries(paramOverrides).reduce((acc, [key, val]) => {
     const dslRe = new RegExp(`(param\\s+${key}\\s*:\\s*\\w+\\s*=\\s*)([0-9.-]+)`, 'g');
-    return acc.replace(dslRe, `$1${val}`);
+    const pyRe = new RegExp(`(^|\\n)(\\s*${key}\\s*=\\s*)([0-9.-]+)`, 'g');
+    return acc.replace(dslRe, `$1${val}`).replace(pyRe, `$1$2${val}`);
   }, rawCode);
 
   const handleCopy = () => {
@@ -85,7 +86,7 @@ export function CommonStrategiesModal({
           role="dialog"
           aria-modal="true"
           aria-labelledby="common-strategies-title"
-          initial={{ opacity: 0, scale: 0.95, y: 15 }}
+          initial={{ opacity: 1, scale: 0.97, y: 8 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
           className="relative z-10 flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[#DDE5DF] dark:border-ink/10 bg-white dark:bg-zinc-950 shadow-2xl"
@@ -136,7 +137,7 @@ export function CommonStrategiesModal({
           {/* Body */}
           <div className="grid flex-1 grid-cols-1 overflow-y-auto md:overflow-hidden md:grid-cols-5">
             {/* Strategy List (2 cols) */}
-            <div className="space-y-2 overflow-y-auto border-r border-ink/[0.08] bg-canvas/30 p-4 md:col-span-2">
+            <div className="space-y-2 overflow-y-auto border-b border-ink/[0.08] md:border-b-0 md:border-r bg-canvas/30 p-4 md:col-span-2">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-ink/50">
                 Templates ({filtered.length})
               </span>
@@ -279,9 +280,9 @@ export function CommonStrategiesModal({
                       const val = paramOverrides[p.name] ?? p.defaultValue;
                       return (
                         <div key={p.name} className="space-y-1">
-                          <div className="flex items-center justify-between gap-2 text-[10.5px]">
+                          <div className="flex min-h-[28px] items-start justify-between gap-2 text-[10.5px]">
                             <span className="text-ink/70">{p.label}</span>
-                            <span className="font-mono font-semibold text-emerald-900 dark:text-emerald-400">
+                            <span className="shrink-0 whitespace-nowrap font-mono font-semibold text-emerald-900 dark:text-emerald-400">
                               {val} {p.unit}
                             </span>
                           </div>

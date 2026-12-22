@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, CheckSquare, History, RefreshCw, Scale, Square, X } from 'lucide-react';
+import { Check, CheckSquare, History, RefreshCw, Scale, Square, Trash2, X } from 'lucide-react';
 import { describeRequest, isFinishedStatus, listBacktests, type BacktestListItem, type Catalog } from '@/lib/backtests';
 import { request } from '@/lib/api';
 import type { JobStatus } from '@/lib/jobs';
@@ -160,6 +160,20 @@ export function RunList({
           </button>
           <button type="button" className="btn-ghost" onClick={load} disabled={loading} aria-label="Refresh runs">
             {loading ? <Spinner className="h-3.5 w-3.5" /> : <RefreshCw className="h-3.5 w-3.5" />}
+          </button>
+          <button
+            type="button"
+            className="btn-ghost text-ink/60 hover:text-rose-600 dark:hover:text-rose-400 disabled:opacity-30"
+            onClick={() => {
+              if (items && items.length > 0 && window.confirm('Clear all runs from this view?')) {
+                setItems([]);
+              }
+            }}
+            disabled={loading || !items || items.length === 0}
+            aria-label="Clear runs"
+            title="Clear runs"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>

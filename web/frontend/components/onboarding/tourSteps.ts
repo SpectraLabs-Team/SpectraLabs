@@ -280,7 +280,11 @@ export const PAGE_TOURS: Partial<Record<StudioTab, TourStep[]>> = {
     { id: 'bt-results', title: 'Results', body: 'Headline numbers, charts and statistics. Use the ⓘ icons to learn what each metric means and how it is calculated.', targets: ['backtest-results'], side: 'top' },
   ],
   optimization: [
-    { id: 'op-sweeps', title: 'Sweeps, Walk-Forward & Overfitting Lab', body: 'Run parameter grid/random sweeps, validate out-of-sample walk-forward splits, and measure Deflated Sharpe & PBO.', targets: ['optimization-sweeps', 'studio-main'], side: 'right' },
+    { id: 'op-sweeps', title: '1. Configure Parameter Sweeps', body: 'Pick a dataset, strategy, objective metric, and JSON parameter grid, then run a Grid Search or Random Sampling sweep.', targets: ['optimization-sweeps', 'studio-main'], side: 'right' },
+    { id: 'op-heatmap', title: '2. Sensitivity Heatmap & Trials Ledger', body: 'Inspect parameter stability across the 2D heatmap. Click any cell to drill down into its child trials and compare Sharpe, Return, and Max DD.', targets: ['optimization-sweeps', 'studio-main'], side: 'bottom' },
+    { id: 'op-walkforward', title: '3. Walk-Forward Validation', body: 'Switch to Walk-Forward to test rolling or anchored train/test splits and verify whether parameters generalize out-of-sample (WFE).', targets: ['optimization-sweeps', 'studio-main'], side: 'bottom' },
+    { id: 'op-overfitting', title: '4. Overfitting Diagnostics (PSR / DSR / PBO)', body: 'Use Bailey & López de Prado statistics to penalize multiple testing and estimate the probability that an in-sample winner is overfit.', targets: ['optimization-sweeps', 'studio-main'], side: 'bottom' },
+    { id: 'op-holdout', title: '5. Seal a Blind Holdout Vault', body: 'Lock away an untouched dataset with a strict evaluation budget for final audited out-of-sample validation before deployment.', targets: ['optimization-sweeps', 'studio-main'], side: 'top' },
   ],
   benchmark: [
     { id: 'bm-chart', title: 'Latency vs Path Count', body: 'Compare Monte Carlo execution speed across Single-thread, Parallel CPU, and Paid-Tier CUDA GPU.', targets: ['benchmark-chart'], side: 'bottom' },

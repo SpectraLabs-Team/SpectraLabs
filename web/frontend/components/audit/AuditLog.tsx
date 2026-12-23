@@ -1,9 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Download, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { Spinner } from '@/components/ui/primitives';
 import { cn } from '@/lib/utils';
+
+const PAGE_SIZE = 20;
 
 type Outcome = 'success' | 'failure' | 'denied';
 type AuditEvent = {
@@ -72,6 +74,8 @@ export function AuditLog({ endpoint, admin = false }: { endpoint: string; admin?
   const [to, setTo] = useState('');
   const [events, setEvents] = useState<AuditEvent[] | null>(null);
   const [nextBefore, setNextBefore] = useState<string | null>(null);
+  const [pageIndex, setPageIndex] = useState(0);
+  const [cursors, setCursors] = useState<Array<string | undefined>>([undefined]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [chain, setChain] = useState<Chain | null>(null);
@@ -91,15 +95,19 @@ export function AuditLog({ endpoint, admin = false }: { endpoint: string; admin?
   );
 
   const load = useCallback(
-    async (before?: string) => {
+    async (before?: string, targetPage = 0, nextCursors?: Array<string | undefined>) => {
       setLoading(true);
       setError('');
       try {
-        const res = await fetch(`${endpoint}?${query(before ? { before } : {})}`, { cache: 'no-store', credentials: 'same-origin' });
+        const extra: Record<string, string> = { limit: String(PAGE_SIZE) };
+        if (before) extra.before = before;
+        const res = await fetch(`${endpoint}?${query(extra)}`, { cache: 'no-store', credentials: 'same-origin' });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.ok) throw new Error(data.error || 'Could not load the audit log.');
-        setEvents((prev) => (before && prev ? [...prev, ...data.events] : data.events));
-        setNextBefore(data.nextBefore);
+        setEvents(data.events);
+        setNextBefore(data.nextBefore ?? null);
+        setPageIndex(targetPage);
+        if (nextCursors) setCursors(nextCursors);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Could not load the audit log.');
       } finally {
@@ -108,6 +116,22 @@ export function AuditLog({ endpoint, admin = false }: { endpoint: string; admin?
     },
     [endpoint, query],
   );
+
+  const goFirstPage = useCallback(() => load(undefined, 0, [undefined]), [load]);
+
+  const goPrevPage = useCallback(() => {
+    if (pageIndex <= 0 || loading) return;
+    const prevIdx = pageIndex - 1;
+    void load(cursors[prevIdx], prevIdx);
+  }, [pageIndex, loading, cursors, load]);
+
+  const goNextPage = useCallback(() => {
+    if (!nextBefore || loading) return;
+    const nextIdx = pageIndex + 1;
+    const updated = cursors.slice(0, nextIdx);
+    updated[nextIdx] = nextBefore;
+    void load(nextBefore, nextIdx, updated);
+  }, [nextBefore, loading, pageIndex, cursors, load]);
 
   const checkChain = useCallback(async () => {
     try {
@@ -120,9 +144,9 @@ export function AuditLog({ endpoint, admin = false }: { endpoint: string; admin?
   }, []);
 
   useEffect(() => {
-    const t = setTimeout(() => load(), actor ? 300 : 0); // debounce typing in the actor box
+    const t = setTimeout(() => goFirstPage(), actor ? 300 : 0); // debounce typing in the actor box
     return () => clearTimeout(t);
-  }, [load, actor]);
+  }, [goFirstPage, actor]);
 
   useEffect(() => {
     if (admin) checkChain();
@@ -151,7 +175,7 @@ export function AuditLog({ endpoint, admin = false }: { endpoint: string; admin?
         <span className="text-xs text-ink/40">to</span>
         <input type="date" className={select} value={to} onChange={(e) => setTo(e.target.value)} aria-label="To date" />
         <div className="ml-auto flex gap-1.5">
-          <button type="button" className="btn-ghost border border-ink/10" onClick={() => load()} disabled={loading} aria-label="Refresh">
+          <button type="button" className="btn-ghost border border-ink/10" onClick={goFirstPage} disabled={loading} aria-label="Refresh">
             {loading ? <Spinner className="h-3.5 w-3.5" /> : <RefreshCw className="h-3.5 w-3.5" />}
           </button>
           <a className="btn-ghost border border-ink/10" href={`${endpoint}?${query({ format: 'csv' })}`} download>
@@ -209,11 +233,29 @@ export function AuditLog({ endpoint, admin = false }: { endpoint: string; admin?
         {events && events.length === 0 && <p className="py-6 text-center text-xs text-ink/45">No events match these filters.</p>}
         {!events && !error && <div className="mt-2 h-24 animate-pulse rounded-lg bg-ink/[0.04]" aria-hidden />}
       </div>
-      {nextBefore && (
-        <button type="button" className="btn-ghost mt-3 border border-ink/10" onClick={() => load(nextBefore)} disabled={loading}>
-          {loading ? <Spinner className="h-3.5 w-3.5" /> : null} Load older events
-        </button>
-      )}
+      {(events && events.length > 0) || pageIndex > 0 ? (
+        <nav className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-ink/[0.08] pt-3 text-[12.5px] text-ink/65" aria-label="Audit log pagination">
+          <button
+            type="button"
+            className="btn-ghost inline-flex items-center gap-1 border border-ink/10 disabled:opacity-40"
+            onClick={goPrevPage}
+            disabled={pageIndex === 0 || loading}
+          >
+            <ChevronLeft className="h-4 w-4" /> Previous
+          </button>
+          <span className="font-mono text-[11.5px] tabular-nums text-ink/60">
+            Page {pageIndex + 1} · {events?.length ?? 0} of {PAGE_SIZE} rows
+          </span>
+          <button
+            type="button"
+            className="btn-ghost inline-flex items-center gap-1 border border-ink/10 disabled:opacity-40"
+            onClick={goNextPage}
+            disabled={!nextBefore || loading}
+          >
+            Next <ChevronRight className="h-4 w-4" />
+          </button>
+        </nav>
+      ) : null}
     </div>
   );
 }

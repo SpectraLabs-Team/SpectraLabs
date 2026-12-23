@@ -1197,7 +1197,7 @@ export function OptimizationLab() {
                             <span className="font-semibold text-ink">Window / Fold #{f.fold}</span>
                             <div className="flex items-center gap-4">
                               <span className="text-ink/60"><MetricLabel metric="is_oos_sharpe" className="text-ink/60">IS Sharpe</MetricLabel>: <strong className="text-ink">{f.in_sample_objective.toFixed(2)}</strong></span>
-                              <span className="text-ink/60"><MetricLabel metric="is_oos_sharpe" className="text-ink/60">OOS Sharpe</MetricLabel>: <strong className="text-emerald-600 font-bold">{f.out_of_sample_objective.toFixed(2)}</strong></span>
+                              <span className="text-ink/60"><MetricLabel metric="is_oos_sharpe" className="text-ink/60">OOS Sharpe</MetricLabel>: <strong className={cn('font-bold', f.out_of_sample_objective > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400')}>{f.out_of_sample_objective.toFixed(2)}</strong></span>
                             </div>
                           </div>
 

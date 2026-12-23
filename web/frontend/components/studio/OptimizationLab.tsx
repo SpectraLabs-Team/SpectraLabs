@@ -122,6 +122,7 @@ export function OptimizationLab() {
   const sweepMaxTrialsInputId = useId();
   const sweepParamGridTextareaId = useId();
   const wfDatasetSelectId = useId();
+  const wfStrategySelectId = useId();
   const wfTrainSizeInputId = useId();
   const wfTestSizeInputId = useId();
   const wfModeSelectId = useId();
@@ -1018,6 +1019,35 @@ export function OptimizationLab() {
                         <option key={d.id} value={d.id}>{d.dataset_name} (v{d.version})</option>
                       ))
                     )}
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor={wfStrategySelectId} className="font-medium text-ink/80">Strategy</label>
+                  <select
+                    id={wfStrategySelectId}
+                    aria-label="Walk-Forward Strategy"
+                    value={sweepStrategy}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setSweepStrategy(next);
+                      const templates: Record<string, string> = {
+                        sma_cross: '{\n  "fast": [5, 10, 15],\n  "slow": [25, 40, 60]\n}',
+                        ema_cross: '{\n  "fast": [8, 12, 20],\n  "slow": [26, 50, 100]\n}',
+                        rsi_reversion: '{\n  "period": [10, 14],\n  "oversold": [25, 30],\n  "overbought": [70, 75]\n}',
+                        buy_and_hold: '{\n  "allocation": [0.5, 0.95]\n}',
+                      };
+                      if (templates[next]) setSweepParamGridText(templates[next]);
+                    }}
+                    className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-xs text-ink outline-none focus:border-emerald-900/40 dark:border-emerald-500/40"
+                  >
+                    <option value="sma_cross">sma_cross (Dual SMA Moving Average)</option>
+                    <option value="ema_cross">ema_cross (Exponential Moving Average)</option>
+                    <option value="rsi_reversion">rsi_reversion (RSI Mean Reversion)</option>
+                    <option value="buy_and_hold">buy_and_hold (Benchmark)</option>
+                    {strategies.map((s) => (
+                      <option key={s.id} value={`custom:${s.id}`}>Custom: {s.name}</option>
+                    ))}
                   </select>
                 </div>
 

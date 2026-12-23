@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useId } from 'react';
+import { useState, useEffect, useCallback, useId, useRef } from 'react';
 import { RiskDisclaimerBanner } from '@/components/ui/RiskDisclaimerBanner';
 import {
   Sliders,
@@ -80,6 +80,9 @@ export function OptimizationLab() {
   const [selectedSweepId, setSelectedSweepId] = useState<string | null>(null);
   const [selectedSweepDetail, setSelectedSweepDetail] = useState<SweepDetail | null>(null);
   const [selectedCell, setSelectedCell] = useState<{ x: number; y: number } | null>(null);
+  const [copiedParams, setCopiedParams] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (copyTimerRef.current) clearTimeout(copyTimerRef.current); }, []);
   // Bumped after an export so the saved-report list reloads (M16).
   const [reportsRefresh, setReportsRefresh] = useState(0);
   const refreshReportsSoon = () => setTimeout(() => setReportsRefresh((n) => n + 1), 1500);
@@ -717,11 +720,23 @@ export function OptimizationLab() {
                     {selectedSweepDetail.sweep.best_params && (
                       <button
                         type="button"
-                        onClick={() => navigator.clipboard?.writeText(JSON.stringify(selectedSweepDetail.sweep.best_params, null, 2))}
-                        className="ml-2 inline-flex items-center gap-1 rounded border border-emerald-900/30 bg-emerald-900/10 px-2 py-0.5 text-[10px] font-medium text-emerald-900 hover:bg-emerald-900/20 dark:border-emerald-400/30 dark:text-emerald-300"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(JSON.stringify(selectedSweepDetail.sweep.best_params, null, 2));
+                          setCopiedParams(true);
+                          if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+                          copyTimerRef.current = setTimeout(() => setCopiedParams(false), 2000);
+                        }}
+                        className="ml-2 inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded border border-emerald-900/30 bg-emerald-900/10 px-2 py-0.5 text-[10px] font-medium text-emerald-900 hover:bg-emerald-900/20 dark:border-emerald-400/30 dark:text-emerald-300"
                         title="Copy best parameters JSON"
                       >
-                        Copy Best Params
+                        {copiedParams ? (
+                          <>
+                            <CheckCircle2 className="h-3 w-3" />
+                            Copied!
+                          </>
+                        ) : (
+                          'Copy Best Params'
+                        )}
                       </button>
                     )}
                   </div>

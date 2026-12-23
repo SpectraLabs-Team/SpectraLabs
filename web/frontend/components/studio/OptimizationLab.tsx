@@ -619,37 +619,55 @@ export function OptimizationLab() {
                 </button>
               </div>
               <div className="space-y-1.5 max-h-60 overflow-y-auto">
-                {sweeps.map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => setSelectedSweepId(s.id)}
-                    className={cn(
-                      'w-full text-left rounded-xl p-2.5 text-xs transition border',
-                      selectedSweepId === s.id
-                        ? 'border-emerald-900/40 dark:border-emerald-500/40 bg-emerald-900/[0.06] text-emerald-900 dark:text-emerald-400 font-medium'
-                        : 'border-ink/[0.05] hover:bg-ink/[0.02] text-ink'
-                    )}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold uppercase tracking-wider text-[10px]">{s.method}</span>
-                      <span className={cn('px-1.5 py-0.5 rounded text-[10px]', s.status === 'succeeded' ? 'bg-emerald-500/10 text-emerald-600' : 'bg-amber-500/10 text-amber-600')}>
-                        {s.status}
-                      </span>
-                    </div>
-                    <div className="mt-1 flex items-center justify-between text-ink/60 text-[11px]">
-                      <span>{s.trial_count} trials · {s.objective || 'sharpe'}</span>
-                      {s.best_objective != null && (
-                        <span>Best SR: {s.best_objective.toFixed(2)}</span>
+                {sweeps.map((s) => {
+                  const ds = datasets.find((d) => d.id === s.dataset_version_id);
+                  const datasetLabel = ds?.dataset_name ?? s.dataset_version_id.slice(0, 8);
+                  const gridKeys = Object.keys(s.param_grid ?? {});
+                  const customStrat = s.strategy_id ? strategies.find((st) => st.id === s.strategy_id)?.name : undefined;
+                  const strategyLabel =
+                    customStrat ??
+                    (gridKeys.includes('oversold') || gridKeys.includes('overbought')
+                      ? 'rsi_reversion'
+                      : gridKeys.includes('allocation')
+                        ? 'buy_and_hold'
+                        : gridKeys.includes('fast') && gridKeys.includes('slow')
+                          ? 'ma_cross'
+                          : 'built-in');
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => setSelectedSweepId(s.id)}
+                      className={cn(
+                        'w-full text-left rounded-xl p-2.5 text-xs transition border',
+                        selectedSweepId === s.id
+                          ? 'border-emerald-900/40 dark:border-emerald-500/40 bg-emerald-900/[0.06] text-emerald-900 dark:text-emerald-400 font-medium'
+                          : 'border-ink/[0.05] hover:bg-ink/[0.02] text-ink'
                       )}
-                    </div>
-                    {s.created_at && (
-                      <div className="mt-0.5 text-[10px] text-ink/50">
-                        {new Date(s.created_at).toLocaleString()}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate font-semibold text-[11px] text-ink" title={`${strategyLabel} · ${datasetLabel}`}>
+                          {strategyLabel} · <span className="font-normal text-ink/70">{datasetLabel}</span>
+                        </span>
+                        <span className={cn('shrink-0 px-1.5 py-0.5 rounded text-[10px]', s.status === 'succeeded' ? 'bg-emerald-500/10 text-emerald-600' : 'bg-amber-500/10 text-amber-600')}>
+                          {s.status}
+                        </span>
                       </div>
-                    )}
-                  </button>
-                ))}
+                      <div className="mt-1 flex items-center justify-between text-ink/60 text-[11px]">
+                        <span className="uppercase tracking-wider text-[9.5px] font-medium text-ink/50">{s.method}</span>
+                        <span>{s.trial_count} trials · {s.objective || 'sharpe'}</span>
+                        {s.best_objective != null && (
+                          <span>Best SR: {s.best_objective.toFixed(2)}</span>
+                        )}
+                      </div>
+                      {s.created_at && (
+                        <div className="mt-0.5 text-[10px] text-ink/50">
+                          {new Date(s.created_at).toLocaleString()}
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>

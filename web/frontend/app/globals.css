@@ -281,8 +281,17 @@ input[type='range'].range::-moz-range-thumb {
   background: rgb(var(--ink) / 0.03);
 }
 .spectra-tour .driver-popover-footer button.driver-popover-next-btn {
-  color: #09090c;
-  background: linear-gradient(135deg, #e2ca99 0%, #c8a96e 55%, #9e7e43 100%);
+  color: #ffffff;
+  background: #064e3b;
+}
+.spectra-tour .driver-popover-footer button.driver-popover-next-btn:hover {
+  background: #065f46;
+}
+.dark .spectra-tour .driver-popover-footer button.driver-popover-next-btn {
+  background: #047857;
+}
+.dark .spectra-tour .driver-popover-footer button.driver-popover-next-btn:hover {
+  background: #059669;
 }
 .spectra-tour .driver-popover-footer button:focus-visible,
 .spectra-tour .spectra-tour-skip:focus-visible {

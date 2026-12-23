@@ -337,7 +337,7 @@ export function OptimizationLab() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-10">
       <RiskDisclaimerBanner id="backtest_hypothetical" />
       {/* Top Header */}
       <div className="flex flex-col gap-4 border-b border-ink/[0.08] pb-4 sm:flex-row sm:items-center sm:justify-between">
@@ -878,7 +878,10 @@ export function OptimizationLab() {
                           )}
                         </div>
                       </div>
-                      <div className="mt-3 overflow-x-auto">
+                      <p className="mt-2 text-[11px] text-ink/50 sm:hidden">
+                        Swipe horizontally to view all columns →
+                      </p>
+                      <div className="mt-2 overflow-x-auto sm:mt-3">
                         <table className="w-full text-left text-xs">
                           <thead>
                             <tr className="border-b border-ink/[0.08] text-ink/65 text-[11px]">

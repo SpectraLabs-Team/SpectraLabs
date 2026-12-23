@@ -900,15 +900,16 @@ export function OptimizationLab() {
                                 );
                               return (
                                 <tr key={t.id} className="hover:bg-ink/[0.02]">
-                                  <td className="py-2 font-mono font-medium text-ink/80">{t.trial_num}</td>
+                                  <td className="py-2 font-mono font-medium text-ink/80">#{t.trial_num}</td>
                                   <td className="py-2 font-mono text-[11px]">
                                     {childRun ? (
-                                      <span className="inline-flex items-center gap-1.5" title={`Child run ID: ${childRun.id}`}>
+                                      <span className="inline-flex items-center gap-1.5" title={`Child run ID: ${childRun.id} (Trial #${t.trial_num})`}>
                                         <span className="font-medium text-emerald-900 dark:text-emerald-400">Run #{childRun.id.slice(0, 8)}</span>
+                                        <span className="text-[10px] text-ink/50">T{t.trial_num}</span>
                                         <span className="rounded bg-emerald-500/10 px-1 py-0.5 text-[9px] text-emerald-600 font-sans">succeeded</span>
                                       </span>
                                     ) : (
-                                      <span className="text-ink/60">Trial #{t.trial_num}</span>
+                                      <span className="text-ink/60" title={`Trial ID: ${t.id}`}>Trial #{t.trial_num} · {t.id.slice(-4)}</span>
                                     )}
                                   </td>
                                   <td className="py-2 font-mono text-[11px] text-ink/70">

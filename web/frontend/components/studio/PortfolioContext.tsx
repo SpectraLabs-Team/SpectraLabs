@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from '@/lib/auth';
-import { getSamplePortfolio } from '@/lib/api';
+import { ApiError, getSamplePortfolio } from '@/lib/api';
 import { DEFAULT_PAPER, paperAccount, type PaperAccount, type PaperSettings } from '@/lib/paperLedger';
 import { SAMPLE_CSV, parseCsv, portfolioStats, toCsv, type PortfolioStats } from '@/lib/portfolio';
 import { PRESETS } from '@/lib/presets';
@@ -243,10 +243,14 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
         }
 
         setSyncedFor(id);
-      } catch {
+      } catch (err) {
+        // Ignore aborted requests and 401s while the auth session settles on initial load.
+        const isAbort = err instanceof Error && err.name === 'AbortError';
+        const isUnauthorized = err instanceof ApiError && err.status === 401;
+        if (!alive || isAbort || isUnauthorized) return;
         // Could not reach the server: keep the browser copy on screen. Nothing is written to the server
         // until a load succeeds, so an old copy cannot overwrite newer data.
-        if (alive) info('Saved data unavailable', 'Showing the copy on this browser. Changes will sync when you reconnect.');
+        info('Saved data unavailable', 'Showing the copy on this browser. Changes will sync when you reconnect.');
       }
     })();
 

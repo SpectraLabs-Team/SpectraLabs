@@ -721,7 +721,7 @@ export function OptimizationLab() {
                       href={`/api/engine/api/v1/optimization/sweep/${selectedSweepDetail.sweep.id}/export?format=csv`}
                       download
                       onClick={refreshReportsSoon}
-                      className="btn-secondary inline-flex items-center gap-1.5 rounded-lg border border-ink/[0.12] bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs text-ink hover:bg-ink/[0.04]"
+                      className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border border-ink/[0.12] bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs font-medium text-ink shadow-xs transition hover:bg-ink/[0.04]"
                       title="Export validation report as CSV (saved as a new version)"
                     >
                       <Download className="h-3.5 w-3.5 text-emerald-900 dark:text-emerald-400" />

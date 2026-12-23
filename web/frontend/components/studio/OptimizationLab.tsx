@@ -1103,28 +1103,34 @@ export function OptimizationLab() {
             <div className="rounded-2xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-4 shadow-xs">
               <span className="text-xs font-semibold text-ink">Walk-Forward Reports</span>
               <div className="mt-2 space-y-1.5 max-h-60 overflow-y-auto">
-                {reports.map((r) => (
-                  <button
-                    key={r.id}
-                    type="button"
-                    onClick={() => setSelectedReportId(r.id)}
-                    className={cn(
-                      'w-full text-left rounded-xl p-2.5 text-xs transition border',
-                      selectedReportId === r.id
-                        ? 'border-emerald-900/40 dark:border-emerald-500/40 bg-emerald-900/[0.06] text-emerald-900 dark:text-emerald-400 font-medium'
-                        : 'border-ink/[0.05] hover:bg-ink/[0.02] text-ink'
-                    )}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold uppercase text-[10px]">{r.mode}</span>
-                      <span className="text-[10px] text-emerald-600">WFE: {(r.efficiency_ratio ? r.efficiency_ratio * 100 : 0).toFixed(0)}%</span>
-                    </div>
-                    <div className="mt-1 flex items-center justify-between text-ink/65 text-[11px]">
-                      <span>Folds: {r.folds?.length ?? 0}</span>
-                      <span>OOS SR: {r.out_of_sample_sharpe?.toFixed(2) ?? '—'}</span>
-                    </div>
-                  </button>
-                ))}
+                {reports.map((r) => {
+                  const isPos = (r.in_sample_sharpe ?? 0) > 0 && (r.out_of_sample_sharpe ?? 0) > 0;
+                  const wfe = isPos ? r.efficiency_ratio : null;
+                  return (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => setSelectedReportId(r.id)}
+                      className={cn(
+                        'w-full text-left rounded-xl p-2.5 text-xs transition border',
+                        selectedReportId === r.id
+                          ? 'border-emerald-900/40 dark:border-emerald-500/40 bg-emerald-900/[0.06] text-emerald-900 dark:text-emerald-400 font-medium'
+                          : 'border-ink/[0.05] hover:bg-ink/[0.02] text-ink'
+                      )}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold uppercase text-[10px]">{r.mode}</span>
+                        <span className={cn('text-[10px] font-medium', isPos ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400')}>
+                          WFE: {wfe != null ? `${(wfe * 100).toFixed(0)}%` : 'N/A'}
+                        </span>
+                      </div>
+                      <div className="mt-1 flex items-center justify-between text-ink/65 text-[11px]">
+                        <span>Folds: {r.folds?.length ?? 0}</span>
+                        <span>OOS SR: {r.out_of_sample_sharpe?.toFixed(2) ?? '—'}</span>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>

@@ -807,7 +807,7 @@ export function OptimizationLab() {
                                               isSelected && 'ring-2 ring-accent ring-offset-2 scale-105 shadow-md font-bold'
                                             )}
                                           >
-                                            {val !== null ? val.toFixed(1) : '·'}
+                                            {val !== null ? val.toFixed(2) : '·'}
                                           </button>
                                         );
                                       })}

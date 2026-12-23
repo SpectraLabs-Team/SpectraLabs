@@ -47,7 +47,10 @@ export function RunReports({ runKind, runId, refreshKey = 0 }: { runKind: RunKin
       ) : versions === null ? (
         <p className="mt-3 text-xs text-ink/50">Loading…</p>
       ) : versions.length === 0 ? (
-        <p className="mt-3 text-xs text-ink/50">No reports yet. Export one above and it will be listed here.</p>
+        <div className="mt-3 rounded-xl border border-dashed border-ink/[0.12] bg-ink/[0.015] px-3 py-3 text-xs text-ink/60">
+          No saved reports yet. Click <span className="font-medium text-ink">Export Report (PDF)</span> or{' '}
+          <span className="font-medium text-ink">Export (CSV)</span> above to save a versioned snapshot here.
+        </div>
       ) : (
         <table className="mt-3 w-full text-xs">
           <thead>

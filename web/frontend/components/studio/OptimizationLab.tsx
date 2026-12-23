@@ -699,7 +699,7 @@ export function OptimizationLab() {
                       <button
                         type="button"
                         onClick={() => navigator.clipboard?.writeText(JSON.stringify(selectedSweepDetail.sweep.best_params, null, 2))}
-                        className="ml-2 inline-flex items-center gap-1 rounded border border-emerald-900/30 bg-emerald-900/10 px-2 py-0.5 text-[10px] font-medium text-emerald-900 hover:bg-emerald-900/20 dark:border-emerald-400/30 dark:text-emerald-300"
+                        className="ml-2 inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded border border-emerald-900/30 bg-emerald-900/10 px-2 py-0.5 text-[10px] font-medium text-emerald-900 hover:bg-emerald-900/20 dark:border-emerald-400/30 dark:text-emerald-300"
                         title="Copy best parameters JSON"
                       >
                         Copy Best Params
@@ -721,7 +721,7 @@ export function OptimizationLab() {
                       href={`/api/engine/api/v1/optimization/sweep/${selectedSweepDetail.sweep.id}/export?format=csv`}
                       download
                       onClick={refreshReportsSoon}
-                      className="btn-secondary inline-flex items-center gap-1.5 rounded-lg border border-ink/[0.12] bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs text-ink hover:bg-ink/[0.04]"
+                      className="btn-secondary inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border border-ink/[0.12] bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs text-ink hover:bg-ink/[0.04]"
                       title="Export validation report as CSV (saved as a new version)"
                     >
                       <Download className="h-3.5 w-3.5 text-emerald-900 dark:text-emerald-400" />

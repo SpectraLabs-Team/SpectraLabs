@@ -1077,7 +1077,7 @@ export function OptimizationLab() {
                   <label className="font-medium text-ink/80">Parameter Grid (JSON)</label>
                   <textarea
                     aria-label="Walk-Forward Parameter Grid"
-                    rows={3}
+                    rows={5}
                     value={sweepParamGridText}
                     onChange={(e) => setSweepParamGridText(e.target.value)}
                     className="mt-1 w-full font-mono text-[11px] rounded-lg border border-ink/[0.12] bg-white dark:bg-zinc-900 p-2 text-ink outline-none focus:border-emerald-900/40 dark:border-emerald-500/40"

@@ -1520,6 +1520,11 @@ export function OptimizationLab() {
             <div className="rounded-2xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-4 shadow-xs">
               <span className="text-xs font-semibold text-ink">Sealed Holdouts</span>
               <div className="mt-2 space-y-1.5 max-h-60 overflow-y-auto">
+                {holdouts.length === 0 && (
+                  <div className="rounded-xl border border-dashed border-ink/[0.12] bg-ink/[0.015] p-3 text-[11px] text-ink/60">
+                    No sealed holdouts yet. Enter a name above and click <span className="font-medium text-ink">Seal Holdout Dataset</span> to lock one.
+                  </div>
+                )}
                 {holdouts.map((h) => {
                   const exhausted = h.evaluations_used >= h.budget;
                   return (
@@ -1693,8 +1698,9 @@ export function OptimizationLab() {
                 </div>
               </div>
             ) : (
-              <div className="flex h-64 items-center justify-center rounded-2xl border border-dashed border-ink/[0.12] text-xs text-ink/60">
-                Select or seal a holdout dataset to monitor metered access and evaluation logs.
+              <div className="flex h-64 flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-ink/[0.12] px-6 text-center text-xs text-ink/60">
+                <p className="font-medium text-ink/80">No holdout selected</p>
+                <p>Select a sealed holdout on the left, or create a new one using <span className="font-medium text-ink">Seal Holdout Dataset</span> to start metered blind validation.</p>
               </div>
             )}
           </div>

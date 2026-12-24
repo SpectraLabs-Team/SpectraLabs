@@ -344,7 +344,7 @@ export function OptimizationLab() {
     <div className="space-y-6 pb-10">
       <RiskDisclaimerBanner id="backtest_hypothetical" />
       {/* Top Header */}
-      <div className="flex flex-col gap-4 border-b border-ink/[0.08] pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-ink/[0.08] pb-4">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-ink">Optimization & Statistical Validation Lab</h1>
           <p className="text-sm text-ink/60">
@@ -353,7 +353,7 @@ export function OptimizationLab() {
         </div>
 
         {/* Tab navigation pills */}
-        <div className="flex flex-nowrap items-center gap-1 overflow-x-auto rounded-xl border border-ink/[0.08] bg-white dark:bg-panel p-1">
+        <div className="flex w-fit max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-xl border border-ink/[0.08] bg-white dark:bg-panel p-1">
           <button
             type="button"
             onClick={() => setActiveTab('sweeps')}

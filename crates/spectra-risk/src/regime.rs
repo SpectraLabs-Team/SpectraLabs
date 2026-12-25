@@ -212,8 +212,10 @@ impl RegimeModel {
         let initial_probs = [pi[s0_idx], pi[s1_idx]];
 
         // Final forward pass with converged sorted parameters to obtain filtered P(state_1 | r_{1..T}).
-        let mut f0 = (initial_probs[0] * normal_pdf(returns[0], state_0.mu_daily, state_0.sigma_daily)).max(1e-18);
-        let mut f1 = (initial_probs[1] * normal_pdf(returns[0], state_1.mu_daily, state_1.sigma_daily)).max(1e-18);
+        let mut f0 =
+            (initial_probs[0] * normal_pdf(returns[0], state_0.mu_daily, state_0.sigma_daily)).max(1e-18);
+        let mut f1 =
+            (initial_probs[1] * normal_pdf(returns[0], state_1.mu_daily, state_1.sigma_daily)).max(1e-18);
         let f_norm = f0 + f1;
         f0 /= f_norm;
         f1 /= f_norm;

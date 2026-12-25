@@ -539,13 +539,12 @@ pub(crate) async fn verify_subscription(
         if !expected_sig.eq_ignore_ascii_case(sig) {
             return error_response(400, "Invalid Razorpay payment signature. Payment not verified.");
         }
-        let replayed: Option<(i64,)> = sqlx::query_as(
-            "SELECT 1 FROM invoices WHERE razorpay_payment_id = $1 LIMIT 1",
-        )
-        .bind(pay_id)
-        .fetch_optional(&pool)
-        .await
-        .unwrap_or(None);
+        let replayed: Option<(i64,)> =
+            sqlx::query_as("SELECT 1 FROM invoices WHERE razorpay_payment_id = $1 LIMIT 1")
+                .bind(pay_id)
+                .fetch_optional(&pool)
+                .await
+                .unwrap_or(None);
         if replayed.is_some() {
             return error_response(409, "This payment_id has already been redeemed.");
         }

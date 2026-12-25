@@ -71,8 +71,7 @@ pub async fn provision_service_roles(
     sqlx::query(&grant_all_tables).execute(&mut *tx).await?;
 
     // 4. Grant sequences
-    let grant_seqs =
-        format!("GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO {role_ident}");
+    let grant_seqs = format!("GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO {role_ident}");
     sqlx::query(&grant_seqs).execute(&mut *tx).await?;
 
     // 5. Enforce read-only access on sensitive dashboard & migration tables if they exist
@@ -101,7 +100,9 @@ pub async fn provision_service_roles(
     let default_tables = format!("ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO {role_ident}");
     sqlx::query(&default_tables).execute(&mut *tx).await?;
 
-    let default_seqs = format!("ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO {role_ident}");
+    let default_seqs = format!(
+        "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO {role_ident}"
+    );
     sqlx::query(&default_seqs).execute(&mut *tx).await?;
 
     tx.commit().await?;
@@ -237,9 +238,8 @@ pub async fn provision_backup_role(
     sqlx::query(&grant_seqs).execute(&mut *tx).await?;
 
     // 5. Explicitly revoke any write privileges
-    let revoke_writes = format!(
-        "REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON ALL TABLES IN SCHEMA public FROM {role_ident}"
-    );
+    let revoke_writes =
+        format!("REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON ALL TABLES IN SCHEMA public FROM {role_ident}");
     sqlx::query(&revoke_writes).execute(&mut *tx).await?;
 
     // 6. Set default privileges for future objects created by the current user

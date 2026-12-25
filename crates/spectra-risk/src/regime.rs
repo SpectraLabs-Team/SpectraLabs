@@ -211,10 +211,22 @@ impl RegimeModel {
             [[trans[s0_idx][s0_idx], trans[s0_idx][s1_idx]], [trans[s1_idx][s0_idx], trans[s1_idx][s1_idx]]];
         let initial_probs = [pi[s0_idx], pi[s1_idx]];
 
-        let p0_last = alpha[t - 1][s0_idx].max(0.0);
-        let p1_last = alpha[t - 1][s1_idx].max(0.0);
-        let p_sum = p0_last + p1_last;
-        let p1_norm = if p_sum > 0.0 { p1_last / p_sum } else { 0.5 };
+        // Final forward pass with converged sorted parameters to obtain filtered P(state_1 | r_{1..T}).
+        let mut f0 = (initial_probs[0] * normal_pdf(returns[0], state_0.mu_daily, state_0.sigma_daily)).max(1e-18);
+        let mut f1 = (initial_probs[1] * normal_pdf(returns[0], state_1.mu_daily, state_1.sigma_daily)).max(1e-18);
+        let f_norm = f0 + f1;
+        f0 /= f_norm;
+        f1 /= f_norm;
+        for &ret in &returns[1..t] {
+            let b0 = normal_pdf(ret, state_0.mu_daily, state_0.sigma_daily);
+            let b1 = normal_pdf(ret, state_1.mu_daily, state_1.sigma_daily);
+            let next0 = ((f0 * transitions[0][0] + f1 * transitions[1][0]) * b0).max(1e-18);
+            let next1 = ((f0 * transitions[0][1] + f1 * transitions[1][1]) * b1).max(1e-18);
+            let sum = next0 + next1;
+            f0 = next0 / sum;
+            f1 = next1 / sum;
+        }
+        let p1_norm = f1;
 
         let current_regime =
             if p1_norm >= 0.5 { MarketRegime::HighVolatility } else { MarketRegime::LowVolatility };

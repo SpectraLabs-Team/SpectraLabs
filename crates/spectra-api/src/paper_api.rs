@@ -873,8 +873,8 @@ pub(crate) async fn create_order(
         return refusal;
     }
     let mult = |sym: &str| crate::instruments_api::multiplier_of(&records, sym);
-    if req.qty <= 0.0 {
-        return error_response(422, "Quantity must be positive.");
+    if !req.qty.is_finite() || req.qty <= 0.0 {
+        return error_response(422, "Quantity must be finite and positive.");
     }
 
     let side_str = req.side.to_lowercase();
@@ -1284,14 +1284,13 @@ pub(crate) async fn create_order(
         OrderSide::Sell => current_qty - fill_qty,
     };
 
-    if new_qty.abs() < 1e-9 {
-        // Position flattened
-        let _ = spectra_db::risk_center::upsert_position(&pool, ws, Some(strat_id), &symbol, 0.0, fill_price)
-            .await;
-    } else {
-        let _ =
-            spectra_db::risk_center::upsert_position(&pool, ws, Some(strat_id), &symbol, new_qty, fill_price)
-                .await;
+    let target_qty = if new_qty.abs() < 1e-9 { 0.0 } else { new_qty };
+    if let Err(e) =
+        spectra_db::risk_center::upsert_position(&pool, ws, Some(strat_id), &symbol, target_qty, fill_price)
+            .await
+    {
+        tracing::error!(error = %e, order_id = %order.id, "failed to upsert paper position");
+        return error_response(500, "Failed to update position.");
     }
 
     // Update balances in portfolio_balances
@@ -1303,13 +1302,18 @@ pub(crate) async fn create_order(
     let new_cash = account.balance.cash + cash_delta;
 
     // Calculate new total equity = cash + sum(pos.qty * pos.price)
-    let updated_positions =
-        spectra_db::risk_center::get_positions(&pool, ws, Some(strat_id)).await.unwrap_or_default();
+    let updated_positions = match spectra_db::risk_center::get_positions(&pool, ws, Some(strat_id)).await {
+        Ok(pos) => pos,
+        Err(e) => {
+            tracing::error!(error = %e, order_id = %order.id, "failed to read positions for equity update");
+            return error_response(500, "Failed to recompute portfolio equity.");
+        }
+    };
     let pos_value: f64 = updated_positions.iter().map(|p| p.qty * p.price * mult(&p.symbol)).sum();
     let new_equity = new_cash + pos_value;
     let new_peak = account.balance.peak_equity.max(new_equity);
 
-    let _ = spectra_db::risk_center::upsert_balance(
+    if let Err(e) = spectra_db::risk_center::upsert_balance(
         &pool,
         ws,
         Some(strat_id),
@@ -1318,10 +1322,14 @@ pub(crate) async fn create_order(
         new_peak,
         account.balance.daily_start_equity,
     )
-    .await;
+    .await
+    {
+        tracing::error!(error = %e, order_id = %order.id, "failed to upsert paper balance");
+        return error_response(500, "Failed to update account balance.");
+    }
 
     // Record equity snapshot
-    let _ = spectra_db::risk_center::record_equity_snapshot(
+    if let Err(e) = spectra_db::risk_center::record_equity_snapshot(
         &pool,
         ws,
         Some(strat_id),
@@ -1331,7 +1339,10 @@ pub(crate) async fn create_order(
         new_equity,
         new_cash,
     )
-    .await;
+    .await
+    {
+        tracing::warn!(error = %e, order_id = %order.id, "failed to record equity snapshot");
+    }
 
     // Update order status to filled
     let updated_order = match spectra_db::paper::update_paper_order_status(

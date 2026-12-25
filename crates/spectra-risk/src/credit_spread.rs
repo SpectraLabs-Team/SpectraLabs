@@ -364,8 +364,11 @@ pub fn analyze_credit_spread_risk(
         r.cs01_share = if total_cs01 > 0.0 { r.cs01 / total_cs01 } else { 0.0 };
     }
 
-    // Portfolio-level historical spread series if instruments carry aligned historical OAS
-    let min_hist_len = valid.iter().map(|v| v.pos.historical_oas_bps.len()).filter(|&l| l >= 10).min();
+    // Portfolio-level historical spread series only when every valid instrument carries >= 10
+    // OAS observations, preventing silent omission of positions lacking history.
+    let all_have_hist = !valid.is_empty() && valid.iter().all(|v| v.pos.historical_oas_bps.len() >= 10);
+    let min_hist_len =
+        if all_have_hist { valid.iter().map(|v| v.pos.historical_oas_bps.len()).min() } else { None };
 
     let (portfolio_var, portfolio_cvar, historical_stats) = if let Some(h_len) = min_hist_len {
         let mut port_oas_series = Vec::with_capacity(h_len);

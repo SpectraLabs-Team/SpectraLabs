@@ -293,7 +293,11 @@ impl PortfolioSnapshot {
                 1.0 / 252.0,
                 0.99,
             )
-            .map_err(|e| Error::Data(format!("correlated var_pct simulation failed (refusing identity fallback): {e}")))?
+            .map_err(|e| {
+                Error::Data(format!(
+                    "correlated var_pct simulation failed (refusing identity fallback): {e}"
+                ))
+            })?
         } else {
             // Run 2,000 simulations on 1-day horizon (1/252) at 99% confidence
             crate::copula::simulate_correlated(&p, None, model, 2_000, 42, 1.0 / 252.0, 0.99)

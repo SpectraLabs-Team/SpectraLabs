@@ -211,11 +211,10 @@ impl RegimeModel {
             [[trans[s0_idx][s0_idx], trans[s0_idx][s1_idx]], [trans[s1_idx][s0_idx], trans[s1_idx][s1_idx]]];
         let initial_probs = [pi[s0_idx], pi[s1_idx]];
 
-        let b0_t = normal_pdf(returns[t - 1], state_0.mu_daily, state_0.sigma_daily);
-        let b1_t = normal_pdf(returns[t - 1], state_1.mu_daily, state_1.sigma_daily);
-        let current_p0 = (transitions[0][0] * b0_t).max(1e-18);
-        let current_p1 = (transitions[0][1] * b1_t).max(1e-18);
-        let p1_norm = current_p1 / (current_p0 + current_p1);
+        let p0_last = alpha[t - 1][s0_idx].max(0.0);
+        let p1_last = alpha[t - 1][s1_idx].max(0.0);
+        let p_sum = p0_last + p1_last;
+        let p1_norm = if p_sum > 0.0 { p1_last / p_sum } else { 0.5 };
 
         let current_regime =
             if p1_norm >= 0.5 { MarketRegime::HighVolatility } else { MarketRegime::LowVolatility };

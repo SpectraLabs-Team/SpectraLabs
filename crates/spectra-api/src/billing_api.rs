@@ -557,13 +557,12 @@ pub(crate) async fn verify_subscription(
     };
 
     if is_upi_manual {
-        let already_used: Option<(i64,)> = sqlx::query_as(
-            "SELECT 1 FROM invoices WHERE razorpay_payment_id = $1 LIMIT 1",
-        )
-        .bind(&payment_id)
-        .fetch_optional(&pool)
-        .await
-        .unwrap_or(None);
+        let already_used: Option<(i64,)> =
+            sqlx::query_as("SELECT 1 FROM invoices WHERE razorpay_payment_id = $1 LIMIT 1")
+                .bind(&payment_id)
+                .fetch_optional(&pool)
+                .await
+                .unwrap_or(None);
         if already_used.is_some() {
             return error_response(409, "This UPI UTR has already been submitted.");
         }

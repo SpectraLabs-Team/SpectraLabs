@@ -738,7 +738,7 @@ pub fn run_signal_test(
     } else {
         daily_spreads.iter().sum::<f64>() / (daily_spreads.len() as f64)
     };
-    let annualized_spread = top_bottom_spread * (252.0 / (primary_horizon as f64)).sqrt();
+    let annualized_spread = top_bottom_spread * (252.0 / (primary_horizon as f64));
 
     // Top quantile turnover
     let mut turnover_sum = 0.0;

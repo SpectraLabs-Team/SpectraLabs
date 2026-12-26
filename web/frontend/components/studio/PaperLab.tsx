@@ -428,14 +428,24 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
     // Fetch real-time prices for all starter symbols so the engine can price
     // fills without requiring a workspace dataset_version.
     const priceMap: Record<string, number> = {};
+    const staleSymbols: string[] = [];
     for (const { symbol } of STARTER_POSITIONS) {
       try {
         const q = await getRealtimeQuote(symbol);
         if (q && q.price > 0) priceMap[symbol] = q.price;
       } catch {
-        // fall back to baseline hardcoded price
+        // fall back to baseline reference price and warn below
       }
-      if (!priceMap[symbol]) priceMap[symbol] = getBaselineTickerPrice(symbol);
+      if (!priceMap[symbol]) {
+        priceMap[symbol] = getBaselineTickerPrice(symbol);
+        staleSymbols.push(symbol);
+      }
+    }
+    if (staleSymbols.length > 0) {
+      toastError(
+        'Using baseline reference prices',
+        `Live quotes unavailable for ${staleSymbols.join(', ')}. Starter fills use static reference prices.`,
+      );
     }
 
     for (const req of starterOrders(strategyId, priceMap)) {
@@ -485,7 +495,7 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
         return false;
       }
       if (placed.status === 'filled') {
-        success(`Order Filled · ${label}`, `Executed at ${formatCurrency(placed.filled_avg_price ?? 0)}`);
+        success(`Order Filled Â· ${label}`, `Executed at ${formatCurrency(placed.filled_avg_price ?? 0)}`);
       } else {
         success('Order Placed', `${label} is waiting for its price.`);
       }
@@ -552,7 +562,7 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
         };
         const ok = await commitSandboxTrade(simOrder, nextCash, nextPositions, [simOrder, ...sandboxOrders]);
         if (ok) {
-          success(`Order Filled · ${label}`, `Executed at ${formatCurrency(fillPx)} (Sandbox)`);
+          success(`Order Filled Â· ${label}`, `Executed at ${formatCurrency(fillPx)} (Sandbox)`);
         }
         return ok;
       }
@@ -1078,7 +1088,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
       if (res.account) {
         setAccount(res.account);
       }
-      success('Connected to Alpaca Paper Trading', `Authenticated broker session · Key: ••••${hint}`);
+      success('Connected to Alpaca Paper Trading', `Authenticated broker session Â· Key: â€¢â€¢â€¢â€¢${hint}`);
       await loadAlpacaData();
     } catch (err) {
       setConnectError(err instanceof Error ? err.message : 'Connection failed. Check your network.');
@@ -1427,8 +1437,8 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
         if (!committed) return;
 
         success(
-          `Order Filled · ${orderSide.toUpperCase()} ${qtyNum} ${selectedSymbol}`,
-          `Executed at ${formatCurrency(fillPrice)} (${orderType.toUpperCase()} · ${timeInForce.toUpperCase()})`
+          `Order Filled Â· ${orderSide.toUpperCase()} ${qtyNum} ${selectedSymbol}`,
+          `Executed at ${formatCurrency(fillPrice)} (${orderType.toUpperCase()} Â· ${timeInForce.toUpperCase()})`
         );
       } catch (err) {
         toastError('Simulation Error', err instanceof Error ? err.message : 'Order simulation failed');
@@ -1451,7 +1461,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
       });
 
       success(
-        `Alpaca Order Submitted · ${newOrder.side.toUpperCase()} ${newOrder.qty} ${newOrder.symbol}`,
+        `Alpaca Order Submitted Â· ${newOrder.side.toUpperCase()} ${newOrder.qty} ${newOrder.symbol}`,
         `Order ID: ${newOrder.id.slice(0, 8)} (${newOrder.status.toUpperCase()})`
       );
       await loadAlpacaData();
@@ -1573,7 +1583,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
               <Badge tone="profit" className="flex items-center gap-1.5 text-[11px] font-semibold">
                 <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
                 Alpaca Paper Connected
-                {keyHint && <span className="font-mono text-[10px] opacity-75">••••{keyHint}</span>}
+                {keyHint && <span className="font-mono text-[10px] opacity-75">â€¢â€¢â€¢â€¢{keyHint}</span>}
               </Badge>
             )}
 
@@ -1772,7 +1782,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
               hidePnl ? 'text-ink' : totalUnrealizedPl >= 0 ? 'text-profit' : 'text-loss'
             )}
           >
-            {hidePnl ? '••••••' : `${totalUnrealizedPl >= 0 ? '+' : ''}${formatCurrency(totalUnrealizedPl)}`}
+            {hidePnl ? 'â€¢â€¢â€¢â€¢â€¢â€¢' : `${totalUnrealizedPl >= 0 ? '+' : ''}${formatCurrency(totalUnrealizedPl)}`}
           </p>
           <p className="mt-1 text-[11px] text-ink/55">Across {effectivePositions.length} active positions</p>
         </GlassCard>
@@ -1821,7 +1831,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
                     <option key={y} value={y}>{y}</option>
                   ))}
                 </select>
-                <span className="text-ink/40">→</span>
+                <span className="text-ink/40">â†’</span>
                 <select
                   aria-label="To year"
                   value={chartToYear}
@@ -2445,21 +2455,21 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
               <span className="text-profit">
                 {selectedSymbol.endsWith('.NS') || selectedSymbol.endsWith('.BO')
                   ? `${formatCurrency(estimatedOrderTotal * 0.0011)} (STT + Exch)`
-                  : `$0.00 Comm · ${formatCurrency(Math.min(8.3, effectiveShares * 0.000166))} TAF`}
+                  : `$0.00 Comm Â· ${formatCurrency(Math.min(8.3, effectiveShares * 0.000166))} TAF`}
               </span>
             </div>
             <div className="flex justify-between text-ink/55">
               <span>Time &amp; Routing:</span>
-              <span className="text-ink/75">{timeInForce.toUpperCase()} · ~15ms engine</span>
+              <span className="text-ink/75">{timeInForce.toUpperCase()} Â· ~15ms engine</span>
             </div>
             <div className="flex justify-between text-ink/55">
               <span>Est. Book Alpha / Beta:</span>
-              <span className="text-ink/75">α +1.4% · β 1.04</span>
+              <span className="text-ink/75">Î± +1.4% Â· Î² 1.04</span>
             </div>
             <div className="flex justify-between text-ink/55">
               <span>Current Position:</span>
               <span className="text-ink/70">
-                {currentHeldQty} sh → <span className="text-ink font-semibold">{postTradeQty} sh</span>
+                {currentHeldQty} sh â†’ <span className="text-ink font-semibold">{postTradeQty} sh</span>
               </span>
             </div>
             <div className="flex justify-between border-t border-ink/10 pt-1.5 font-semibold">
@@ -2529,7 +2539,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
             ) : killSwitchActive && (orderSide === 'buy' ? currentHeldQty >= 0 : currentHeldQty <= 0) ? (
               'Orders Halted by Kill Switch'
             ) : (
-              `${orderSide.toUpperCase()} ${effectiveShares} ${selectedSymbol} · $${estimatedOrderTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+              `${orderSide.toUpperCase()} ${effectiveShares} ${selectedSymbol} Â· $${estimatedOrderTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
             )}
           </button>
         </div>
@@ -2800,8 +2810,8 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
         {bottomCompressed ? (
           <div className="mt-3 flex items-center justify-between rounded-xl border border-ink/10 bg-ink/[0.02] px-3.5 py-2.5 text-xs text-ink/70">
             <span>
-              <strong>{effectivePositions.length}</strong> active position{effectivePositions.length === 1 ? '' : 's'} ·{' '}
-              <strong>{openOrders.length}</strong> working order{openOrders.length === 1 ? '' : 's'} ·{' '}
+              <strong>{effectivePositions.length}</strong> active position{effectivePositions.length === 1 ? '' : 's'} Â·{' '}
+              <strong>{openOrders.length}</strong> working order{openOrders.length === 1 ? '' : 's'} Â·{' '}
               <strong>{effectiveOrders.length}</strong> fills
             </span>
             <button
@@ -2809,7 +2819,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
               onClick={() => setBottomCompressed(false)}
               className="text-xs font-semibold text-accent hover:underline"
             >
-              Expand Panel →
+              Expand Panel â†’
             </button>
           </div>
         ) : (
@@ -3066,7 +3076,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
                         </Badge>
                       </td>
                       <td className="py-2.5 font-mono text-[11px] text-ink/45">
-                        {ord.id.slice(0, 8)}…
+                        {ord.id.slice(0, 8)}â€¦
                       </td>
                     </tr>
                   ))}

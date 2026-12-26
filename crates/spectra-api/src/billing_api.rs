@@ -537,7 +537,10 @@ pub(crate) async fn verify_subscription(
         let payload = format!("{order_id}|{pay_id}");
         let expected_sig =
             spectra_core::sha256::to_hex(&crate::auth::hmac_sha256(secret.as_bytes(), payload.as_bytes()));
-        if !expected_sig.eq_ignore_ascii_case(sig) {
+        if !crate::auth::constant_time_eq(
+            expected_sig.to_ascii_lowercase().as_bytes(),
+            sig.trim().to_ascii_lowercase().as_bytes(),
+        ) {
             return error_response(400, "Invalid Razorpay payment signature. Payment not verified.");
         }
         let replayed: Option<(i64,)> =
@@ -832,7 +835,10 @@ pub(crate) async fn handle_razorpay_webhook(
     let sig_header = headers.get("x-razorpay-signature").and_then(|v| v.to_str().ok()).unwrap_or_default();
 
     let computed = spectra_core::sha256::to_hex(&crate::auth::hmac_sha256(webhook_secret.as_bytes(), &bytes));
-    if !computed.eq_ignore_ascii_case(sig_header) {
+    if !crate::auth::constant_time_eq(
+        computed.to_ascii_lowercase().as_bytes(),
+        sig_header.trim().to_ascii_lowercase().as_bytes(),
+    ) {
         // Log rejection
         return error_response(401, "Invalid Razorpay webhook signature.");
     }

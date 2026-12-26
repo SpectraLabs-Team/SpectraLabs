@@ -257,7 +257,8 @@ pub fn simulate_correlated(
                     let u = normal.sample(&mut rng);
                     sum_sq += u * u;
                 }
-                let scale = (nu as f64 / sum_sq.max(1e-12)).sqrt();
+                let norm = if nu > 2 { ((nu - 2) as f64 / nu as f64).sqrt() } else { 1.0 };
+                let scale = norm * (nu as f64 / sum_sq.max(1e-12)).sqrt();
                 for z in &mut z_vec {
                     *z *= scale;
                 }

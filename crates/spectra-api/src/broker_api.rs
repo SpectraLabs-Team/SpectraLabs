@@ -981,7 +981,11 @@ async fn handle_create_order(
         OrderSide::Sell => -approved_qty,
     };
     let new_qty = current_qty + delta;
-    let _ = risk_center::upsert_position(pool, ws, None, &order_req.symbol, new_qty, symbol_price).await;
+    if let Err(e) =
+        risk_center::upsert_position(pool, ws, None, &order_req.symbol, new_qty, symbol_price).await
+    {
+        tracing::error!(error = %e, workspace_id = %ws, symbol = %order_req.symbol, "failed to upsert broker position");
+    }
 
     // Update balance in DB
     let notional = approved_qty * symbol_price * mult(&order_req.symbol);
@@ -989,7 +993,7 @@ async fn handle_create_order(
         OrderSide::Buy => cash - notional,
         OrderSide::Sell => cash + notional,
     };
-    let _ = risk_center::upsert_balance(
+    if let Err(e) = risk_center::upsert_balance(
         pool,
         ws,
         None,
@@ -998,7 +1002,10 @@ async fn handle_create_order(
         peak_equity.max(equity),
         daily_start_equity,
     )
-    .await;
+    .await
+    {
+        tracing::error!(error = %e, workspace_id = %ws, "failed to upsert broker balance");
+    }
 
     info!(
         workspace_id = %ws,

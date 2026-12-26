@@ -200,7 +200,16 @@ pub fn fissler_ziegel_loss(
     for i in 0..n {
         let y = realized_losses[i];
         let v = var_forecasts[i];
-        let e = es_forecasts[i].max(v + 1e-6);
+        let es_raw = es_forecasts[i];
+        if !y.is_finite() || !v.is_finite() || !es_raw.is_finite() {
+            return Err(Error::InvalidArgument(format!("FZ loss input at index {i} must be finite")));
+        }
+        if es_raw < v {
+            return Err(Error::InvalidArgument(format!(
+                "FZ loss requires ES >= VaR at index {i} (got ES={es_raw}, VaR={v})"
+            )));
+        }
+        let e = es_raw.max(v + 1e-6);
         let e_safe = e.max(1e-8);
         let hit = if y > v { 1.0 } else { 0.0 };
         let term1 = (hit * (y - v)) / (alpha * e_safe);

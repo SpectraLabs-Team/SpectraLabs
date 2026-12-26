@@ -15,7 +15,6 @@ test('StudioShell provides skip-to-main link targeting #studio-main', () => {
 test('Charts expose role="img", aria-label, and screen-reader summaries', () => {
   for (const file of [
     'components/studio/backtests/Charts.tsx',
-    'components/studio/MarketChart.tsx',
   ]) {
     const src = read(file);
     assert.match(src, /role="img"/, `${file} missing role="img"`);

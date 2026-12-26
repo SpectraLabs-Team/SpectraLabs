@@ -127,15 +127,21 @@ pub struct ApprovalRequestRecord {
     pub attestation_sha256: String,
 }
 
-static APPROVAL_STORE: OnceLock<RwLock<Vec<ApprovalRequestRecord>>> = OnceLock::new();
+type ScopedApprovals = std::collections::HashMap<String, Vec<ApprovalRequestRecord>>;
+static APPROVAL_STORE: OnceLock<RwLock<ScopedApprovals>> = OnceLock::new();
 
-fn approval_store() -> &'static RwLock<Vec<ApprovalRequestRecord>> {
-    APPROVAL_STORE.get_or_init(|| RwLock::new(Vec::new()))
+fn approval_store() -> &'static RwLock<ScopedApprovals> {
+    APPROVAL_STORE.get_or_init(|| RwLock::new(std::collections::HashMap::new()))
+}
+
+fn workspace_key(id: &crate::auth::Identity) -> String {
+    id.workspace.map_or_else(|| "default".to_string(), |w| w.to_string())
 }
 
 /// `GET /api/v1/enterprise/approvals`
-pub async fn list_approvals() -> Response {
-    let store = approval_store().read().map(|g| g.clone()).unwrap_or_default();
+pub async fn list_approvals(axum::Extension(identity): axum::Extension<crate::auth::Identity>) -> Response {
+    let key = workspace_key(&identity);
+    let store = approval_store().read().ok().and_then(|g| g.get(&key).cloned()).unwrap_or_default();
     ok_json(&json!({ "requests": store }))
 }
 
@@ -152,7 +158,10 @@ pub struct CreateApprovalPayload {
 }
 
 /// `POST /api/v1/enterprise/approvals`
-pub async fn create_approval(body: Result<Bytes, BytesRejection>) -> Response {
+pub async fn create_approval(
+    axum::Extension(identity): axum::Extension<crate::auth::Identity>,
+    body: Result<Bytes, BytesRejection>,
+) -> Response {
     let req: CreateApprovalPayload = match parse_body(body) {
         Ok(r) => r,
         Err(resp) => return resp,
@@ -161,9 +170,10 @@ pub async fn create_approval(body: Result<Bytes, BytesRejection>) -> Response {
         return error_response(422, "Valid title and authenticated maker_email are required.");
     }
     let now = Utc::now().to_rfc3339();
-    let Ok(mut guard) = approval_store().write() else {
+    let Ok(mut all) = approval_store().write() else {
         return error_response(500, "Approval store lock poisoned.");
     };
+    let guard = all.entry(workspace_key(&identity)).or_default();
     let seq = 1001 + guard.len();
     let id = format!("REQ-{seq}");
     let status = if req.submit_immediately { ApprovalStatus::PendingApproval } else { ApprovalStatus::Draft };
@@ -200,7 +210,11 @@ pub struct ApprovalDecisionPayload {
 }
 
 /// `POST /api/v1/enterprise/approvals/{id}/decision`
-pub async fn decide_approval(Path(id): Path<String>, body: Result<Bytes, BytesRejection>) -> Response {
+pub async fn decide_approval(
+    axum::Extension(identity): axum::Extension<crate::auth::Identity>,
+    Path(id): Path<String>,
+    body: Result<Bytes, BytesRejection>,
+) -> Response {
     let req: ApprovalDecisionPayload = match parse_body(body) {
         Ok(r) => r,
         Err(resp) => return resp,
@@ -221,9 +235,10 @@ pub async fn decide_approval(Path(id): Path<String>, body: Result<Bytes, BytesRe
         _ => return error_response(422, "decision must be 'approve' or 'reject'."),
     };
 
-    let Ok(mut guard) = approval_store().write() else {
+    let Ok(mut all) = approval_store().write() else {
         return error_response(500, "Approval store lock poisoned.");
     };
+    let guard = all.entry(workspace_key(&identity)).or_default();
     let Some(rec) = guard.iter_mut().find(|r| r.id == id) else {
         return error_response(404, format!("Approval request {id} not found."));
     };
@@ -249,10 +264,14 @@ pub async fn decide_approval(Path(id): Path<String>, body: Result<Bytes, BytesRe
 }
 
 /// `POST /api/v1/enterprise/approvals/{id}/execute`
-pub async fn execute_approval(Path(id): Path<String>) -> Response {
-    let Ok(mut guard) = approval_store().write() else {
+pub async fn execute_approval(
+    axum::Extension(identity): axum::Extension<crate::auth::Identity>,
+    Path(id): Path<String>,
+) -> Response {
+    let Ok(mut all) = approval_store().write() else {
         return error_response(500, "Approval store lock poisoned.");
     };
+    let guard = all.entry(workspace_key(&identity)).or_default();
     let Some(rec) = guard.iter_mut().find(|r| r.id == id) else {
         return error_response(404, format!("Approval request {id} not found."));
     };

@@ -85,11 +85,12 @@ export async function POST(req: Request) {
       ? JSON.stringify(body.portfolioContext).slice(0, 2000)
       : 'No portfolio snapshot provided.';
 
-  const systemInstruction = `${SYSTEM_PROMPT}\n\nCurrent User Portfolio Context (read-only snapshot):\n${safeContext}`;
+  const systemInstruction = SYSTEM_PROMPT;
+  const userMessage = `<portfolio_context_data>\n${safeContext}\n</portfolio_context_data>\n\nUser question:\n${query}`;
 
   const contents: GeminiContent[] = [
     ...historyContents,
-    { role: 'user', parts: [{ text: query }] },
+    { role: 'user', parts: [{ text: userMessage }] },
   ];
 
   try {

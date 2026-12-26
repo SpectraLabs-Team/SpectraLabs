@@ -374,7 +374,7 @@ fn size_trades(equity: f64, weights: &[f64], held: &[f64], px: &[f64], slip: f64
     let mut costs = 0.0;
     let mut deltas = vec![0.0; n];
     for _ in 0..100 {
-        let net = equity - costs;
+        let net = (equity - costs).max(0.0);
         let mut next_costs = 0.0;
         for i in 0..n {
             let target_value = weights[i] * net;

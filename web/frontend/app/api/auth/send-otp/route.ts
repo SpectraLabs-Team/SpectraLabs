@@ -49,10 +49,11 @@ export async function POST(req: Request) {
       }
 
       if (await findUser(cleanEmail)) {
-        return NextResponse.json(
-          { ok: false, error: 'An account with this email already exists. Please log in.' },
-          { status: 400 },
-        );
+        // Anti-enumeration: match the generic success response of new signups.
+        return NextResponse.json({
+          ok: true,
+          message: 'Verification code sent.',
+        });
       }
       name = cleanName(body.name);
       if (!name) {
@@ -95,7 +96,7 @@ export async function POST(req: Request) {
 
     try {
       await sendOtpEmail({ to: cleanEmail, code, type: 'signup' });
-      console.log(`[AUTH] Sent 6-digit OTP code to ${cleanEmail}`);
+      console.log('[AUTH] Sent signup verification OTP.');
     } catch (emailErr) {
       console.error('[AUTH SMTP ERROR]', emailErr);
       return NextResponse.json(

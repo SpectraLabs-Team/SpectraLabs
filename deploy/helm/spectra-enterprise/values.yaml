@@ -6,10 +6,10 @@ global:
 api:
   replicaCount: 2
   image:
-    repository: spectralabs/spectra-api
+    repository: spectralabs/engine
     tag: "0.7.0"
     pullPolicy: IfNotPresent
-  port: 8001
+  port: 8000
   resources:
     requests:
       cpu: "1000m"
@@ -36,13 +36,13 @@ worker:
 web:
   replicaCount: 2
   image:
-    repository: spectralabs/spectra-web
+    repository: spectralabs/frontend
     tag: "0.7.0"
     pullPolicy: IfNotPresent
   port: 3000
 
 sso:
-  enabled: true
+  enabled: false
   protocol: oidc # oidc | saml2
   provider: okta # okta | azure_ad | google_workspace
   issuerUrl: ""

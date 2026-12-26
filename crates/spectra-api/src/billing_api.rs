@@ -350,10 +350,12 @@ pub(crate) async fn create_subscription(
             }
             Ok(resp) => {
                 let err_txt = resp.text().await.unwrap_or_default();
-                return error_response(502, format!("Razorpay order creation failed: {err_txt}"));
+                tracing::error!(error = %err_txt, "Razorpay order creation failed");
+                return error_response(502, "Payment provider rejected order creation. Please try again.");
             }
             Err(e) => {
-                return error_response(502, format!("Could not reach Razorpay API: {e}"));
+                tracing::error!(error = %e, "could not reach Razorpay API");
+                return error_response(502, "Payment provider is temporarily unreachable. Please try again.");
             }
         }
     } else if let Some(vpa) = merchant_upi.as_ref() {

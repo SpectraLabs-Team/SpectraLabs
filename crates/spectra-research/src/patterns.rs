@@ -209,7 +209,7 @@ pub fn compute_sector_heatmap(
         out.push(SectorHeatmapEntry { sector, average_return_pct: avg, symbol_count: count });
     }
 
-    out.sort_by(|a, b| b.average_return_pct.partial_cmp(&a.average_return_pct).unwrap());
+    out.sort_by(|a, b| b.average_return_pct.total_cmp(&a.average_return_pct));
     out
 }
 

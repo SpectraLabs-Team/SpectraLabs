@@ -646,7 +646,30 @@ pub fn run_signal_test(
             let mean = daily_ics.iter().map(|(_, ic)| *ic).sum::<f64>() / (n as f64);
             let var = daily_ics.iter().map(|(_, ic)| (ic - mean).powi(2)).sum::<f64>() / ((n - 1) as f64);
             let stdev = var.sqrt();
-            let t = if stdev > 1e-12 { mean / (stdev / (n as f64).sqrt()) } else { 0.0 };
+            // Newey-West HAC variance for overlapping forward-return horizons (lag L = h - 1).
+            let lags = h.saturating_sub(1).min(n.saturating_sub(1));
+            let hac_var = if lags == 0 {
+                var
+            } else {
+                let gamma0 = daily_ics.iter().map(|(_, ic)| (ic - mean).powi(2)).sum::<f64>() / (n as f64);
+                let mut nw = gamma0;
+                for lag in 1..=lags {
+                    let weight = 1.0 - (lag as f64) / ((lags + 1) as f64);
+                    let mut gamma_l = 0.0;
+                    for t_idx in lag..n {
+                        gamma_l += (daily_ics[t_idx].1 - mean) * (daily_ics[t_idx - lag].1 - mean);
+                    }
+                    gamma_l /= n as f64;
+                    nw += 2.0 * weight * gamma_l;
+                }
+                if nw.is_finite() && nw > 1e-24 {
+                    nw
+                } else {
+                    var
+                }
+            };
+            let hac_se = (hac_var / (n as f64)).sqrt();
+            let t = if hac_se > 1e-12 { mean / hac_se } else { 0.0 };
             (mean, stdev, t)
         } else if n == 1 {
             (daily_ics[0].1, 0.0, 0.0)

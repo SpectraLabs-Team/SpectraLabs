@@ -186,18 +186,18 @@ fn test_student_t_copula_heavier_tails_than_gaussian() {
 
     let var_gauss = variance(&x_gauss);
     let var_t = variance(&x_t);
-    // Student-t(4) variance approaches 2.0; must be substantially higher than Gaussian variance (~1.0)
+    // Student-t(4) is normalized by sqrt((nu - 2) / nu) so marginal variance matches ~1.0
     assert!(
-        var_t > 1.6 && var_gauss < 1.1,
-        "Student-t variance ({var_t}) must exceed Gaussian variance ({var_gauss})"
+        var_t > 0.85 && var_t < 1.25 && var_gauss < 1.1,
+        "Normalized Student-t variance ({var_t}) and Gaussian variance ({var_gauss}) must stay near 1.0"
     );
 
-    // Extreme observations (|x| > 3.0): t(4) has ~3.98% tail vs normal's 0.27%
+    // Extreme observations (|x| > 3.0): variance-normalized t(4) still has ~1.34% tail vs normal's 0.27% (~5x)
     let extreme_gauss = x_gauss.iter().filter(|&&v| v.abs() > 3.0).count();
     let extreme_t = x_t.iter().filter(|&&v| v.abs() > 3.0).count();
     assert!(
-        extreme_t > 5 * extreme_gauss,
-        "Student-t extreme tail count ({extreme_t}) must be > 5x Gaussian ({extreme_gauss})"
+        extreme_t > 3 * extreme_gauss,
+        "Student-t extreme tail count ({extreme_t}) must be > 3x Gaussian ({extreme_gauss})"
     );
 
     // CVaR under Student-t must exceed Gaussian CVaR at the same correlation

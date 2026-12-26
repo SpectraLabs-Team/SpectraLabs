@@ -250,16 +250,20 @@ pub fn run_sweep(
         if i >= params.len() {
             return;
         }
-        let outcome = run_one(bars, factory, config, &params[i]).map(|r| Trial {
-            id: first_trial_id + i as u64,
-            params: params[i].clone(),
-            run: r.run.clone(),
-            metrics: r.metrics,
-            objective: objective(&r),
-            returns: returns_from_curve(&r.equity_curve),
+        let outcome = run_one(bars, factory, config, &params[i]).map(|r| {
+            let obj = objective(&r);
+            let returns = returns_from_curve(&r.equity_curve);
+            Trial {
+                id: first_trial_id + i as u64,
+                params: params[i].clone(),
+                run: r.run,
+                metrics: r.metrics,
+                objective: obj,
+                returns,
+            }
         });
         let failed = outcome.is_err();
-        slots.lock().expect("sweep slots")[i] = Some(outcome);
+        slots.lock().unwrap_or_else(std::sync::PoisonError::into_inner)[i] = Some(outcome);
         if failed {
             next.store(params.len(), Ordering::Relaxed); // stop handing out work
             return;
@@ -277,7 +281,7 @@ pub fn run_sweep(
         });
     }
 
-    let slots = slots.into_inner().expect("sweep slots");
+    let slots = slots.into_inner().unwrap_or_else(std::sync::PoisonError::into_inner);
     for slot in slots {
         match slot {
             Some(Ok(t)) => result.trials.push(t),

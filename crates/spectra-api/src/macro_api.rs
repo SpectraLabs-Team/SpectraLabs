@@ -115,7 +115,7 @@ impl MacroEngineStore {
     }
 
     pub fn lock(&self) -> std::sync::MutexGuard<'_, EventStore> {
-        self.inner.lock().unwrap()
+        self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 }
 

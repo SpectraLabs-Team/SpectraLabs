@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import { createGoogleUser, findUserByIdentity, linkIdentity } from '@/lib/server/authStore';
+import { createGoogleUser, findUserByIdentity, linkIdentity, twoFactorOn } from '@/lib/server/authStore';
 import { startSession } from '@/lib/server/session';
-import { hit, tooMany } from '@/lib/server/rateLimit';
+import { clientIp, hit, tooMany } from '@/lib/server/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request) {
-  const limit = await hit(`google-oauth:callback:${req.headers.get('x-forwarded-for') || 'unknown'}`, 30, 15 * 60_000);
+  const limit = await hit(`google-oauth:callback:${clientIp(req)}`, 30, 15 * 60_000);
   if (!limit.ok) return tooMany(limit.retryAfter, 'Google sign-in attempts');
   const url = new URL(req.url);
   const code = url.searchParams.get('code');
@@ -32,6 +32,9 @@ export async function GET(req: Request) {
   try {
     const linked = await findUserByIdentity('google', profile.sub);
     const user = linked || await createGoogleUser(profile.email, profile.name || profile.email.split('@')[0], profile.sub);
+    if (twoFactorOn(user)) {
+      return NextResponse.redirect(new URL('/?authError=google_2fa_required', appOrigin));
+    }
     await linkIdentity({ userId: user.id, provider: 'google', providerSubject: profile.sub, providerEmail: profile.email });
     await startSession(user, req);
     jar.delete('google_terms_accepted');

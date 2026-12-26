@@ -1795,7 +1795,7 @@ pub(crate) async fn evaluate_holdout(
     .await
     {
         Ok(eval) => {
-            let _ = sqlx::query(
+            if let Err(e) = sqlx::query(
                 "INSERT INTO runs (id, workspace_id, strategy_version_id, dataset_version_id, kind, status, params, metrics, counts_as_trial, strategy, dataset_id, finished_at) \
                  VALUES ($1, $2, $3, $4, 'holdout_evaluation', 'succeeded', $5, $6, true, $7, $8, now()) \
                  ON CONFLICT (id) DO NOTHING",
@@ -1809,7 +1809,10 @@ pub(crate) async fn evaluate_holdout(
             .bind(&strat_name)
             .bind(&version.checksum)
             .execute(&pool)
-            .await;
+            .await
+            {
+                tracing::error!(error = %e, workspace_id = %ws, eval_id = %eval.id, "failed to record holdout evaluation run lineage");
+            }
 
             to_json(200, &HoldoutEvaluationView::from(eval))
         }

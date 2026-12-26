@@ -266,7 +266,7 @@ mod tests {
     #[test]
     fn efficiency() {
         assert_eq!(walk_forward_efficiency(0.5, 0.25).unwrap(), 0.5);
-        assert_eq!(walk_forward_efficiency(-0.5, 0.25).unwrap(), -0.5);
+        assert!(walk_forward_efficiency(-0.5, 0.25).is_err(), "negative IS objective must error");
         assert!(walk_forward_efficiency(0.0, 0.25).is_err(), "flat IS objective must error");
         assert!(walk_forward_efficiency(1e-10, 0.25).is_err(), "near-zero IS objective must error");
         assert!(walk_forward_efficiency(f64::NAN, 0.25).is_err(), "NaN IS objective must error");

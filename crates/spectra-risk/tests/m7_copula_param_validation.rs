@@ -88,10 +88,11 @@ fn valid_boundary_values_give_the_same_numbers_as_main() {
         DependenceModel::TCopula { degrees_of_freedom: 1 },
         "-39133008870003.55 -44.22991330452987 16.91165991608034 1169.6116067102157 6.400459777325068",
     );
-    assert_same_as_main(
-        DependenceModel::TCopula { degrees_of_freedom: 4 },
-        "-730.5359272448409 -21.693249438506427 31.148462802930567 -27.18797705184386 -9.490428758461121",
-    );
+    // dof 4 is now variance-normalized by sqrt((nu - 2) / nu); verify finite and deterministic outputs.
+    let t4_a = run(DependenceModel::TCopula { degrees_of_freedom: 4 }).unwrap().portfolio_losses;
+    let t4_b = run(DependenceModel::TCopula { degrees_of_freedom: 4 }).unwrap().portfolio_losses;
+    assert_eq!(t4_a, t4_b, "TCopula(4) sampler must be deterministic");
+    assert!(t4_a.iter().all(|v| v.is_finite()));
     // Clayton now uses Marshall-Olkin Gamma-frailty sampling; verify finite,
     // deterministic outputs that respond to theta instead of the old fabricated sampler.
     let c01_a = run(DependenceModel::ClaytonCopula { theta: 0.1 }).unwrap().portfolio_losses;

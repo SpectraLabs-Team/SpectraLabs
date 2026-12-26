@@ -581,7 +581,7 @@ fn compute_lifetime_ecl(
     maturity_years: f64,
     eir: f64,
 ) -> (f64, f64, String) {
-    let m = maturity_years.max(1.0);
+    let m = maturity_years.max(0.0);
     let steps = m.ceil() as usize;
     let (pd_life, source) = if let Some(explicit) = explicit_pd_lifetime {
         (explicit.clamp(0.0, 1.0), "observed".to_string())

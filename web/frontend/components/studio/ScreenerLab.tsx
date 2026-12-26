@@ -423,7 +423,10 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
 
         const result = evaluateMockScreen(def, candidateUniverse);
         setScreenResult(result);
-        success('Screen Completed', `Found ${result.matches.length} matching candidates`);
+        success(
+          'Synthetic Preview Completed',
+          `Simulated ${result.matches.length} sample matches (save screen to run against live backend)`,
+        );
       }
     } catch (e: any) {
       toastError('Screen Execution Failed', e?.message || 'Failed to run screen');

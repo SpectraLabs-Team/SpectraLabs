@@ -267,9 +267,9 @@ pub fn simulate_correlated(
                 let inv_th = 1.0 / theta;
                 let frailty = sample_gamma(inv_th, &mut rng, &mut normal).max(1e-12);
                 for x in &mut x_vec {
-                    let u_exp = rng.next_uniform().clamp(1e-15, 1.0 - 1e-15);
+                    let u_exp: f64 = rng.canonical().clamp(1e-15, 1.0 - 1e-15);
                     let e_i = -u_exp.ln();
-                    let u_i = (1.0 + e_i / frailty).powf(-inv_th).clamp(1e-12, 1.0 - 1e-12);
+                    let u_i: f64 = (1.0_f64 + e_i / frailty).powf(-inv_th).clamp(1e-12, 1.0 - 1e-12);
                     *x = crate::credit::inv_norm_cdf(u_i)?;
                 }
                 // Marginals are already coupled via the Clayton frailty; skip Gaussian Cholesky.
@@ -406,7 +406,7 @@ pub fn compute_risk_contributions(
 fn sample_gamma(shape: f64, rng: &mut Mt19937_64, normal: &mut PolarNormal) -> f64 {
     if shape < 1.0 {
         let g = sample_gamma(shape + 1.0, rng, normal);
-        let u = rng.next_uniform().clamp(1e-15, 1.0);
+        let u: f64 = rng.canonical().clamp(1e-15, 1.0);
         return g * u.powf(1.0 / shape);
     }
     let d = shape - 1.0 / 3.0;
@@ -417,7 +417,7 @@ fn sample_gamma(shape: f64, rng: &mut Mt19937_64, normal: &mut PolarNormal) -> f
         if v <= 0.0 {
             continue;
         }
-        let u = rng.next_uniform().clamp(1e-15, 1.0);
+        let u: f64 = rng.canonical().clamp(1e-15, 1.0);
         let x2 = x * x;
         if u < 1.0 - 0.0331 * x2 * x2 {
             return d * v;

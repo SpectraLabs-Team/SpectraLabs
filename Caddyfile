@@ -14,8 +14,9 @@
 	encode zstd gzip
 
 	# The frontend sets its own Content-Security-Policy; these complement it.
+	@https protocol https
+	header @https Strict-Transport-Security "max-age=31536000; includeSubDomains"
 	header {
-		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
 		X-Frame-Options "DENY"
 		Referrer-Policy "strict-origin-when-cross-origin"

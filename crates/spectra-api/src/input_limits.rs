@@ -191,7 +191,7 @@ pub fn validate_zip_file(path: &std::path::Path, limits: &ZipLimits) -> Result<Z
         return Err(InputLimitError::ZipTooManyEntries { count: total_entries, limit: limits.max_entries });
     }
     // Cap CD read size so a crafted archive cannot force an unbounded allocation.
-    let max_cd_bytes = (limits.max_entries as u64).saturating_mul(256).max(65_536).min(16 * 1024 * 1024);
+    let max_cd_bytes = (limits.max_entries as u64).saturating_mul(256).clamp(65_536, 16 * 1024 * 1024);
     if cd_size > max_cd_bytes {
         return Err(InputLimitError::ZipCorrupt("central directory exceeds safety cap".to_string()));
     }

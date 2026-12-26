@@ -202,16 +202,25 @@ pub(crate) async fn store_and_record(
     let is_zip = &header_magic == b"PK\x03\x04"
         || std::path::Path::new(filename).extension().is_some_and(|ext| ext.eq_ignore_ascii_case("zip"));
     if is_zip {
-        if let Ok(data) = tokio::fs::read(path).await {
-            if let Err(e) =
-                crate::input_limits::validate_zip_archive(&data, &crate::input_limits::ZipLimits::default())
-            {
+        let zip_path = path.to_path_buf();
+        let validation = tokio::task::spawn_blocking(move || {
+            crate::input_limits::validate_zip_file(&zip_path, &crate::input_limits::ZipLimits::default())
+        })
+        .await;
+        match validation {
+            Ok(Ok(_)) => {}
+            Ok(Err(e)) => {
                 let _ = tokio::fs::remove_file(path).await;
                 return Err(error_with_code(
                     422,
                     "input_limit_exceeded",
                     format!("Upload rejected by security limits: {e}"),
                 ));
+            }
+            Err(e) => {
+                let _ = tokio::fs::remove_file(path).await;
+                tracing::error!(error = %e, "zip validation task failed");
+                return Err(error_response(503, "Could not validate uploaded archive; try again."));
             }
         }
     }

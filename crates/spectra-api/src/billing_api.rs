@@ -854,7 +854,7 @@ pub(crate) async fn handle_razorpay_webhook(
     match payload.event.as_str() {
         "subscription.authenticated" | "subscription.activated" => {
             if let Some(sub_id) = payload.payload["subscription"]["entity"]["id"].as_str() {
-                let _ = sqlx::query(
+                if let Err(e) = sqlx::query(
                     r"
                     UPDATE subscriptions
                     SET status = 'active', updated_at = now()
@@ -863,7 +863,11 @@ pub(crate) async fn handle_razorpay_webhook(
                 )
                 .bind(sub_id)
                 .execute(&pool)
-                .await;
+                .await
+                {
+                    tracing::error!(error = %e, sub_id, "webhook failed to activate subscription");
+                    return error_response(500, "Failed to update subscription status.");
+                }
             }
         }
         "subscription.charged" | "payment.captured" => {
@@ -882,7 +886,9 @@ pub(crate) async fn handle_razorpay_webhook(
                     let interval =
                         BillingInterval::parse(&sub.billing_interval).unwrap_or(BillingInterval::Monthly);
                     let plans = billing::get_plans_catalog();
-                    let plan = plans.iter().find(|p| p.tier == tier).cloned().unwrap();
+                    let Some(plan) = plans.iter().find(|p| p.tier == tier).cloned() else {
+                        return error_response(500, "Unknown plan tier in subscription record.");
+                    };
                     let subtotal = match interval {
                         BillingInterval::Monthly => plan.monthly_price_paisa,
                         BillingInterval::Yearly => plan.yearly_price_paisa,
@@ -899,7 +905,7 @@ pub(crate) async fn handle_razorpay_webhook(
                             ),
                         };
 
-                    let _ = billing::create_invoice(
+                    if let Err(e) = billing::create_invoice(
                         &pool,
                         sub.user_id,
                         sub.workspace_id,
@@ -915,13 +921,17 @@ pub(crate) async fn handle_razorpay_webhook(
                         Some(sig_header),
                         now,
                     )
-                    .await;
+                    .await
+                    {
+                        tracing::error!(error = %e, sub_id, "webhook failed to create invoice");
+                        return error_response(500, "Failed to record billing invoice.");
+                    }
                 }
             }
         }
         "subscription.cancelled" => {
             if let Some(sub_id) = payload.payload["subscription"]["entity"]["id"].as_str() {
-                let _ = sqlx::query(
+                if let Err(e) = sqlx::query(
                     r"
                     UPDATE subscriptions
                     SET status = 'canceled', cancel_at_period_end = true, updated_at = now()
@@ -930,7 +940,11 @@ pub(crate) async fn handle_razorpay_webhook(
                 )
                 .bind(sub_id)
                 .execute(&pool)
-                .await;
+                .await
+                {
+                    tracing::error!(error = %e, sub_id, "webhook failed to cancel subscription");
+                    return error_response(500, "Failed to cancel subscription.");
+                }
             }
         }
         _ => {}

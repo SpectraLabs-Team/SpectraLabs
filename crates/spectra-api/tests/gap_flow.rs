@@ -75,21 +75,26 @@ fn test_app(pool: Option<PgPool>) -> Router {
 async fn test_sentry_observability_endpoints() {
     let app = test_app(None);
 
-    // 1. GET /api/v1/observability/sentry
+    let user_id = Uuid::now_v7();
+    let ws_id = Uuid::now_v7();
+
+    // 0. Unsigned requests are now rejected with 401.
     let req = Request::builder().uri("/api/v1/observability/sentry").body(Body::empty()).unwrap();
+    let res = app.clone().oneshot(req).await.unwrap();
+    let (status, body) = response_json(res).await;
+    assert_eq!(status, 401, "{body}");
+
+    // 1. Signed GET /api/v1/observability/sentry
+    let req = signed_req("GET", "/api/v1/observability/sentry", &user_id, &ws_id, Vec::new());
     let res = app.clone().oneshot(req).await.unwrap();
     let (status, body) = response_json(res).await;
     assert_eq!(status, 200, "{body}");
     assert!(body.get("enabled").is_some());
     assert!(body.get("dsn_configured").is_some());
 
-    // 2. POST /api/v1/observability/sentry/verify
-    let req = Request::builder()
-        .method("POST")
-        .uri("/api/v1/observability/sentry/verify")
-        .header("content-type", "application/json")
-        .body(Body::from(json!({ "message": "Automated integration test sentry ping" }).to_string()))
-        .unwrap();
+    // 2. Signed POST /api/v1/observability/sentry/verify
+    let payload = json!({ "message": "Automated integration test sentry ping" }).to_string().into_bytes();
+    let req = signed_req("POST", "/api/v1/observability/sentry/verify", &user_id, &ws_id, payload);
     let res = app.oneshot(req).await.unwrap();
     let (status, body) = response_json(res).await;
     assert_eq!(status, 200, "{body}");

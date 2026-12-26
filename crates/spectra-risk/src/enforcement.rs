@@ -284,24 +284,12 @@ impl PortfolioSnapshot {
                     corr_matrix[j][i] = clamped;
                 }
             }
-            if let Ok(s) = crate::copula::simulate_correlated(
-                &p,
-                Some(&corr_matrix),
-                model,
-                2_000,
-                42,
-                1.0 / 252.0,
-                0.99,
-            ) {
-                s
-            } else {
-                let mut identity = vec![vec![0.0; n]; n];
-                for (i, row) in identity.iter_mut().enumerate() {
-                    row[i] = 1.0;
-                }
-                crate::copula::simulate_correlated(&p, Some(&identity), model, 2_000, 42, 1.0 / 252.0, 0.99)
-                    .map_err(|e| Error::Data(format!("var_pct simulation failed: {e}")))?
-            }
+            crate::copula::simulate_correlated(&p, Some(&corr_matrix), model, 2_000, 42, 1.0 / 252.0, 0.99)
+                .map_err(|e| {
+                    Error::Data(format!(
+                        "correlated var_pct simulation failed (refusing identity fallback): {e}"
+                    ))
+                })?
         } else {
             // Run 2,000 simulations on 1-day horizon (1/252) at 99% confidence
             crate::copula::simulate_correlated(&p, None, model, 2_000, 42, 1.0 / 252.0, 0.99)

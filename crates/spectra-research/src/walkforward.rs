@@ -157,9 +157,9 @@ pub fn walk_forward_efficiency(mean_in_sample: f64, mean_out_of_sample: f64) -> 
     if mean_in_sample.is_nan() || mean_out_of_sample.is_nan() {
         return Err(Error::InvalidArgument("walk-forward: NaN objective in efficiency calculation".into()));
     }
-    if mean_in_sample.abs() <= 1e-9 {
+    if mean_in_sample <= 1e-9 {
         return Err(Error::InvalidArgument(
-            "walk-forward: undefined efficiency with zero or flat in-sample objective".into(),
+            "walk-forward: undefined efficiency with non-positive or flat in-sample objective".into(),
         ));
     }
     Ok(mean_out_of_sample / mean_in_sample)
@@ -266,7 +266,7 @@ mod tests {
     #[test]
     fn efficiency() {
         assert_eq!(walk_forward_efficiency(0.5, 0.25).unwrap(), 0.5);
-        assert_eq!(walk_forward_efficiency(-0.5, 0.25).unwrap(), -0.5);
+        assert!(walk_forward_efficiency(-0.5, 0.25).is_err(), "negative IS objective must error");
         assert!(walk_forward_efficiency(0.0, 0.25).is_err(), "flat IS objective must error");
         assert!(walk_forward_efficiency(1e-10, 0.25).is_err(), "near-zero IS objective must error");
         assert!(walk_forward_efficiency(f64::NAN, 0.25).is_err(), "NaN IS objective must error");

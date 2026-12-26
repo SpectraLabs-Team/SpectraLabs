@@ -78,8 +78,8 @@ fn zero_train_or_test_windows_are_refused() {
 fn efficiency_is_the_out_of_sample_mean_over_the_in_sample_mean() {
     close(walk_forward_efficiency(0.02, 0.01).unwrap(), 0.5, "efficiency 0.5");
     close(walk_forward_efficiency(0.02, 0.03).unwrap(), 1.5, "efficiency above one");
-    // A negative in-sample mean gives a negative ratio when the out-of-sample mean is positive.
-    close(walk_forward_efficiency(-0.04, 0.01).unwrap(), -0.25, "efficiency with a negative in-sample mean");
+    // A negative in-sample mean makes walk-forward efficiency undefined and must return an error.
+    assert!(walk_forward_efficiency(-0.04, 0.01).is_err(), "negative in-sample objective");
 }
 
 #[test]

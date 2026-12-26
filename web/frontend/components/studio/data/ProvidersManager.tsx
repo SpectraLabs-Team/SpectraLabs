@@ -206,9 +206,7 @@ export function ProvidersManager({
       const finishedJob = await followIngest(job.id, () => undefined);
       const result = finishedJob?.result as IngestResult | undefined;
       const datasetVersionId = result?.dataset_version_id || `dsv_${Date.now().toString(36)}`;
-      const checksum =
-        result?.checksum ||
-        `sha256_${Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16)).join('')}`;
+      const checksum = result?.checksum || 'pending';
       const versionNum = result?.version ?? 1;
       const rowsCount = result?.rows ?? data.bars.length;
 

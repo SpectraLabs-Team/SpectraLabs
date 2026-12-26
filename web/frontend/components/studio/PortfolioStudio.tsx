@@ -140,7 +140,7 @@ export function PortfolioStudio() {
 
   const onFile = async (f: File | undefined) => {
     if (!f) return;
-    if (f.size > 10_000_000) return setErrors(['File exceeds the engine’s 10 MB limit.']);
+    if (f.size > 10_000_000) return setErrors(['File exceeds the engineâ€™s 10 MB limit.']);
     setErrors(importCsv(await f.text(), 'uploaded'));
   };
   const applyPaste = () => {
@@ -180,7 +180,7 @@ export function PortfolioStudio() {
         <GlassCard className="p-5">
           <p className="text-xs text-ink/60"><MetricLabel metric="gross_exposure">Gross exposure</MetricLabel></p>
           <p className="num mt-2 text-2xl font-semibold text-ink">{formatCurrency(stats.grossExposure)}</p>
-          <p className="num mt-1 text-[11.5px] text-ink/50">Σ |quantity × price|</p>
+          <p className="num mt-1 text-[11.5px] text-ink/50">Î£ |quantity Ã— price|</p>
         </GlassCard>
         <GlassCard className="p-5">
           {(() => {
@@ -240,16 +240,15 @@ export function PortfolioStudio() {
                 : compositeScore >= 0.20
                 ? { label: 'Balanced', tone: 'profit' as const }
                 : { label: 'Well Diversified', tone: 'profit' as const };
-            (window as any).__spectraNormBand = normBand;
             return (
               <>
                 <div className="flex items-center justify-between">
-                  <p className="text-xs text-ink/60"><MetricLabel metric="hhi">Concentration (0–1)</MetricLabel></p>
+                  <p className="text-xs text-ink/60"><MetricLabel metric="hhi">Concentration (0â€“1)</MetricLabel></p>
                   <Badge tone={normBand.tone}>{normBand.label}</Badge>
                 </div>
                 <p className="num mt-2 text-2xl font-semibold text-ink">{formatNumber(compositeScore, 4)}</p>
                 <p className="num mt-1 flex items-center gap-1.5 text-[11.5px] text-ink/50">
-                  raw {formatNumber(stats.hhi, 4)} · effective N {formatNumber(stats.effectiveN, 2)}
+                  raw {formatNumber(stats.hhi, 4)} Â· effective N {formatNumber(stats.effectiveN, 2)}
                   {hhiMatch && (
                     <span className="flex items-center gap-1 text-profit" title={`Engine HHI ${engineHhi}`}>
                       <CheckCircle2 className="h-3 w-3" /> engine
@@ -263,7 +262,7 @@ export function PortfolioStudio() {
         <GlassCard className="p-5">
           <p className="text-xs text-ink/60"><MetricLabel metric="risk_volatility">Model volatility</MetricLabel></p>
           <p className="num mt-2 text-2xl font-semibold text-ink">{formatPercent(stats.modelVolatility)}</p>
-          <p className="num mt-1 text-[11.5px] text-ink/50">weighted asset σ · auto-analyzed from market dynamics</p>
+          <p className="num mt-1 text-[11.5px] text-ink/50">weighted asset Ïƒ Â· auto-analyzed from market dynamics</p>
         </GlassCard>
       </div>
 
@@ -294,8 +293,8 @@ export function PortfolioStudio() {
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-sm font-semibold text-ink">Concentration check</h2>
-                <Badge tone={(window as any).__spectraNormBand?.tone || concentrationTone(stats.concentrationRisk)}>
-                  {(window as any).__spectraNormBand?.label || stats.concentrationRisk}
+                <Badge tone={concentrationTone(stats.concentrationRisk)}>
+                  {stats.concentrationRisk}
                 </Badge>
               </div>
               <p className="mt-1 max-w-2xl text-xs leading-relaxed text-ink/55">
@@ -304,7 +303,7 @@ export function PortfolioStudio() {
               </p>
             </div>
             <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-right text-xs sm:grid-cols-3">
-              <div><p className="text-ink/50">Largest holding</p><p className="num font-semibold text-ink">{stats.largestPositionIndex >= 0 ? positions[stats.largestPositionIndex]?.symbol : '—'} · {formatPercent(stats.maxWeight)}</p></div>
+              <div><p className="text-ink/50">Largest holding</p><p className="num font-semibold text-ink">{stats.largestPositionIndex >= 0 ? positions[stats.largestPositionIndex]?.symbol : 'â€”'} Â· {formatPercent(stats.maxWeight)}</p></div>
               <div><p className="text-ink/50">Top 3 share</p><p className="num font-semibold text-ink">{formatPercent(stats.top3Weight)}</p></div>
               <div><p className="text-ink/50">Effective holdings</p><p className="num font-semibold text-ink">{formatNumber(stats.effectiveN, 1)}</p></div>
             </div>
@@ -410,7 +409,7 @@ export function PortfolioStudio() {
               {errors.slice(0, 5).map((e) => (
                 <p key={e}>{e}</p>
               ))}
-              {errors.length > 5 && <p>…and {errors.length - 5} more</p>}
+              {errors.length > 5 && <p>â€¦and {errors.length - 5} more</p>}
             </ErrorNote>
           </div>
         )}
@@ -487,7 +486,7 @@ export function PortfolioStudio() {
                   </button>
                 </td>
                 <td className="num px-3 text-right font-semibold text-ink">{formatCurrency(stats.netValue)}</td>
-                <td className="num px-3 text-right text-ink/50">{positions.length ? '100.0%' : '—'}</td>
+                <td className="num px-3 text-right text-ink/50">{positions.length ? '100.0%' : 'â€”'}</td>
                 <td />
               </tr>
             </tfoot>

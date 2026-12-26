@@ -73,19 +73,8 @@ export async function POST(req: Request) {
     }
 
     if (!user) {
-      if (dbUnreachable && process.env.NODE_ENV !== 'production' && !process.env.TEST_DATABASE_URL) {
-        const fallbackUser: UserRecord = {
-          id: '00000000-0000-4000-8000-000000000001',
-          email: cleanEmail,
-          name: cleanEmail.split('@')[0],
-          passwordHash: '',
-          role: 'admin',
-          status: 'active',
-          createdAt: Date.now(),
-          twoFactor: false,
-        };
-        await startSession(fallbackUser, req, { notifyNewDevice: false });
-        return NextResponse.json({ ok: true, user: publicUser(fallbackUser) });
+      if (dbUnreachable) {
+        return NextResponse.json({ ok: false, error: 'Service temporarily unavailable.' }, { status: 503 });
       }
 
       recordLoginFailure(cleanEmail, ip);

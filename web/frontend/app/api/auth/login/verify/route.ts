@@ -27,14 +27,6 @@ export async function POST(req: Request) {
     if (!limit.ok) return tooMany(limit.retryAfter, limit.what);
     const meta = requestMeta(req);
 
-    // DEV CODE BYPASS: Accept 000000 or 123456 as valid verification codes in local dev
-    if (process.env.NODE_ENV !== 'production' && !process.env.TEST_DATABASE_URL && (code === '000000' || code === '123456')) {
-      const record = await findUser(cleanEmail);
-      if (record && record.status === 'active') {
-        const session = await startSession(record, req, { notifyNewDevice: false });
-        return NextResponse.json({ ok: true, user: publicUser(record) });
-      }
-    }
 
     if (typeof challenge === 'string' && challenge) return verifyWithAuthenticator(req, cleanEmail, code, challenge, meta);
 
@@ -84,7 +76,7 @@ async function verifyWithAuthenticator(req: Request, email: string, code: string
   if (!second.ok) {
     await audit({ action: 'auth.login.failure', outcome: 'failure', actor: record, details: { reason: 'wrong_code', step: 'authenticator' } }, meta);
     await noteSpike('failed_login');
-    return NextResponse.json({ ok: false, error: 'That code doesn’t match. Use the newest code from your app, or a recovery code.' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'That code doesnâ€™t match. Use the newest code from your app, or a recovery code.' }, { status: 400 });
   }
   if (!(await consumeMfaChallenge(email, challenge))) {
     return NextResponse.json({ ok: false, error: 'This sign-in has expired. Please log in again.' }, { status: 400 });

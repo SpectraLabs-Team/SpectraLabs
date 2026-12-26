@@ -1519,6 +1519,8 @@ pub fn router(cfg: ApiConfig, db: Option<PgPool>) -> Router {
         .merge(admin_routes())
         .merge(alerts_protected_routes())
         .merge(billing_protected_routes())
+        .route("/api/v1/observability/sentry", only(get(sentry_status_handler)))
+        .route("/api/v1/observability/sentry/verify", only(post(sentry_verify_handler)))
         .route_layer(middleware::from_fn_with_state(st.clone(), require_signature));
     Router::new()
         .merge(upload_routes())
@@ -1528,8 +1530,6 @@ pub fn router(cfg: ApiConfig, db: Option<PgPool>) -> Router {
         .route("/health", only(get(health)))
         .route("/ready", only(get(ready)))
         .route("/metrics", only(get(prometheus_metrics)))
-        .route("/api/v1/observability/sentry", only(get(sentry_status_handler)))
-        .route("/api/v1/observability/sentry/verify", only(post(sentry_verify_handler)))
         .route("/api/v1/openapi.json", only(get(openapi_json)))
         .route("/api/v1/public/scorecard/analyze", only(post(scorecard_api::analyze_public_scorecard)))
         .merge(signed)

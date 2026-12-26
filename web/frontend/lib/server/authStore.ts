@@ -17,7 +17,7 @@ export const DEFAULT_ADMIN_EMAILS = [
 
 export const adminSeedEmail = () => (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
 
-// ── AUTH_SECRET: required, no fallback ──
+// â”€â”€ AUTH_SECRET: required, no fallback â”€â”€
 // Keep these rules in step with lib/sessionEdge.ts (Edge middleware) and next.config.js (startup check).
 const MIN_AUTH_SECRET_LENGTH = 32;
 /** Former hard-coded development default; it is public, so it must never sign anything. */
@@ -117,7 +117,7 @@ export function toUser(r: UserRow): UserRecord {
 
 const normEmail = (email: string) => email.trim().toLowerCase();
 
-// ── Password Hashing (Argon2id with OWASP recommendations, fallback for legacy PBKDF2) ──
+// â”€â”€ Password Hashing (Argon2id with OWASP recommendations, fallback for legacy PBKDF2) â”€â”€
 export const ARGON2_PARAMS = {
   memoryCost: 19456, // 19 MiB in KiB
   timeCost: 2,
@@ -198,7 +198,7 @@ export async function rehashPassword(
   return rows.length > 0;
 }
 
-// ── One-time email codes (table email_codes) ──
+// â”€â”€ One-time email codes (table email_codes) â”€â”€
 export const OTP_TTL_MS = 5 * 60 * 1000;
 export const OTP_MAX_ATTEMPTS = 5;
 
@@ -322,7 +322,7 @@ export const checkResetCode = (email: string, code: string) => checkCode('reset'
 export const setLoginCode = (email: string, code: string) => setCode('login', email, code);
 export const checkLoginCode = (email: string, code: string) => checkCode('login', email, code);
 
-// ── User Management (table users) ──
+// â”€â”€ User Management (table users) â”€â”€
 export async function findUser(email: string): Promise<UserRecord | undefined> {
   const [row] = await query<UserRow>(`SELECT ${USER_COLUMNS} FROM users WHERE email = $1`, [normEmail(email)]);
   return row ? toUser(row) : undefined;
@@ -477,29 +477,14 @@ export type UserListing = {
 };
 
 export async function listUsers(): Promise<UserListing[]> {
-  try {
-    const rows = await query<UserRow & { last_active: Date | null }>(
-      `SELECT ${USER_COLUMNS.split(', ').map((c) => `u.${c}`).join(', ')}, (SELECT max(s.last_seen_at) FROM sessions s WHERE s.user_id = u.id) AS last_active
-         FROM users u ORDER BY u.created_at DESC`,
-    );
-    return rows.map((r) => {
-      const u = toUser(r);
-      return { id: u.id, email: u.email, name: u.name || '', role: u.role, status: u.status, createdAt: u.createdAt, twoFactor: twoFactorOn(u), lastActiveAt: r.last_active?.getTime() ?? null };
-    });
-  } catch {
-    return [
-      {
-        id: '00000000-0000-4000-8000-000000000001',
-        email: 'pranathiudayakumar@gmail.com',
-        name: 'Pranathi',
-        role: 'admin',
-        status: 'active',
-        createdAt: Date.now() - 86400000,
-        twoFactor: false,
-        lastActiveAt: Date.now(),
-      },
-    ];
-  }
+  const rows = await query<UserRow & { last_active: Date | null }>(
+    `SELECT ${USER_COLUMNS.split(', ').map((c) => `u.${c}`).join(', ')}, (SELECT max(s.last_seen_at) FROM sessions s WHERE s.user_id = u.id) AS last_active
+       FROM users u ORDER BY u.created_at DESC`,
+  );
+  return rows.map((r) => {
+    const u = toUser(r);
+    return { id: u.id, email: u.email, name: u.name || '', role: u.role, status: u.status, createdAt: u.createdAt, twoFactor: twoFactorOn(u), lastActiveAt: r.last_active?.getTime() ?? null };
+  });
 }
 
 /**

@@ -141,8 +141,7 @@ fn workspace_key(id: &crate::auth::Identity) -> String {
 /// `GET /api/v1/enterprise/approvals`
 pub async fn list_approvals(axum::Extension(identity): axum::Extension<crate::auth::Identity>) -> Response {
     let key = workspace_key(&identity);
-    let store =
-        approval_store().read().ok().and_then(|g| g.get(&key).cloned()).unwrap_or_default();
+    let store = approval_store().read().ok().and_then(|g| g.get(&key).cloned()).unwrap_or_default();
     ok_json(&json!({ "requests": store }))
 }
 

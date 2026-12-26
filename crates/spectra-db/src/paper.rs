@@ -131,23 +131,34 @@ pub async fn reset_paper_account(
 ) -> Result<PaperAccount, Error> {
     let starting = initial_cash.unwrap_or(DEFAULT_PAPER_STARTING_CASH);
 
-    // Clear positions
-    sqlx::query(CLEAR_POSITIONS_SQL).bind(workspace_id).bind(strategy_id).execute(pool).await?;
+    let mut tx = pool.begin().await?;
 
-    // Reset balance
-    crate::risk_center::upsert_balance(
-        pool,
-        workspace_id,
-        Some(strategy_id),
-        starting,
-        starting,
-        starting,
-        starting,
+    // Clear positions
+    sqlx::query(CLEAR_POSITIONS_SQL).bind(workspace_id).bind(strategy_id).execute(&mut *tx).await?;
+
+    // Reset balance atomically inside the same transaction
+    sqlx::query(
+        r"INSERT INTO portfolio_balances
+              (workspace_id, strategy_id, cash, equity, peak_equity, daily_start_equity, updated_at)
+          VALUES ($1, $2, $3, $3, $3, $3, now())
+          ON CONFLICT (workspace_id, strategy_id) WHERE strategy_id IS NOT NULL
+          DO UPDATE SET
+              cash = EXCLUDED.cash,
+              equity = EXCLUDED.equity,
+              peak_equity = EXCLUDED.peak_equity,
+              daily_start_equity = EXCLUDED.daily_start_equity,
+              updated_at = now()",
     )
+    .bind(workspace_id)
+    .bind(strategy_id)
+    .bind(starting)
+    .execute(&mut *tx)
     .await?;
 
     // The account starts again now: P&L attribution ignores fills from before the reset.
-    sqlx::query(MARK_ACCOUNT_STARTED_SQL).bind(workspace_id).bind(strategy_id).execute(pool).await?;
+    sqlx::query(MARK_ACCOUNT_STARTED_SQL).bind(workspace_id).bind(strategy_id).execute(&mut *tx).await?;
+
+    tx.commit().await?;
 
     let balance = crate::risk_center::get_balance(pool, workspace_id, Some(strategy_id)).await?.unwrap_or(
         PortfolioBalanceRow {

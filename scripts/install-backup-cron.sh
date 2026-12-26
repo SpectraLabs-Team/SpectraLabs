@@ -55,7 +55,7 @@ echo "==> Running initial test backup..."
 DATABASE_URL="$db_url" BACKUP_KEEP_DAYS="$keep_days" BACKUP_KEEP_WEEKLY_DAYS="$keep_weekly_days" \
   scripts/backup-postgres.sh "$out_dir"
 
-latest_dump="$(ls -1 "$out_dir"/spectra-*.dump 2>/dev/null | sort | tail -n 1)"
+latest_dump="$(ls -1 "$out_dir"/spectra-*.dump "$out_dir"/spectra-*.dump.enc 2>/dev/null | sort | tail -n 1)"
 [ -f "$latest_dump" ] || { echo "install-backup: backup file was not produced" >&2; exit 1; }
 [ -f "$latest_dump.sha256" ] || { echo "install-backup: sha256 was not produced" >&2; exit 1; }
 

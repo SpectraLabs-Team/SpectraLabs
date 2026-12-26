@@ -45,7 +45,7 @@ endpoint=()
 if [ -n "${OFFHOST_AWS_ENDPOINT:-}" ]; then endpoint=(--endpoint-url "$OFFHOST_AWS_ENDPOINT"); fi
 
 # Newest local copies. Names carry a sortable UTC time, so the last one is the newest.
-dump="$(ls -1 "$out_dir"/spectra-*.dump 2>/dev/null | sort | tail -n 1 || true)"
+dump="$(ls -1 "$out_dir"/spectra-*.dump "$out_dir"/spectra-*.dump.enc 2>/dev/null | sort | tail -n 1 || true)"
 [ -n "$dump" ] || { echo "offhost: no database dump in $out_dir" >&2; exit 2; }
 [ -f "$dump.sha256" ] || { echo "offhost: $dump has no .sha256 beside it" >&2; exit 2; }
 snap="$(ls -1d "$out_dir"/artifacts/spectra-artifacts-*/ 2>/dev/null | sort | tail -n 1 || true)"
@@ -55,6 +55,7 @@ snap="${snap%/}"
 
 dump_name="$(basename "$dump")"
 stamp="${dump_name#spectra-}"
+stamp="${stamp%.dump.enc}"
 stamp="${stamp%.dump}"
 dest="${target%/}/$stamp"
 

@@ -138,6 +138,112 @@ pub struct ZipSummary {
 /// Parses the Central Directory record (`PK\x01\x02`) and End of Central Directory
 /// (`PK\x05\x06`) to accurately measure declared uncompressed sizes and entry counts
 /// before allocating memory for decompression.
+/// Streaming ZIP Central Directory scanner that avoids loading the whole archive into memory.
+///
+/// Only reads the trailing EOCD search window (<= 65,557 bytes) and the Central Directory bytes.
+pub fn validate_zip_file(path: &std::path::Path, limits: &ZipLimits) -> Result<ZipSummary, InputLimitError> {
+    use std::io::{Read, Seek, SeekFrom};
+
+    let mut file = std::fs::File::open(path)
+        .map_err(|e| InputLimitError::ZipCorrupt(format!("failed to open archive: {e}")))?;
+    let file_len = file
+        .metadata()
+        .map_err(|e| InputLimitError::ZipCorrupt(format!("failed to stat archive: {e}")))?
+        .len();
+    if file_len < 22 {
+        return Err(InputLimitError::ZipCorrupt("file too short for zip".to_string()));
+    }
+
+    let tail_len = file_len.min(65_535 + 22);
+    let tail_start = file_len - tail_len;
+    file.seek(SeekFrom::Start(tail_start))
+        .map_err(|e| InputLimitError::ZipCorrupt(format!("seek failed: {e}")))?;
+    let mut tail = vec![0u8; tail_len as usize];
+    file.read_exact(&mut tail)
+        .map_err(|e| InputLimitError::ZipCorrupt(format!("read tail failed: {e}")))?;
+
+    let eocd_sig = [0x50, 0x4b, 0x05, 0x06];
+    let mut eocd_rel = None;
+    for i in (0..=tail.len() - 22).rev() {
+        if tail[i..i + 4] == eocd_sig {
+            eocd_rel = Some(i);
+            break;
+        }
+    }
+    let Some(eocd_idx) = eocd_rel else {
+        return Err(InputLimitError::ZipCorrupt("missing End of Central Directory record".to_string()));
+    };
+
+    let total_entries = u16::from_le_bytes([tail[eocd_idx + 10], tail[eocd_idx + 11]]) as usize;
+    let cd_size = u32::from_le_bytes([
+        tail[eocd_idx + 12],
+        tail[eocd_idx + 13],
+        tail[eocd_idx + 14],
+        tail[eocd_idx + 15],
+    ]) as u64;
+    let cd_offset = u32::from_le_bytes([
+        tail[eocd_idx + 16],
+        tail[eocd_idx + 17],
+        tail[eocd_idx + 18],
+        tail[eocd_idx + 19],
+    ]) as u64;
+
+    if total_entries > limits.max_entries {
+        return Err(InputLimitError::ZipTooManyEntries { count: total_entries, limit: limits.max_entries });
+    }
+    // Cap CD read size so a crafted archive cannot force an unbounded allocation.
+    let max_cd_bytes = (limits.max_entries as u64).saturating_mul(256).max(65_536).min(16 * 1024 * 1024);
+    if cd_size > max_cd_bytes {
+        return Err(InputLimitError::ZipCorrupt("central directory exceeds safety cap".to_string()));
+    }
+    if cd_offset.saturating_add(cd_size) > file_len {
+        return Err(InputLimitError::ZipCorrupt("central directory offset out of bounds".to_string()));
+    }
+
+    file.seek(SeekFrom::Start(cd_offset))
+        .map_err(|e| InputLimitError::ZipCorrupt(format!("seek to central directory failed: {e}")))?;
+    let mut cd = vec![0u8; cd_size as usize];
+    file.read_exact(&mut cd)
+        .map_err(|e| InputLimitError::ZipCorrupt(format!("read central directory failed: {e}")))?;
+
+    let mut cursor = 0usize;
+    let cd_sig = [0x50, 0x4b, 0x01, 0x02];
+    let mut uncompressed_size: u64 = 0;
+    let mut entry_count: usize = 0;
+    while cursor + 46 <= cd.len() {
+        if cd[cursor..cursor + 4] != cd_sig {
+            break;
+        }
+        let uncompressed =
+            u32::from_le_bytes([cd[cursor + 24], cd[cursor + 25], cd[cursor + 26], cd[cursor + 27]]) as u64;
+        uncompressed_size = uncompressed_size.saturating_add(uncompressed);
+        if uncompressed_size > limits.max_uncompressed_bytes {
+            return Err(InputLimitError::ZipTooLarge {
+                uncompressed: uncompressed_size,
+                limit: limits.max_uncompressed_bytes,
+            });
+        }
+        let fname_len = u16::from_le_bytes([cd[cursor + 28], cd[cursor + 29]]) as usize;
+        let extra_len = u16::from_le_bytes([cd[cursor + 30], cd[cursor + 31]]) as usize;
+        let comment_len = u16::from_le_bytes([cd[cursor + 32], cd[cursor + 33]]) as usize;
+        cursor += 46 + fname_len + extra_len + comment_len;
+        entry_count += 1;
+    }
+
+    let effective_compressed = file_len.max(1);
+    let ratio = uncompressed_size / effective_compressed;
+    if ratio > limits.max_compression_ratio {
+        return Err(InputLimitError::ZipBombRatioExceeded { ratio, limit: limits.max_compression_ratio });
+    }
+
+    Ok(ZipSummary {
+        total_entries: entry_count.max(total_entries),
+        compressed_size: file_len,
+        uncompressed_size,
+        compression_ratio: ratio,
+    })
+}
+
 pub fn validate_zip_archive(data: &[u8], limits: &ZipLimits) -> Result<ZipSummary, InputLimitError> {
     let len = data.len();
     if len < 22 {

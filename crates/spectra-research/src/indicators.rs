@@ -365,6 +365,9 @@ pub fn stochastic(bars: &[Bar], k_period: usize, d_period: usize, slow_period: u
     // Helper to calculate SMA of Option<f64>
     fn sma_opt(series: &[Option<f64>], period: usize) -> Vec<Option<f64>> {
         let mut out = vec![None; series.len()];
+        if period == 0 {
+            return out;
+        }
         for i in 0..series.len() {
             if i + 1 < period {
                 continue;

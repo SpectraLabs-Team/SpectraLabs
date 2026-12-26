@@ -19,7 +19,8 @@ export async function lockedUntil(userId: string): Promise<number | null> {
   try {
     const [row] = await query<{ locked_until: Date }>('SELECT locked_until FROM users WHERE id = $1 AND locked_until > now()', [userId]);
     return row ? row.locked_until.getTime() : null;
-  } catch {
+  } catch (err) {
+    if (process.env.NODE_ENV === 'production') throw err;
     return null;
   }
 }

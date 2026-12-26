@@ -4,7 +4,7 @@ name: security
 # because new advisories land against code that hasn't changed.
 on:
   push:
-    branches: ['**']
+    branches: ['main']
   pull_request:
   schedule:
     - cron: '23 3 * * 1' # Mondays 03:23 UTC

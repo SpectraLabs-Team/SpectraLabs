@@ -774,9 +774,11 @@ pub(crate) async fn handle_razorpay_webhook(
         return error_response(503, "Database unavailable.");
     };
 
-    // Verify webhook signature
-    let webhook_secret =
-        std::env::var("RAZORPAY_WEBHOOK_SECRET").unwrap_or_else(|_| "rzp_whsec_spectra".to_string());
+    // Verify webhook signature (fail closed if secret is unset or too short)
+    let webhook_secret = match std::env::var("RAZORPAY_WEBHOOK_SECRET") {
+        Ok(s) if s.trim().len() >= 32 => s,
+        _ => return error_response(503, "Razorpay webhook secret is not configured."),
+    };
     let sig_header = headers.get("x-razorpay-signature").and_then(|v| v.to_str().ok()).unwrap_or_default();
 
     let computed = spectra_core::sha256::to_hex(&crate::auth::hmac_sha256(webhook_secret.as_bytes(), &bytes));

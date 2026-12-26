@@ -39,39 +39,39 @@ pub async fn provision_service_roles(
             .fetch_one(&mut *tx)
             .await?;
 
+    let role_ident = quote_ident(validate_ident(role_name)?);
     let mut created = false;
     if !exists {
         let create_sql = match password {
             Some(pw) if !pw.trim().is_empty() => {
-                format!("CREATE ROLE \"{role_name}\" WITH LOGIN PASSWORD '{pw}'")
+                format!("CREATE ROLE {role_ident} WITH LOGIN PASSWORD {}", quote_literal(pw))
             }
-            _ => format!("CREATE ROLE \"{role_name}\" WITH LOGIN"),
+            _ => format!("CREATE ROLE {role_ident} WITH LOGIN"),
         };
         sqlx::query(&create_sql).execute(&mut *tx).await?;
         created = true;
     } else if let Some(pw) = password {
         if !pw.trim().is_empty() {
-            let alter_sql = format!("ALTER ROLE \"{role_name}\" WITH PASSWORD '{pw}'");
+            let alter_sql = format!("ALTER ROLE {role_ident} WITH PASSWORD {}", quote_literal(pw));
             sqlx::query(&alter_sql).execute(&mut *tx).await?;
         }
     }
 
     // 2. Grant schema usage and connect
     let db_name: String = sqlx::query_scalar("SELECT current_database()").fetch_one(&mut *tx).await?;
-    let grant_db = format!("GRANT CONNECT ON DATABASE \"{db_name}\" TO \"{role_name}\"");
+    let grant_db = format!("GRANT CONNECT ON DATABASE {} TO {role_ident}", quote_ident(&db_name));
     sqlx::query(&grant_db).execute(&mut *tx).await?;
 
-    let grant_schema = format!("GRANT USAGE ON SCHEMA public TO \"{role_name}\"");
+    let grant_schema = format!("GRANT USAGE ON SCHEMA public TO {role_ident}");
     sqlx::query(&grant_schema).execute(&mut *tx).await?;
 
     // 3. Grant table permissions
     let grant_all_tables =
-        format!("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO \"{role_name}\"");
+        format!("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO {role_ident}");
     sqlx::query(&grant_all_tables).execute(&mut *tx).await?;
 
     // 4. Grant sequences
-    let grant_seqs =
-        format!("GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO \"{role_name}\"");
+    let grant_seqs = format!("GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO {role_ident}");
     sqlx::query(&grant_seqs).execute(&mut *tx).await?;
 
     // 5. Enforce read-only access on sensitive dashboard & migration tables if they exist
@@ -88,24 +88,44 @@ pub async fn provision_service_roles(
 
         if tbl_exists {
             let revoke_write =
-                format!("REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON \"{tbl}\" FROM \"{role_name}\"");
+                format!("REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON {} FROM {role_ident}", quote_ident(tbl));
             sqlx::query(&revoke_write).execute(&mut *tx).await?;
 
-            let grant_read = format!("GRANT SELECT ON \"{tbl}\" TO \"{role_name}\"");
+            let grant_read = format!("GRANT SELECT ON {} TO {role_ident}", quote_ident(tbl));
             sqlx::query(&grant_read).execute(&mut *tx).await?;
         }
     }
 
     // 6. Set default privileges for future objects created by the current user
-    let default_tables = format!("ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO \"{role_name}\"");
+    let default_tables = format!("ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO {role_ident}");
     sqlx::query(&default_tables).execute(&mut *tx).await?;
 
-    let default_seqs = format!("ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO \"{role_name}\"");
+    let default_seqs = format!(
+        "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO {role_ident}"
+    );
     sqlx::query(&default_seqs).execute(&mut *tx).await?;
 
     tx.commit().await?;
 
     Ok(RoleProvisionOutcome { role_name: role_name.to_string(), created, grants_applied: true })
+}
+
+fn validate_ident(name: &str) -> Result<&str, sqlx::Error> {
+    let bytes = name.as_bytes();
+    let valid_start = bytes.first().is_some_and(|b| b.is_ascii_lowercase() || *b == b'_');
+    let valid_rest = bytes.iter().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || *b == b'_');
+    if !valid_start || !valid_rest || bytes.len() > 63 {
+        return Err(sqlx::Error::Protocol(format!("invalid PostgreSQL role identifier: {name:?}")));
+    }
+    Ok(name)
+}
+
+fn quote_ident(name: &str) -> String {
+    format!("\"{}\"", name.replace('"', "\"\""))
+}
+
+fn quote_literal(value: &str) -> String {
+    format!("'{}'", value.replace('\'', "''"))
 }
 
 /// Verify permissions of the application role against the schema.
@@ -183,52 +203,52 @@ pub async fn provision_backup_role(
             .fetch_one(&mut *tx)
             .await?;
 
+    let role_ident = quote_ident(validate_ident(role_name)?);
     let mut created = false;
     if !exists {
         let create_sql = match password {
             Some(pw) if !pw.trim().is_empty() => {
-                format!("CREATE ROLE \"{role_name}\" WITH LOGIN PASSWORD '{pw}'")
+                format!("CREATE ROLE {role_ident} WITH LOGIN PASSWORD {}", quote_literal(pw))
             }
-            _ => format!("CREATE ROLE \"{role_name}\" WITH LOGIN"),
+            _ => format!("CREATE ROLE {role_ident} WITH LOGIN"),
         };
         sqlx::query(&create_sql).execute(&mut *tx).await?;
         created = true;
     } else if let Some(pw) = password {
         if !pw.trim().is_empty() {
-            let alter_sql = format!("ALTER ROLE \"{role_name}\" WITH PASSWORD '{pw}'");
+            let alter_sql = format!("ALTER ROLE {role_ident} WITH PASSWORD {}", quote_literal(pw));
             sqlx::query(&alter_sql).execute(&mut *tx).await?;
         }
     }
 
     // 2. Grant schema usage and connect
     let db_name: String = sqlx::query_scalar("SELECT current_database()").fetch_one(&mut *tx).await?;
-    let grant_db = format!("GRANT CONNECT ON DATABASE \"{db_name}\" TO \"{role_name}\"");
+    let grant_db = format!("GRANT CONNECT ON DATABASE {} TO {role_ident}", quote_ident(&db_name));
     sqlx::query(&grant_db).execute(&mut *tx).await?;
 
-    let grant_schema = format!("GRANT USAGE ON SCHEMA public TO \"{role_name}\"");
+    let grant_schema = format!("GRANT USAGE ON SCHEMA public TO {role_ident}");
     sqlx::query(&grant_schema).execute(&mut *tx).await?;
 
     // 3. Grant SELECT on all tables (read-only for pg_dump)
-    let grant_all_tables = format!("GRANT SELECT ON ALL TABLES IN SCHEMA public TO \"{role_name}\"");
+    let grant_all_tables = format!("GRANT SELECT ON ALL TABLES IN SCHEMA public TO {role_ident}");
     sqlx::query(&grant_all_tables).execute(&mut *tx).await?;
 
     // 4. Grant SELECT on all sequences
-    let grant_seqs = format!("GRANT SELECT ON ALL SEQUENCES IN SCHEMA public TO \"{role_name}\"");
+    let grant_seqs = format!("GRANT SELECT ON ALL SEQUENCES IN SCHEMA public TO {role_ident}");
     sqlx::query(&grant_seqs).execute(&mut *tx).await?;
 
     // 5. Explicitly revoke any write privileges
-    let revoke_writes = format!(
-        "REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON ALL TABLES IN SCHEMA public FROM \"{role_name}\""
-    );
+    let revoke_writes =
+        format!("REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON ALL TABLES IN SCHEMA public FROM {role_ident}");
     sqlx::query(&revoke_writes).execute(&mut *tx).await?;
 
     // 6. Set default privileges for future objects created by the current user
     let default_tables =
-        format!("ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO \"{role_name}\"");
+        format!("ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO {role_ident}");
     sqlx::query(&default_tables).execute(&mut *tx).await?;
 
     let default_seqs =
-        format!("ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON SEQUENCES TO \"{role_name}\"");
+        format!("ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON SEQUENCES TO {role_ident}");
     sqlx::query(&default_seqs).execute(&mut *tx).await?;
 
     tx.commit().await?;

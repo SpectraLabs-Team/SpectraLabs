@@ -651,8 +651,7 @@ pub fn run_signal_test(
             let hac_var = if lags == 0 {
                 var
             } else {
-                let gamma0 =
-                    daily_ics.iter().map(|(_, ic)| (ic - mean).powi(2)).sum::<f64>() / (n as f64);
+                let gamma0 = daily_ics.iter().map(|(_, ic)| (ic - mean).powi(2)).sum::<f64>() / (n as f64);
                 let mut nw = gamma0;
                 for lag in 1..=lags {
                     let weight = 1.0 - (lag as f64) / ((lags + 1) as f64);

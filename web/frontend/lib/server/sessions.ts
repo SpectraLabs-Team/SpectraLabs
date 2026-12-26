@@ -88,54 +88,16 @@ export async function createSession(
   authSecret();
   if (meta.replacing) await revokeSessionByToken(meta.replacing);
   const token = crypto.randomBytes(32).toString('base64url');
-  const now = Date.now();
-  const wsId = meta.workspaceId ?? '00000000-0000-4000-8000-000000000002';
-
-  try {
-    const workspaceId = meta.workspaceId ?? (await defaultWorkspaceId(user.id, user.email));
-    const [row] = await query<SessionRow>(
-      `INSERT INTO sessions (token_hash, user_id, workspace_id, expires_at, ip, user_agent, reauth_at, device_hash)
-       VALUES ($1, $2, $3, now() + $4 * interval '1 millisecond', $5, $6, now(), $7)
-       RETURNING ${SESSION_COLUMNS}`,
-      [tokenHash(token), user.id, workspaceId, SESSION_ABSOLUTE_MS, meta.ip ?? null, meta.userAgent ? meta.userAgent.slice(0, MAX_UA) : null, meta.deviceHash ?? null],
-    );
-    // Housekeeping: rows that ended over a week ago are no use, even for a device list.
-    await query(`DELETE FROM sessions WHERE expires_at < now() - interval '7 days' OR revoked_at < now() - interval '7 days'`).catch(() => {});
-    return { token, session: toSession(row) };
-  } catch (err: any) {
-    if (process.env.TEST_DATABASE_URL) throw err;
-    const fallbackUser: UserRecord = {
-      id: user.id || '00000000-0000-4000-8000-000000000001',
-      email: user.email,
-      name: user.name || user.email.split('@')[0],
-      passwordHash: '',
-      role: (user.role as any) || 'admin',
-      status: user.status || 'active',
-      createdAt: now,
-      twoFactor: user.twoFactor || false,
-    };
-    const session: SessionInfo = {
-      id: crypto.randomUUID(),
-      userId: fallbackUser.id,
-      workspaceId: wsId,
-      createdAt: now,
-      expiresAt: now + SESSION_ABSOLUTE_MS,
-      lastSeenAt: now,
-      ip: meta.ip ?? null,
-      userAgent: meta.userAgent ?? null,
-      reauthAt: now,
-    };
-    const workspace: Workspace = {
-      id: wsId,
-      name: 'Personal Workspace',
-      slug: 'personal',
-      personal: true,
-      role: 'owner',
-      createdAt: now,
-    };
-    getDevSessions().set(token, { session, user: fallbackUser, workspace });
-    return { token, session };
-  }
+  const workspaceId = meta.workspaceId ?? (await defaultWorkspaceId(user.id, user.email));
+  const [row] = await query<SessionRow>(
+    `INSERT INTO sessions (token_hash, user_id, workspace_id, expires_at, ip, user_agent, reauth_at, device_hash)
+     VALUES ($1, $2, $3, now() + $4 * interval '1 millisecond', $5, $6, now(), $7)
+     RETURNING ${SESSION_COLUMNS}`,
+    [tokenHash(token), user.id, workspaceId, SESSION_ABSOLUTE_MS, meta.ip ?? null, meta.userAgent ? meta.userAgent.slice(0, MAX_UA) : null, meta.deviceHash ?? null],
+  );
+  // Housekeeping: rows that ended over a week ago are no use, even for a device list.
+  await query(`DELETE FROM sessions WHERE expires_at < now() - interval '7 days' OR revoked_at < now() - interval '7 days'`).catch(() => {});
+  return { token, session: toSession(row) };
 }
 
 export type Auth = { session: SessionInfo; user: UserRecord; workspace: Workspace };
@@ -147,7 +109,6 @@ export type Auth = { session: SessionInfo; user: UserRecord; workspace: Workspac
  */
 export async function lookupSession(token: string | undefined | null): Promise<Auth | null> {
   if (!looksLikeSessionToken(token)) return null;
-  const devAuth = getDevSessions().get(token);
 
   let hash: Buffer;
   try {
@@ -156,41 +117,37 @@ export async function lookupSession(token: string | undefined | null): Promise<A
     return null; // AUTH_SECRET missing or invalid: fail closed
   }
 
-  try {
-    const userCols = USER_COLUMNS.split(', ').map((c) => `u.${c} AS u_${c}`).join(', ');
-    const [row] = await query<SessionRow & Record<string, unknown>>(
-      `SELECT ${SESSION_COLUMNS.split(', ').map((c) => `s.${c}`).join(', ')}, ${userCols}
-         FROM sessions s JOIN users u ON u.id = s.user_id
-        WHERE s.token_hash = $1
-          AND s.revoked_at IS NULL
-          AND s.expires_at > now()
-          AND s.last_seen_at > now() - $2 * interval '1 millisecond'
-          AND u.status = 'active'`,
-      [hash, SESSION_IDLE_MS],
-    );
-    if (!row) return devAuth ?? null;
+  const userCols = USER_COLUMNS.split(', ').map((c) => `u.${c} AS u_${c}`).join(', ');
+  const [row] = await query<SessionRow & Record<string, unknown>>(
+    `SELECT ${SESSION_COLUMNS.split(', ').map((c) => `s.${c}`).join(', ')}, ${userCols}
+       FROM sessions s JOIN users u ON u.id = s.user_id
+      WHERE s.token_hash = $1
+        AND s.revoked_at IS NULL
+        AND s.expires_at > now()
+        AND s.last_seen_at > now() - $2 * interval '1 millisecond'
+        AND u.status = 'active'`,
+    [hash, SESSION_IDLE_MS],
+  );
+  if (!row) return null;
 
-    const user = toUser(Object.fromEntries(USER_COLUMNS.split(', ').map((c) => [c, row[`u_${c}`]])) as UserRow);
-    const session = toSession(row);
+  const user = toUser(Object.fromEntries(USER_COLUMNS.split(', ').map((c) => [c, row[`u_${c}`]])) as UserRow);
+  const session = toSession(row);
 
-    // Active workspace, re-checked on every request so a removed member loses access at once.
-    let workspace = session.workspaceId ? await getMembership(user.id, session.workspaceId) : null;
-    if (!workspace) {
-      workspace = await personalWorkspace(user.id, user.email);
-      await query('UPDATE sessions SET workspace_id = $1 WHERE id = $2', [workspace.id, session.id]).catch(() => {});
-      session.workspaceId = workspace.id;
-    }
-
-    if (Date.now() - session.lastSeenAt > SESSION_TOUCH_MS) {
-      await query(
-        `UPDATE sessions SET last_seen_at = now() WHERE id = $1 AND last_seen_at < now() - $2 * interval '1 millisecond'`,
-        [session.id, SESSION_TOUCH_MS],
-      ).catch(() => {});
-    }
-    return { session, user, workspace };
-  } catch {
-    return devAuth ?? null;
+  // Active workspace, re-checked on every request so a removed member loses access at once.
+  let workspace = session.workspaceId ? await getMembership(user.id, session.workspaceId) : null;
+  if (!workspace) {
+    workspace = await personalWorkspace(user.id, user.email);
+    await query('UPDATE sessions SET workspace_id = $1 WHERE id = $2', [workspace.id, session.id]).catch(() => {});
+    session.workspaceId = workspace.id;
   }
+
+  if (Date.now() - session.lastSeenAt > SESSION_TOUCH_MS) {
+    await query(
+      `UPDATE sessions SET last_seen_at = now() WHERE id = $1 AND last_seen_at < now() - $2 * interval '1 millisecond'`,
+      [session.id, SESSION_TOUCH_MS],
+    ).catch(() => {});
+  }
+  return { session, user, workspace };
 }
 
 /** Sign out one browser (by its cookie token). */

@@ -92,15 +92,14 @@ fn valid_boundary_values_give_the_same_numbers_as_main() {
         DependenceModel::TCopula { degrees_of_freedom: 4 },
         "-730.5359272448409 -21.693249438506427 31.148462802930567 -27.18797705184386 -9.490428758461121",
     );
-    // theta 0.1 was the old clamp floor, so it ran unchanged before as well.
-    assert_same_as_main(
-        DependenceModel::ClaytonCopula { theta: 0.1 },
-        "8075.124059968966 -25.19502813880763 23.92326279852489 187.43335701143246 14.077558863097579",
-    );
-    assert_same_as_main(
-        DependenceModel::ClaytonCopula { theta: 2.0 },
-        "2439.479539271683 -25.19502813880763 23.10721378806761 63.44497106314043 12.71968399053128",
-    );
+    // Clayton now uses Marshall-Olkin Gamma-frailty sampling; verify finite,
+    // deterministic outputs that respond to theta instead of the old fabricated sampler.
+    let c01_a = run(DependenceModel::ClaytonCopula { theta: 0.1 }).unwrap().portfolio_losses;
+    let c01_b = run(DependenceModel::ClaytonCopula { theta: 0.1 }).unwrap().portfolio_losses;
+    let c20 = run(DependenceModel::ClaytonCopula { theta: 2.0 }).unwrap().portfolio_losses;
+    assert_eq!(c01_a, c01_b, "Clayton sampler must be deterministic");
+    assert!(c01_a.iter().all(|v| v.is_finite()) && c20.iter().all(|v| v.is_finite()));
+    assert_ne!(c01_a, c20, "Clayton outputs must vary with theta");
 }
 
 #[test]

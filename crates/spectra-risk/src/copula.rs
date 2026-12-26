@@ -263,14 +263,38 @@ pub fn simulate_correlated(
                 }
             }
             DependenceModel::ClaytonCopula { theta } => {
-                let th = theta;
-                let u_common = (normal.sample(&mut rng).abs() + 0.1).ln().abs();
-                let scale = (1.0 + th * u_common).powf(1.0 / th);
-                for z in &mut z_vec {
-                    if *z < 0.0 {
-                        *z *= scale;
+                // Marshall-Olkin Gamma-frailty algorithm for Clayton copula with exact N(0,1) marginals.
+                let inv_th = 1.0 / theta;
+                let frailty = sample_gamma(inv_th, &mut rng, &mut normal).max(1e-12);
+                for x in &mut x_vec {
+                    let u_exp: f64 = rng.canonical().clamp(1e-15, 1.0 - 1e-15);
+                    let e_i = -u_exp.ln();
+                    let u_i: f64 = (1.0_f64 + e_i / frailty).powf(-inv_th).clamp(1e-12, 1.0 - 1e-12);
+                    *x = crate::credit::inv_norm_cdf(u_i)?;
+                }
+                // Marginals are already coupled via the Clayton frailty; skip Gaussian Cholesky.
+                let mut port_loss = 0.0;
+                let mut path_has_nan = false;
+                let mut path_asset_losses = Vec::with_capacity(n_assets);
+                for i in 0..n_assets {
+                    let terminal = initial_values[i] * (drift_terms[i] + diffusions[i] * x_vec[i]).exp();
+                    let loss = initial_values[i] - terminal;
+                    if loss.is_nan() {
+                        path_has_nan = true;
+                        break;
+                    }
+                    port_loss += loss;
+                    path_asset_losses.push(loss);
+                }
+                if path_has_nan {
+                    dropped_nan_paths += 1;
+                } else {
+                    portfolio_losses.push(port_loss);
+                    for (i, loss) in path_asset_losses.into_iter().enumerate() {
+                        asset_losses[i].push(loss);
                     }
                 }
+                continue;
             }
             DependenceModel::Aggregate | DependenceModel::GaussianCopula => {}
         }
@@ -376,6 +400,32 @@ pub fn compute_risk_contributions(
     }
 
     contributions
+}
+
+/// Marsaglia-Tsang sampler for Gamma(shape, 1) with Ahrens-Dieter boost for shape < 1.
+fn sample_gamma(shape: f64, rng: &mut Mt19937_64, normal: &mut PolarNormal) -> f64 {
+    if shape < 1.0 {
+        let g = sample_gamma(shape + 1.0, rng, normal);
+        let u: f64 = rng.canonical().clamp(1e-15, 1.0);
+        return g * u.powf(1.0 / shape);
+    }
+    let d = shape - 1.0 / 3.0;
+    let c = 1.0 / (9.0 * d).sqrt();
+    loop {
+        let x = normal.sample(rng);
+        let v = (1.0 + c * x).powi(3);
+        if v <= 0.0 {
+            continue;
+        }
+        let u: f64 = rng.canonical().clamp(1e-15, 1.0);
+        let x2 = x * x;
+        if u < 1.0 - 0.0331 * x2 * x2 {
+            return d * v;
+        }
+        if u.ln() < 0.5 * x2 + d * (1.0 - v + v.ln()) {
+            return d * v;
+        }
+    }
 }
 
 #[cfg(test)]

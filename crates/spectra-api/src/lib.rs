@@ -502,9 +502,17 @@ async fn require_signature(State(st): State<AppState>, req: Request, next: Next)
     };
     match auth::verify(st.cfg.engine_secret.expose(), &signed, now_secs()) {
         Ok(identity) => {
+            let verified_user_identity = header(identity::HEADER).and_then(|raw| {
+                let secret_str = std::env::var("ENGINE_SHARED_SECRET").ok()?;
+                let secret = identity::Secret::new(&secret_str)?;
+                identity::verify(raw, &secret, parts.method.as_str(), parts.uri.path(), now_secs()).ok()
+            });
             mirror_identity(&st, &identity).await;
             let mut req = Request::from_parts(parts, Body::from(bytes));
             req.extensions_mut().insert(identity);
+            if let Some(uid) = verified_user_identity {
+                req.extensions_mut().insert(uid);
+            }
             next.run(req).await
         }
         Err(reason) => error_response(401, reason),

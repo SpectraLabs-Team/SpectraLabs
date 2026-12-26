@@ -519,6 +519,7 @@ pub(crate) async fn verify_subscription(
         .ok()
         .filter(|s| !s.trim().is_empty());
 
+    let mut is_upi_manual = false;
     let payment_id = if let Some(secret) = rzp_secret.as_ref() {
         let Some(order_id) = req.razorpay_order_id.as_deref().filter(|s| !s.trim().is_empty()) else {
             return error_response(400, "Missing razorpay_order_id for payment verification.");
@@ -546,6 +547,7 @@ pub(crate) async fn verify_subscription(
         if !utr.chars().all(|c| c.is_ascii_alphanumeric()) {
             return error_response(400, "UTR must contain only alphanumeric characters.");
         }
+        is_upi_manual = true;
         format!("UPI_UTR_{utr}")
     } else {
         return error_response(
@@ -553,6 +555,41 @@ pub(crate) async fn verify_subscription(
             "Payment gateway is not configured (set RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET, or MERCHANT_UPI_ID in environment).",
         );
     };
+
+    if is_upi_manual {
+        let already_used: Option<(i64,)> =
+            sqlx::query_as("SELECT 1 FROM invoices WHERE razorpay_payment_id = $1 LIMIT 1")
+                .bind(&payment_id)
+                .fetch_optional(&pool)
+                .await
+                .unwrap_or(None);
+        if already_used.is_some() {
+            return error_response(409, "This UPI UTR has already been submitted.");
+        }
+        let _ = sqlx::query(
+            r"
+            UPDATE subscriptions
+            SET status = 'pending_manual_review', updated_at = now()
+            WHERE id = $1
+            ",
+        )
+        .bind(sub.id)
+        .execute(&pool)
+        .await;
+        return to_json(
+            202,
+            &json!({
+                "status": "pending_manual_review",
+                "subscription_id": req.subscription_id,
+                "plan_tier": tier.as_str(),
+                "plan_name": tier.display_name(),
+                "billing_interval": interval.as_str(),
+                "payment_id": payment_id,
+                "total_paisa": total_paisa,
+                "message": "UPI UTR received and queued for manual verification.",
+            }),
+        );
+    }
 
     let now = Utc::now();
 

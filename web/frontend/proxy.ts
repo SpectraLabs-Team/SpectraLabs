@@ -24,7 +24,7 @@ export function proxy(req: NextRequest) {
       isCrossSite({
         method: req.method,
         origin: req.headers.get('origin'),
-        host: req.headers.get('x-forwarded-host') || req.headers.get('host'),
+        host: req.headers.get('host') || req.headers.get('x-forwarded-host'),
         secFetchSite: req.headers.get('sec-fetch-site'),
       });
     if (blocked) return NextResponse.json({ ok: false, error: 'Cross-site request blocked.' }, { status: 403 });

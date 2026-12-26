@@ -159,8 +159,7 @@ pub fn validate_zip_file(path: &std::path::Path, limits: &ZipLimits) -> Result<Z
     file.seek(SeekFrom::Start(tail_start))
         .map_err(|e| InputLimitError::ZipCorrupt(format!("seek failed: {e}")))?;
     let mut tail = vec![0u8; tail_len as usize];
-    file.read_exact(&mut tail)
-        .map_err(|e| InputLimitError::ZipCorrupt(format!("read tail failed: {e}")))?;
+    file.read_exact(&mut tail).map_err(|e| InputLimitError::ZipCorrupt(format!("read tail failed: {e}")))?;
 
     let eocd_sig = [0x50, 0x4b, 0x05, 0x06];
     let mut eocd_rel = None;

@@ -530,11 +530,24 @@ pub(crate) async fn verify_subscription(
         let Some(sig) = req.razorpay_signature.as_deref().filter(|s| !s.trim().is_empty()) else {
             return error_response(400, "Missing razorpay_signature for payment verification.");
         };
+        match sub.razorpay_subscription_id.as_deref() {
+            Some(expected_order) if expected_order == order_id => {}
+            _ => return error_response(400, "razorpay_order_id does not match this subscription order."),
+        }
         let payload = format!("{order_id}|{pay_id}");
         let expected_sig =
             spectra_core::sha256::to_hex(&crate::auth::hmac_sha256(secret.as_bytes(), payload.as_bytes()));
         if !expected_sig.eq_ignore_ascii_case(sig) {
             return error_response(400, "Invalid Razorpay payment signature. Payment not verified.");
+        }
+        let replayed: Option<(i64,)> =
+            sqlx::query_as("SELECT 1 FROM invoices WHERE razorpay_payment_id = $1 LIMIT 1")
+                .bind(pay_id)
+                .fetch_optional(&pool)
+                .await
+                .unwrap_or(None);
+        if replayed.is_some() {
+            return error_response(409, "This payment_id has already been redeemed.");
         }
         pay_id.to_string()
     } else if merchant_upi.is_some() {

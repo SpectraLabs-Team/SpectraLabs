@@ -45,7 +45,12 @@ export async function POST(req: Request) {
     const limit = await hit(`ai:ask:${userRes.record.id}`, USER_RATE_MAX, USER_RATE_WINDOW_MS);
     if (!limit.ok) return tooMany(limit.retryAfter, 'AI assistant requests');
   } catch {
-    // Allow request if rate-limit DB lookup temporarily fails in dev; upstream Gemini has its own quota.
+    if (process.env.NODE_ENV === 'production') {
+      return NextResponse.json(
+        { ok: false, error: 'Service temporarily unavailable. Please try again shortly.' },
+        { status: 503 },
+      );
+    }
   }
 
   let body: AskRequestBody;

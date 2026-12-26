@@ -121,14 +121,20 @@ pub fn backtest_var(
     let pi_11 = if (n10 + n11) > 0 { n11 as f64 / (n10 + n11) as f64 } else { 0.0 };
     let pi_all = if (n01 + n11) > 0 { (n01 + n11) as f64 / (n00 + n01 + n10 + n11) as f64 } else { 0.0 };
 
-    let christoffersen_stat = if pi_01 <= 0.0 || pi_01 >= 1.0 || pi_11 <= 0.0 || pi_11 >= 1.0 {
+    // Standard convention: 0 * ln(0) = 0 so boundary counts (e.g. n11 == 0 at 99% VaR)
+    // do not collapse LR_ind to 0.0 and mask breach clustering.
+    let term = |count: usize, p: f64| -> f64 {
+        if count > 0 && p > 0.0 {
+            (count as f64) * p.ln()
+        } else {
+            0.0
+        }
+    };
+    let christoffersen_stat = if n00 + n01 + n10 + n11 == 0 {
         0.0
     } else {
-        let log_num = (n00 + n10) as f64 * (1.0 - pi_all).ln() + (n01 + n11) as f64 * pi_all.ln();
-        let log_den = (n00 as f64) * (1.0 - pi_01).ln()
-            + (n01 as f64) * pi_01.ln()
-            + (n10 as f64) * (1.0 - pi_11).ln()
-            + (n11 as f64) * pi_11.ln();
+        let log_num = term(n00 + n10, 1.0 - pi_all) + term(n01 + n11, pi_all);
+        let log_den = term(n00, 1.0 - pi_01) + term(n01, pi_01) + term(n10, 1.0 - pi_11) + term(n11, pi_11);
         (-2.0 * (log_num - log_den)).max(0.0)
     };
     let christoffersen_p_value = chi2_1_survival(christoffersen_stat);

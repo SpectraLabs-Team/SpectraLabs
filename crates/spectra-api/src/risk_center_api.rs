@@ -829,7 +829,7 @@ pub(crate) async fn put_limits(
                 "max_var_pct": req.max_var_pct,
                 "size_reduction_enabled": req.size_reduction_enabled,
             });
-            let _ = sqlx::query(audit_sql)
+            if let Err(e) = sqlx::query(audit_sql)
                 .bind(ws)
                 .bind(user_id)
                 .bind("risk.limits_updated")
@@ -838,7 +838,10 @@ pub(crate) async fn put_limits(
                 .bind(Uuid::now_v7().to_string())
                 .bind(details)
                 .execute(&pool)
-                .await;
+                .await
+            {
+                tracing::error!(error = %e, workspace_id = %ws, "failed to record risk.limits_updated audit log");
+            }
 
             json_response(200, json!(RiskLimitsView::from(row)).to_string())
         }
@@ -1212,7 +1215,7 @@ pub(crate) async fn set_kill_switch(
                 "active": req.active,
                 "reason": &reason,
             });
-            let _ = sqlx::query(audit_sql)
+            if let Err(e) = sqlx::query(audit_sql)
                 .bind(ws)
                 .bind(user_id)
                 .bind("risk.kill_switch_set")
@@ -1221,7 +1224,10 @@ pub(crate) async fn set_kill_switch(
                 .bind(Uuid::now_v7().to_string())
                 .bind(details)
                 .execute(&pool)
-                .await;
+                .await
+            {
+                tracing::error!(error = %e, workspace_id = %ws, "failed to record risk.kill_switch_set audit log");
+            }
 
             json_response(200, json!(KillSwitchView::from(row)).to_string())
         }

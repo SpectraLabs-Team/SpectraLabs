@@ -584,10 +584,21 @@ impl Regime3State {
         }
 
         // Sort states by volatility so state_0 = low, state_1 = med, state_2 = high
-        let mut states = [s0, s1, s2];
-        states.sort_by(|x, y| x.sigma_daily.partial_cmp(&y.sigma_daily).unwrap());
+        // and apply the same permutation to transitions, initial_probs, and filtered_probs.
+        let raw_states = [s0, s1, s2];
+        let mut order = [0usize, 1, 2];
+        order.sort_by(|&i, &j| raw_states[i].sigma_daily.total_cmp(&raw_states[j].sigma_daily));
 
-        let last_probs = alpha[t - 1];
+        let sorted_states = [raw_states[order[0]], raw_states[order[1]], raw_states[order[2]]];
+        let sorted_pi = [pi[order[0]], pi[order[1]], pi[order[2]]];
+        let mut sorted_a = [[0.0; 3]; 3];
+        for i in 0..3 {
+            for j in 0..3 {
+                sorted_a[i][j] = a[order[i]][order[j]];
+            }
+        }
+        let raw_last = alpha[t - 1];
+        let last_probs = [raw_last[order[0]], raw_last[order[1]], raw_last[order[2]]];
         let current_regime = if last_probs[0] >= last_probs[1] && last_probs[0] >= last_probs[2] {
             0
         } else if last_probs[1] >= last_probs[2] {
@@ -597,11 +608,11 @@ impl Regime3State {
         };
 
         Ok(Self {
-            state_0: states[0],
-            state_1: states[1],
-            state_2: states[2],
-            transitions: a,
-            initial_probs: pi,
+            state_0: sorted_states[0],
+            state_1: sorted_states[1],
+            state_2: sorted_states[2],
+            transitions: sorted_a,
+            initial_probs: sorted_pi,
             filtered_probs: last_probs,
             current_regime,
         })

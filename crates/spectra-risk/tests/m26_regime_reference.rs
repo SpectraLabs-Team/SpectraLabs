@@ -151,20 +151,20 @@ fn three_state_characterisation() -> Result<(), Error> {
     assert!((model.state_1.sigma_daily - 0.002_181_632_255_174_091).abs() < TOL);
     assert!((model.state_2.mu_daily + 0.003_399_730_772_805_249).abs() < TOL);
     assert!((model.state_2.sigma_daily - 0.002_766_703_876_852_641).abs() < TOL);
-    // transition matrix entries
+    // transition matrix entries (permuted with sorted states [0, 2, 1])
     assert!((model.transitions[0][0] - 0.905_871_661_402_667_6).abs() < TOL);
-    assert!((model.transitions[0][1] - 0.018_372_360_743_176_74).abs() < TOL);
-    assert!((model.transitions[0][2] - 0.075_755_977_854_155_57).abs() < TOL);
-    assert!((model.transitions[1][0] - 0.238_035_193_023_473_04).abs() < TOL);
-    assert!((model.transitions[1][1] - 0.606_859_618_987_887).abs() < TOL);
-    assert!((model.transitions[1][2] - 0.155_105_187_988_639_92).abs() < TOL);
-    assert!((model.transitions[2][0] - 0.057_167_355_963_997_49).abs() < TOL);
-    assert!((model.transitions[2][1] - 0.452_618_945_405_069_75).abs() < TOL);
-    assert!((model.transitions[2][2] - 0.490_213_698_630_932_84).abs() < TOL);
-    // initial probabilities
+    assert!((model.transitions[0][1] - 0.075_755_977_854_155_57).abs() < TOL);
+    assert!((model.transitions[0][2] - 0.018_372_360_743_176_74).abs() < TOL);
+    assert!((model.transitions[1][0] - 0.057_167_355_963_997_49).abs() < TOL);
+    assert!((model.transitions[1][1] - 0.490_213_698_630_932_84).abs() < TOL);
+    assert!((model.transitions[1][2] - 0.452_618_945_405_069_75).abs() < TOL);
+    assert!((model.transitions[2][0] - 0.238_035_193_023_473_04).abs() < TOL);
+    assert!((model.transitions[2][1] - 0.155_105_187_988_639_92).abs() < TOL);
+    assert!((model.transitions[2][2] - 0.606_859_618_987_887).abs() < TOL);
+    // initial probabilities (permuted with sorted states [0, 2, 1])
     assert!((model.initial_probs[0] - 0.0).abs() < TOL);
-    assert!((model.initial_probs[1] - 0.000_000_000_000_784_171).abs() < TOL);
-    assert!((model.initial_probs[2] - 0.999_999_999_999_215_8).abs() < TOL);
+    assert!((model.initial_probs[1] - 0.999_999_999_999_215_8).abs() < TOL);
+    assert!((model.initial_probs[2] - 0.000_000_000_000_784_171).abs() < TOL);
     Ok(())
 }
 

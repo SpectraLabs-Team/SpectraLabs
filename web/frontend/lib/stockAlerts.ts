@@ -45,7 +45,7 @@ export function useStockAlerts() {
   const [alerts, setAlerts] = useState<TrackedStockAlert[]>([]);
 
   useEffect(() => {
-    setAlerts(readStored());
+    queueMicrotask(() => setAlerts(readStored()));
     const onUpdate = () => setAlerts(readStored());
     window.addEventListener(EVENT_NAME, onUpdate);
     window.addEventListener('storage', onUpdate);

@@ -14,7 +14,8 @@ export function usePrivacyMask() {
 
   useEffect(() => {
     try {
-      setHidden(window.localStorage.getItem(STORAGE_KEY) === '1');
+      const stored = window.localStorage.getItem(STORAGE_KEY) === '1';
+      queueMicrotask(() => setHidden(stored));
     } catch {
       // ignore storage errors
     }

@@ -297,7 +297,7 @@ jobs:
           fi
           proxy_ready=false
           for attempt in $(seq 1 30); do
-            status=$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1/ || true)
+            status=$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/ || true)
             if [ "$status" = 200 ]; then
               proxy_ready=true
               break

@@ -156,7 +156,9 @@ export async function revokeSessionByToken(token: string): Promise<void> {
   getDevSessions().delete(token);
   try {
     await query('UPDATE sessions SET revoked_at = now() WHERE token_hash = $1 AND revoked_at IS NULL', [tokenHash(token)]);
-  } catch {}
+  } catch (err) {
+    console.error('[sessions] failed to revoke session by token:', err instanceof Error ? err.message : err);
+  }
 }
 
 /** Sign out one session of this account (device list). Returns false if it wasn't found or already ended. */

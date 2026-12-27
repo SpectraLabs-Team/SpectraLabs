@@ -104,17 +104,18 @@ pub struct PreMarketCuesView {
 
 /// Computes market timing metrics in Indian Standard Time (UTC+5:30).
 pub fn compute_market_hours(now_utc: DateTime<Utc>) -> MarketSessionHours {
-    let ist_offset = FixedOffset::east_opt(5 * 3600 + 30 * 60).unwrap();
+    let ist_offset = FixedOffset::east_opt(5 * 3600 + 30 * 60).expect("IST offset UTC+05:30 is always valid");
     let now_ist = now_utc.with_timezone(&ist_offset);
 
     let today = now_ist.date_naive();
-    let t_pre_open = today.and_time(NaiveTime::from_hms_opt(9, 0, 0).unwrap());
-    let t_reg_open = today.and_time(NaiveTime::from_hms_opt(9, 15, 0).unwrap());
-    let t_reg_close = today.and_time(NaiveTime::from_hms_opt(15, 30, 0).unwrap());
+    let t_pre_open = today.and_time(NaiveTime::from_hms_opt(9, 0, 0).expect("09:00:00 is valid"));
+    let t_reg_open = today.and_time(NaiveTime::from_hms_opt(9, 15, 0).expect("09:15:00 is valid"));
+    let t_reg_close = today.and_time(NaiveTime::from_hms_opt(15, 30, 0).expect("15:30:00 is valid"));
 
-    let dt_pre_open = ist_offset.from_local_datetime(&t_pre_open).unwrap();
-    let dt_reg_open = ist_offset.from_local_datetime(&t_reg_open).unwrap();
-    let dt_reg_close = ist_offset.from_local_datetime(&t_reg_close).unwrap();
+    let dt_pre_open = ist_offset.from_local_datetime(&t_pre_open).single().expect("IST has no DST ambiguity");
+    let dt_reg_open = ist_offset.from_local_datetime(&t_reg_open).single().expect("IST has no DST ambiguity");
+    let dt_reg_close =
+        ist_offset.from_local_datetime(&t_reg_close).single().expect("IST has no DST ambiguity");
 
     let sec_to_pre = (dt_pre_open.signed_duration_since(now_ist).num_seconds()).max(0);
     let sec_to_reg = (dt_reg_open.signed_duration_since(now_ist).num_seconds()).max(0);

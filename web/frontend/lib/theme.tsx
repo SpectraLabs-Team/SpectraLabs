@@ -50,7 +50,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       Math.max(y, window.innerHeight - y),
     );
 
-    const transition = (document as any).startViewTransition(async () => {
+    const doc = document as Document & {
+      startViewTransition: (cb: () => Promise<void> | void) => { ready: Promise<void> };
+    };
+    const transition = doc.startViewTransition(async () => {
       document.documentElement.classList.toggle('dark', next === 'dark');
       try {
         localStorage.setItem(KEY, next);

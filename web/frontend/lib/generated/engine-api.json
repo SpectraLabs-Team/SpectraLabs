@@ -14441,6 +14441,13 @@
             "type": "number",
             "format": "double"
           },
+          "dsr_autocorr": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
           "dsr_defined": {
             "type": "boolean"
           },
@@ -14454,6 +14461,13 @@
           },
           "min_trl_defined": {
             "type": "boolean"
+          },
+          "n_eff": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
           },
           "num_observations": {
             "type": "integer",

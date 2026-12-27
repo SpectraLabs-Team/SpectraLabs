@@ -5012,12 +5012,16 @@ export interface components {
             best_sharpe: number;
             /** Format: double */
             dsr: number;
+            /** Format: double */
+            dsr_autocorr?: number | null;
             dsr_defined: boolean;
             /** Format: double */
             expected_max_sharpe: number;
             /** Format: double */
             min_trl: number;
             min_trl_defined: boolean;
+            /** Format: double */
+            n_eff?: number | null;
             num_observations: number;
             num_trials: number;
             /** Format: double */

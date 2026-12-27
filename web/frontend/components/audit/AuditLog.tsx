@@ -149,7 +149,11 @@ export function AuditLog({ endpoint, admin = false }: { endpoint: string; admin?
   }, [goFirstPage, actor]);
 
   useEffect(() => {
-    if (admin) checkChain();
+    if (admin) {
+      queueMicrotask(() => {
+        checkChain();
+      });
+    }
   }, [admin, checkChain]);
 
   const select = 'rounded-lg border border-ink/10 bg-canvas/70 px-2.5 py-1.5 text-[12.5px] text-ink focus:border-accent/60 focus:outline-none';

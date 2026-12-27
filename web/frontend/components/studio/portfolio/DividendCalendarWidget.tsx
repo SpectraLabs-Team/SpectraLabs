@@ -39,7 +39,9 @@ export function DividendCalendarWidget({ portfolioId, portfolioName }: DividendC
   }, [portfolioId, capital, tdsRate]);
 
   useEffect(() => {
-    fetchCalendar();
+    queueMicrotask(() => {
+      fetchCalendar();
+    });
   }, [fetchCalendar]);
 
   return (

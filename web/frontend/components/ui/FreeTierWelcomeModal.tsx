@@ -19,11 +19,11 @@ export function FreeTierWelcomeModal() {
     try {
       const key = `spectra_free_tier_popup_shown_${user.email}`;
       if (!sessionStorage.getItem(key)) {
-        setOpen(true);
         sessionStorage.setItem(key, '1');
+        queueMicrotask(() => setOpen(true));
       }
     } catch {
-      setOpen(true);
+      queueMicrotask(() => setOpen(true));
     }
   }, [loading, user, isAdmin, tier]);
 

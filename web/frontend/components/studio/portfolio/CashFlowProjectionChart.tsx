@@ -48,7 +48,9 @@ export function CashFlowProjectionChart({ portfolioId, portfolioName }: CashFlow
   }, [portfolioId, initialCapital, simulationMonths, reinvestDividends, growthRate, benchmarkReturn]);
 
   useEffect(() => {
-    runSimulation();
+    queueMicrotask(() => {
+      runSimulation();
+    });
   }, [runSimulation]);
 
   return (

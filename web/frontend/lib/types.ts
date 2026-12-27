@@ -53,6 +53,7 @@ export interface RiskResult {
   convergence?: { converged: boolean; relative_std_error: number };
   /** M7: Cross-asset dependence model (`aggregate`, `gaussian_copula`, `t_copula`). */
   dependence_model?: string;
+  model_warning?: string;
   /** M7: Euler component risk attribution by position. */
   position_contributions?: PositionRiskContribution[];
   /** M7: Extreme Value Theory (POT GPD) VaR at the same confidence level. */

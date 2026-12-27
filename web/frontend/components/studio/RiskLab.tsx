@@ -647,6 +647,12 @@ export function RiskLab() {
               ? `Simulated across correlated positions with ${results.var.dependence_model} copula. Bars are loss bin probabilities; markers denote Monte Carlo VaR & CVaR thresholds.`
               : 'Bars are loss bin probabilities of the portfolio distribution. Markers denote Monte Carlo VaR & CVaR thresholds.'}
           </p>
+          {results?.var.model_warning && (
+            <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3.5 py-2.5 text-[11.5px] leading-5 text-amber-200/90">
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
+              <span>{results.var.model_warning}</span>
+            </div>
+          )}
         </GlassCard>
 
         {/* M7: Euler Risk Attribution */}
@@ -659,7 +665,7 @@ export function RiskLab() {
                   Marginal risk contribution per position (Euler allocation property: sum of component CVaR equals portfolio CVaR)
                 </p>
               </div>
-              <Badge tone="accent">{results.var.dependence_model ?? 'Correlated Copula'}</Badge>
+              <Badge tone="accent">{results.var.dependence_model ?? 'GBM aggregate'}</Badge>
             </div>
             <div className="mt-4 overflow-x-auto">
               <table className="w-full text-left font-mono text-[11.5px]">

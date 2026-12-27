@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useId, useRef } from 'react';
 import { RiskDisclaimerBanner } from '@/components/ui/RiskDisclaimerBanner';
+import { DataFreshnessBadge } from '@/components/ui/DataFreshnessBadge';
 import {
   Sliders,
   Play,
@@ -987,6 +988,7 @@ export function OptimizationLab() {
                           Audited out-of-sample holdout evaluations for this target dataset and strategy.
                         </p>
                       </div>
+                      <DataFreshnessBadge status="historical" />
                     </div>
                     <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                       {selectedSweepDetail.holdout_history.map((evalItem) => (
@@ -1318,9 +1320,7 @@ export function OptimizationLab() {
             <div data-tour="optimization-sweeps" className="rounded-2xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-5 shadow-xs">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-sm font-semibold text-ink">Overfitting Simulation Lab</h2>
-                <span className="shrink-0 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300">
-                  Synthetic Demo
-                </span>
+                <DataFreshnessBadge status="simulated" label="Synthetic Demo" className="shrink-0" />
               </div>
               <p className="mt-1 text-xs text-ink/65">Uses a synthetically generated return matrix to demonstrate Probabilistic Sharpe, Deflated Sharpe, and CSCV PBO. For real sweep statistics, run a parameter sweep in the first tab.</p>
 

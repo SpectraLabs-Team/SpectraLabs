@@ -308,6 +308,30 @@ pub fn load_parquet_file<P: AsRef<std::path::Path>>(
     load_parquet(file, opt, progress)
 }
 
+/// Loads a Parquet dataset from disk and executes a backtest through
+/// [`spectra_engine::backtest::run_backtest_from_iter_controlled`], enforcing
+/// `ctl.limits.max_bars` before simulation.
+///
+/// # Errors
+/// Returns [`spectra_engine::backtest::RunError::Engine`] if the file cannot be
+/// opened or fails validation, or [`spectra_engine::backtest::RunError::TooLarge`]
+/// if the bar count exceeds `ctl.limits.max_bars`.
+pub fn run_backtest_from_parquet_file<P: AsRef<std::path::Path>>(
+    path: P,
+    opt: &CsvOptions,
+    strategy: &mut dyn spectra_engine::Strategy,
+    cfg: &spectra_engine::BacktestConfig,
+    ctl: &mut spectra_engine::RunControl<'_>,
+) -> std::result::Result<spectra_engine::BacktestResult, spectra_engine::RunError> {
+    let dataset = load_parquet_file(path, opt, None).map_err(spectra_engine::RunError::Engine)?;
+    spectra_engine::backtest::run_backtest_from_iter_controlled(
+        dataset.bars.into_iter().map(Ok),
+        strategy,
+        cfg,
+        ctl,
+    )
+}
+
 /// Lenient report reader that continues past rejected rows to count every problem.
 ///
 /// # Errors

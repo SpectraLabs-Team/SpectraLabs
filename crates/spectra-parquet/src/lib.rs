@@ -16,6 +16,6 @@ pub use indian_lake::{
 
 pub use reader::{
     load_parquet, load_parquet_file, parquet_dimensions, parquet_total_rows, preview_parquet, report_parquet,
-    report_parquet_file,
+    report_parquet_file, run_backtest_from_parquet_file,
 };
 pub use writer::export_parquet;

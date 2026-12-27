@@ -3149,6 +3149,7 @@ dependencies = [
  "parquet",
  "spectra-core",
  "spectra-data",
+ "spectra-engine",
  "tempfile",
 ]
 

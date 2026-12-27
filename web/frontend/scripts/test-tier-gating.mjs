@@ -115,13 +115,14 @@ describe('Subscription Tier Limits & Gating Specifications', () => {
     const portfolioStudio = fs.readFileSync(path.resolve(root, 'components/studio/PortfolioStudio.tsx'), 'utf8');
     const dataLab = fs.readFileSync(path.resolve(root, 'components/studio/DataLab.tsx'), 'utf8');
     const chart = fs.readFileSync(path.resolve(root, 'components/studio/TradingChart.tsx'), 'utf8');
+    const chartTypes = fs.readFileSync(path.resolve(root, 'components/studio/charts/chartTypes.ts'), 'utf8');
     const settings = fs.readFileSync(path.resolve(root, 'components/studio/MarketSettings.tsx'), 'utf8');
 
     assert.ok(backtestLab.includes('Multi-Run & Multi-Stock Comparison'), 'BacktestLab gates multi-run comparison');
     assert.ok(optLab.includes('maxOptimizationTrials'), 'OptimizationLab enforces maxOptimizationTrials');
     assert.ok(portfolioStudio.includes('maxPortfolioAssets'), 'PortfolioStudio enforces single-stock limit on Free');
     assert.ok(dataLab.includes('csvUploadAllowed'), 'DataLab gates CSV upload behind Plus');
-    assert.ok(chart.includes("minTier: 'pro'") && chart.includes("minTier: 'plus'"), 'TradingChart gates intraday timeframes');
+    assert.ok(chartTypes.includes("minTier: 'pro'") && chartTypes.includes("minTier: 'plus'"), 'TradingChart gates intraday timeframes');
     assert.ok(chart.includes('Multi-Symbol Overlay Comparison'), 'TradingChart enforces single-stock comparison limit');
     assert.ok(settings.includes('Multi-Seat Team Workspace & RBAC'), 'MarketSettings gates team workspace behind Institutional');
     assert.ok(settings.includes('Direct REST & WebSocket Engine API Tokens'), 'MarketSettings gates API tokens behind Institutional');

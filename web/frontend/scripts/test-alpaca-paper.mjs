@@ -162,7 +162,7 @@ describe('3. Paper Trading Environment Protection', () => {
 describe('4. TradingView-Style Interactive Chart & Symbols', () => {
   it('TradingChart component supports all required timeframes (1m, 5m, 15m, 1h, 1D, 1W, 1M)', () => {
     const chartSource = fs.readFileSync(
-      path.resolve(root, 'components/studio/TradingChart.tsx'),
+      path.resolve(root, 'components/studio/charts/chartTypes.ts'),
       'utf8'
     );
     const required = ['1m', '5m', '15m', '1h', '1D', '1W', '1M'];

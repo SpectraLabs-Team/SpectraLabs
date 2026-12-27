@@ -99,11 +99,20 @@ describe('M35 Task 3: Indicator Registry & Overlays Contract', () => {
 
 describe('M35 Task 3: TradingChart & PriceChart Overlay Drawing', () => {
   const tradingChartPath = path.resolve(root, 'components/studio/TradingChart.tsx');
+  const chartTypesPath = path.resolve(root, 'components/studio/charts/chartTypes.ts');
   const tradingChartSource = fs.readFileSync(tradingChartPath, 'utf8');
+  const chartTypesSource = fs.readFileSync(chartTypesPath, 'utf8');
 
   it('TradingChart.tsx exports OverlaySeries interface and accepts overlays prop', () => {
-    assert.ok(tradingChartSource.includes('export interface OverlaySeries'), 'TradingChart must export OverlaySeries');
-    assert.ok(tradingChartSource.includes('overlays?: OverlaySeries[]'), 'TradingChartProps must include overlays prop');
+    assert.ok(
+      chartTypesSource.includes('export interface OverlaySeries') &&
+        tradingChartSource.includes('OverlaySeries'),
+      'TradingChart must re-export OverlaySeries from charts/chartTypes.ts',
+    );
+    assert.ok(
+      chartTypesSource.includes('overlays?: OverlaySeries[]'),
+      'TradingChartProps must include overlays prop',
+    );
   });
 
   it('TradingChart.tsx implements canvas rendering for all required price-pane overlays', () => {

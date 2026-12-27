@@ -77,11 +77,14 @@ describe('M36 Task 4: TradingChart Templates Integration', () => {
   const chartPath = path.resolve(root, 'components/studio/TradingChart.tsx');
   const chartSource = fs.readFileSync(chartPath, 'utf8');
 
+  const chartTypesPath = path.resolve(root, 'components/studio/charts/chartTypes.ts');
+  const chartTypesSource = fs.readFileSync(chartTypesPath, 'utf8');
+
   it('TradingChart accepts template props and renders "Templates" toolbar button', () => {
-    assert.ok(chartSource.includes('templates?: ChartTemplate[]'), 'Must accept templates prop');
-    assert.ok(chartSource.includes('onSaveTemplate?:'), 'Must accept onSaveTemplate');
-    assert.ok(chartSource.includes('onLoadTemplate?:'), 'Must accept onLoadTemplate');
-    assert.ok(chartSource.includes('onDeleteTemplate?:'), 'Must accept onDeleteTemplate');
+    assert.ok(chartTypesSource.includes('templates?: ChartTemplate[]'), 'Must accept templates prop');
+    assert.ok(chartTypesSource.includes('onSaveTemplate?:'), 'Must accept onSaveTemplate');
+    assert.ok(chartTypesSource.includes('onLoadTemplate?:'), 'Must accept onLoadTemplate');
+    assert.ok(chartTypesSource.includes('onDeleteTemplate?:'), 'Must accept onDeleteTemplate');
     assert.ok(chartSource.includes('setIsTemplateModalOpen(true)'), 'Must have button to open TemplateModal');
     assert.ok(chartSource.includes('<span>Templates</span>'), 'Must display Templates button label');
   });

@@ -53,14 +53,17 @@ describe('M36 Task 1: Chart Drawings Model & Library', () => {
 
 describe('M36 Task 2: TradingChart Drawing Tools & Touch Integration', () => {
   const chartPath = path.resolve(root, 'components/studio/TradingChart.tsx');
+  const chartTypesPath = path.resolve(root, 'components/studio/charts/chartTypes.ts');
   const chartSource = fs.readFileSync(chartPath, 'utf8');
+  const chartTypesSource = fs.readFileSync(chartTypesPath, 'utf8');
 
   it('TradingChart exports ChartDrawing and accepts drawing props', () => {
-    assert.ok(chartSource.includes('export type { ChartDrawing, DrawingToolType'), 'TradingChart must export ChartDrawing types');
-    assert.ok(chartSource.includes('drawings?: ChartDrawing[]'), 'TradingChartProps must include drawings');
-    assert.ok(chartSource.includes('onDrawingsChange?:'), 'TradingChartProps must include onDrawingsChange');
-    assert.ok(chartSource.includes('onSaveDrawing?:'), 'TradingChartProps must include onSaveDrawing');
-    assert.ok(chartSource.includes('onDeleteDrawing?:'), 'TradingChartProps must include onDeleteDrawing');
+    assert.ok(chartTypesSource.includes('export type { ChartDrawing, DrawingToolType'), 'chartTypes must export ChartDrawing types');
+    assert.ok(chartSource.includes('ChartDrawing'), 'TradingChart must re-export ChartDrawing types');
+    assert.ok(chartTypesSource.includes('drawings?: ChartDrawing[]'), 'TradingChartProps must include drawings');
+    assert.ok(chartTypesSource.includes('onDrawingsChange?:'), 'TradingChartProps must include onDrawingsChange');
+    assert.ok(chartTypesSource.includes('onSaveDrawing?:'), 'TradingChartProps must include onSaveDrawing');
+    assert.ok(chartTypesSource.includes('onDeleteDrawing?:'), 'TradingChartProps must include onDeleteDrawing');
   });
 
   it('TradingChart integrates DrawingToolbar with undo/redo and delete', () => {

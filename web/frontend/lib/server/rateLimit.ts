@@ -74,9 +74,16 @@ export async function hitAll(limits: readonly (readonly [key: string, max: numbe
  * (Vercel, nginx) that overwrites it; per-account limits don't depend on it.
  */
 export function clientIp(req: Request): string {
+  // Prefer proxy-set x-real-ip; otherwise take the rightmost x-forwarded-for hop
+  // appended by the trusted reverse proxy so clients cannot spoof the leftmost IP.
+  const realIp = req.headers.get('x-real-ip')?.trim();
+  if (realIp) return realIp;
   const xff = req.headers.get('x-forwarded-for');
-  if (xff) return xff.split(',')[0].trim();
-  return req.headers.get('x-real-ip')?.trim() || 'unknown';
+  if (xff) {
+    const parts = xff.split(',').map((s) => s.trim()).filter(Boolean);
+    if (parts.length > 0) return parts[parts.length - 1];
+  }
+  return 'unknown';
 }
 
 export function tooMany(retryAfter: number, what = 'attempts') {

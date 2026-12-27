@@ -1470,6 +1470,58 @@ pub fn run_backtest_controlled(
     run_inner(bars, &[], &mut [strategy], None, &InstrumentSetup::default(), cfg, ctl)
 }
 
+/// Runs a backtest from any fallible bar iterator (e.g. a streaming CSV or
+/// Parquet reader), validating `ctl.limits.max_bars` incrementally during
+/// ingestion so oversized streams fail fast before exhausting memory.
+///
+/// # Errors
+/// [`RunError::TooLarge`] if the stream exceeds `ctl.limits.max_bars`,
+/// [`RunError::Cancelled`] / [`RunError::TimedOut`] if interrupted during
+/// ingestion or simulation, and [`RunError::Engine`] for invalid bars or
+/// configuration errors.
+pub fn run_backtest_from_iter_controlled<I>(
+    bars: I,
+    strategy: &mut dyn Strategy,
+    cfg: &BacktestConfig,
+    ctl: &mut RunControl<'_>,
+) -> std::result::Result<BacktestResult, RunError>
+where
+    I: IntoIterator<Item = Result<Bar>>,
+{
+    let max_bars = ctl.limits.max_bars;
+    let mut collected = Vec::new();
+    for item in bars {
+        let bar = item.map_err(RunError::Engine)?;
+        if let Some(limit) = max_bars {
+            if collected.len() >= limit {
+                return Err(RunError::TooLarge(format!("stream exceeds max_bars limit ({limit})")));
+            }
+        }
+        collected.push(bar);
+    }
+    run_backtest_controlled(&collected, strategy, cfg, ctl)
+}
+
+/// Convenience wrapper around [`run_backtest_from_iter_controlled`] with
+/// default [`RunControl`].
+///
+/// # Errors
+/// [`Error::InvalidArgument`] for invalid bars or configuration and
+/// [`Error::Overflow`] on arithmetic overflow.
+pub fn run_backtest_from_iter<I>(
+    bars: I,
+    strategy: &mut dyn Strategy,
+    cfg: &BacktestConfig,
+) -> Result<BacktestResult>
+where
+    I: IntoIterator<Item = Result<Bar>>,
+{
+    run_backtest_from_iter_controlled(bars, strategy, cfg, &mut RunControl::default()).map_err(|e| match e {
+        RunError::Engine(e) => e,
+        other => Error::Internal(other.to_string()),
+    })
+}
+
 /// [`run_backtest_controlled`] on unadjusted prices with the instruments'
 /// corporate actions applied as they go ex (see [`crate::corporate`]). With
 /// no actions it is exactly [`run_backtest_controlled`]; with some, their

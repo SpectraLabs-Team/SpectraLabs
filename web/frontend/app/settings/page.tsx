@@ -19,7 +19,7 @@ export default function SettingsPage() {
   const [prefs, setPrefs] = useState<WorkspacePrefs>(() => loadWorkspacePrefs());
 
   useEffect(() => {
-    setPrefs(loadWorkspacePrefs());
+    queueMicrotask(() => setPrefs(loadWorkspacePrefs()));
   }, []);
 
   const applyPersona = (persona: PersonaId) => {

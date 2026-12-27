@@ -4,6 +4,7 @@
 //! three deliberate fixes.
 
 pub mod backtest;
+mod backtest_fingerprint;
 pub mod bonds;
 pub mod corporate;
 pub mod costs;

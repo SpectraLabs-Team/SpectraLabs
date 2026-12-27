@@ -96,6 +96,36 @@ pub async fn provision_service_roles(
         }
     }
 
+    // 5b. MV-001: Restrict direct SELECT on sealed holdout checksum columns of dataset_versions.
+    // Revoke table-level SELECT and grant only non-secret columns so raw SQL sessions running as
+    // spectra_app must go through SECURITY DEFINER functions (resolve_dataset_version /
+    // grant_holdout_evaluation) to access checksum or blob_sha256.
+    let dv_exists: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'dataset_versions')",
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+
+    if dv_exists {
+        let public_cols: Vec<String> = sqlx::query_scalar(
+            "SELECT column_name FROM information_schema.columns \
+             WHERE table_schema = 'public' AND table_name = 'dataset_versions' \
+               AND column_name NOT IN ('checksum', 'blob_sha256') \
+             ORDER BY ordinal_position",
+        )
+        .fetch_all(&mut *tx)
+        .await?;
+
+        if !public_cols.is_empty() {
+            let revoke_dv_select = format!("REVOKE SELECT ON dataset_versions FROM {role_ident}");
+            sqlx::query(&revoke_dv_select).execute(&mut *tx).await?;
+
+            let col_list = public_cols.iter().map(|c| quote_ident(c)).collect::<Vec<_>>().join(", ");
+            let grant_dv_cols = format!("GRANT SELECT ({col_list}) ON dataset_versions TO {role_ident}");
+            sqlx::query(&grant_dv_cols).execute(&mut *tx).await?;
+        }
+    }
+
     // 6. Set default privileges for future objects created by the current user
     let default_tables = format!("ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO {role_ident}");
     sqlx::query(&default_tables).execute(&mut *tx).await?;

@@ -375,6 +375,91 @@ pub fn deflated_sharpe(returns: &[f64], n_trials: usize, sr_variance: f64) -> Re
     probabilistic_sharpe(sr, ems, m.n, m.skew, m.raw_kurtosis)
 }
 
+/// Autocorrelation-adjusted effective sample size using Bartlett (Newey-West)
+/// weights up to `max_lag`:
+/// `n_eff = n / (1 + 2 * sum_{k=1}^{L} (1 - k/(L+1)) * rho_k)`, clamped to `[2.0, n]`.
+///
+/// Reduces inflated PSR/DSR confidence when strategy returns are serially
+/// correlated. Returns `n` when `max_lag == 0` or variance is zero.
+///
+/// # Errors
+/// Returns [`Error::InvalidArgument`] if `returns` has fewer than 2 observations
+/// or contains non-finite values.
+pub fn effective_sample_size(returns: &[f64], max_lag: usize) -> Result<f64> {
+    if returns.len() < 2 {
+        return Err(Error::InvalidArgument(format!(
+            "effective_sample_size requires at least 2 observations, got {}",
+            returns.len()
+        )));
+    }
+    if returns.iter().any(|r| !r.is_finite()) {
+        return Err(Error::InvalidArgument("effective_sample_size inputs must be finite".into()));
+    }
+    let n = returns.len() as f64;
+    if max_lag == 0 {
+        return Ok(n);
+    }
+    let mean = returns.iter().sum::<f64>() / n;
+    let var: f64 = returns.iter().map(|r| (r - mean) * (r - mean)).sum();
+    if !(var > 0.0) {
+        return Ok(n);
+    }
+    let l = max_lag.min(returns.len() - 1);
+    let mut infl = 1.0;
+    for k in 1..=l {
+        let cov: f64 = (k..returns.len()).map(|i| (returns[i] - mean) * (returns[i - k] - mean)).sum();
+        let rho_k = cov / var;
+        let weight = 1.0 - (k as f64) / ((l + 1) as f64);
+        infl += 2.0 * weight * rho_k;
+    }
+    if !(infl > 0.0) {
+        return Ok(n);
+    }
+    Ok((n / infl).clamp(2.0, n))
+}
+
+/// Autocorrelation-adjusted Probabilistic Sharpe Ratio using Bartlett-weighted
+/// [`effective_sample_size`].
+///
+/// # Errors
+/// Returns [`Error::InvalidArgument`] if inputs are invalid or non-finite.
+pub fn probabilistic_sharpe_autocorr(
+    sr: f64,
+    sr_benchmark: f64,
+    returns: &[f64],
+    max_lag: usize,
+) -> Result<f64> {
+    let m = moments(returns)?;
+    let n_eff = effective_sample_size(returns, max_lag)?;
+    if !sr.is_finite() || !sr_benchmark.is_finite() {
+        return Err(Error::InvalidArgument("probabilistic_sharpe_autocorr inputs must be finite".into()));
+    }
+    let var_term = 1.0 - m.skew * sr + (m.raw_kurtosis - 1.0) / 4.0 * sr * sr;
+    if !(var_term > 0.0) {
+        return Err(Error::InvalidArgument(format!(
+            "probabilistic_sharpe_autocorr variance term ({var_term}) must be positive"
+        )));
+    }
+    let z = (sr - sr_benchmark) * (n_eff - 1.0).sqrt() / var_term.sqrt();
+    Ok(normal_cdf(z))
+}
+
+/// Autocorrelation-adjusted Deflated Sharpe Ratio using Bartlett-weighted
+/// [`effective_sample_size`].
+///
+/// # Errors
+/// Returns [`Error::InvalidArgument`] if returns or trial variance are invalid or undefined.
+pub fn deflated_sharpe_autocorr(
+    returns: &[f64],
+    n_trials: usize,
+    sr_variance: f64,
+    max_lag: usize,
+) -> Result<f64> {
+    let sr = sharpe_per_period(returns)?;
+    let ems = expected_max_sharpe(sr_variance, n_trials)?;
+    probabilistic_sharpe_autocorr(sr, ems, returns, max_lag)
+}
+
 /// Observations needed for PSR(sr vs benchmark) to reach `confidence`.
 /// +inf when `sr <= benchmark`; Err when confidence is invalid or the variance term is not positive.
 ///
@@ -455,5 +540,19 @@ mod tests {
         assert!(sharpe_per_period(&[2.0, 2.0]).is_err());
         assert!(deflated_sharpe(&[0.01, 0.02, -0.01, 0.03], 10, 0.01).unwrap().is_finite());
         assert!(deflated_sharpe(&[0.01; 5], 10, 0.01).is_err());
+
+        // Autocorrelation-adjusted effective sample size and PSR/DSR.
+        let ac_returns: Vec<f64> =
+            (0..40).map(|i| if i < 20 { 0.01 + (i as f64) * 0.001 } else { -0.01 }).collect();
+        let n_eff_zero = effective_sample_size(&ac_returns, 0).unwrap();
+        assert_eq!(n_eff_zero, ac_returns.len() as f64);
+        let n_eff = effective_sample_size(&ac_returns, 5).unwrap();
+        assert!(n_eff < ac_returns.len() as f64 && n_eff >= 2.0);
+        let dsr_raw = deflated_sharpe(&ac_returns, 10, 0.001).unwrap();
+        let dsr_lag0 = deflated_sharpe_autocorr(&ac_returns, 10, 0.001, 0).unwrap();
+        assert!((dsr_raw - dsr_lag0).abs() < 1e-12);
+        assert!(deflated_sharpe_autocorr(&ac_returns, 10, 0.001, 5).unwrap().is_finite());
+        assert!(effective_sample_size(&[0.01], 3).is_err());
+        assert!(effective_sample_size(&[0.01, f64::NAN], 1).is_err());
     }
 }

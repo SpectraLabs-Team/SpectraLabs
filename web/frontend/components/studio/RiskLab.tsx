@@ -168,7 +168,7 @@ export function RiskLab() {
   const online = engine.status === 'online';
   // Inputs and the last run live in PortfolioContext, so they survive switching Studio tabs.
   // `auto` (Live mode) is off by default: the engine only runs on an explicit click.
-  const { confidence, simulations, horizon, auto, dependence = 'aggregate' } = riskParams;
+  const { confidence, simulations, horizon, auto, dependence = 'gaussian_copula' } = riskParams;
   const backend = BACKEND;
   const setConfidence = (confidence: number) => setRiskParams({ confidence });
   const setSimulations = (sims: number) => {

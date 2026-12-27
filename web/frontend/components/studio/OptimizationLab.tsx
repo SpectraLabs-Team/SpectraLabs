@@ -1316,8 +1316,13 @@ export function OptimizationLab() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-4">
             <div data-tour="optimization-sweeps" className="rounded-2xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-5 shadow-xs">
-              <h2 className="text-sm font-semibold text-ink">Overfitting Simulation Lab</h2>
-              <p className="mt-1 text-xs text-ink/65">Calculate Probabilistic Sharpe, Deflated Sharpe, and CSCV Probability of Backtest Overfitting (PBO).</p>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-ink">Overfitting Simulation Lab</h2>
+                <span className="shrink-0 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300">
+                  Synthetic Demo
+                </span>
+              </div>
+              <p className="mt-1 text-xs text-ink/65">Uses a synthetically generated return matrix to demonstrate Probabilistic Sharpe, Deflated Sharpe, and CSCV PBO. For real sweep statistics, run a parameter sweep in the first tab.</p>
 
               <div className="mt-4 space-y-3 text-xs">
                 <div>

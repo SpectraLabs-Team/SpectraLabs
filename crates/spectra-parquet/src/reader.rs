@@ -323,6 +323,16 @@ pub fn run_backtest_from_parquet_file<P: AsRef<std::path::Path>>(
     cfg: &spectra_engine::BacktestConfig,
     ctl: &mut spectra_engine::RunControl<'_>,
 ) -> std::result::Result<spectra_engine::BacktestResult, spectra_engine::RunError> {
+    // Fail fast from Parquet footer metadata before decoding any row group.
+    if let Some(limit) = ctl.limits.max_bars {
+        if let Some(total_rows) = parquet_total_rows(&path) {
+            if total_rows > limit as u64 {
+                return Err(spectra_engine::RunError::TooLarge(format!(
+                    "parquet file has {total_rows} rows, exceeding max_bars limit ({limit})"
+                )));
+            }
+        }
+    }
     let dataset = load_parquet_file(path, opt, None).map_err(spectra_engine::RunError::Engine)?;
     spectra_engine::backtest::run_backtest_from_iter_controlled(
         dataset.bars.into_iter().map(Ok),

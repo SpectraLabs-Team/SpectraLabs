@@ -89,13 +89,15 @@ describe('M36 Task 3: ComparisonModal UI Component', () => {
 
 describe('M36 Task 3: TradingChart Comparison Integration', () => {
   const chartPath = path.resolve(root, 'components/studio/TradingChart.tsx');
+  const chartTypesPath = path.resolve(root, 'components/studio/charts/chartTypes.ts');
   const chartSource = fs.readFileSync(chartPath, 'utf8');
+  const chartTypesSource = fs.readFileSync(chartTypesPath, 'utf8');
 
   it('TradingChart exports ComparisonSeries and accepts comparison props', () => {
-    assert.ok(chartSource.includes('export interface ComparisonSeries'), 'Must export ComparisonSeries');
-    assert.ok(chartSource.includes('comparisons?: ComparisonSeries[]'), 'TradingChartProps must include comparisons');
-    assert.ok(chartSource.includes('onAddComparison?:'), 'TradingChartProps must include onAddComparison');
-    assert.ok(chartSource.includes('onRemoveComparison?:'), 'TradingChartProps must include onRemoveComparison');
+    assert.ok(chartTypesSource.includes('export interface ComparisonSeries') && chartSource.includes('ComparisonSeries'), 'Must export ComparisonSeries');
+    assert.ok(chartTypesSource.includes('comparisons?: ComparisonSeries[]'), 'TradingChartProps must include comparisons');
+    assert.ok(chartTypesSource.includes('onAddComparison?:'), 'TradingChartProps must include onAddComparison');
+    assert.ok(chartTypesSource.includes('onRemoveComparison?:'), 'TradingChartProps must include onRemoveComparison');
   });
 
   it('TradingChart renders "+ Compare" button in toolbar', () => {

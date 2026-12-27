@@ -21,11 +21,20 @@ const root = path.resolve(__dirname, '..');
 
 describe('M35 Task 4: Sub-Panes Contract & Component Exports', () => {
   const tradingChartPath = path.resolve(root, 'components/studio/TradingChart.tsx');
+  const chartTypesPath = path.resolve(root, 'components/studio/charts/chartTypes.ts');
   const tradingChartSource = fs.readFileSync(tradingChartPath, 'utf8');
+  const chartTypesSource = fs.readFileSync(chartTypesPath, 'utf8');
 
   it('TradingChart exports SubPaneSeries interface and accepts subpanes prop', () => {
-    assert.ok(tradingChartSource.includes('export interface SubPaneSeries'), 'TradingChart must export SubPaneSeries');
-    assert.ok(tradingChartSource.includes('subpanes?: SubPaneSeries[]'), 'TradingChartProps must include subpanes prop');
+    assert.ok(
+      chartTypesSource.includes('export interface SubPaneSeries') &&
+        tradingChartSource.includes('SubPaneSeries'),
+      'TradingChart must re-export SubPaneSeries from charts/chartTypes.ts',
+    );
+    assert.ok(
+      chartTypesSource.includes('subpanes?: SubPaneSeries[]'),
+      'TradingChartProps must include subpanes prop',
+    );
   });
 
   it('TradingChart partitions vertical canvas space when subpanes are active', () => {

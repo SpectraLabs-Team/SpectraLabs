@@ -373,7 +373,14 @@ impl RiskReport {
                     .with("relative_std_error", num(c.relative_std_error)),
             );
         }
-        if self.dependence_model != DependenceModel::Aggregate {
+        if self.dependence_model == DependenceModel::Aggregate {
+            j = j.with(
+                "model_warning",
+                Json::string(
+                    "Aggregate model assumes zero drift and perfect cross-asset correlation (rho = 1); use gaussian_copula or t_copula for multi-asset diversification and tail risk.",
+                ),
+            );
+        } else {
             j = j.with("dependence_model", Json::string(self.dependence_model.as_str()));
         }
         if !self.position_contributions.is_empty() {

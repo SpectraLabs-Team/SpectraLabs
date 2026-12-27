@@ -1201,7 +1201,9 @@ function CommodityAnalysesSection({
           <button
             key={t.id}
             type="button"
-            onClick={() => setCat(t.id as any)}
+            onClick={() =>
+              setCat(t.id as 'all' | 'precious_metals' | 'energy' | 'industrial_metals' | 'agriculture')
+            }
             className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
               cat === t.id ? 'bg-accent text-white shadow-sm' : 'bg-panel/40 text-ink/70 hover:bg-panel'
             }`}

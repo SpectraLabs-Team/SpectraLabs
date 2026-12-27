@@ -780,7 +780,11 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                 <label className="text-[11px] font-mono uppercase tracking-wider text-ink/55">Target Universe</label>
                 <select
                   value={universeScope}
-                  onChange={(e) => setUniverseScope(e.target.value as any)}
+                  onChange={(e) =>
+                    setUniverseScope(
+                      e.target.value as 'all' | 'watchlist' | 'stocks' | 'india' | 'crypto' | 'etfs',
+                    )
+                  }
                   className="w-full rounded-xl border border-ink/10 bg-canvas/70 px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-cyan-500"
                 >
                   <option value="all">All Market Symbols</option>
@@ -876,7 +880,18 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                     <label className="text-[10px] text-ink/60">Moving Average Condition</label>
                     <select
                       value={smaFilter}
-                      onChange={(e) => setSmaFilter(e.target.value as any)}
+                      onChange={(e) =>
+                        setSmaFilter(
+                          e.target.value as
+                            | 'none'
+                            | 'above20'
+                            | 'below20'
+                            | 'above50'
+                            | 'below50'
+                            | 'above200'
+                            | 'below200',
+                        )
+                      }
                       className="w-full rounded-lg border border-ink/10 bg-canvas/60 px-2.5 py-1 text-xs"
                     >
                       <option value="none">No SMA Filter</option>
@@ -894,7 +909,9 @@ export function ScreenerLab({ onNavigateTab }: ScreenerLabProps) {
                     <label className="text-[10px] text-ink/60">Breakout & Range</label>
                     <select
                       value={highLowFilter}
-                      onChange={(e) => setHighLowFilter(e.target.value as any)}
+                      onChange={(e) =>
+                        setHighLowFilter(e.target.value as 'none' | 'newHigh' | 'newLow')
+                      }
                       className="w-full rounded-lg border border-ink/10 bg-canvas/60 px-2.5 py-1 text-xs"
                     >
                       <option value="none">Standard Range</option>

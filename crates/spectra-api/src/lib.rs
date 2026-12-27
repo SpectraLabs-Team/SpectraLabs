@@ -78,6 +78,7 @@ pub mod notify;
 pub mod observability;
 pub mod openapi;
 pub mod optimization_api;
+mod optimization_sensitivity;
 pub mod outbound;
 pub mod paper_api;
 pub(crate) mod pdf;

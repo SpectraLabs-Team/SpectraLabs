@@ -42,7 +42,9 @@ function writeCache(u: AuthUser | null) {
   try {
     if (u) sessionStorage.setItem(CACHE_KEY, JSON.stringify(u));
     else sessionStorage.removeItem(CACHE_KEY);
-  } catch {}
+  } catch {
+    // sessionStorage unavailable (private browsing / quota); ignore cache write failure.
+  }
 }
 
 function readCache(): AuthUser | null {
@@ -59,7 +61,9 @@ function broadcast(type: 'login' | 'logout') {
   try {
     // A unique value guarantees a `storage` event even for repeated identical actions.
     localStorage.setItem(SYNC_KEY, JSON.stringify({ type, at: Date.now(), nonce: Math.random() }));
-  } catch {}
+  } catch {
+    // localStorage unavailable (private browsing / quota); ignore cross-tab broadcast failure.
+  }
 }
 
 function clearSessionStudioSelections() {
@@ -125,7 +129,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } else {
           refresh();
         }
-      } catch {}
+      } catch {
+        // Ignore malformed cross-tab sync payload.
+      }
     };
     // Returning to a tab is another good moment to catch an expired cookie.
     const onVisible = () => document.visibilityState === 'visible' && refresh();
@@ -159,7 +165,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       else writeCache(null);
       try {
         await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
-      } catch {}
+      } catch (err) {
+        console.warn('[auth] logout request failed:', err instanceof Error ? err.message : err);
+      }
       broadcast('logout');
       if (redirectTo) window.location.replace(redirectTo);
     },

@@ -92,7 +92,9 @@ export async function POST(req: Request) {
             const parsed = JSON.parse(errText);
             if (parsed.message) errMsg = `Alpaca: ${parsed.message}`;
             else if (parsed.detail) errMsg = `Alpaca: ${parsed.detail}`;
-          } catch {}
+          } catch {
+            // Non-JSON error response body; fall back to status-based message below.
+          }
         }
         if (!errMsg) {
           if (testResp.status === 401 || testResp.status === 403) {

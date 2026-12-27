@@ -73,7 +73,9 @@ export async function clearFailedLogins(userId: string): Promise<void> {
       'UPDATE users SET failed_login_count = 0, last_failed_login_at = NULL, locked_until = NULL WHERE id = $1 AND (failed_login_count <> 0 OR locked_until IS NOT NULL)',
       [userId],
     );
-  } catch {}
+  } catch (err) {
+    console.error('[lockout] failed to clear failed logins:', err instanceof Error ? err.message : err);
+  }
 }
 
 /** Whether to send a lockout email now (rate-limited per account so an attack can't flood the inbox). */

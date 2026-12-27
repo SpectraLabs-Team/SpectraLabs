@@ -412,4 +412,35 @@ mod tests {
         assert!(p.get("nope").is_err());
         assert_eq!(p.canonical(), "fast=2.5;x=0.10000000000000001");
     }
+
+    #[test]
+    fn trial_ledger_sharpe_variance_edge_cases() {
+        let mk_trial = |id: u64, sr: f64| TrialSummary {
+            id,
+            label: "test".into(),
+            params: format!("fast={id}"),
+            result_sha256: String::new(),
+            sharpe_per_period: sr,
+            n_obs: 100,
+            objective: sr,
+        };
+
+        let mut ledger = TrialLedger::default();
+        assert_eq!(ledger.count(), 0);
+        assert_eq!(ledger.next_trial_id(), 1);
+        assert_eq!(ledger.sharpe_variance(), 0.0);
+
+        ledger.add_summary(mk_trial(1, 0.5));
+        assert_eq!(ledger.count(), 1);
+        assert_eq!(ledger.next_trial_id(), 2);
+        assert_eq!(ledger.sharpe_variance(), 0.0);
+
+        ledger.add_summary(mk_trial(2, 0.5));
+        assert_eq!(ledger.sharpe_variance(), 0.0);
+
+        let mut ledger2 = TrialLedger::default();
+        ledger2.add_summary(mk_trial(1, 1.0));
+        ledger2.add_summary(mk_trial(2, 3.0));
+        assert!((ledger2.sharpe_variance() - 2.0).abs() < 1e-12);
+    }
 }

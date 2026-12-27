@@ -94,7 +94,7 @@ export function useLiveAccountConnection() {
   const [state, setState] = useState<LiveAccountState>(DEFAULT_STATE);
 
   useEffect(() => {
-    setState(readStored());
+    queueMicrotask(() => setState(readStored()));
     const onUpdate = () => setState(readStored());
     window.addEventListener(EVENT_NAME, onUpdate);
     window.addEventListener('storage', onUpdate);

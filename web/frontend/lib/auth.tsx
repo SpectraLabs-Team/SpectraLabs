@@ -114,7 +114,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (cached) {
       queueMicrotask(() => setUser(cached));
     }
-    refresh();
+    queueMicrotask(() => {
+      refresh();
+    });
 
     // Multi-tab sync: another tab logged in or out → re-check the shared cookie.
     const onStorage = (e: StorageEvent) => {
@@ -127,7 +129,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           apply(null);
           setIsLoading(false);
         } else {
-          refresh();
+          queueMicrotask(() => {
+      refresh();
+    });
         }
       } catch {
         // Ignore malformed cross-tab sync payload.

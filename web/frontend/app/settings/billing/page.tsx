@@ -105,7 +105,9 @@ export default function BillingSettingsPage() {
   }, []);
 
   useEffect(() => {
-    fetchBillingData();
+    queueMicrotask(() => {
+      fetchBillingData();
+    });
   }, [fetchBillingData]);
 
   // Handle GSTIN change

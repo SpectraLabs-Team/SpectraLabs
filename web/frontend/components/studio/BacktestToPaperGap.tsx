@@ -159,7 +159,7 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
   }, [selectedReport]);
 
   const cumulativeGapSeries = useMemo(() => {
-    const trades = (selectedReport?.report as any)?.matched_trades;
+    const trades = (selectedReport?.report as { matched_trades?: Array<{ gap_bps?: number; symbol?: string; date?: string; backtest_price?: number; paper_price?: number; slippage_bps?: number; qty?: number; side?: string; latency_ms?: number }> } | undefined)?.matched_trades;
     if (!Array.isArray(trades) || trades.length === 0) return [];
     let cumGap = 0;
     let cumSlippageCost = 0;
@@ -717,7 +717,7 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
           )}
 
           {/* Trade-by-trade alignment table */}
-          {Array.isArray((selectedReport.report as any)?.matched_trades) && (
+          {Array.isArray((selectedReport.report as { matched_trades?: unknown[] } | undefined)?.matched_trades) && (
             <GlassCard className="overflow-hidden p-0">
               <div className="border-b border-ink/[0.06] px-5 py-3.5">
                 <h3 className="text-sm font-semibold text-ink">Matched Trade Comparisons</h3>
@@ -738,7 +738,7 @@ export function BacktestToPaperGap({ strategyId, runId, readOnly = false }: Prop
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-ink/[0.04]">
-                    {((selectedReport.report as any).matched_trades as any[]).map((t, idx) => (
+                    {(((selectedReport.report as { matched_trades?: Array<{ symbol: string; side: string; qty: number; paper_price: number; backtest_price: number; price_delta: number; pnl_gap: number }> } | undefined)?.matched_trades) ?? []).map((t, idx) => (
                       <tr key={idx} className="hover:bg-ink/[0.02]">
                         <td className="px-4 py-2 font-mono font-medium text-ink">{t.symbol}</td>
                         <td className="px-4 py-2">

@@ -1051,17 +1051,6 @@ pub(crate) async fn create_order(
         positions: positions_map,
     };
 
-    // Load kill switch
-    let kill_switch_active = match spectra_db::risk_center::get_kill_switch(&pool, ws, Some(strat_id)).await {
-        Ok(Some(ks)) => ks.active,
-        Ok(None) => match spectra_db::risk_center::get_kill_switch(&pool, ws, None).await {
-            Ok(Some(ks)) => ks.active,
-            Ok(None) => false,
-            Err(_) => true, // fail closed
-        },
-        Err(_) => true, // fail closed
-    };
-
     // Load limits. A DB error stops the order; it never falls back to default limits.
     let mut limits = match crate::risk_center_api::load_effective_limits(&pool, ws, Some(strat_id)).await {
         Ok(l) => l,

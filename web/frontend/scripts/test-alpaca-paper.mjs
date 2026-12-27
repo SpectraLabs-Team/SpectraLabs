@@ -227,8 +227,12 @@ describe('4. TradingView-Style Interactive Chart & Symbols', () => {
       labSource.includes('backfillHistoricalBars'),
       'PaperLab must backfill historical bars if live feed returns sparse bars'
     );
+    const paperTypesSource = fs.readFileSync(
+      path.resolve(root, 'components/studio/paper/paperLabTypes.ts'),
+      'utf8'
+    );
     assert.ok(
-      labSource.includes('SOL/USD'),
+      paperTypesSource.includes('SOL/USD'),
       'PaperLab must support Solana SOL/USD'
     );
     assert.ok(

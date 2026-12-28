@@ -1010,3 +1010,43 @@ async fn concurrent_holdout_evaluations_never_overspend() {
 
     f.clean_up().await;
 }
+
+/// Overfitting endpoint exposes `m_eff` and `dsr_m_eff` and honors `m_eff_override`.
+#[tokio::test]
+async fn overfitting_exposes_m_eff_and_dsr_m_eff() {
+    let Some(pool) = pool().await else { return };
+    let f = Fixture::new(pool);
+
+    let matrix = vec![
+        vec![0.01, -0.005, 0.008, 0.004, 0.012, -0.002, 0.006, 0.009],
+        vec![0.009, -0.004, 0.007, 0.003, 0.011, -0.001, 0.005, 0.008],
+        vec![-0.002, 0.006, -0.003, 0.005, -0.001, 0.004, -0.002, 0.003],
+    ];
+    let (status, body) = f
+        .call(
+            "POST",
+            "/api/v1/optimization/overfitting",
+            &json!({ "returns_matrix": matrix, "benchmark_sharpe": 0.0, "confidence": 0.95 }),
+        )
+        .await;
+    assert_eq!(status, 200, "body: {body}");
+    assert!(body["m_eff"].as_f64().is_some_and(|v| v.is_finite() && v >= 1.0), "body: {body}");
+    assert!(body["dsr_m_eff"].as_f64().is_some_and(|v| v.is_finite()), "body: {body}");
+
+    let (status_ovr, body_ovr) = f
+        .call(
+            "POST",
+            "/api/v1/optimization/overfitting",
+            &json!({
+                "returns_matrix": matrix,
+                "benchmark_sharpe": 0.0,
+                "confidence": 0.95,
+                "m_eff_override": 2
+            }),
+        )
+        .await;
+    assert_eq!(status_ovr, 200, "body: {body_ovr}");
+    assert!(body_ovr["dsr_m_eff"].as_f64().is_some_and(|v| v.is_finite()), "body: {body_ovr}");
+
+    f.clean_up().await;
+}

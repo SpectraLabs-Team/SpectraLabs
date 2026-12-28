@@ -414,11 +414,16 @@ export function ExperimentRegistry() {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 lg:px-8">
-      <header className="flex flex-wrap items-start justify-between gap-4">
+      <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-ink/[0.08] bg-white dark:bg-zinc-900 px-5 py-4 shadow-xs">
         <div>
-          <p className="font-mono text-xs uppercase tracking-[0.18em] text-accent">Research workspace</p>
-          <h1 className="mt-2 text-2xl font-semibold text-ink">Experiment registry</h1>
-          <p className="mt-1 max-w-2xl text-sm text-ink/55">Track hypotheses and backtest runs across strategies and datasets with full artifact history.</p>
+          <div className="flex items-center gap-2.5">
+            <GitFork className="h-5 w-5 text-emerald-900 dark:text-emerald-400" />
+            <h1 className="text-xl font-bold tracking-tight text-ink">Experiment Registry</h1>
+            <span className="rounded-full bg-emerald-900 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-white dark:bg-emerald-700">
+              Audit Log
+            </span>
+          </div>
+          <p className="mt-1 text-sm text-ink/60">Track hypotheses and backtest runs across strategies and datasets with full artifact history.</p>
         </div>
         <button type="button" onClick={() => void refresh()} className="btn-secondary inline-flex items-center gap-2" aria-label="Refresh registry">
           <RefreshCw className="h-4 w-4" /> Refresh
@@ -495,19 +500,19 @@ export function ExperimentRegistry() {
 
         <section className="space-y-5">
           {selectedExperiment && lineage.length > 0 && (
-            <div className="rounded-2xl border border-ink/10 bg-ink/[0.025] p-4 text-xs">
+            <div className="rounded-2xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-4 text-xs shadow-xs">
               <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-wider text-ink/50">
-                  <GitFork className="h-3.5 w-3.5 text-accent" /> Lineage Tree
+                <span className="flex items-center gap-1.5 text-xs font-semibold text-ink">
+                  <GitFork className="h-3.5 w-3.5 text-emerald-900 dark:text-emerald-400" /> Lineage Tree
                 </span>
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-[10px] text-ink/40">
-                    {lineage.length === 1 ? 'Root node' : `${lineage.length} generations (ancestors → current)`}
+                <div className="flex items-center gap-2.5">
+                  <span className="text-[11px] text-ink/50">
+                    {lineage.length === 1 ? 'Root node' : `${lineage.length} generations`}
                   </span>
                   <button
                     type="button"
                     onClick={() => forkExperiment(selectedExperiment)}
-                    className="inline-flex items-center gap-1 rounded-md border border-accent/30 bg-accent/10 px-2 py-0.5 text-[10px] font-semibold text-accent transition hover:bg-accent/20"
+                    className="inline-flex items-center gap-1 rounded-lg border border-ink/[0.12] bg-white dark:bg-zinc-800 px-2.5 py-1 text-[11px] font-medium text-ink transition hover:border-emerald-900/30 hover:text-emerald-900 dark:hover:border-emerald-500/40 dark:hover:text-emerald-400"
                     title="Branch a new child experiment from the current one"
                   >
                     <Plus className="h-3 w-3" /> Fork / Branch
@@ -528,17 +533,17 @@ export function ExperimentRegistry() {
                       {idx > 0 && <span className="text-ink/30">→</span>}
                       {isCurrent ? (
                         <div
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-accent/30 bg-accent/10 px-2.5 py-1.5 font-semibold text-accent"
+                          className="inline-flex items-center gap-2 rounded-xl border border-emerald-900/20 dark:border-emerald-500/30 bg-emerald-900/[0.06] px-3 py-1.5 font-medium text-ink"
                           title={`Current experiment: ${id}`}
                         >
-                          <span className="rounded bg-accent/20 px-1 py-0.5 font-mono text-[9px] uppercase tracking-wider text-accent">
+                          <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-900 dark:text-emerald-400">
                             Gen {genNumber}
                           </span>
-                          <span>{label}</span>
-                          <span className="font-mono text-[9.5px] text-accent/80">
-                            ({item?.run_count ?? 0} {(item?.run_count ?? 0) === 1 ? 'run' : 'runs'})
+                          <span className="font-semibold text-ink">{label}</span>
+                          <span className="text-[11px] text-ink/55">
+                            {item?.run_count ?? 0} {(item?.run_count ?? 0) === 1 ? 'run' : 'runs'}
                           </span>
-                          <span className="rounded bg-accent/20 px-1 py-0.5 text-[9px] uppercase tracking-wider text-accent">
+                          <span className="rounded-full bg-emerald-900 px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-wider text-white dark:bg-emerald-700">
                             current
                           </span>
                         </div>

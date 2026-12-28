@@ -460,6 +460,43 @@ pub fn deflated_sharpe_autocorr(
     probabilistic_sharpe_autocorr(sr, ems, returns, max_lag)
 }
 
+/// Effective number of independent trials from a square trial-return correlation matrix:
+/// `N_eff = 1 + (M - 1) * (1 - mean_offdiag_rho)`, clamped to `[1.0, M]`.
+///
+/// - When all trials are identical (`rho = 1`), returns `1.0`.
+/// - When all trials are uncorrelated (`rho = 0`), returns `M`.
+///
+/// # Errors
+/// Returns [`Error::InvalidArgument`] if the matrix is empty, non-square, or contains non-finite values.
+pub fn effective_trials_from_corr(corr: &[Vec<f64>]) -> Result<f64> {
+    let m = corr.len();
+    if m == 0 {
+        return Err(Error::InvalidArgument("correlation matrix must not be empty".into()));
+    }
+    if corr.iter().any(|row| row.len() != m) {
+        return Err(Error::InvalidArgument("correlation matrix must be square".into()));
+    }
+    if corr.iter().flat_map(|row| row.iter()).any(|v| !v.is_finite()) {
+        return Err(Error::InvalidArgument("correlation matrix entries must be finite".into()));
+    }
+    if m == 1 {
+        return Ok(1.0);
+    }
+    let mut sum = 0.0;
+    let mut count = 0usize;
+    for (i, row) in corr.iter().enumerate() {
+        for (j, &val) in row.iter().enumerate() {
+            if i != j {
+                sum += val;
+                count += 1;
+            }
+        }
+    }
+    let mean_rho = sum / (count as f64);
+    let n_eff = 1.0 + ((m - 1) as f64) * (1.0 - mean_rho);
+    Ok(n_eff.clamp(1.0, m as f64))
+}
+
 /// Observations needed for PSR(sr vs benchmark) to reach `confidence`.
 /// +inf when `sr <= benchmark`; Err when confidence is invalid or the variance term is not positive.
 ///
@@ -554,5 +591,16 @@ mod tests {
         assert!(deflated_sharpe_autocorr(&ac_returns, 10, 0.001, 5).unwrap().is_finite());
         assert!(effective_sample_size(&[0.01], 3).is_err());
         assert!(effective_sample_size(&[0.01, f64::NAN], 1).is_err());
+
+        // Effective trials from correlation matrix.
+        let id3 = vec![vec![1.0, 0.0, 0.0], vec![0.0, 1.0, 0.0], vec![0.0, 0.0, 1.0]];
+        assert!((effective_trials_from_corr(&id3).unwrap() - 3.0).abs() < 1e-12);
+        let ones3 = vec![vec![1.0, 1.0, 1.0], vec![1.0, 1.0, 1.0], vec![1.0, 1.0, 1.0]];
+        assert!((effective_trials_from_corr(&ones3).unwrap() - 1.0).abs() < 1e-12);
+        let half3 = vec![vec![1.0, 0.5, 0.5], vec![0.5, 1.0, 0.5], vec![0.5, 0.5, 1.0]];
+        assert!((effective_trials_from_corr(&half3).unwrap() - 2.0).abs() < 1e-12);
+        assert!(effective_trials_from_corr(&[]).is_err());
+        assert!(effective_trials_from_corr(&[vec![1.0, 0.0]]).is_err());
+        assert!(effective_trials_from_corr(&[vec![f64::NAN]]).is_err());
     }
 }

@@ -759,10 +759,10 @@ export function ExperimentRegistry() {
                 value={minSharpe}
                 onChange={(e) => setMinSharpe(e.target.value)}
                 placeholder="Min Sharpe"
-                className="w-24 rounded-lg border border-ink/10 bg-transparent px-2.5 py-1 text-xs text-ink placeholder:text-ink/40 focus:border-accent/50 focus:outline-none"
+                className="w-28 rounded-lg border border-ink/10 bg-transparent px-2.5 py-1 text-xs text-ink placeholder:text-ink/40 focus:border-accent/50 focus:outline-none"
               />
 
-              <label className="flex items-center gap-1.5 text-xs text-ink/70 cursor-pointer select-none">
+              <label className="flex shrink-0 whitespace-nowrap items-center gap-1.5 text-xs text-ink/70 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={onlyProfitable}
@@ -774,7 +774,7 @@ export function ExperimentRegistry() {
             </div>
 
             <div className="mt-3 overflow-x-auto">
-              <table className="w-full min-w-[760px] text-left text-xs">
+              <table className="w-full min-w-[560px] text-left text-xs">
                 <thead className="border-b border-ink/10 text-ink/45"><tr>
                   <th className="py-2 pl-2 pr-2 w-8 text-center">
                     <span className="sr-only">Compare</span>

@@ -1862,6 +1862,11 @@ async fn run_sweep_job(ctx: Arc<Ctx>, job: Job, permit: tokio::sync::OwnedSemaph
                     ret_vol,
                 )
                 .await;
+                if let Err(err) =
+                    optimization::update_sweep_checkpoint(&ctx.pool, sweep_id, (idx + 1) as i32).await
+                {
+                    tracing::warn!(%sweep_id, trial = idx + 1, error = %err, "failed to update sweep checkpoint");
+                }
 
                 // Also record as a child run in runs table (Task 2)
                 let run_id = spectra_db::new_id();

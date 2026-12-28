@@ -474,18 +474,18 @@ export function ExperimentRegistry() {
                   type="button"
                   onClick={() => selectExperiment(item.id)}
                   aria-pressed={selected === item.id}
-                  className={`w-full rounded-xl border p-3 text-left transition ${selected === item.id ? 'border-emerald-900/40 dark:border-emerald-500/40 bg-emerald-50 dark:bg-emerald-950/40' : 'border-ink/[0.08] hover:border-ink/20'}`}
+                  className={`w-full rounded-xl border p-3 text-left transition ${selected === item.id ? 'border-ink/[0.08] border-l-4 border-l-emerald-900 dark:border-l-emerald-500 bg-white dark:bg-zinc-900 shadow-xs' : 'border-ink/[0.08] bg-white dark:bg-zinc-900 hover:border-ink/20'}`}
                 >
-                  <span className="flex items-baseline justify-between gap-2">
-                    <span className="font-medium text-ink">{item.name}</span>
-                    <span className="shrink-0 font-mono text-[10px] text-ink/45" title={`${item.succeeded_count} succeeded`}>{item.run_count} {item.run_count === 1 ? 'run' : 'runs'}</span>
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-ink">{item.name}</span>
+                    <span className="shrink-0 rounded-full bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 font-mono text-[10px] text-ink/55" title={`${item.succeeded_count} succeeded`}>{item.run_count} {item.run_count === 1 ? 'run' : 'runs'}</span>
                   </span>
-                  <span className="mt-1 block line-clamp-2 text-xs text-ink/50">{item.hypothesis || 'No hypothesis added.'}</span>
-                  <span className="mt-2 flex items-center justify-between gap-1">
+                  <span className="mt-1 block line-clamp-2 text-xs text-ink/55">{item.hypothesis || 'No hypothesis added.'}</span>
+                  <span className="mt-2.5 flex items-center justify-between gap-1">
                     <span className="flex flex-wrap gap-1">{item.tags.map((tag) => <span key={tag} className="rounded-full bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 font-mono text-[10px] text-ink/55">{tag}</span>)}</span>
                     <span
                       onClick={(e) => { e.stopPropagation(); forkExperiment(item); }}
-                      className="rounded px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-900/80 dark:text-emerald-400/80 hover:bg-emerald-50 dark:bg-emerald-950/50 hover:text-emerald-900 dark:hover:text-emerald-400 cursor-pointer"
+                      className="rounded-lg border border-ink/[0.12] bg-white dark:bg-zinc-800 px-2 py-0.5 text-[10.5px] font-medium text-ink transition hover:border-emerald-900/30 hover:text-emerald-900 dark:hover:border-emerald-500/40 dark:hover:text-emerald-400 cursor-pointer"
                       title="Fork / branch a child experiment from this"
                     >
                       + Branch
@@ -533,13 +533,14 @@ export function ExperimentRegistry() {
                       {idx > 0 && <span className="text-ink/30">→</span>}
                       {isCurrent ? (
                         <div
-                          className="inline-flex items-center gap-2 rounded-xl border border-emerald-900/20 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-1.5 font-medium text-ink"
+                          className="inline-flex items-center gap-2 rounded-xl border border-emerald-900/25 dark:border-emerald-500/30 bg-white dark:bg-zinc-900 px-3 py-1.5 font-medium text-ink shadow-xs"
                           title={`Current experiment: ${id}`}
                         >
                           <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-900 dark:text-emerald-400">
                             Gen {genNumber}
                           </span>
                           <span className="font-semibold text-ink">{label}</span>
+                          <span className="text-ink/25">·</span>
                           <span className="text-[11px] text-ink/55">
                             {item?.run_count ?? 0} {(item?.run_count ?? 0) === 1 ? 'run' : 'runs'}
                           </span>

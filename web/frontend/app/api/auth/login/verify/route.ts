@@ -76,7 +76,7 @@ async function verifyWithAuthenticator(req: Request, email: string, code: string
   if (!second.ok) {
     await audit({ action: 'auth.login.failure', outcome: 'failure', actor: record, details: { reason: 'wrong_code', step: 'authenticator' } }, meta);
     await noteSpike('failed_login');
-    return NextResponse.json({ ok: false, error: 'That code doesnâ€™t match. Use the newest code from your app, or a recovery code.' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'That code doesn’t match. Use the newest code from your app, or a recovery code.' }, { status: 400 });
   }
   if (!(await consumeMfaChallenge(email, challenge))) {
     return NextResponse.json({ ok: false, error: 'This sign-in has expired. Please log in again.' }, { status: 400 });

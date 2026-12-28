@@ -19,11 +19,10 @@ const ghostBtn =
 const primaryBtn =
   'inline-flex items-center gap-1.5 rounded-full bg-[#111115] px-4 py-2 text-sm font-semibold text-[#F4F0E8] transition hover:bg-[#8B6F3D] active:scale-[0.98] dark:bg-[#F4F0E8] dark:text-[#09090C] dark:hover:bg-[#C8A96E]';
 
-/** "Launch Quant Studio": straight to /studio when signed in, otherwise opens Sign Up. */
+/** "Launch Quant Studio": opens /studio directly (guest/demo mode supported). */
 export function useLaunchStudio() {
   const router = useRouter();
-  const { isAuthenticated, openAuthModal } = useAuth();
-  return () => (isAuthenticated ? router.push('/studio') : openAuthModal('signup'));
+  return () => router.push('/studio');
 }
 
 /** Signed-in identity: display name + role badge. Opens the Account page (profile, password, 2FA). */
@@ -118,9 +117,9 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
               <button type="button" onClick={() => openAuthModal('login')} className={ghostBtn}>
                 Log In
               </button>
-              <button type="button" onClick={() => openAuthModal('signup')} className={primaryBtn}>
-                Get Started
-              </button>
+              <Link href="/studio" className={primaryBtn}>
+                Quant Studio <ArrowRight className="h-4 w-4" />
+              </Link>
             </div>
           )}
 
@@ -169,9 +168,9 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
             </div>
           ) : (
             <div className="mt-4 grid gap-2">
-              <button type="button" onClick={() => { close(); openAuthModal('signup'); }} className={cn(primaryBtn, 'justify-center py-3')}>
-                Get Started
-              </button>
+              <Link href="/studio" onClick={close} className={cn(primaryBtn, 'justify-center py-3')}>
+                Quant Studio <ArrowRight className="h-4 w-4" />
+              </Link>
               <button type="button" onClick={() => { close(); openAuthModal('login'); }} className="rounded-xl border border-slate-300 py-2.5 text-sm font-semibold text-slate-700 dark:border-white/15 dark:text-slate-200">
                 Log In
               </button>

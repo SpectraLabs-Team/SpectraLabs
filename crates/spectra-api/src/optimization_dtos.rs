@@ -64,6 +64,8 @@ pub struct ComputeOverfittingRequest {
     pub benchmark_sharpe: Option<f64>,
     #[serde(default = "default_confidence")]
     pub confidence: f64,
+    #[serde(default)]
+    pub m_eff_override: Option<usize>,
 }
 
 fn default_confidence() -> f64 {
@@ -93,6 +95,8 @@ pub struct OverfittingResponse {
     pub n_eff: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub m_eff: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dsr_m_eff: Option<f64>,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]

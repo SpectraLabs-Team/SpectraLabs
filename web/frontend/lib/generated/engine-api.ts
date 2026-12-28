@@ -3345,6 +3345,7 @@ export interface components {
             benchmark_sharpe?: number | null;
             /** Format: double */
             confidence?: number;
+            m_eff_override?: number | null;
             returns_matrix: number[][];
         };
         /** @description A corporate action item in an upload or creation request. */
@@ -5015,6 +5016,8 @@ export interface components {
             /** Format: double */
             dsr_autocorr?: number | null;
             dsr_defined: boolean;
+            /** Format: double */
+            dsr_m_eff?: number | null;
             /** Format: double */
             expected_max_sharpe: number;
             /** Format: double */

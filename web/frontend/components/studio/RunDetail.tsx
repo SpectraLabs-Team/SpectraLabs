@@ -97,12 +97,14 @@ export function RunDetail({ runId, experimentName, onClose, onChanged }: {
   };
 
   return (
-    <div className="rounded-2xl border border-accent/25 bg-accent/[0.04] p-5" aria-label="Run details">
+    <div className="rounded-2xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-5 shadow-xs" aria-label="Run details">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-accent">Run</p>
-          <h2 className="mt-1 truncate font-mono text-sm text-ink" title={runId}>{runId}</h2>
-          <p className="mt-0.5 text-xs text-ink/50">{experimentName}</p>
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-900 dark:text-emerald-400">Run Details</p>
+          <h2 className="mt-1 truncate text-base font-semibold text-ink" title={runId}>
+            {run ? `${run.strategy} · ${runId.slice(0, 8)}` : `Run ${runId.slice(0, 8)}`}
+          </h2>
+          <p className="mt-0.5 text-xs text-ink/55">{experimentName} · <span className="font-mono text-ink/40">{runId.slice(0, 12)}</span></p>
         </div>
         <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-ink/50 hover:bg-ink/5 hover:text-ink" aria-label="Close run details">
           <X className="h-4 w-4" />

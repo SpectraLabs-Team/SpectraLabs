@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { X } from 'lucide-react';
 import type { Run } from '../ExperimentRegistry';
 
@@ -14,6 +15,14 @@ export function RunComparisonModal({
   onClose: () => void;
   onReproduce: (run: Run) => void;
 }) {
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
   if (compareRuns.length !== 2) return null;
 
   return (

@@ -118,6 +118,9 @@ pub fn generate_validation_csv(
     csv.push_str(
         "# PSR assumption: serially independent returns, normal distribution, and independent trials\n",
     );
+    csv.push_str(
+        "# Effective Trials (M_eff) / Sample Size (N_eff): computed on /api/v1/optimization/overfitting\n",
+    );
     csv.push_str(&format!(
         "# Minimum Track Record Length (MinTRL): {}\n",
         sweep.min_trl.map_or("-".to_string(), |v| format!("{v:.2}"))

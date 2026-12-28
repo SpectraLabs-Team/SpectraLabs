@@ -224,7 +224,7 @@ describe('Metric registry', () => {
       for (const id of ids) assert.ok((used.get(f) ?? []).includes(id), `${f}: no ⓘ for ${id}`);
     };
     has('components/studio/BenchmarkLab.tsx', ['latency_p50', 'parallel_speedup', 'paths_per_second']);
-    has('components/studio/OptimizationLab.tsx', ['psr', 'dsr', 'expected_max_sharpe', 'sharpe_variance', 'num_trials']);
+    has('components/studio/optimization/OverfittingResultsPanel.tsx', ['psr', 'dsr', 'expected_max_sharpe', 'sharpe_variance', 'num_trials']);
     has('components/studio/BacktestToPaperGap.tsx', ['slippage', 'timing_latency', 'slippage_drift', 'pnl_gap']);
     has('components/studio/RiskCenter.tsx', ['gross_exposure', 'net_exposure']);
     // Every registry metric is shown somewhere with its ⓘ.

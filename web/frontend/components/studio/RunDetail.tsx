@@ -85,6 +85,14 @@ export function RunDetail({ runId, experimentName, onClose, onChanged }: {
     return () => cancelAnimationFrame(id);
   }, [load]);
 
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
   const addNote = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!note.trim()) return;

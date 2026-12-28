@@ -12,6 +12,7 @@ export interface OptimizationSweep {
   objective: string;
   param_grid: Record<string, unknown>;
   trial_count: number;
+  last_completed_trial_index?: number | null;
   best_trial_num?: number | null;
   best_params?: Record<string, unknown>;
   best_metrics?: Record<string, unknown>;

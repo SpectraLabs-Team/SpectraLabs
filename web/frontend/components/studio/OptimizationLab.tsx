@@ -566,6 +566,11 @@ export function OptimizationLab() {
                 <div className="flex items-center justify-between">
                   <div className="text-xs text-ink/60">
                     Sweep status: <span className="font-semibold text-ink">{selectedSweepDetail.sweep.status}</span> · Method: <span className="font-mono text-ink">{selectedSweepDetail.sweep.method}</span> · Trials: <span className="font-bold text-ink">{selectedSweepDetail.sweep.trial_count}</span> · Child runs: <span className="font-bold text-emerald-900 dark:text-emerald-400">{selectedSweepDetail.child_runs?.length ?? selectedSweepDetail.trials.length}</span>
+                    {(selectedSweepDetail.sweep.last_completed_trial_index ?? 0) > 0 && (
+                      <span className="ml-2 inline-flex shrink-0 items-center rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300">
+                        Resumed from trial #{selectedSweepDetail.sweep.last_completed_trial_index}
+                      </span>
+                    )}
                     {selectedSweepDetail.sweep.best_params && (
                       <button
                         type="button"

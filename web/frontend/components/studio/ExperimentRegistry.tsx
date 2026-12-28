@@ -474,7 +474,7 @@ export function ExperimentRegistry() {
                   type="button"
                   onClick={() => selectExperiment(item.id)}
                   aria-pressed={selected === item.id}
-                  className={`w-full rounded-xl border p-3 text-left transition ${selected === item.id ? 'border-emerald-900/40 dark:border-emerald-500/40 bg-emerald-900/[0.06]' : 'border-ink/[0.08] hover:border-ink/20'}`}
+                  className={`w-full rounded-xl border p-3 text-left transition ${selected === item.id ? 'border-emerald-900/40 dark:border-emerald-500/40 bg-emerald-50 dark:bg-emerald-950/40' : 'border-ink/[0.08] hover:border-ink/20'}`}
                 >
                   <span className="flex items-baseline justify-between gap-2">
                     <span className="font-medium text-ink">{item.name}</span>
@@ -482,10 +482,10 @@ export function ExperimentRegistry() {
                   </span>
                   <span className="mt-1 block line-clamp-2 text-xs text-ink/50">{item.hypothesis || 'No hypothesis added.'}</span>
                   <span className="mt-2 flex items-center justify-between gap-1">
-                    <span className="flex flex-wrap gap-1">{item.tags.map((tag) => <span key={tag} className="rounded-full bg-ink/5 px-2 py-0.5 font-mono text-[10px] text-ink/55">{tag}</span>)}</span>
+                    <span className="flex flex-wrap gap-1">{item.tags.map((tag) => <span key={tag} className="rounded-full bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 font-mono text-[10px] text-ink/55">{tag}</span>)}</span>
                     <span
                       onClick={(e) => { e.stopPropagation(); forkExperiment(item); }}
-                      className="rounded px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-900/80 dark:text-emerald-400/80 hover:bg-emerald-900/[0.08] hover:text-emerald-900 dark:hover:text-emerald-400 cursor-pointer"
+                      className="rounded px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-900/80 dark:text-emerald-400/80 hover:bg-emerald-50 dark:bg-emerald-950/50 hover:text-emerald-900 dark:hover:text-emerald-400 cursor-pointer"
                       title="Fork / branch a child experiment from this"
                     >
                       + Branch
@@ -533,7 +533,7 @@ export function ExperimentRegistry() {
                       {idx > 0 && <span className="text-ink/30">→</span>}
                       {isCurrent ? (
                         <div
-                          className="inline-flex items-center gap-2 rounded-xl border border-emerald-900/20 dark:border-emerald-500/30 bg-emerald-900/[0.06] px-3 py-1.5 font-medium text-ink"
+                          className="inline-flex items-center gap-2 rounded-xl border border-emerald-900/20 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-1.5 font-medium text-ink"
                           title={`Current experiment: ${id}`}
                         >
                           <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-900 dark:text-emerald-400">
@@ -551,10 +551,10 @@ export function ExperimentRegistry() {
                         <button
                           type="button"
                           onClick={() => selectExperiment(id)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-ink/[0.08] bg-ink/[0.03] px-2.5 py-1.5 text-ink/75 transition hover:border-ink/20 hover:bg-ink/[0.06] hover:text-ink"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-ink/[0.08] bg-zinc-50 dark:bg-zinc-800/60 px-2.5 py-1.5 text-ink/75 transition hover:border-ink/20 hover:bg-zinc-100 dark:bg-zinc-800 hover:text-ink"
                           title={`Navigate to ancestor: ${id}`}
                         >
-                          <span className="rounded bg-ink/5 px-1 py-0.5 font-mono text-[9px] text-ink/45">
+                          <span className="rounded bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 font-mono text-[9px] text-ink/45">
                             {isRoot ? 'Root' : `Gen ${genNumber}`}
                           </span>
                           <span>{label}</span>
@@ -580,7 +580,7 @@ export function ExperimentRegistry() {
                         key={child.id}
                         type="button"
                         onClick={() => selectExperiment(child.id)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-ink/[0.08] bg-ink/[0.03] px-2.5 py-1 text-ink/75 transition hover:border-emerald-900/30 dark:hover:border-emerald-500/30 hover:bg-emerald-900/[0.06] hover:text-emerald-900 dark:hover:text-emerald-400"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-ink/[0.08] bg-zinc-50 dark:bg-zinc-800/60 px-2.5 py-1 text-ink/75 transition hover:border-emerald-900/30 dark:hover:border-emerald-500/30 hover:bg-emerald-50 dark:bg-emerald-950/40 hover:text-emerald-900 dark:hover:text-emerald-400"
                         title={`Navigate to child branch: ${child.name}`}
                       >
                         <span className="font-medium">{child.name}</span>
@@ -695,7 +695,7 @@ export function ExperimentRegistry() {
                   )}
                 </h2>
                 {compareIds.length > 0 && (
-                  <span className="rounded-full bg-emerald-900/[0.08] px-2 py-0.5 font-mono text-[11px] text-emerald-900 dark:text-emerald-400 font-semibold">
+                  <span className="rounded-full bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 font-mono text-[11px] text-emerald-900 dark:text-emerald-400 font-semibold">
                     {compareIds.length}/2 selected
                   </span>
                 )}
@@ -717,8 +717,8 @@ export function ExperimentRegistry() {
                   onClick={() => setMyRunsOnly((prev) => !prev)}
                   className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
                     myRunsOnly
-                      ? 'border-emerald-900/40 dark:border-emerald-500/40 bg-emerald-900/[0.08] text-emerald-900 dark:text-emerald-400'
-                      : 'border-ink/10 bg-ink/[0.03] text-ink/70 hover:bg-ink/[0.06]'
+                      ? 'border-emerald-900/40 dark:border-emerald-500/40 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-400'
+                      : 'border-ink/10 bg-zinc-50 dark:bg-zinc-800/60 text-ink/70 hover:bg-zinc-100 dark:bg-zinc-800'
                   }`}
                   aria-pressed={myRunsOnly}
                 >
@@ -802,7 +802,7 @@ export function ExperimentRegistry() {
                     const isComparing = compareIds.includes(run.id);
                     return (
                       <tr key={run.id} onClick={() => selectRun(run.id)} aria-selected={openRun === run.id}
-                        className={`cursor-pointer transition hover:bg-ink/[0.03] ${openRun === run.id ? 'bg-emerald-900/[0.06]' : ''}`}>
+                        className={`cursor-pointer transition hover:bg-zinc-50 dark:bg-zinc-800/60 ${openRun === run.id ? 'bg-emerald-50 dark:bg-emerald-950/40' : ''}`}>
                         <td className="py-3 pl-2 pr-2 text-center" onClick={(e) => e.stopPropagation()}>
                           <input
                             type="checkbox"
@@ -843,7 +843,7 @@ export function ExperimentRegistry() {
                                 event.stopPropagation();
                                 reproduceRun(run);
                               }}
-                              className="rounded border border-emerald-900/30 dark:border-emerald-500/30 bg-emerald-900/[0.06] px-2 py-0.5 text-[11px] font-semibold text-emerald-900 dark:text-emerald-400 transition hover:bg-emerald-900/15 dark:hover:bg-emerald-500/20"
+                              className="rounded border border-emerald-900/30 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 text-[11px] font-semibold text-emerald-900 dark:text-emerald-400 transition hover:bg-emerald-900/15 dark:hover:bg-emerald-500/20"
                               title="Fork parameters and reproduce run"
                             >
                               Fork &amp; Run
@@ -905,7 +905,7 @@ export function ExperimentRegistry() {
                   <button
                     type="button"
                     onClick={() => setShowCompareModal(false)}
-                    className="rounded-lg p-1.5 text-ink/40 hover:bg-ink/5 hover:text-ink"
+                    className="rounded-lg p-1.5 text-ink/40 hover:bg-zinc-100 dark:bg-zinc-800 hover:text-ink"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -921,7 +921,7 @@ export function ExperimentRegistry() {
                       <div key={r.id} className="rounded-xl border border-ink/10 bg-ink/[0.02] p-4 text-xs space-y-3">
                         <div className="flex items-center justify-between">
                           <span className="font-mono font-semibold text-emerald-900 dark:text-emerald-400">Run {idx + 1}</span>
-                          <span className="rounded bg-ink/5 px-2 py-0.5 font-mono text-[10px] text-ink/60">{r.id.slice(0, 12)}</span>
+                          <span className="rounded bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 font-mono text-[10px] text-ink/60">{r.id.slice(0, 12)}</span>
                         </div>
 
                         <div className="space-y-1.5 border-t border-ink/10 pt-2 font-mono text-[11px]">
@@ -973,7 +973,7 @@ export function ExperimentRegistry() {
                             setShowCompareModal(false);
                             reproduceRun(r);
                           }}
-                          className="w-full mt-2 rounded-lg bg-emerald-900/[0.08] hover:bg-emerald-900/15 dark:hover:bg-emerald-500/20 text-emerald-900 dark:text-emerald-400 font-semibold py-1.5 text-xs transition"
+                          className="w-full mt-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-900/15 dark:hover:bg-emerald-500/20 text-emerald-900 dark:text-emerald-400 font-semibold py-1.5 text-xs transition"
                         >
                           Fork &amp; Reproduce Run {idx + 1}
                         </button>
@@ -986,7 +986,7 @@ export function ExperimentRegistry() {
                   <button
                     type="button"
                     onClick={() => setShowCompareModal(false)}
-                    className="rounded-lg border border-ink/15 px-4 py-1.5 text-xs font-medium text-ink/70 hover:bg-ink/5"
+                    className="rounded-lg border border-ink/15 px-4 py-1.5 text-xs font-medium text-ink/70 hover:bg-zinc-100 dark:bg-zinc-800"
                   >
                     Close Comparison
                   </button>

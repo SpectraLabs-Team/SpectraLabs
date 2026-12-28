@@ -6,6 +6,8 @@
 
 #[cfg(feature = "postgres")]
 pub mod pg;
+#[cfg(feature = "postgres")]
+mod pg_validate;
 pub mod registry;
 pub mod vault;
 #[cfg(feature = "postgres")]

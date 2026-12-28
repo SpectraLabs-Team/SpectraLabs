@@ -322,10 +322,16 @@ export function OptimizationLab() {
     <div className="space-y-6 pb-10">
       <RiskDisclaimerBanner id="backtest_hypothetical" />
       {/* Top Header */}
-      <div className="flex flex-col gap-3 border-b border-ink/[0.08] pb-4">
+      <div className="flex flex-col gap-3 rounded-2xl border border-ink/[0.08] bg-white dark:bg-zinc-900 px-5 py-4 shadow-xs">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-ink">Optimization & Statistical Validation Lab</h1>
-          <p className="text-sm text-ink/60">
+          <div className="flex items-center gap-2.5">
+            <Sliders className="h-5 w-5 text-emerald-900 dark:text-emerald-400" />
+            <h1 className="text-xl font-bold tracking-tight text-ink">Optimization & Statistical Validation Lab</h1>
+            <span className="rounded-full bg-emerald-900 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-white dark:bg-emerald-700">
+              Validation Lab
+            </span>
+          </div>
+          <p className="mt-1 text-sm text-ink/60">
             Multi-parameter sweeps, walk-forward out-of-sample efficiency, and Bailey &amp; López de Prado overfitting defense.
           </p>
         </div>

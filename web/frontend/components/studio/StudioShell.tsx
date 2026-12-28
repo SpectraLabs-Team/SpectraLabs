@@ -539,7 +539,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
             </button>
             <ThemeToggle className="hidden md:flex" />
             <HelpMenu tab={tab} />
-            {user ? (
+            {user && user.email !== 'guest@mathvest.local' ? (
             <div className="relative">
               <button
                 type="button"

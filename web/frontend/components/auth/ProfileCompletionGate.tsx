@@ -14,6 +14,12 @@ export function ProfileCompletionGate({ onComplete }: { onComplete?: () => void 
 
   useEffect(() => {
     if (isLoading || !user) { setLoading(false); return; }
+    if (user.email === 'guest@mathvest.local') {
+      setDone(true);
+      onComplete?.();
+      setLoading(false);
+      return;
+    }
     let active = true;
     fetch('/api/auth/profile-completion', { cache: 'no-store' }).then((r) => r.json()).then((data) => {
       if (!active) return;

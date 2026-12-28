@@ -2203,6 +2203,7 @@ const ROUTE_RULES = {
   'auth/account PATCH': 'user',
   'auth/account DELETE': 'user',
   'auth/forgot POST': 'public',
+  'auth/guest POST': 'public',
   'auth/login POST': 'public',
   'auth/login/verify POST': 'public',
   'auth/logout POST': 'session',
@@ -2264,8 +2265,6 @@ const ROUTE_RULES = {
   'workspaces/[id]/layout PUT': 'editor@url',
   'v1/alerts/unsubscribe GET': 'public',
   'v1/alerts/unsubscribe POST': 'public',
-  'auth/google/pending GET': 'public', // reads short-lived HttpOnly 2FA pointer cookie; never creates a session
-  'auth/google/pending DELETE': 'public', // clears short-lived HttpOnly 2FA pointer cookie
   'ai/ask POST': 'user',
   'ai/sensitivity POST': 'user',
 };

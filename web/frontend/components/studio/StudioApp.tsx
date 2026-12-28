@@ -1,8 +1,9 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
+import { useAuth } from '@/lib/auth';
 import { AlphaWorkbench } from './AlphaWorkbench';
 import { BacktestLab } from './BacktestLab';
 import { BenchmarkLab } from './BenchmarkLab';
@@ -31,6 +32,9 @@ import { ProfileCompletionGate } from '@/components/auth/ProfileCompletionGate';
 const TAB_IDS = TABS.map((t) => t.id);
 
 export function StudioApp() {
+  const { user, isLoading, login } = useAuth();
+  const guestStarted = useRef(false);
+  const [guestFailed, setGuestFailed] = useState(false);
   const [profileComplete, setProfileComplete] = useState(false);
   const markProfileComplete = useCallback(() => setProfileComplete(true), []);
   const params = useSearchParams();
@@ -39,8 +43,31 @@ export function StudioApp() {
   const raw = params.get('tab');
   const tab: StudioTab = TABS.some((t) => t.id === raw) ? (raw as StudioTab) : 'overview';
 
+  useEffect(() => {
+    if (isLoading || user || guestStarted.current) return;
+    guestStarted.current = true;
+    fetch('/api/auth/guest', { method: 'POST', credentials: 'same-origin' })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.ok && data?.user) login(data.user);
+        else setGuestFailed(true);
+      })
+      .catch(() => setGuestFailed(true));
+  }, [isLoading, user, login]);
+
   const setTab = useCallback((t: StudioTab) => router.replace(`${pathname}?tab=${t}`, { scroll: false }), [router, pathname]);
   const selectRun = useCallback((runId: string) => router.replace(`${pathname}?tab=backtests&run=${encodeURIComponent(runId)}`, { scroll: false }), [router, pathname]);
+
+  if (!user && !guestFailed) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-canvas px-6 text-center">
+        <div>
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink/50">Quant Studio</p>
+          <p className="mt-2 text-sm text-ink/75">Opening workspace…</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>

@@ -1560,7 +1560,7 @@ fn row_to_run(row: &sqlx::postgres::PgRow) -> Result<RunInfo, PgRegistryError> {
     let metrics = if metrics_text == "{}" {
         Metrics::default()
     } else {
-        metrics_from_json(&Json::parse(&metrics_text).map_err(PgRegistryError::Registry)?)?
+        Json::parse(&metrics_text).and_then(|j| metrics_from_json(&j)).unwrap_or_default()
     };
     let params = params_from_json(&Json::parse(&params_text).map_err(PgRegistryError::Registry)?)?;
     let config = Json::parse(&config_text).map_err(PgRegistryError::Registry)?;

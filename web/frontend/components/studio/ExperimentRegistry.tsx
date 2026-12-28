@@ -20,10 +20,12 @@ import {
 } from 'lucide-react';
 import { RunDetail } from './RunDetail';
 import { LiveMarketRangePicker } from './LiveMarketRangePicker';
+import { LineageTreeCard } from './registry/LineageTreeCard';
+import { RunComparisonModal } from './registry/RunComparisonModal';
 import { ApiError, request } from '@/lib/api';
 import { cancelJob, waitForJob, type Job } from '@/lib/jobs';
 
-type Experiment = {
+export type Experiment = {
   id: string;
   name: string;
   hypothesis: string;
@@ -507,100 +509,15 @@ export function ExperimentRegistry() {
 
         <section className="space-y-5">
           {selectedExperiment && lineage.length > 0 && (
-            <div className="rounded-2xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-4 text-xs shadow-xs">
-              <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 text-xs font-semibold text-ink">
-                  <GitFork className="h-3.5 w-3.5 text-emerald-900 dark:text-emerald-400" /> Lineage Tree
-                </span>
-                <div className="flex items-center gap-2.5">
-                  <span className="text-[11px] text-ink/50">
-                    {lineage.length === 1 ? 'Root node' : `${lineage.length} generations`}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => forkExperiment(selectedExperiment)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-ink/[0.12] bg-white dark:bg-zinc-800 px-2.5 py-1 text-[11px] font-medium text-ink transition hover:border-emerald-900/30 hover:text-emerald-900 dark:hover:border-emerald-500/40 dark:hover:text-emerald-400"
-                    title="Branch a new child experiment from the current one"
-                  >
-                    <Plus className="h-3 w-3" /> Fork / Branch
-                  </button>
-                </div>
-              </div>
-
-              {/* Ancestor generation pipeline */}
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                {lineage.map((id, idx) => {
-                  const item = items.find((e) => e.id === id);
-                  const label = item ? item.name : id.slice(0, 8);
-                  const isCurrent = id === selected;
-                  const isRoot = idx === 0;
-                  const genNumber = idx + 1;
-                  return (
-                    <div key={id} className="flex items-center gap-2">
-                      {idx > 0 && <span className="text-ink/30">→</span>}
-                      {isCurrent ? (
-                        <div
-                          className="inline-flex items-center gap-2 rounded-xl border border-emerald-900/25 dark:border-emerald-500/30 bg-white dark:bg-zinc-900 px-3 py-1.5 font-medium text-ink shadow-xs"
-                          title={`Current experiment: ${id}`}
-                        >
-                          <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-900 dark:text-emerald-400">
-                            Gen {genNumber}
-                          </span>
-                          <span className="font-semibold text-ink">{label}</span>
-                          <span className="text-ink/25">·</span>
-                          <span className="text-[11px] text-ink/55">
-                            {item?.run_count ?? 0} {(item?.run_count ?? 0) === 1 ? 'run' : 'runs'}
-                          </span>
-                          <span className="rounded-full bg-emerald-900 px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-wider text-white dark:bg-emerald-700">
-                            current
-                          </span>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => selectExperiment(id)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-ink/[0.08] bg-zinc-50 dark:bg-zinc-800/60 px-2.5 py-1.5 text-ink/75 transition hover:border-ink/20 hover:bg-zinc-100 dark:bg-zinc-800 hover:text-ink"
-                          title={`Navigate to ancestor: ${id}`}
-                        >
-                          <span className="rounded bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 font-mono text-[9px] text-ink/45">
-                            {isRoot ? 'Root' : `Gen ${genNumber}`}
-                          </span>
-                          <span>{label}</span>
-                          <span className="font-mono text-[9.5px] text-ink/40">
-                            ({item?.run_count ?? 0})
-                          </span>
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Child branch derivations if any exist */}
-              {childExperiments.length > 0 && (
-                <div className="mt-3 pt-3 border-t border-ink/10">
-                  <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-ink/45">
-                    <span className="text-emerald-900 dark:text-emerald-400">↳</span> Child branches ({childExperiments.length})
-                  </div>
-                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                    {childExperiments.map((child) => (
-                      <button
-                        key={child.id}
-                        type="button"
-                        onClick={() => selectExperiment(child.id)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-ink/[0.08] bg-zinc-50 dark:bg-zinc-800/60 px-2.5 py-1 text-ink/75 transition hover:border-emerald-900/30 dark:hover:border-emerald-500/30 hover:bg-emerald-50 dark:bg-emerald-950/40 hover:text-emerald-900 dark:hover:text-emerald-400"
-                        title={`Navigate to child branch: ${child.name}`}
-                      >
-                        <span className="font-medium">{child.name}</span>
-                        <span className="font-mono text-[9.5px] text-ink/40">
-                          ({child.run_count} {child.run_count === 1 ? 'run' : 'runs'})
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
+            <LineageTreeCard
+              lineage={lineage}
+              items={items}
+              selected={selected}
+              selectedExperiment={selectedExperiment}
+              childExperiments={childExperiments}
+              onSelect={selectExperiment}
+              onFork={forkExperiment}
+            />
           )}
 
           <div data-tour="registry-runs" className="rounded-2xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-5 shadow-xs">
@@ -913,104 +830,11 @@ export function ExperimentRegistry() {
 
           {/* Side-by-Side Run Comparison Modal (M5) */}
           {showCompareModal && compareRuns.length === 2 && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-              <div className="w-full max-w-3xl rounded-2xl border border-ink/15 bg-white p-6 shadow-2xl dark:bg-zinc-900">
-                <div className="flex items-center justify-between border-b border-ink/10 pb-4">
-                  <div>
-                    <h3 className="text-base font-bold text-ink">Side-by-Side Run Comparison</h3>
-                    <p className="text-xs text-ink/55">Comparing two backtest runs across parameters and key risk-adjusted metrics.</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowCompareModal(false)}
-                    className="rounded-lg p-1.5 text-ink/40 hover:bg-zinc-100 dark:bg-zinc-800 hover:text-ink"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-
-                <div className="mt-4 grid grid-cols-2 gap-4">
-                  {compareRuns.map((r, idx) => {
-                    const other = compareRuns[1 - idx];
-                    const higherSharpe = (r.metrics?.sharpe ?? -Infinity) > (other.metrics?.sharpe ?? -Infinity);
-                    const higherReturn = (r.metrics?.total_return ?? -Infinity) > (other.metrics?.total_return ?? -Infinity);
-                    const lowerDD = (r.metrics?.max_drawdown ?? Infinity) < (other.metrics?.max_drawdown ?? Infinity);
-                    return (
-                      <div key={r.id} className="rounded-xl border border-ink/10 bg-ink/[0.02] p-4 text-xs space-y-3">
-                        <div className="flex items-center justify-between">
-                          <span className="font-mono font-semibold text-emerald-900 dark:text-emerald-400">Run {idx + 1}</span>
-                          <span className="rounded bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 font-mono text-[10px] text-ink/60">{r.id.slice(0, 12)}</span>
-                        </div>
-
-                        <div className="space-y-1.5 border-t border-ink/10 pt-2 font-mono text-[11px]">
-                          <div className="flex justify-between text-ink/70">
-                            <span>Strategy:</span>
-                            <span className="font-semibold text-ink">{r.strategy}</span>
-                          </div>
-                          <div className="flex justify-between text-ink/70">
-                            <span>Dataset:</span>
-                            <span className="truncate max-w-[140px]" title={r.dataset_id}>{r.dataset_id ? r.dataset_id.slice(0, 10) : '—'}</span>
-                          </div>
-                          <div className="flex justify-between text-ink/70">
-                            <span>Recorded:</span>
-                            <span>{new Date(r.recorded_ts / 1e6).toISOString().slice(0, 10)}</span>
-                          </div>
-                        </div>
-
-                        <div className="border-t border-ink/10 pt-2">
-                          <div className="font-semibold text-ink/60 uppercase tracking-wider text-[10px] mb-1">Parameters</div>
-                          <div className="space-y-1 font-mono text-[11px]">
-                            {Object.entries(r.params ?? {}).map(([k, v]) => (
-                              <div key={k} className="flex justify-between">
-                                <span className="text-ink/60">{k}:</span>
-                                <span className="font-semibold text-ink">{v}</span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-
-                        <div className="border-t border-ink/10 pt-2 space-y-1.5 font-mono">
-                          <div className="font-semibold text-ink/60 uppercase tracking-wider text-[10px] mb-1">Performance</div>
-                          <div className={`flex justify-between p-1.5 rounded ${higherSharpe ? 'bg-emerald-500/10 font-bold text-emerald-600 dark:text-emerald-400' : 'text-ink/70'}`}>
-                            <span>Sharpe:</span>
-                            <span>{Number.isFinite(r.metrics?.sharpe) ? r.metrics.sharpe.toFixed(3) : '—'} {higherSharpe && '★'}</span>
-                          </div>
-                          <div className={`flex justify-between p-1.5 rounded ${higherReturn ? 'bg-emerald-500/10 font-bold text-emerald-600 dark:text-emerald-400' : 'text-ink/70'}`}>
-                            <span>Total Return:</span>
-                            <span>{Number.isFinite(r.metrics?.total_return) ? pct(r.metrics.total_return) : '—'} {higherReturn && '★'}</span>
-                          </div>
-                          <div className={`flex justify-between p-1.5 rounded ${lowerDD ? 'bg-emerald-500/10 font-bold text-emerald-600 dark:text-emerald-400' : 'text-ink/70'}`}>
-                            <span>Max Drawdown:</span>
-                            <span>{Number.isFinite(r.metrics?.max_drawdown) ? pct(r.metrics.max_drawdown) : '—'} {lowerDD && '★'}</span>
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setShowCompareModal(false);
-                            reproduceRun(r);
-                          }}
-                          className="w-full mt-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-900/15 dark:hover:bg-emerald-500/20 text-emerald-900 dark:text-emerald-400 font-semibold py-1.5 text-xs transition"
-                        >
-                          Fork &amp; Reproduce Run {idx + 1}
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <div className="mt-5 flex justify-end">
-                  <button
-                    type="button"
-                    onClick={() => setShowCompareModal(false)}
-                    className="rounded-lg border border-ink/15 px-4 py-1.5 text-xs font-medium text-ink/70 hover:bg-zinc-100 dark:bg-zinc-800"
-                  >
-                    Close Comparison
-                  </button>
-                </div>
-              </div>
-            </div>
+            <RunComparisonModal
+              compareRuns={compareRuns}
+              onClose={() => setShowCompareModal(false)}
+              onReproduce={reproduceRun}
+            />
           )}
     </div>
   );

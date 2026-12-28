@@ -5,6 +5,7 @@
 
 pub mod backtest;
 mod backtest_control;
+mod backtest_financing;
 mod backtest_fingerprint;
 pub mod bonds;
 pub mod corporate;

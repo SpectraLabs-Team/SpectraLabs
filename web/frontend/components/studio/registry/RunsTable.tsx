@@ -1,10 +1,34 @@
 'use client';
 
-import { Columns, Search, X } from 'lucide-react';
+import { Columns, Download, Search, X } from 'lucide-react';
 import { MetricLabel } from '@/components/ui/MetricInfo';
 import type { Run } from '../ExperimentRegistry';
 
 const pct = (value: number) => `${(value * 100).toFixed(2)}%`;
+
+function exportRunsCsv(rows: Run[]) {
+  const esc = (v: string) => (v.includes(',') || v.includes('"') || v.includes('\n') ? `"${v.replace(/"/g, '""')}"` : v);
+  const header = ['id', 'status', 'strategy', 'params', 'dataset_id', 'sharpe', 'total_return', 'max_drawdown', 'n_obs', 'date'];
+  const lines = rows.map((r) => [
+    r.id,
+    r.status,
+    r.strategy,
+    Object.entries(r.params ?? {}).map(([k, v]) => `${k}=${v}`).join(' '),
+    r.dataset_id ?? '',
+    Number.isFinite(r.metrics?.sharpe) ? r.metrics.sharpe.toFixed(4) : '',
+    Number.isFinite(r.metrics?.total_return) ? r.metrics.total_return.toFixed(6) : '',
+    Number.isFinite(r.metrics?.max_drawdown) ? r.metrics.max_drawdown.toFixed(6) : '',
+    r.n_obs != null ? String(r.n_obs) : '',
+    new Date(r.recorded_ts / 1e6).toISOString().slice(0, 10),
+  ].map(esc).join(','));
+  const blob = new Blob([[header.join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `mathvest-runs-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 export function RunsTable({
   myRunsOnly,
@@ -80,6 +104,16 @@ export function RunsTable({
               <Columns className="h-3.5 w-3.5" /> Compare 2 Runs
             </button>
           )}
+
+          <button
+            type="button"
+            disabled={!filteredRuns.length}
+            onClick={() => exportRunsCsv(filteredRuns)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-ink/10 bg-zinc-50 dark:bg-zinc-800/60 px-2.5 py-1 text-xs font-medium text-ink/70 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-40 transition"
+            title="Export filtered runs as CSV"
+          >
+            <Download className="h-3.5 w-3.5" /> Export CSV
+          </button>
 
           <button
             type="button"

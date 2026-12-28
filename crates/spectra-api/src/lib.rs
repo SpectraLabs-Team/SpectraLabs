@@ -78,6 +78,7 @@ pub mod notify;
 pub mod observability;
 pub mod openapi;
 pub mod optimization_api;
+mod optimization_dtos;
 mod optimization_sensitivity;
 pub mod outbound;
 pub mod paper_api;

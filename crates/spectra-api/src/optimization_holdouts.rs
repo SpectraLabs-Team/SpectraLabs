@@ -387,9 +387,7 @@ pub(crate) async fn evaluate_holdout(
         StrategySource::Builtin { builtin, .. } => builtin.name.to_string(),
         StrategySource::Dsl { .. } => "dsl".to_string(),
     };
-    // The DSR needs the variance of the trials in the experiment, which is not wired into holdout
-    // evaluation yet, so it is reported as not defined (None), not as a fixed 0.05 (M26 task 5).
-    let (metrics_json, dsr_val): (serde_json::Value, Option<f64>) = {
+    let (metrics_json, returns_opt): (serde_json::Value, Option<Vec<f64>>) = {
         let mut strat: Box<dyn spectra_engine::Strategy> = match strategy_source {
             StrategySource::Builtin { builtin, params } => match builtin.build(&params) {
                 Ok(s) => s,
@@ -407,7 +405,10 @@ pub(crate) async fn evaluate_holdout(
             }
         };
         match spectra_engine::run_backtest(&bars, strat.as_mut(), &cfg) {
-            Ok(r) => (metrics_to_json(&r.metrics), None),
+            Ok(r) => {
+                let rets = spectra_engine::returns_from_curve(&r.equity_curve);
+                (metrics_to_json(&r.metrics), Some(rets))
+            }
             Err(_) => {
                 return error_response(
                     500,
@@ -415,6 +416,37 @@ pub(crate) async fn evaluate_holdout(
                 );
             }
         }
+    };
+
+    // Compute Deflated Sharpe Ratio using the workspace's recorded trial Sharpes when at least 2
+    // finite trials exist with positive variance; otherwise leave as None (never invent variance).
+    let dsr_val: Option<f64> = if let Some(rets) = returns_opt.as_deref() {
+        let trial_sharpes: Vec<f64> = sqlx::query_scalar(
+            "SELECT sharpe_per_period FROM runs \
+             WHERE workspace_id = $1 AND counts_as_trial = true AND sharpe_per_period IS NOT NULL",
+        )
+        .bind(ws)
+        .fetch_all(&pool)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|v: &f64| v.is_finite())
+        .collect();
+        let n_trials = trial_sharpes.len();
+        if n_trials >= 2 {
+            let mean = trial_sharpes.iter().sum::<f64>() / n_trials as f64;
+            let sr_var =
+                trial_sharpes.iter().map(|s| (s - mean).powi(2)).sum::<f64>() / (n_trials - 1) as f64;
+            if sr_var.is_finite() && sr_var > 0.0 {
+                spectra_research::deflated_sharpe(rets, n_trials, sr_var).ok()
+            } else {
+                None
+            }
+        } else {
+            None
+        }
+    } else {
+        None
     };
 
     let warnings = if eval_num == holdout.budget {

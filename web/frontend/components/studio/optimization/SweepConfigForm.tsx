@@ -166,28 +166,32 @@ export function SweepConfigForm({
             className="mt-1 w-full font-mono text-[11px] rounded-lg border border-ink/[0.12] bg-ink/[0.02] p-2 text-ink outline-none focus:border-emerald-900/40 dark:border-emerald-500/40"
           />
           {(() => {
+            let dims: number[] | null = null;
+            let invalid = false;
             try {
               const parsed = JSON.parse(sweepParamGridText);
               if (parsed && typeof parsed === 'object') {
-                const dims = Object.values(parsed)
+                const d = Object.values(parsed)
                   .filter((v): v is unknown[] => Array.isArray(v))
                   .map((v) => v.length);
-                if (dims.length > 0) {
-                  const total = dims.reduce((a, b) => a * b, 1);
-                  const cap = Math.max(1, sweepMaxTrials || total);
-                  const willRun = sweepMethod === 'grid' ? Math.min(total, cap) : cap;
-                  return (
-                    <p className="mt-1 text-[10.5px] text-ink/55">
-                      {dims.join(' × ')} = <strong>{total}</strong> combinations · Max Trials ({cap}) → will run{' '}
-                      <strong>{willRun}</strong> {willRun === 1 ? 'trial' : 'trials'}
-                    </p>
-                  );
-                }
+                if (d.length > 0) dims = d;
               }
             } catch {
+              invalid = true;
+            }
+            if (invalid) {
               return <p className="mt-1 text-[10.5px] text-loss">Invalid JSON format in parameter grid.</p>;
             }
-            return null;
+            if (!dims) return null;
+            const total = dims.reduce((a, b) => a * b, 1);
+            const cap = Math.max(1, sweepMaxTrials || total);
+            const willRun = sweepMethod === 'grid' ? Math.min(total, cap) : cap;
+            return (
+              <p className="mt-1 text-[10.5px] text-ink/55">
+                {dims.join(' × ')} = <strong>{total}</strong> combinations · Max Trials ({cap}) → will run{' '}
+                <strong>{willRun}</strong> {willRun === 1 ? 'trial' : 'trials'}
+              </p>
+            );
           })()}
         </div>
 

@@ -229,6 +229,25 @@ pub async fn trials_of_sweep(pool: &PgPool, sweep_id: Uuid) -> Result<Vec<Optimi
     sqlx::query_as(include_str!("../queries/sweep_trials_of.sql")).bind(sweep_id).fetch_all(pool).await
 }
 
+/// Monotonically advance the sweep checkpoint index and timestamp.
+pub async fn update_sweep_checkpoint(
+    pool: &PgPool,
+    sweep_id: Uuid,
+    last_completed_trial_index: i32,
+) -> Result<(), Error> {
+    sqlx::query(
+        "UPDATE optimization_sweeps \
+            SET last_completed_trial_index = GREATEST(last_completed_trial_index, $2), \
+                checkpoint_updated_at = now() \
+          WHERE id = $1",
+    )
+    .bind(sweep_id)
+    .bind(last_completed_trial_index.max(0))
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
 // ---------------------------------------------------------------- Walk-Forward
 
 /// Insert a new queued walk-forward report.

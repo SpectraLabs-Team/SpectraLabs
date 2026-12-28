@@ -108,6 +108,14 @@ export function OverfittingResultsPanel({ result }: OverfittingResultsPanelProps
             </span>
           </div>
         )}
+        {result.m_eff != null && result.m_eff < 0.7 * result.num_trials && (
+          <div className="flex items-start gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3.5 py-2.5 text-[11.5px] leading-5 text-amber-800 dark:text-amber-200/90">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+            <span>
+              Strong trial correlation detected (M<sub>eff</sub> &lt; 70% of {result.num_trials} trials). Many parameter combinations move together, so effective independent breadth is lower than nominal trial count.
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );

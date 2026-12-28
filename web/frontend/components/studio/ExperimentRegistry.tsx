@@ -436,7 +436,7 @@ export function ExperimentRegistry() {
       <div className="grid gap-5 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
         <section className="space-y-5">
           <form data-tour="registry-create" onSubmit={createExperiment} className="rounded-2xl border border-ink/10 bg-ink/[0.025] p-5">
-            <h2 className="flex items-center gap-2 text-base font-semibold text-ink"><Plus className="h-4 w-4 text-accent" />New experiment</h2>
+            <h2 className="flex items-center gap-2 text-base font-semibold text-ink"><Plus className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />New experiment</h2>
             <label className="mt-4 block text-xs font-medium text-ink/65">Name
               <input required maxLength={200} value={name} onChange={(event) => setName(event.target.value)} className="input mt-1 w-full" placeholder="Momentum baseline" />
             </label>
@@ -462,7 +462,7 @@ export function ExperimentRegistry() {
                 ))}
               </select>
             </label>
-            <button disabled={busy} className="btn-primary mt-4 inline-flex items-center gap-2"><Plus className="h-4 w-4" />Create experiment</button>
+            <button disabled={busy} className="rounded-xl bg-emerald-900 px-4 py-2 text-xs font-semibold text-white dark:bg-emerald-700 shadow-sm transition hover:opacity-90 disabled:opacity-50 mt-4 inline-flex items-center gap-2"><Plus className="h-4 w-4" />Create experiment</button>
           </form>
 
           <div data-tour="registry-runs" className="rounded-2xl border border-ink/10 bg-ink/[0.025] p-5">
@@ -474,7 +474,7 @@ export function ExperimentRegistry() {
                   type="button"
                   onClick={() => selectExperiment(item.id)}
                   aria-pressed={selected === item.id}
-                  className={`w-full rounded-xl border p-3 text-left transition ${selected === item.id ? 'border-accent/40 bg-accent/10' : 'border-ink/[0.08] hover:border-ink/20'}`}
+                  className={`w-full rounded-xl border p-3 text-left transition ${selected === item.id ? 'border-emerald-900/40 dark:border-emerald-500/40 bg-emerald-900/[0.06]' : 'border-ink/[0.08] hover:border-ink/20'}`}
                 >
                   <span className="flex items-baseline justify-between gap-2">
                     <span className="font-medium text-ink">{item.name}</span>
@@ -485,7 +485,7 @@ export function ExperimentRegistry() {
                     <span className="flex flex-wrap gap-1">{item.tags.map((tag) => <span key={tag} className="rounded-full bg-ink/5 px-2 py-0.5 font-mono text-[10px] text-ink/55">{tag}</span>)}</span>
                     <span
                       onClick={(e) => { e.stopPropagation(); forkExperiment(item); }}
-                      className="rounded px-2 py-0.5 font-mono text-[10px] font-semibold text-accent/80 hover:bg-accent/10 hover:text-accent cursor-pointer"
+                      className="rounded px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-900/80 dark:text-emerald-400/80 hover:bg-emerald-900/[0.08] hover:text-emerald-900 dark:hover:text-emerald-400 cursor-pointer"
                       title="Fork / branch a child experiment from this"
                     >
                       + Branch
@@ -572,7 +572,7 @@ export function ExperimentRegistry() {
               {childExperiments.length > 0 && (
                 <div className="mt-3 pt-3 border-t border-ink/10">
                   <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-ink/45">
-                    <span className="text-accent">↳</span> Child branches ({childExperiments.length})
+                    <span className="text-emerald-900 dark:text-emerald-400">↳</span> Child branches ({childExperiments.length})
                   </div>
                   <div className="mt-1.5 flex flex-wrap items-center gap-2">
                     {childExperiments.map((child) => (
@@ -580,7 +580,7 @@ export function ExperimentRegistry() {
                         key={child.id}
                         type="button"
                         onClick={() => selectExperiment(child.id)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-ink/[0.08] bg-ink/[0.03] px-2.5 py-1 text-ink/75 transition hover:border-accent/30 hover:bg-accent/5 hover:text-accent"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-ink/[0.08] bg-ink/[0.03] px-2.5 py-1 text-ink/75 transition hover:border-emerald-900/30 dark:hover:border-emerald-500/30 hover:bg-emerald-900/[0.06] hover:text-emerald-900 dark:hover:text-emerald-400"
                         title={`Navigate to child branch: ${child.name}`}
                       >
                         <span className="font-medium">{child.name}</span>
@@ -596,7 +596,7 @@ export function ExperimentRegistry() {
           )}
 
           <div data-tour="registry-runs" className="rounded-2xl border border-ink/10 bg-ink/[0.025] p-5">
-            <h2 className="flex items-center gap-2 text-base font-semibold text-ink"><Beaker className="h-4 w-4 text-accent" />Run strategy backtest</h2>
+            <h2 className="flex items-center gap-2 text-base font-semibold text-ink"><Beaker className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />Run strategy backtest</h2>
             <p className="mt-1 text-xs text-ink/50">{selectedExperiment ? `Recorded under ${selectedExperiment.name}.` : 'No experiment selected: the run goes to Unsorted.'} Load live market bars by year range or paste OHLCV CSV, up to 10 MB.</p>
             <form onSubmit={startBacktest} className="mt-4 space-y-3">
               <LiveMarketRangePicker
@@ -613,13 +613,13 @@ export function ExperimentRegistry() {
                   <button
                     type="button"
                     onClick={() => setCsv(SAMPLE_CSV)}
-                    className="font-mono text-[11px] font-medium text-accent hover:underline"
+                    className="font-mono text-[11px] font-medium text-emerald-900 dark:text-emerald-400 hover:underline"
                   >
                     + Load sample CSV (SPY daily)
                   </button>
                 </div>
                 <textarea
-                spellCheck={false} required value={csv} onChange={(event) => setCsv(event.target.value)} className="input mt-1 min-h-44 w-full resize-y font-mono text-xs" placeholder={'timestamp,symbol,open,high,low,close,volume\n2026-01-01,AAPL,100,102,99,101,100000'} />
+                spellCheck={false} required value={csv} onChange={(event) => setCsv(event.target.value)} className="input mt-1 min-h-44 w-full resize-y whitespace-pre overflow-x-auto font-mono text-xs" placeholder={'timestamp,symbol,open,high,low,close,volume\n2026-01-01,AAPL,100,102,99,101,100000'} />
               </div>
               <div>
                 <label className="block text-xs font-medium text-ink/65">Strategy
@@ -673,7 +673,7 @@ export function ExperimentRegistry() {
                 </div>
               )}
               <div className="flex flex-wrap items-center gap-3">
-                <button disabled={busy} className="btn-primary inline-flex items-center gap-2">
+                <button disabled={busy} className="rounded-xl bg-emerald-900 px-4 py-2 text-xs font-semibold text-white dark:bg-emerald-700 shadow-sm transition hover:opacity-90 disabled:opacity-50 inline-flex items-center gap-2">
                   {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Activity className="h-4 w-4" />}
                   {busy ? 'Backtest running' : 'Queue backtest'}
                 </button>
@@ -693,7 +693,7 @@ export function ExperimentRegistry() {
                   )}
                 </h2>
                 {compareIds.length > 0 && (
-                  <span className="rounded-full bg-accent/10 px-2 py-0.5 font-mono text-[11px] text-accent font-semibold">
+                  <span className="rounded-full bg-emerald-900/[0.08] px-2 py-0.5 font-mono text-[11px] text-emerald-900 dark:text-emerald-400 font-semibold">
                     {compareIds.length}/2 selected
                   </span>
                 )}
@@ -704,7 +704,7 @@ export function ExperimentRegistry() {
                   <button
                     type="button"
                     onClick={() => setShowCompareModal(true)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1 text-xs font-semibold text-onaccent shadow-sm hover:brightness-110 transition active:scale-95"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-900 px-3 py-1 text-xs font-semibold text-white dark:bg-emerald-700 shadow-sm hover:brightness-110 transition active:scale-95"
                   >
                     <Columns className="h-3.5 w-3.5" /> Compare 2 Runs
                   </button>
@@ -715,7 +715,7 @@ export function ExperimentRegistry() {
                   onClick={() => setMyRunsOnly((prev) => !prev)}
                   className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
                     myRunsOnly
-                      ? 'border-accent bg-accent/10 text-accent'
+                      ? 'border-emerald-900/40 dark:border-emerald-500/40 bg-emerald-900/[0.08] text-emerald-900 dark:text-emerald-400'
                       : 'border-ink/10 bg-ink/[0.03] text-ink/70 hover:bg-ink/[0.06]'
                   }`}
                   aria-pressed={myRunsOnly}
@@ -734,7 +734,7 @@ export function ExperimentRegistry() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search by strategy, dataset, params (fast=10), tags..."
-                  className="w-full rounded-lg border border-ink/10 bg-transparent pl-8 pr-7 py-1 text-xs text-ink placeholder:text-ink/40 focus:border-accent/50 focus:outline-none"
+                  className="w-full rounded-lg border border-ink/10 bg-transparent pl-8 pr-7 py-1 text-xs text-ink placeholder:text-ink/40 focus:border-emerald-900/40 dark:focus:border-emerald-500/40 focus:outline-none"
                 />
                 {searchQuery && (
                   <button
@@ -750,7 +750,7 @@ export function ExperimentRegistry() {
               <select
                 value={strategyFilter}
                 onChange={(e) => setStrategyFilter(e.target.value)}
-                className="rounded-lg border border-ink/10 bg-transparent px-2.5 py-1 text-xs text-ink/80 focus:border-accent/50 focus:outline-none"
+                className="rounded-lg border border-ink/10 bg-transparent px-2.5 py-1 text-xs text-ink/80 focus:border-emerald-900/40 dark:focus:border-emerald-500/40 focus:outline-none"
               >
                 <option value="">All Strategies</option>
                 {Array.from(new Set(runs.map((r) => r.strategy))).filter(Boolean).map((s) => (
@@ -764,7 +764,7 @@ export function ExperimentRegistry() {
                 value={minSharpe}
                 onChange={(e) => setMinSharpe(e.target.value)}
                 placeholder="Min Sharpe"
-                className="w-28 rounded-lg border border-ink/10 bg-transparent px-2.5 py-1 text-xs text-ink placeholder:text-ink/40 focus:border-accent/50 focus:outline-none"
+                className="w-28 rounded-lg border border-ink/10 bg-transparent px-2.5 py-1 text-xs text-ink placeholder:text-ink/40 focus:border-emerald-900/40 dark:focus:border-emerald-500/40 focus:outline-none"
               />
 
               <label className="flex shrink-0 whitespace-nowrap items-center gap-1.5 text-xs text-ink/70 cursor-pointer select-none">
@@ -772,7 +772,7 @@ export function ExperimentRegistry() {
                   type="checkbox"
                   checked={onlyProfitable}
                   onChange={(e) => setOnlyProfitable(e.target.checked)}
-                  className="rounded border-ink/20 accent-accent"
+                  className="rounded border-ink/20 accent-emerald-700"
                 />
                 Profitable only
               </label>
@@ -800,20 +800,30 @@ export function ExperimentRegistry() {
                     const isComparing = compareIds.includes(run.id);
                     return (
                       <tr key={run.id} onClick={() => selectRun(run.id)} aria-selected={openRun === run.id}
-                        className={`cursor-pointer transition hover:bg-ink/[0.03] ${openRun === run.id ? 'bg-accent/[0.06]' : ''}`}>
+                        className={`cursor-pointer transition hover:bg-ink/[0.03] ${openRun === run.id ? 'bg-emerald-900/[0.06]' : ''}`}>
                         <td className="py-3 pl-2 pr-2 text-center" onClick={(e) => e.stopPropagation()}>
                           <input
                             type="checkbox"
                             checked={isComparing}
                             onChange={() => toggleCompare(run.id)}
                             title="Select run for side-by-side comparison (up to 2)"
-                            className="rounded border-ink/20 accent-accent cursor-pointer"
+                            className="rounded border-ink/20 accent-emerald-700 cursor-pointer"
                           />
                         </td>
                         <td className="py-3 pr-3">
                           <button type="button" onClick={(event) => { event.stopPropagation(); selectRun(run.id); }} className="text-left">
-                            <span className={`block font-medium ${run.status === 'failed' ? 'text-loss' : 'text-ink'}`}>{run.status}</span>
-                            <span className="font-mono text-[10px] text-ink/40">{run.id.slice(0, 12)}</span>
+                            <span
+                              className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                                run.status === 'succeeded'
+                                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                                  : run.status === 'failed'
+                                    ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
+                                    : 'bg-ink/[0.08] text-ink/75'
+                              }`}
+                            >
+                              {run.status}
+                            </span>
+                            <span className="mt-0.5 block whitespace-nowrap font-mono text-[10px] text-ink/40">{run.id.slice(0, 12)}</span>
                           </button>
                         </td>
                         <td className="py-3 pr-3 text-ink/70">{run.strategy}</td>
@@ -831,7 +841,7 @@ export function ExperimentRegistry() {
                                 event.stopPropagation();
                                 reproduceRun(run);
                               }}
-                              className="rounded border border-accent/30 bg-accent/10 px-2 py-0.5 text-[11px] font-semibold text-accent transition hover:bg-accent/20"
+                              className="rounded border border-emerald-900/30 dark:border-emerald-500/30 bg-emerald-900/[0.06] px-2 py-0.5 text-[11px] font-semibold text-emerald-900 dark:text-emerald-400 transition hover:bg-emerald-900/15 dark:hover:bg-emerald-500/20"
                               title="Fork parameters and reproduce run"
                             >
                               Fork &amp; Run
@@ -908,7 +918,7 @@ export function ExperimentRegistry() {
                     return (
                       <div key={r.id} className="rounded-xl border border-ink/10 bg-ink/[0.02] p-4 text-xs space-y-3">
                         <div className="flex items-center justify-between">
-                          <span className="font-mono font-semibold text-accent">Run {idx + 1}</span>
+                          <span className="font-mono font-semibold text-emerald-900 dark:text-emerald-400">Run {idx + 1}</span>
                           <span className="rounded bg-ink/5 px-2 py-0.5 font-mono text-[10px] text-ink/60">{r.id.slice(0, 12)}</span>
                         </div>
 
@@ -961,7 +971,7 @@ export function ExperimentRegistry() {
                             setShowCompareModal(false);
                             reproduceRun(r);
                           }}
-                          className="w-full mt-2 rounded-lg bg-accent/10 hover:bg-accent/20 text-accent font-semibold py-1.5 text-xs transition"
+                          className="w-full mt-2 rounded-lg bg-emerald-900/[0.08] hover:bg-emerald-900/15 dark:hover:bg-emerald-500/20 text-emerald-900 dark:text-emerald-400 font-semibold py-1.5 text-xs transition"
                         >
                           Fork &amp; Reproduce Run {idx + 1}
                         </button>

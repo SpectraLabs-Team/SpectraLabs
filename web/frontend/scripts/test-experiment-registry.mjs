@@ -30,10 +30,12 @@ describe('Experiment Registry contract & smoke checks', () => {
   it('renders Alpha Workbench-style header card, Lineage Tree, and status pill badges', () => {
     const src = read('components/studio/ExperimentRegistry.tsx');
     const lineageSrc = read('components/studio/registry/LineageTreeCard.tsx');
+    const formSrc = read('components/studio/registry/RunBacktestForm.tsx');
+    const tableSrc = read('components/studio/registry/RunsTable.tsx');
     assert.ok(src.includes('Audit Log'), 'Header must include Audit Log pill');
     assert.ok(lineageSrc.includes('Lineage Tree'), 'Must render Lineage Tree card');
-    assert.ok(src.includes("run.status === 'succeeded'"), 'Must style succeeded status pill');
-    assert.ok(src.includes('whitespace-pre overflow-x-auto'), 'CSV textarea must scroll horizontally');
+    assert.ok(tableSrc.includes("run.status === 'succeeded'"), 'Must style succeeded status pill');
+    assert.ok(formSrc.includes('whitespace-pre overflow-x-auto'), 'CSV textarea must scroll horizontally');
   });
 
   it('prevents malformed run metrics JSON from crashing /api/v1/me/runs in pg.rs', () => {

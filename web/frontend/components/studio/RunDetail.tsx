@@ -80,7 +80,10 @@ export function RunDetail({ runId, experimentName, onClose, onChanged }: {
     }
   }, [runId]);
 
-  useEffect(() => { setRun(null); void load(); }, [load]);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => { setRun(null); void load(); });
+    return () => cancelAnimationFrame(id);
+  }, [load]);
 
   const addNote = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -134,8 +137,8 @@ export function RunDetail({ runId, experimentName, onClose, onChanged }: {
           <SurvivalLabPanel runId={run.id} enabled={run.status === 'succeeded'} strategy={run.strategy} params={run.params} datasetId={run.dataset_id} />
 
           {run.holdout_history && run.holdout_history.length > 0 && (
-            <div className="mt-5 rounded-xl border border-accent/30 bg-accent/5 p-4" aria-label="Holdout Vault History">
-              <h3 className="flex items-center gap-1.5 text-xs font-semibold text-accent">
+            <div className="mt-5 rounded-xl border border-emerald-900/20 dark:border-emerald-500/30 bg-emerald-50/40 dark:bg-emerald-950/30 p-4" aria-label="Holdout Vault History">
+              <h3 className="flex items-center gap-1.5 text-xs font-semibold text-emerald-900 dark:text-emerald-400">
                 <Lock className="h-3.5 w-3.5" />
                 Holdout Vault Unlocks ({run.holdout_history.length})
               </h3>
@@ -147,7 +150,7 @@ export function RunDetail({ runId, experimentName, onClose, onChanged }: {
                   <div key={evalItem.id} className="rounded-lg border border-ink/[0.08] bg-surface p-3 text-xs">
                     <div className="flex items-center justify-between">
                       <span className="font-semibold text-ink">{evalItem.holdout_name}</span>
-                      <span className="rounded bg-accent/10 px-1.5 py-0.5 font-mono text-[10px] text-accent">
+                      <span className="rounded bg-emerald-50 dark:bg-emerald-950/50 px-1.5 py-0.5 font-mono text-[10px] text-emerald-900 dark:text-emerald-400">
                         Unlock #{evalItem.evaluation_num}
                       </span>
                     </div>
@@ -160,7 +163,7 @@ export function RunDetail({ runId, experimentName, onClose, onChanged }: {
                       </div>
                       <div>
                         <span className="text-[10px] uppercase text-ink/40">Deflated Sharpe</span>
-                        <p className="font-mono font-medium text-accent">
+                        <p className="font-mono font-medium text-emerald-900 dark:text-emerald-400">
                           {evalItem.dsr != null ? `${(evalItem.dsr * 100).toFixed(1)}%` : '—'}
                         </p>
                       </div>
@@ -194,7 +197,7 @@ export function RunDetail({ runId, experimentName, onClose, onChanged }: {
                       <span className="font-mono text-[10px] text-ink/40">{bytes(artifact.size_bytes)} · {artifact.sha256.slice(0, 12)}</span>
                     </span>
                     <a href={`${API_BASE}/api/v1/runs/${encodeURIComponent(run.id)}/artifacts/${encodeURIComponent(artifact.kind)}`}
-                      download className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-accent hover:bg-accent/10">
+                      download className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-emerald-900 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40">
                       <Download className="h-3.5 w-3.5" />Download
                     </a>
                   </li>

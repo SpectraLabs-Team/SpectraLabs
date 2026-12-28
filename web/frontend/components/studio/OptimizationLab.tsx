@@ -1407,7 +1407,30 @@ export function OptimizationLab() {
                       <span className="flex items-center gap-1 text-ink/65 text-[10px] uppercase font-sans">Total Trials Tested <InfoTip metric="num_trials" /></span>
                       <strong className="text-base text-ink">{overfittingResult.num_trials}</strong>
                     </div>
+                    {overfittingResult.dsr_autocorr != null && (
+                      <div className="rounded-lg bg-ink/[0.02] p-3">
+                        <span className="flex items-center gap-1 text-ink/65 text-[10px] uppercase font-sans">DSR (Autocorr-Adjusted)</span>
+                        <strong className="text-base text-ink">{(overfittingResult.dsr_autocorr * 100).toFixed(1)}%</strong>
+                      </div>
+                    )}
+                    {overfittingResult.n_eff != null && (
+                      <div className="rounded-lg bg-ink/[0.02] p-3">
+                        <span className="flex items-center gap-1 text-ink/65 text-[10px] uppercase font-sans">Effective Sample Size (N_eff)</span>
+                        <strong className="text-base text-ink">
+                          {overfittingResult.n_eff.toFixed(1)} / {overfittingResult.num_observations}
+                        </strong>
+                      </div>
+                    )}
                   </div>
+                  {overfittingResult.n_eff != null &&
+                    overfittingResult.n_eff < 0.7 * overfittingResult.num_observations && (
+                      <div className="flex items-start gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3.5 py-2.5 text-[11.5px] leading-5 text-amber-800 dark:text-amber-200/90">
+                        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+                        <span>
+                          Serial correlation detected (N<sub>eff</sub> &lt; 70% of observations). Prefer the autocorrelation-adjusted DSR above over the IID estimate.
+                        </span>
+                      </div>
+                    )}
                 </div>
               </div>
             ) : (

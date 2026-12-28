@@ -122,6 +122,11 @@ pub(crate) async fn compute_overfitting(body: Result<Bytes, BytesRejection>) -> 
         None
     };
 
+    let effective_n =
+        req.m_eff_override.filter(|&v| v >= 1).or_else(|| m_eff.map(|v| (v.round() as usize).max(1)));
+    let dsr_m_eff =
+        effective_n.and_then(|n| deflated_sharpe(best_returns, n, sr_var).ok()).filter(|v| v.is_finite());
+
     to_json(
         200,
         &OverfittingResponse {
@@ -141,6 +146,7 @@ pub(crate) async fn compute_overfitting(body: Result<Bytes, BytesRejection>) -> 
             dsr_autocorr,
             n_eff,
             m_eff,
+            dsr_m_eff,
         },
     )
 }

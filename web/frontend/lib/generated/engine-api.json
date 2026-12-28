@@ -10440,6 +10440,13 @@
             "type": "number",
             "format": "double"
           },
+          "m_eff_override": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
           "returns_matrix": {
             "type": "array",
             "items": {
@@ -14450,6 +14457,13 @@
           },
           "dsr_defined": {
             "type": "boolean"
+          },
+          "dsr_m_eff": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
           },
           "expected_max_sharpe": {
             "type": "number",

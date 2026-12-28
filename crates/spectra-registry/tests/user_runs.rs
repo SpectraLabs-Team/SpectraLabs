@@ -135,3 +135,46 @@ async fn hiding_removes_a_run_from_my_list_and_keeps_it() {
     assert!(all_runs.iter().any(|r| r.id == run_1));
     assert!(all_runs.iter().any(|r| r.id == run_2));
 }
+
+#[tokio::test]
+async fn malformed_metrics_json_falls_back_to_default_instead_of_erroring() {
+    let Some((registry, pool, _workspace_id, user_a, _user_b)) = setup().await else { return };
+    let exp =
+        registry.create_experiment("exp-malformed", "hypothesis", &["tag"], "", Some(user_a)).await.unwrap();
+
+    let input = sample_run_input(exp, "strat-bad-metrics");
+    let template_id = registry.record_run(&input, Some(user_a)).await.unwrap();
+
+    // Clone the run with malformed metrics JSON (bypasses UPDATE immutability trigger)
+    // to simulate legacy/corrupt rows where a numeric field is stored as a string.
+    let bad_id = new_id();
+    sqlx::query(
+        "INSERT INTO runs (
+            id, workspace_id, experiment_id, kind, status, strategy, strategy_sha256,
+            dataset_id, dataset_bars_sha256, params, config, config_sha256, result_sha256,
+            engine_version, seed, bar_count, n_obs, sharpe_per_period, metrics,
+            counts_as_trial, created_by, created_at
+         )
+         SELECT
+            $1, workspace_id, experiment_id, kind, 'queued', strategy, strategy_sha256,
+            dataset_id, dataset_bars_sha256, params, config, config_sha256, result_sha256,
+            engine_version, seed, bar_count, n_obs, sharpe_per_period,
+            '{\"total_return\":\"not-a-number\"}'::jsonb,
+            counts_as_trial, created_by, created_at
+         FROM runs WHERE id = $2::uuid",
+    )
+    .bind(bad_id)
+    .bind(&template_id)
+    .execute(&pool)
+    .await
+    .expect("inserting malformed test run must succeed");
+
+    let user_a_runs = registry
+        .runs(&RunFilter { created_by: Some(user_a.to_string()), ..RunFilter::default() })
+        .await
+        .expect("listing user runs must not fail on malformed metrics JSON");
+    assert_eq!(user_a_runs.len(), 2);
+    let bad_run =
+        user_a_runs.iter().find(|r| r.id == bad_id.to_string()).expect("malformed run must be returned");
+    assert_eq!(bad_run.metrics.sharpe, 0.0);
+}

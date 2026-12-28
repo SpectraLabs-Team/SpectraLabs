@@ -418,20 +418,32 @@ pub(crate) async fn evaluate_holdout(
         }
     };
 
-    // Compute Deflated Sharpe Ratio using the workspace's recorded trial Sharpes when at least 2
-    // finite trials exist with positive variance; otherwise leave as None (never invent variance).
+    // Compute Deflated Sharpe Ratio using recorded trial Sharpes scoped to `strategy_version_id`
+    // when available (falling back to workspace-wide trials otherwise). Leave as None when fewer
+    // than 2 finite trials exist with positive variance (never invent variance).
     let dsr_val: Option<f64> = if let Some(rets) = returns_opt.as_deref() {
-        let trial_sharpes: Vec<f64> = sqlx::query_scalar(
-            "SELECT sharpe_per_period FROM runs \
-             WHERE workspace_id = $1 AND counts_as_trial = true AND sharpe_per_period IS NOT NULL",
-        )
-        .bind(ws)
-        .fetch_all(&pool)
-        .await
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|v: &f64| v.is_finite())
-        .collect();
+        let raw_sharpes: Vec<f64> = if let Some(vid) = resolved_version_id {
+            sqlx::query_scalar(
+                "SELECT sharpe_per_period FROM runs \
+                 WHERE workspace_id = $1 AND strategy_version_id = $2 \
+                 AND counts_as_trial = true AND sharpe_per_period IS NOT NULL",
+            )
+            .bind(ws)
+            .bind(vid)
+            .fetch_all(&pool)
+            .await
+            .unwrap_or_default()
+        } else {
+            sqlx::query_scalar(
+                "SELECT sharpe_per_period FROM runs \
+                 WHERE workspace_id = $1 AND counts_as_trial = true AND sharpe_per_period IS NOT NULL",
+            )
+            .bind(ws)
+            .fetch_all(&pool)
+            .await
+            .unwrap_or_default()
+        };
+        let trial_sharpes: Vec<f64> = raw_sharpes.into_iter().filter(|v: &f64| v.is_finite()).collect();
         let n_trials = trial_sharpes.len();
         if n_trials >= 2 {
             let mean = trial_sharpes.iter().sum::<f64>() / n_trials as f64;

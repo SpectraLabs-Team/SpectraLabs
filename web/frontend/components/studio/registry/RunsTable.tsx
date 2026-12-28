@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { Columns, Download, Search, X } from 'lucide-react';
 import { MetricLabel } from '@/components/ui/MetricInfo';
 import type { Run } from '../ExperimentRegistry';
@@ -77,6 +78,8 @@ export function RunsTable({
   nextCursor: string | null;
   onLoadMore: () => void;
 }) {
+  const [confirmHideId, setConfirmHideId] = useState<string | null>(null);
+
   return (
     <div data-tour="registry-runs" className="rounded-2xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-5 shadow-xs">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -261,17 +264,41 @@ export function RunsTable({
                       >
                         Fork &amp; Run
                       </button>
-                      <button
-                        type="button"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          onHideRun(run.id);
-                        }}
-                        className="rounded border border-ink/10 px-2 py-0.5 text-[11px] text-ink/60 hover:bg-ink/[0.05] hover:text-ink transition"
-                        title="Hide run"
-                      >
-                        Hide
-                      </button>
+                      {confirmHideId === run.id ? (
+                        <span className="inline-flex items-center gap-1" onClick={(event) => event.stopPropagation()}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setConfirmHideId(null);
+                              onHideRun(run.id);
+                            }}
+                            className="rounded border border-rose-500/40 bg-rose-500/10 px-2 py-0.5 text-[11px] font-semibold text-rose-700 dark:text-rose-400 transition hover:bg-rose-500/20"
+                            title="Confirm hiding this run"
+                          >
+                            Confirm
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmHideId(null)}
+                            className="rounded border border-ink/10 px-1.5 py-0.5 text-[11px] text-ink/55 hover:bg-ink/[0.05] hover:text-ink transition"
+                            title="Cancel hiding this run"
+                          >
+                            Cancel
+                          </button>
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setConfirmHideId(run.id);
+                          }}
+                          className="rounded border border-ink/10 px-2 py-0.5 text-[11px] text-ink/60 hover:bg-ink/[0.05] hover:text-ink transition"
+                          title="Hide run"
+                        >
+                          Hide
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>

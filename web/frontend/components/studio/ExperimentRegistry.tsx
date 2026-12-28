@@ -313,7 +313,10 @@ export function ExperimentRegistry() {
     }
   }, [loadExperiments, loadRuns, loadLineage, selected, myRunsOnly]);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => { void refresh(); });
+    return () => cancelAnimationFrame(id);
+  }, [refresh]);
 
   // Deep-link to a specific run if provided in the URL query (?tab=registry&run=<id>)
   useEffect(() => {
@@ -332,16 +335,19 @@ export function ExperimentRegistry() {
   }, [runParam]);
 
   useEffect(() => {
-    if (myRunsOnly || selected) {
-      void loadRuns(selected, undefined, myRunsOnly).catch((cause) =>
-        setError(cause instanceof Error ? cause.message : 'Could not load runs.')
-      );
-      if (selected) void loadLineage(selected);
-    } else {
-      setRuns([]);
-      setNextCursor(null);
-      setLineage([]);
-    }
+    const id = requestAnimationFrame(() => {
+      if (myRunsOnly || selected) {
+        void loadRuns(selected, undefined, myRunsOnly).catch((cause) =>
+          setError(cause instanceof Error ? cause.message : 'Could not load runs.')
+        );
+        if (selected) void loadLineage(selected);
+      } else {
+        setRuns([]);
+        setNextCursor(null);
+        setLineage([]);
+      }
+    });
+    return () => cancelAnimationFrame(id);
   }, [selected, myRunsOnly, loadRuns, loadLineage]);
 
   const createExperiment = async (event: React.FormEvent<HTMLFormElement>) => {

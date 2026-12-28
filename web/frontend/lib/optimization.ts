@@ -131,6 +131,8 @@ export interface OverfittingMetrics {
   best_sharpe: number;
   num_trials: number;
   num_observations: number;
+  dsr_autocorr?: number;
+  n_eff?: number;
 }
 
 export interface HoldoutVault {

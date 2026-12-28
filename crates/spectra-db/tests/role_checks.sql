@@ -16,6 +16,23 @@ GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO test_spectra_ap
 REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON users, workspaces, workspace_members, schema_migrations, _sqlx_migrations FROM test_spectra_app;
 GRANT SELECT ON users, workspaces, workspace_members, schema_migrations, _sqlx_migrations TO test_spectra_app;
 
+-- 3b. MV-001: Restrict direct SELECT on sealed holdout checksum columns of dataset_versions
+REVOKE SELECT ON dataset_versions FROM test_spectra_app;
+DO $$
+DECLARE
+    col_list text;
+BEGIN
+    SELECT string_agg(quote_ident(column_name), ', ' ORDER BY ordinal_position)
+      INTO col_list
+      FROM information_schema.columns
+     WHERE table_schema = 'public'
+       AND table_name = 'dataset_versions'
+       AND column_name NOT IN ('checksum', 'blob_sha256');
+    IF col_list IS NOT NULL THEN
+        EXECUTE format('GRANT SELECT (%s) ON dataset_versions TO test_spectra_app', col_list);
+    END IF;
+END $$;
+
 -- 4. Verify privilege boundaries
 DO $$
 BEGIN
@@ -71,6 +88,17 @@ BEGIN
     IF has_table_privilege('test_spectra_backup', 'workspaces', 'DELETE') THEN
         RAISE EXCEPTION 'test_spectra_backup unexpectedly has DELETE on workspaces';
     END IF;
+    -- test_spectra_app CANNOT directly SELECT sealed holdout checksum columns (MV-001)
+    IF has_column_privilege('test_spectra_app', 'dataset_versions', 'checksum', 'SELECT') THEN
+        RAISE EXCEPTION 'test_spectra_app unexpectedly has SELECT on dataset_versions.checksum';
+    END IF;
+    IF has_column_privilege('test_spectra_app', 'dataset_versions', 'blob_sha256', 'SELECT') THEN
+        RAISE EXCEPTION 'test_spectra_app unexpectedly has SELECT on dataset_versions.blob_sha256';
+    END IF;
+    IF NOT has_column_privilege('test_spectra_app', 'dataset_versions', 'id', 'SELECT') THEN
+        RAISE EXCEPTION 'test_spectra_app cannot SELECT dataset_versions.id';
+    END IF;
+
 END $$;
 
 \echo 'service role separation checks passed'

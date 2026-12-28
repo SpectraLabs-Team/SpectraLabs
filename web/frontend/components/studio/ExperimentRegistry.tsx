@@ -46,6 +46,7 @@ export type Run = {
   metrics: { sharpe: number; total_return: number; max_drawdown: number };
   error: string;
   recorded_ts: number;
+  n_obs?: number;
 };
 
 type RunPage = { items: Run[]; next_cursor: string | null };
@@ -832,10 +833,20 @@ export function ExperimentRegistry() {
                         <td className="py-3 pr-3 text-ink/70">{run.strategy}</td>
                         <td className="py-3 pr-3 font-mono text-ink/70">{Object.entries(run.params ?? {}).map(([k, v]) => `${k}=${v}`).join(' ')}</td>
                         <td className="py-3 pr-3 font-mono text-ink/50" title={run.dataset_id}>{run.dataset_id ? run.dataset_id.slice(0, 10) : '—'}</td>
-                        <td className="py-3 pr-3 font-mono text-ink">{done && Number.isFinite(run.metrics?.sharpe) ? run.metrics.sharpe.toFixed(3) : '—'}</td>
+                        <td className="py-3 pr-3 font-mono text-ink whitespace-nowrap">
+                          {done && Number.isFinite(run.metrics?.sharpe) ? run.metrics.sharpe.toFixed(3) : '—'}
+                          {done && Number.isFinite(run.metrics?.sharpe) && run.n_obs != null && run.n_obs > 0 && run.n_obs < 60 && (
+                            <span
+                              title={`Small sample size (${run.n_obs} returns) — Sharpe ratio may be noisy`}
+                              className="ml-1.5 rounded bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 text-[9px] text-ink/55"
+                            >
+                              n={run.n_obs}
+                            </span>
+                          )}
+                        </td>
                         <td className="py-3 pr-3 font-mono text-ink">{done && Number.isFinite(run.metrics?.total_return) ? pct(run.metrics.total_return) : '—'}</td>
                         <td className="py-3 pr-3 font-mono text-ink">{done && Number.isFinite(run.metrics?.max_drawdown) ? pct(run.metrics.max_drawdown) : '—'}</td>
-                        <td className="py-3 pr-3 text-ink/50">{new Date(run.recorded_ts / 1e6).toLocaleDateString()}</td>
+                        <td className="py-3 pr-3 font-mono text-ink/50 whitespace-nowrap">{new Date(run.recorded_ts / 1e6).toISOString().slice(0, 10)}</td>
                         <td className="py-3 text-right pr-2">
                           <div className="flex items-center justify-end gap-1.5">
                             <button
@@ -936,7 +947,7 @@ export function ExperimentRegistry() {
                           </div>
                           <div className="flex justify-between text-ink/70">
                             <span>Recorded:</span>
-                            <span>{new Date(r.recorded_ts / 1e6).toLocaleDateString()}</span>
+                            <span>{new Date(r.recorded_ts / 1e6).toISOString().slice(0, 10)}</span>
                           </div>
                         </div>
 

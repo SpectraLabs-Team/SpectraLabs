@@ -8,7 +8,10 @@ import type { Run } from '../ExperimentRegistry';
 const pct = (value: number) => `${(value * 100).toFixed(2)}%`;
 
 function exportRunsCsv(rows: Run[]) {
-  const esc = (v: string) => (v.includes(',') || v.includes('"') || v.includes('\n') ? `"${v.replace(/"/g, '""')}"` : v);
+  const esc = (raw: string) => {
+    const v = /^[=+\-@\t\r]/.test(raw) && !/^-?\d+(\.\d+)?$/.test(raw) ? `'${raw}` : raw;
+    return v.includes(',') || v.includes('"') || v.includes('\n') ? `"${v.replace(/"/g, '""')}"` : v;
+  };
   const header = ['id', 'status', 'strategy', 'params', 'dataset_id', 'sharpe', 'total_return', 'max_drawdown', 'n_obs', 'date'];
   const lines = rows.map((r) => [
     r.id,

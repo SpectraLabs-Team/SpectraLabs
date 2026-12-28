@@ -277,9 +277,17 @@ export function ExperimentRegistry() {
     if (!forMyRuns && experimentId) query.set('experiment_id', experimentId);
     if (cursor) query.set('cursor', cursor);
     const endpoint = forMyRuns ? `/api/v1/me/runs?${query}` : `/api/v1/runs?${query}`;
-    const result = await request<RunPage>(endpoint);
-    setRuns((current) => (cursor ? [...current, ...result.items] : result.items));
-    setNextCursor(result.next_cursor);
+    try {
+      const result = await request<RunPage>(endpoint);
+      setRuns((current) => (cursor ? [...current, ...result.items] : result.items));
+      setNextCursor(result.next_cursor);
+    } catch (cause) {
+      if (!cursor) {
+        setRuns([]);
+        setNextCursor(null);
+      }
+      throw cause;
+    }
   }, [myRunsOnly]);
 
   const hideRun = useCallback(async (rId: string) => {

@@ -17,8 +17,8 @@ use spectra_db::optimization::{
 use spectra_db::reports;
 use spectra_research::pbo::cscv_pbo;
 use spectra_research::stats::{
-    deflated_sharpe, expected_max_sharpe, min_track_record_length, moments, probabilistic_sharpe,
-    sharpe_per_period,
+    deflated_sharpe, deflated_sharpe_autocorr, effective_sample_size, expected_max_sharpe,
+    min_track_record_length, moments, probabilistic_sharpe, sharpe_per_period,
 };
 use utoipa::ToSchema;
 use uuid::Uuid;
@@ -396,6 +396,10 @@ pub struct OverfittingResponse {
     pub best_sharpe: f64,
     pub num_trials: usize,
     pub num_observations: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dsr_autocorr: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub n_eff: Option<f64>,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -1278,6 +1282,10 @@ pub(crate) async fn compute_overfitting(body: Result<Bytes, BytesRejection>) -> 
         Ok(d) => d,
         Err(e) => return error_response(400, format!("Invalid parameters for DSR: {e}")),
     };
+    let max_lag = ((n_obs as f64).powf(1.0 / 3.0) as usize).max(1);
+    let n_eff = effective_sample_size(best_returns, max_lag).ok().filter(|v| v.is_finite());
+    let dsr_autocorr =
+        deflated_sharpe_autocorr(best_returns, n_trials, sr_var, max_lag).ok().filter(|v| v.is_finite());
     let min_trl = match min_track_record_length(best_sr, benchmark, m.skew, m.raw_kurtosis, req.confidence) {
         Ok(l) => l,
         Err(e) => return error_response(400, format!("Invalid parameters for MinTRL: {e}")),
@@ -1311,6 +1319,8 @@ pub(crate) async fn compute_overfitting(body: Result<Bytes, BytesRejection>) -> 
             best_sharpe: best_sr,
             num_trials: n_trials,
             num_observations: n_obs,
+            dsr_autocorr,
+            n_eff,
         },
     )
 }

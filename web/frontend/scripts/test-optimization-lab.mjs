@@ -28,16 +28,18 @@ describe('Optimization Lab modular structure & contract', () => {
     assert.ok(src.includes('export function getHeatmapStyle'), 'Must export getHeatmapStyle');
   });
 
-  it('OverfittingResultsPanel renders dsr_autocorr, n_eff, and serial-correlation warning', () => {
+  it('OverfittingResultsPanel renders dsr_autocorr, n_eff, m_eff, and serial-correlation warning', () => {
     const src = read('components/studio/optimization/OverfittingResultsPanel.tsx');
     assert.ok(src.includes('result.dsr_autocorr'), 'Must render dsr_autocorr');
     assert.ok(src.includes('result.n_eff'), 'Must render n_eff');
+    assert.ok(src.includes('result.m_eff'), 'Must render m_eff');
     assert.ok(src.includes('0.7 * result.num_observations'), 'Must warn when n_eff < 0.7 * n');
   });
 
-  it('lib/optimization.ts defines optional dsr_autocorr and n_eff on OverfittingMetrics', () => {
+  it('lib/optimization.ts defines optional dsr_autocorr, n_eff, and m_eff on OverfittingMetrics', () => {
     const src = read('lib/optimization.ts');
     assert.ok(src.includes('dsr_autocorr?: number'), 'OverfittingMetrics must include dsr_autocorr');
     assert.ok(src.includes('n_eff?: number'), 'OverfittingMetrics must include n_eff');
+    assert.ok(src.includes('m_eff?: number'), 'OverfittingMetrics must include m_eff');
   });
 });

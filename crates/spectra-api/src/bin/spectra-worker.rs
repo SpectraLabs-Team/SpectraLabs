@@ -1830,8 +1830,21 @@ async fn run_sweep_job(ctx: Arc<Ctx>, job: Job, permit: tokio::sync::OwnedSemaph
 
     match outcome {
         Ok(sweep_res) => {
+            // Resume safely by skipping trials already persisted before a worker restart.
+            let last_completed: i32 = sqlx::query_scalar(
+                "SELECT last_completed_trial_index FROM optimization_sweeps WHERE id = $1",
+            )
+            .bind(sweep_id)
+            .fetch_optional(&ctx.pool)
+            .await
+            .ok()
+            .flatten()
+            .unwrap_or(0);
             // Record trials
             for (idx, trial) in sweep_res.trials.iter().enumerate() {
+                if (idx + 1) as i32 <= last_completed {
+                    continue;
+                }
                 let mut param_map = serde_json::Map::new();
                 for (k, v) in &trial.params.values {
                     param_map.insert(k.clone(), serde_json::json!(v));

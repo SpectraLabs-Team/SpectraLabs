@@ -51,6 +51,7 @@ import { useSubscriptionTier } from '@/lib/useSubscriptionTier';
 import { getHeatmapStyle } from './optimization/heatmap';
 import { OverfittingResultsPanel } from './optimization/OverfittingResultsPanel';
 import { HoldoutHistoryPanel } from './optimization/HoldoutHistoryPanel';
+import { SweepConfigForm } from './optimization/SweepConfigForm';
 
 export function OptimizationLab() {
   const { limits } = useSubscriptionTier();
@@ -104,11 +105,6 @@ export function OptimizationLab() {
   const [holdoutStrategy, setHoldoutStrategy] = useState<string>('buy_and_hold');
   const [holdoutEvalStrategies, setHoldoutEvalStrategies] = useState<Record<string, string>>({});
 
-  const sweepDatasetSelectId = useId();
-  const sweepStrategySelectId = useId();
-  const sweepSearchMethodSelectId = useId();
-  const sweepMaxTrialsInputId = useId();
-  const sweepParamGridTextareaId = useId();
   const wfDatasetSelectId = useId();
   const wfStrategySelectId = useId();
   const wfTrainSizeInputId = useId();
@@ -449,155 +445,27 @@ export function OptimizationLab() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Controls & Queue form */}
           <div className="space-y-4 lg:col-span-4">
-            <div data-tour="optimization-sweeps" className="rounded-2xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-5 shadow-xs">
-              <h2 className="text-sm font-semibold text-ink">New Parameter Sweep</h2>
-              <p className="mt-1 text-xs text-ink/65">Run multi-trial grid or Monte Carlo random search across parameters.</p>
-
-              <div className="mt-4 space-y-3 text-xs">
-                <LiveMarketRangePicker
-                  compact
-                  onLoaded={(id) => setSweepDatasetId(id)}
-                  onDatasetsChanged={() => {
-                    listDatasets().then(setDatasets).catch(() => undefined);
-                  }}
-                />
-                <div>
-                  <label htmlFor={sweepDatasetSelectId} className="font-medium text-ink/80">Target Dataset</label>
-                  <select
-                    id={sweepDatasetSelectId}
-                    aria-label="Target Dataset"
-                    value={sweepDatasetId}
-                    onChange={(e) => setSweepDatasetId(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-xs text-ink outline-none focus:border-emerald-900/40 dark:border-emerald-500/40"
-                  >
-                    {datasets.length === 0 ? (
-                      <option value="" disabled>No datasets available — upload one in Data Studio</option>
-                    ) : (
-                      datasets.map((d) => (
-                        <option key={d.id} value={d.id}>
-                          {d.dataset_name} (v{d.version} · {d.row_count} bars)
-                        </option>
-                      ))
-                    )}
-                  </select>
-                </div>
-
-                <div>
-                  <label htmlFor={sweepStrategySelectId} className="font-medium text-ink/80">Strategy</label>
-                  <select
-                    id={sweepStrategySelectId}
-                    aria-label="Strategy"
-                    value={sweepStrategy}
-                    onChange={(e) => {
-                      const next = e.target.value;
-                      setSweepStrategy(next);
-                      const templates: Record<string, string> = {
-                        sma_cross: '{\n  "fast": [5, 10, 15],\n  "slow": [25, 40, 60]\n}',
-                        ema_cross: '{\n  "fast": [8, 12, 20],\n  "slow": [26, 50, 100]\n}',
-                        rsi_reversion: '{\n  "period": [10, 14],\n  "oversold": [25, 30],\n  "overbought": [70, 75]\n}',
-                        buy_and_hold: '{\n  "allocation": [0.5, 0.95]\n}',
-                      };
-                      if (templates[next]) setSweepParamGridText(templates[next]);
-                    }}
-                    className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-xs text-ink outline-none focus:border-emerald-900/40 dark:border-emerald-500/40"
-                  >
-                    <option value="sma_cross">sma_cross (Dual SMA Moving Average)</option>
-                    <option value="ema_cross">ema_cross (Exponential Moving Average)</option>
-                    <option value="rsi_reversion">rsi_reversion (RSI Mean Reversion)</option>
-                    <option value="buy_and_hold">buy_and_hold (Benchmark)</option>
-                    {strategies.map((s) => (
-                      <option key={s.id} value={`custom:${s.id}`}>Custom: {s.name}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="font-medium text-ink/80">Objective Metric</label>
-                  <select
-                    aria-label="Objective Metric"
-                    value={sweepObjective}
-                    onChange={(e) => setSweepObjective(e.target.value as 'sharpe' | 'total_return')}
-                    className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-xs text-ink outline-none focus:border-emerald-900/40 dark:border-emerald-500/40"
-                  >
-                    <option value="sharpe">Sharpe Ratio</option>
-                    <option value="total_return">Total Return</option>
-                  </select>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label htmlFor={sweepSearchMethodSelectId} className="font-medium text-ink/80">Search Method</label>
-                    <select
-                      id={sweepSearchMethodSelectId}
-                      aria-label="Search Method"
-                      value={sweepMethod}
-                      onChange={(e) => setSweepMethod(e.target.value as 'grid' | 'random')}
-                      className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-white dark:bg-zinc-900 px-2 py-1.5 text-xs text-ink outline-none focus:border-emerald-900/40 dark:border-emerald-500/40"
-                    >
-                      <option value="grid">Grid Search</option>
-                      <option value="random">Random Sampling</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label htmlFor={sweepMaxTrialsInputId} className="font-medium text-ink/80">Max Trials</label>
-                    <input
-                      id={sweepMaxTrialsInputId}
-                      aria-label="Max Trials"
-                      type="number"
-                      value={sweepMaxTrials}
-                      onChange={(e) => setSweepMaxTrials(Number(e.target.value))}
-                      className="mt-1 w-full rounded-lg border border-ink/[0.12] bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-xs text-ink outline-none focus:border-emerald-900/40 dark:border-emerald-500/40"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label htmlFor={sweepParamGridTextareaId} className="font-medium text-ink/80">Parameter Grid (JSON array of values)</label>
-                  <textarea
-                    id={sweepParamGridTextareaId}
-                    aria-label="Parameter Grid"
-                    rows={4}
-                    value={sweepParamGridText}
-                    onChange={(e) => setSweepParamGridText(e.target.value)}
-                    className="mt-1 w-full font-mono text-[11px] rounded-lg border border-ink/[0.12] bg-ink/[0.02] p-2 text-ink outline-none focus:border-emerald-900/40 dark:border-emerald-500/40"
-                  />
-                  {(() => {
-                    try {
-                      const parsed = JSON.parse(sweepParamGridText);
-                      if (parsed && typeof parsed === 'object') {
-                        const dims = Object.values(parsed)
-                          .filter((v): v is unknown[] => Array.isArray(v))
-                          .map((v) => v.length);
-                        if (dims.length > 0) {
-                          const total = dims.reduce((a, b) => a * b, 1);
-                          const cap = Math.max(1, sweepMaxTrials || total);
-                          const willRun = sweepMethod === 'grid' ? Math.min(total, cap) : cap;
-                          return (
-                            <p className="mt-1 text-[10.5px] text-ink/55">
-                              {dims.join(' × ')} = <strong>{total}</strong> combinations · Max Trials ({cap}) → will run{' '}
-                              <strong>{willRun}</strong> {willRun === 1 ? 'trial' : 'trials'}
-                            </p>
-                          );
-                        }
-                      }
-                    } catch {
-                      return <p className="mt-1 text-[10.5px] text-loss">Invalid JSON format in parameter grid.</p>;
-                    }
-                    return null;
-                  })()}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleQueueSweep}
-                  disabled={loading}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-900 py-2 font-medium text-white dark:bg-emerald-700 shadow-sm transition hover:opacity-90 disabled:opacity-50"
-                >
-                  <Play className="h-3.5 w-3.5 fill-current" />
-                  {loading ? 'Queuing...' : 'Launch Parameter Sweep'}
-                </button>
-              </div>
-            </div>
+            <SweepConfigForm
+              datasets={datasets}
+              strategies={strategies}
+              sweepDatasetId={sweepDatasetId}
+              onSweepDatasetIdChange={setSweepDatasetId}
+              sweepStrategy={sweepStrategy}
+              onSweepStrategyChange={setSweepStrategy}
+              sweepObjective={sweepObjective}
+              onSweepObjectiveChange={setSweepObjective}
+              sweepMethod={sweepMethod}
+              onSweepMethodChange={setSweepMethod}
+              sweepMaxTrials={sweepMaxTrials}
+              onSweepMaxTrialsChange={setSweepMaxTrials}
+              sweepParamGridText={sweepParamGridText}
+              onSweepParamGridTextChange={setSweepParamGridText}
+              loading={loading}
+              onSubmit={handleQueueSweep}
+              onDatasetsChanged={() => {
+                listDatasets().then(setDatasets).catch(() => undefined);
+              }}
+            />
 
             {/* Sweep History List */}
             <div className="rounded-2xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-4 shadow-xs">

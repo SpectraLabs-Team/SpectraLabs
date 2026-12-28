@@ -669,6 +669,36 @@ pub(crate) async fn add_run_note(
     }
 }
 
+pub(crate) async fn add_experiment_note(
+    State(st): State<AppState>,
+    Extension(identity): Extension<Identity>,
+    Path(id): Path<String>,
+    body: Result<Bytes, BytesRejection>,
+) -> Response {
+    let registry = match registry(&st, &identity) {
+        Ok(value) => value,
+        Err(response) => return response,
+    };
+    let Ok(bytes) = body else { return error_response(400, "Could not read the request body.") };
+    let request: CreateNote = match serde_json::from_slice(&bytes) {
+        Ok(value) => value,
+        Err(error) => return error_response(422, format!("Invalid note: {error}")),
+    };
+    if request.text.trim().is_empty() || request.text.len() > 2_000 {
+        return error_response(422, "A note must be 1–2,000 characters.");
+    }
+    match registry.experiment(&id).await {
+        Ok(Some(_)) => {}
+        Ok(None) => return error_response(404, "Experiment not found."),
+        Err(error) => return fail(&error),
+    }
+    match registry.add_note(&id, request.text.trim(), Uuid::parse_str(&identity.user).ok()).await {
+        Ok(()) => json_response(201, json!({ "ok": true }).to_string()),
+        Err(spectra_registry::PgRegistryError::Invalid(message)) => error_response(422, message),
+        Err(error) => fail(&error),
+    }
+}
+
 #[utoipa::path(get, path = "/api/v1/runs/{id}/artifacts/{kind}", tag = "registry", params(("id" = String, Path), ("kind" = String, Path)), responses((status = 200, description = "The artifact's bytes"), (status = 404, description = "Not found", body = crate::openapi::ErrorDoc)))]
 pub(crate) async fn get_run_artifact(
     State(st): State<AppState>,

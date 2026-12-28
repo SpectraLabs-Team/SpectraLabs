@@ -818,7 +818,7 @@ export function ExperimentRegistry() {
                                   ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                                   : run.status === 'failed'
                                     ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
-                                    : 'bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                                    : 'bg-ink/[0.08] text-ink/75'
                               }`}
                             >
                               {run.status}

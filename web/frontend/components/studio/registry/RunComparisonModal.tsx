@@ -77,7 +77,17 @@ export function RunComparisonModal({
                   <div className="font-semibold text-ink/60 uppercase tracking-wider text-[10px] mb-1">Performance</div>
                   <div className={`flex justify-between p-1.5 rounded ${higherSharpe ? 'bg-emerald-500/10 font-bold text-emerald-600 dark:text-emerald-400' : 'text-ink/70'}`}>
                     <span>Sharpe:</span>
-                    <span>{Number.isFinite(r.metrics?.sharpe) ? r.metrics.sharpe.toFixed(3) : '—'} {higherSharpe && '★'}</span>
+                    <span className="inline-flex items-center gap-1.5">
+                      {r.n_obs != null && r.n_obs > 0 && r.n_obs < 60 && (
+                        <span
+                          title={`Small sample size (${r.n_obs} returns) — Sharpe ratio may be noisy`}
+                          className="rounded bg-amber-500/15 px-1 py-0.5 text-[9px] font-medium text-amber-700 dark:text-amber-400"
+                        >
+                          n={r.n_obs}
+                        </span>
+                      )}
+                      <span>{Number.isFinite(r.metrics?.sharpe) ? r.metrics.sharpe.toFixed(3) : '—'} {higherSharpe && '★'}</span>
+                    </span>
                   </div>
                   <div className={`flex justify-between p-1.5 rounded ${higherReturn ? 'bg-emerald-500/10 font-bold text-emerald-600 dark:text-emerald-400' : 'text-ink/70'}`}>
                     <span>Total Return:</span>

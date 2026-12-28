@@ -619,7 +619,7 @@ export function ExperimentRegistry() {
                   </button>
                 </div>
                 <textarea
-                spellCheck={false} required value={csv} onChange={(event) => setCsv(event.target.value)} className="input mt-1 min-h-44 w-full resize-y font-mono text-xs" placeholder={'timestamp,symbol,open,high,low,close,volume\n2026-01-01,AAPL,100,102,99,101,100000'} />
+                spellCheck={false} required value={csv} onChange={(event) => setCsv(event.target.value)} className="input mt-1 min-h-44 w-full resize-y whitespace-pre overflow-x-auto font-mono text-xs" placeholder={'timestamp,symbol,open,high,low,close,volume\n2026-01-01,AAPL,100,102,99,101,100000'} />
               </div>
               <div>
                 <label className="block text-xs font-medium text-ink/65">Strategy
@@ -812,8 +812,18 @@ export function ExperimentRegistry() {
                         </td>
                         <td className="py-3 pr-3">
                           <button type="button" onClick={(event) => { event.stopPropagation(); selectRun(run.id); }} className="text-left">
-                            <span className={`block font-medium ${run.status === 'failed' ? 'text-loss' : 'text-ink'}`}>{run.status}</span>
-                            <span className="font-mono text-[10px] text-ink/40">{run.id.slice(0, 12)}</span>
+                            <span
+                              className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                                run.status === 'succeeded'
+                                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                                  : run.status === 'failed'
+                                    ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
+                                    : 'bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                              }`}
+                            >
+                              {run.status}
+                            </span>
+                            <span className="mt-0.5 block whitespace-nowrap font-mono text-[10px] text-ink/40">{run.id.slice(0, 12)}</span>
                           </button>
                         </td>
                         <td className="py-3 pr-3 text-ink/70">{run.strategy}</td>

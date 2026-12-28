@@ -107,6 +107,8 @@ export function ExperimentRegistry() {
   const [hypothesis, setHypothesis] = useState('');
   const [tags, setTags] = useState('');
   const [parentId, setParentId] = useState('');
+  const [expNote, setExpNote] = useState('');
+  const [savingNote, setSavingNote] = useState(false);
   const [csv, setCsv] = useState('');
   const [strategy, setStrategy] = useState<'sma_cross' | 'zscore_reversion' | 'buy_and_hold' | 'equal_weight'>('sma_cross');
   const [fast, setFast] = useState(5);
@@ -439,6 +441,26 @@ export function ExperimentRegistry() {
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not cancel the backtest.'); }
   };
 
+  const addExperimentNote = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!selectedExperiment || !expNote.trim()) return;
+    setSavingNote(true);
+    setError('');
+    try {
+      await request(`/api/v1/experiments/${encodeURIComponent(selectedExperiment.id)}/notes`, {
+        method: 'POST',
+        body: JSON.stringify({ text: expNote.trim() }),
+      });
+      setExpNote('');
+      await loadExperiments();
+      setMessage('Note added to experiment.');
+    } catch (cause) {
+      setError(cause instanceof ApiError ? cause.message : 'Could not add experiment note.');
+    } finally {
+      setSavingNote(false);
+    }
+  };
+
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 lg:px-8">
       <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-ink/[0.08] bg-white dark:bg-zinc-900 px-5 py-4 shadow-xs">
@@ -522,6 +544,38 @@ export function ExperimentRegistry() {
               ))}
               {!items.length && <p className="rounded-lg border border-dashed border-ink/15 p-4 text-sm text-ink/45">Create an experiment to start recording research.</p>}
             </div>
+
+            {selectedExperiment && (
+              <div className="mt-4 border-t border-ink/10 pt-4">
+                <h3 className="text-xs font-semibold text-ink/70">
+                  Experiment Notes <span className="font-mono text-[10px] text-ink/40">{selectedExperiment.notes.length}</span>
+                </h3>
+                {selectedExperiment.notes.length > 0 ? (
+                  <ul className="mt-2 space-y-1.5">
+                    {selectedExperiment.notes.map((text, idx) => (
+                      <li key={idx} className="rounded-lg bg-zinc-50 dark:bg-zinc-800/60 px-3 py-2 text-xs text-ink/75">{text}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-1.5 text-xs text-ink/45">No notes yet for {selectedExperiment.name}.</p>
+                )}
+                <form onSubmit={addExperimentNote} className="mt-2 flex gap-2">
+                  <input
+                    value={expNote}
+                    onChange={(event) => setExpNote(event.target.value)}
+                    maxLength={2000}
+                    placeholder="Add a research note..."
+                    className="input min-w-0 flex-1 text-xs"
+                  />
+                  <button
+                    disabled={savingNote || !expNote.trim()}
+                    className="rounded-xl bg-emerald-900 px-3 py-1.5 text-xs font-semibold text-white dark:bg-emerald-700 transition hover:opacity-90 disabled:opacity-50"
+                  >
+                    Add
+                  </button>
+                </form>
+              </div>
+            )}
           </div>
         </section>
 

@@ -125,13 +125,30 @@ export function ExperimentRegistry() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
 
-  // Search, filter, and comparison state (M5)
-  const [searchQuery, setSearchQuery] = useState('');
-  const [strategyFilter, setStrategyFilter] = useState('');
-  const [minSharpe, setMinSharpe] = useState('');
-  const [onlyProfitable, setOnlyProfitable] = useState(false);
+  // Search, filter, and comparison state (M5) — initialized from URL query params
+  const [searchQuery, setSearchQuery] = useState(searchParams.get('q') ?? '');
+  const [strategyFilter, setStrategyFilter] = useState(searchParams.get('strategy') ?? '');
+  const [minSharpe, setMinSharpe] = useState(searchParams.get('min_sharpe') ?? '');
+  const [onlyProfitable, setOnlyProfitable] = useState(searchParams.get('profitable') === '1');
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [showCompareModal, setShowCompareModal] = useState(false);
+
+  useEffect(() => {
+    try {
+      const url = new URL(window.location.href);
+      if (searchQuery) url.searchParams.set('q', searchQuery);
+      else url.searchParams.delete('q');
+      if (strategyFilter) url.searchParams.set('strategy', strategyFilter);
+      else url.searchParams.delete('strategy');
+      if (minSharpe) url.searchParams.set('min_sharpe', minSharpe);
+      else url.searchParams.delete('min_sharpe');
+      if (onlyProfitable) url.searchParams.set('profitable', '1');
+      else url.searchParams.delete('profitable');
+      window.history.replaceState(null, '', url.toString());
+    } catch {
+      /* ignore */
+    }
+  }, [searchQuery, strategyFilter, minSharpe, onlyProfitable]);
 
   const selectedExperiment = useMemo(() => items.find((item) => item.id === selected) ?? null, [items, selected]);
   const childExperiments = useMemo(

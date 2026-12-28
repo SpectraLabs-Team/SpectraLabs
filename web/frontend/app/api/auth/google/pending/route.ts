@@ -1,5 +1,6 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
+import { clientIp, hit, tooMany } from '@/lib/server/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,7 +10,9 @@ const COOKIE_NAME = 'google_2fa_pending';
  * Returns metadata for a pending Google OAuth 2FA step (set by /api/auth/google/callback).
  * Never creates a session — verification still goes through POST /api/auth/login/verify.
  */
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const rl = await hit(`google_pending:${clientIp(req)}`, 30, 60);
+  if (!rl.ok) return tooMany(rl.retryAfter);
   const jar = await cookies();
   const raw = jar.get(COOKIE_NAME)?.value;
   if (!raw) return NextResponse.json({ ok: false }, { status: 404 });
@@ -29,7 +32,9 @@ export async function GET() {
   }
 }
 
-export async function DELETE() {
+export async function DELETE(req: NextRequest) {
+  const rl = await hit(`google_pending:${clientIp(req)}`, 30, 60);
+  if (!rl.ok) return tooMany(rl.retryAfter);
   const res = NextResponse.json({ ok: true });
   res.cookies.delete(COOKIE_NAME);
   return res;

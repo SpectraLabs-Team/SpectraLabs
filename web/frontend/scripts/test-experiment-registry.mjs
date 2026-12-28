@@ -29,8 +29,9 @@ describe('Experiment Registry contract & smoke checks', () => {
 
   it('renders Alpha Workbench-style header card, Lineage Tree, and status pill badges', () => {
     const src = read('components/studio/ExperimentRegistry.tsx');
+    const lineageSrc = read('components/studio/registry/LineageTreeCard.tsx');
     assert.ok(src.includes('Audit Log'), 'Header must include Audit Log pill');
-    assert.ok(src.includes('Lineage Tree'), 'Must render Lineage Tree card');
+    assert.ok(lineageSrc.includes('Lineage Tree'), 'Must render Lineage Tree card');
     assert.ok(src.includes("run.status === 'succeeded'"), 'Must style succeeded status pill');
     assert.ok(src.includes('whitespace-pre overflow-x-auto'), 'CSV textarea must scroll horizontally');
   });

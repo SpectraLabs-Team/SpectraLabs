@@ -62,3 +62,47 @@ pub(crate) fn compute_sensitivity_matrix(trials: &[OptimizationTrial]) -> Option
         "matrix": matrix,
     }))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use uuid::Uuid;
+
+    fn mk_trial(trial_num: i32, params: serde_json::Value, objective_value: f64) -> OptimizationTrial {
+        OptimizationTrial {
+            id: Uuid::nil(),
+            sweep_id: Uuid::nil(),
+            trial_num,
+            params,
+            metrics: json!({}),
+            objective_value,
+            returns_mean: None,
+            returns_vol: None,
+            created_at: chrono::Utc::now(),
+        }
+    }
+
+    #[test]
+    fn empty_and_single_axis_return_none() {
+        assert!(compute_sensitivity_matrix(&[]).is_none());
+        let single = vec![
+            mk_trial(1, json!({"fast": 5, "slow": 20}), 1.0),
+            mk_trial(2, json!({"fast": 10, "slow": 20}), 1.5),
+        ];
+        assert!(compute_sensitivity_matrix(&single).is_none());
+    }
+
+    #[test]
+    fn two_varying_params_build_sorted_matrix() {
+        let trials = vec![
+            mk_trial(1, json!({"fast": 10, "slow": 30}), 2.0),
+            mk_trial(2, json!({"fast": 5, "slow": 20}), 1.0),
+            mk_trial(3, json!({"fast": 10, "slow": 20}), 1.5),
+            mk_trial(4, json!({"fast": 5, "slow": 30}), 1.2),
+        ];
+        let out = compute_sensitivity_matrix(&trials).expect("2D matrix should be produced");
+        assert_eq!(out["values_x"], json!([5.0, 10.0]));
+        assert_eq!(out["values_y"], json!([20.0, 30.0]));
+        assert_eq!(out["matrix"], json!([[1.0, 1.5], [1.2, 2.0]]));
+    }
+}

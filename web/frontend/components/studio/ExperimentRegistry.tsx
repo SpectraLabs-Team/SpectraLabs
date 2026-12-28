@@ -406,10 +406,16 @@ export function ExperimentRegistry() {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 lg:px-8">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-ink/[0.08] pb-4">
+      <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-ink/[0.08] bg-white dark:bg-zinc-900 px-5 py-4 shadow-xs">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-ink">Experiment Registry</h1>
-          <p className="text-sm text-ink/60">Track hypotheses and backtest runs across strategies and datasets with full artifact history.</p>
+          <div className="flex items-center gap-2.5">
+            <GitFork className="h-5 w-5 text-emerald-900 dark:text-emerald-400" />
+            <h1 className="text-xl font-bold tracking-tight text-ink">Experiment Registry</h1>
+            <span className="rounded-full bg-emerald-900 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-white dark:bg-emerald-700">
+              Audit Log
+            </span>
+          </div>
+          <p className="mt-1 text-sm text-ink/60">Track hypotheses and backtest runs across strategies and datasets with full artifact history.</p>
         </div>
         <button type="button" onClick={() => void refresh()} className="btn-secondary inline-flex items-center gap-2" aria-label="Refresh registry">
           <RefreshCw className="h-4 w-4" /> Refresh
@@ -498,7 +504,7 @@ export function ExperimentRegistry() {
                   <button
                     type="button"
                     onClick={() => forkExperiment(selectedExperiment)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-ink/[0.12] bg-white dark:bg-zinc-800 px-2.5 py-1 text-[11px] font-medium text-ink transition hover:bg-ink/[0.04]"
+                    className="inline-flex items-center gap-1 rounded-lg border border-ink/[0.12] bg-white dark:bg-zinc-800 px-2.5 py-1 text-[11px] font-medium text-ink transition hover:border-emerald-900/30 hover:text-emerald-900 dark:hover:border-emerald-500/40 dark:hover:text-emerald-400"
                     title="Branch a new child experiment from the current one"
                   >
                     <Plus className="h-3 w-3" /> Fork / Branch

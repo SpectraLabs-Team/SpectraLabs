@@ -5,8 +5,8 @@ use axum::extract::rejection::BytesRejection;
 use axum::response::Response;
 use spectra_research::pbo::cscv_pbo;
 use spectra_research::stats::{
-    deflated_sharpe, deflated_sharpe_autocorr, effective_sample_size, expected_max_sharpe,
-    min_track_record_length, moments, probabilistic_sharpe, sharpe_per_period,
+    deflated_sharpe, deflated_sharpe_autocorr, effective_sample_size, effective_trials_from_corr,
+    expected_max_sharpe, min_track_record_length, moments, probabilistic_sharpe, sharpe_per_period,
 };
 
 use crate::error_response;
@@ -89,6 +89,39 @@ pub(crate) async fn compute_overfitting(body: Result<Bytes, BytesRejection>) -> 
         None
     };
 
+    let m_eff = if n_trials >= 2 && req.returns_matrix.iter().all(|r| r.len() == n_obs) {
+        let mut means = Vec::with_capacity(n_trials);
+        let mut stds = Vec::with_capacity(n_trials);
+        for row in &req.returns_matrix {
+            let mean = row.iter().sum::<f64>() / n_obs as f64;
+            let var = row.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / n_obs as f64;
+            means.push(mean);
+            stds.push(var.sqrt());
+        }
+        let mut corr = vec![vec![0.0_f64; n_trials]; n_trials];
+        for i in 0..n_trials {
+            corr[i][i] = 1.0;
+            for j in (i + 1)..n_trials {
+                let c = if stds[i] > 0.0 && stds[j] > 0.0 {
+                    let cov = req.returns_matrix[i]
+                        .iter()
+                        .zip(&req.returns_matrix[j])
+                        .map(|(a, b)| (a - means[i]) * (b - means[j]))
+                        .sum::<f64>()
+                        / n_obs as f64;
+                    (cov / (stds[i] * stds[j])).clamp(-1.0, 1.0)
+                } else {
+                    0.0
+                };
+                corr[i][j] = c;
+                corr[j][i] = c;
+            }
+        }
+        effective_trials_from_corr(&corr).ok().filter(|v| v.is_finite())
+    } else {
+        None
+    };
+
     to_json(
         200,
         &OverfittingResponse {
@@ -107,6 +140,7 @@ pub(crate) async fn compute_overfitting(body: Result<Bytes, BytesRejection>) -> 
             num_observations: n_obs,
             dsr_autocorr,
             n_eff,
+            m_eff,
         },
     )
 }

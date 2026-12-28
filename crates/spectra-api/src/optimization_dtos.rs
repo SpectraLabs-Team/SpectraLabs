@@ -91,6 +91,8 @@ pub struct OverfittingResponse {
     pub dsr_autocorr: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub n_eff: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub m_eff: Option<f64>,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]

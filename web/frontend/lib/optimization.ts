@@ -133,6 +133,7 @@ export interface OverfittingMetrics {
   num_observations: number;
   dsr_autocorr?: number;
   n_eff?: number;
+  m_eff?: number;
 }
 
 export interface HoldoutVault {

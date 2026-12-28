@@ -5018,6 +5018,8 @@ export interface components {
             /** Format: double */
             expected_max_sharpe: number;
             /** Format: double */
+            m_eff?: number | null;
+            /** Format: double */
             min_trl: number;
             min_trl_defined: boolean;
             /** Format: double */

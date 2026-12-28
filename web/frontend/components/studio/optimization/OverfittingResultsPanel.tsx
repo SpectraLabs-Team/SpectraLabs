@@ -89,6 +89,16 @@ export function OverfittingResultsPanel({ result }: OverfittingResultsPanelProps
               </strong>
             </div>
           )}
+          {result.m_eff != null && (
+            <div className="rounded-lg bg-ink/[0.02] p-3">
+              <span className="flex items-center gap-1 text-ink/65 text-[10px] uppercase font-sans">
+                Effective Trials (M_eff)
+              </span>
+              <strong className="text-base text-ink">
+                {result.m_eff.toFixed(1)} / {result.num_trials}
+              </strong>
+            </div>
+          )}
         </div>
         {result.n_eff != null && result.n_eff < 0.7 * result.num_observations && (
           <div className="flex items-start gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3.5 py-2.5 text-[11.5px] leading-5 text-amber-800 dark:text-amber-200/90">

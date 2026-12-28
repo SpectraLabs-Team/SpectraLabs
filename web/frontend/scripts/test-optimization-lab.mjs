@@ -20,6 +20,10 @@ describe('Optimization Lab modular structure & contract', () => {
     }
     assert.ok(src.includes('getHeatmapStyle'), 'Must import getHeatmapStyle');
     assert.ok(src.includes('OverfittingResultsPanel'), 'Must render OverfittingResultsPanel');
+    assert.ok(src.includes('SweepConfigForm'), 'Must render SweepConfigForm');
+    assert.ok(src.includes('WalkForwardTab'), 'Must render WalkForwardTab');
+    assert.ok(src.includes('HoldoutHistoryPanel'), 'Must render HoldoutHistoryPanel');
+    assert.ok(src.includes('Resumed from trial #'), 'Must render sweep resume badge');
     assert.ok(src.includes('DataFreshnessBadge'), 'Must render DataFreshnessBadge');
   });
 

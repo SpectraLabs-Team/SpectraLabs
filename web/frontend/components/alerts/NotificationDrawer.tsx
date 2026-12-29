@@ -63,8 +63,22 @@ function NotificationCard({ notification }: { notification: InboxNotification })
 
   return (
     <div
+      role={isUnread || hasPayload ? 'button' : undefined}
+      tabIndex={isUnread || hasPayload ? 0 : undefined}
+      onClick={() => {
+        if (isUnread) markAsRead(notification.delivery_id);
+        if (hasPayload) setExpanded((prev) => !prev);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          if (isUnread) markAsRead(notification.delivery_id);
+          if (hasPayload) setExpanded((prev) => !prev);
+        }
+      }}
       className={cn(
         'group relative rounded-xl border p-4 transition-all duration-200',
+        (isUnread || hasPayload) && 'cursor-pointer',
         isUnread
           ? 'border-emerald-900/25 bg-emerald-50/40 shadow-xs hover:border-emerald-900/40 dark:border-emerald-500/30 dark:bg-emerald-950/25'
           : 'border-ink/[0.08] bg-white shadow-xs opacity-85 hover:opacity-100 dark:bg-zinc-900',
@@ -92,12 +106,15 @@ function NotificationCard({ notification }: { notification: InboxNotification })
         {isUnread && (
           <button
             type="button"
-            onClick={() => markAsRead(notification.delivery_id)}
-            className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-ink/50 transition hover:bg-ink/5 hover:text-ink"
+            onClick={(e) => {
+              e.stopPropagation();
+              markAsRead(notification.delivery_id);
+            }}
+            className="flex shrink-0 items-center gap-1 rounded-md border border-emerald-900/15 bg-white px-2 py-0.5 text-[11px] font-medium text-emerald-900 transition hover:border-emerald-900/35 hover:bg-emerald-50 dark:border-emerald-500/25 dark:bg-zinc-900 dark:text-emerald-400 dark:hover:bg-emerald-950/40"
             title="Mark as read"
           >
             <Check className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Mark read</span>
+            <span>Mark read</span>
           </button>
         )}
       </div>
@@ -109,7 +126,10 @@ function NotificationCard({ notification }: { notification: InboxNotification })
         <div className="mt-2.5 pt-2 border-t border-ink/[0.05]">
           <button
             type="button"
-            onClick={() => setExpanded(!expanded)}
+            onClick={(e) => {
+              e.stopPropagation();
+              setExpanded(!expanded);
+            }}
             className="flex items-center gap-1 text-[11px] text-ink/45 hover:text-ink/80 transition"
           >
             {expanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}

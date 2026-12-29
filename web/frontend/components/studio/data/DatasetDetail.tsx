@@ -30,7 +30,7 @@ function Section({ title, icon: Icon, children, aside }: { title: string; icon: 
     <GlassCard as="section" className="p-5">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-[13px] font-semibold text-ink">
-          <Icon className="h-4 w-4 text-accent" /> {title}
+          <Icon className="h-4 w-4 text-emerald-900 dark:text-emerald-400" /> {title}
         </h3>
         {aside}
       </div>
@@ -239,7 +239,7 @@ export function DatasetDetail({ datasetId, canEdit, onBacktest, onChanged, onDel
             <textarea className="input min-h-[60px] py-1.5 text-[12.5px]" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What is this data? Source, adjustments, caveats…" aria-label="Description" maxLength={2000} />
             {(editErrors.description || editErrors['']) && <p className="text-[11px] text-loss">{editErrors.description ?? editErrors['']}</p>}
             <div className="flex gap-2">
-              <button type="button" className="btn-primary px-3 py-1.5 text-xs" onClick={save} disabled={saving}>
+              <button type="button" className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-900 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:opacity-90 disabled:opacity-50 dark:bg-emerald-700 px-3 py-1.5 text-xs" onClick={save} disabled={saving}>
                 {saving ? <Spinner className="h-3.5 w-3.5" /> : <Check className="h-3.5 w-3.5" />} Save
               </button>
               <button type="button" className="btn-ghost text-xs" onClick={() => setEditing(false)}>
@@ -277,7 +277,7 @@ export function DatasetDetail({ datasetId, canEdit, onBacktest, onChanged, onDel
                 </button>
               )}
               {versionId && (
-                <button type="button" className="btn-primary" onClick={() => onBacktest(versionId)}>
+                <button type="button" className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-900 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:opacity-90 disabled:opacity-50 dark:bg-emerald-700" onClick={() => onBacktest(versionId)}>
                   <LineChart className="h-3.5 w-3.5" /> Backtest this dataset
                 </button>
               )}
@@ -296,7 +296,7 @@ export function DatasetDetail({ datasetId, canEdit, onBacktest, onChanged, onDel
           </h3>
           <ul className="divide-y divide-ink/[0.05] rounded-lg border border-ink/[0.07]" aria-label="Versions">
             {detail.versions.map((v) => (
-              <li key={v.id} className={cn('flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 text-[12px]', v.id === versionId && 'bg-accent/[0.07]')}>
+              <li key={v.id} className={cn('flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 text-[12px]', v.id === versionId && 'bg-emerald-50/70 dark:bg-emerald-950/30')}>
                 <button type="button" onClick={() => setVersionId(v.id)} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 text-left" aria-current={v.id === versionId || undefined}>
                   <span className="num font-semibold text-ink">v{v.version}</span>
                   <span className="num text-ink/65">{int(v.row_count)} bars</span>
@@ -352,7 +352,7 @@ export function DatasetDetail({ datasetId, canEdit, onBacktest, onChanged, onDel
                 <dt className="text-ink/45">Stored</dt>
                 <dd className="num text-ink/70">{bytes(version.byte_size)}</dd>
                 <dt className="text-ink/45">Added</dt>
-                <dd className="text-ink/70">{new Date(version.created_at).toLocaleString()}</dd>
+                <dd className="text-ink/70">{new Date(version.created_at).toLocaleString('en-US')}</dd>
                 <dt className="text-ink/45">Source</dt>
                 <dd className="text-ink/70">
                   {version.source?.filename ?? (version.derivation_kind ? `Derived (${version.derivation_kind})` : 'Registered from the command line')}
@@ -407,7 +407,7 @@ export function DatasetDetail({ datasetId, canEdit, onBacktest, onChanged, onDel
                 <ul className="divide-y divide-ink/[0.05] text-[12px]" aria-label="Runs using this version">
                   {runs.map((r) => (
                     <li key={r.id} className="flex items-center gap-3 py-1.5">
-                      <a className="truncate text-accent hover:underline" href={r.job_id ? `/studio?tab=backtests&run=${r.job_id}` : undefined}>
+                      <a className="truncate text-emerald-900 dark:text-emerald-400 hover:underline" href={r.job_id ? `/studio?tab=backtests&run=${r.job_id}` : undefined}>
                         {r.strategy ?? r.kind}
                       </a>
                       <Badge tone={r.status === 'succeeded' ? 'profit' : r.status === 'failed' ? 'loss' : 'neutral'}>{r.status}</Badge>
@@ -427,7 +427,7 @@ export function DatasetDetail({ datasetId, canEdit, onBacktest, onChanged, onDel
           <GlassCard className="w-full max-w-lg space-y-4 p-6 shadow-2xl">
             <div className="flex items-center justify-between">
               <h3 className="flex items-center gap-2 text-base font-semibold text-ink">
-                <GitFork className="h-4 w-4 text-accent" /> Derive Adjusted Dataset
+                <GitFork className="h-4 w-4 text-emerald-900 dark:text-emerald-400" /> Derive Adjusted Dataset
               </h3>
               <button
                 type="button"
@@ -451,7 +451,7 @@ export function DatasetDetail({ datasetId, canEdit, onBacktest, onChanged, onDel
                   <label className="font-semibold text-ink">Corporate Action Set</label>
                   <button
                     type="button"
-                    className="text-[11px] text-accent hover:underline"
+                    className="text-[11px] text-emerald-900 dark:text-emerald-400 hover:underline"
                     onClick={() => setCreatingSet(!creatingSet)}
                   >
                     {creatingSet ? 'Select existing set' : '+ Create new set'}
@@ -475,7 +475,7 @@ export function DatasetDetail({ datasetId, canEdit, onBacktest, onChanged, onDel
                     <p className="text-ink/50 text-[11.5px]">No action sets found. Create one below.</p>
                   )
                 ) : (
-                  <div className="space-y-2 rounded-lg border border-ink/10 bg-canvas/40 p-3">
+                  <div className="space-y-2 rounded-lg border border-ink/10 bg-zinc-50 dark:bg-zinc-800/60 p-3">
                     <div>
                       <label className="block text-[11px] text-ink/60">Set Name</label>
                       <input
@@ -613,7 +613,7 @@ export function DatasetDetail({ datasetId, canEdit, onBacktest, onChanged, onDel
               </button>
               <button
                 type="button"
-                className="btn-primary text-xs"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-900 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:opacity-90 disabled:opacity-50 dark:bg-emerald-700 text-xs"
                 onClick={handleDerive}
                 disabled={derivingBusy}
               >

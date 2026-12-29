@@ -36,7 +36,7 @@ export function DatasetList({
     <GlassCard as="section" className="overflow-hidden">
       <div className="flex items-center justify-between border-b border-ink/[0.06] px-4 py-3">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
-          <Database className="h-4 w-4 text-accent" /> Datasets
+          <Database className="h-4 w-4 text-emerald-900 dark:text-emerald-400" /> Datasets
         </h2>
         <div className="flex items-center gap-1.5">
           <button type="button" className="btn-ghost" onClick={onRefresh} disabled={loading} aria-label="Refresh datasets">
@@ -50,12 +50,12 @@ export function DatasetList({
               disabled={loadingSamples}
               title="Load built-in synthetic datasets (Uptrend, Crash & recovery, Sideways range)"
             >
-              {loadingSamples ? <Spinner className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5 text-accent" />}
+              {loadingSamples ? <Spinner className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5 text-emerald-900 dark:text-emerald-400" />}
               {loadingSamples ? 'Loading samples…' : `Load sample datasets (${missingSamplesCount})`}
             </button>
           )}
           {canEdit && (
-            <button type="button" className="btn-primary px-3 py-1.5 text-xs inline-flex items-center gap-1.5" onClick={onUpload}>
+            <button type="button" className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-900 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:opacity-90 disabled:opacity-50 dark:bg-emerald-700" onClick={onUpload}>
               <Upload className="h-3.5 w-3.5" /> Upload CSV
             </button>
           )}
@@ -79,7 +79,7 @@ export function DatasetList({
               {onLoadSamples && (
                 <button
                   type="button"
-                  className="btn-primary px-3 py-1.5 text-xs inline-flex items-center gap-1.5"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-900 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:opacity-90 disabled:opacity-50 dark:bg-emerald-700"
                   onClick={onLoadSamples}
                   disabled={loadingSamples}
                 >
@@ -116,7 +116,7 @@ export function DatasetList({
                     onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSelect(d.id)}
                     tabIndex={0}
                     aria-selected={d.id === selectedId}
-                    className={cn('cursor-pointer border-t border-ink/[0.05] transition', d.id === selectedId ? 'bg-accent/[0.08]' : 'hover:bg-ink/[0.03]')}
+                    className={cn('cursor-pointer border-t border-ink/[0.05] transition', d.id === selectedId ? 'bg-emerald-50/70 dark:bg-emerald-950/30' : 'hover:bg-ink/[0.03]')}
                   >
                     <td className="px-4 py-2.5">
                       <div className="font-medium text-ink">{d.name}</div>

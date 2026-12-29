@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState, useCallback, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { AlertHistory } from '@/components/alerts/AlertHistory';
+import { WebhookSettingsTab } from '@/components/alerts/WebhookSettingsTab';
 import { AlertRulesTable } from '@/components/studio/alerts/AlertRulesTable';
 import { Footer } from '@/components/landing/Footer';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
@@ -503,148 +504,23 @@ function NotificationsContent() {
         ) : activeTab === 'history' ? (
           <AlertHistory />
         ) : activeTab === 'webhooks' ? (
-          <div className="space-y-6">
-            {webhookMessage && (
-              <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs">
-                {webhookMessage}
-              </div>
-            )}
-            {webhookError && (
-              <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs">
-                {webhookError}
-              </div>
-            )}
-            {newlyCreatedSecret && (
-              <div className="p-4 rounded-xl bg-[#00F2FE]/10 border border-[#00F2FE]/30 space-y-2">
-                <div className="text-xs font-semibold text-emerald-900 dark:text-emerald-400">New Webhook Signing Secret:</div>
-                <div className="flex items-center gap-2">
-                  <code className="text-xs font-mono bg-ink/[0.06] px-3 py-1.5 rounded-lg border border-ink/10 text-ink select-all break-all">
-                    {newlyCreatedSecret}
-                  </code>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard.writeText(newlyCreatedSecret);
-                      alert('Secret copied to clipboard.');
-                    }}
-                    className="px-3 py-1.5 rounded-lg bg-ink/10 text-xs font-medium hover:bg-white/20 transition-all text-ink shrink-0"
-                  >
-                    Copy
-                  </button>
-                </div>
-                <div className="text-[11px] text-ink/60">
-                  Save this secret now. It is used to verify the <code className="text-ink">X-Spectra-Signature</code> header on incoming payloads.
-                </div>
-              </div>
-            )}
-
-            <div className="rounded-2xl border border-ink/10 bg-ink/[0.03] p-6 space-y-4">
-              <h2 className="text-base font-semibold text-ink">Add Webhook Endpoint</h2>
-              <p className="text-xs text-ink/60">
-                Endpoints receive signed POST payloads for risk breaches, backtest completions, and paper fills. All requests route through the secure SSRF guard (HTTPS required; private and internal IPs are refused).
-              </p>
-              <form onSubmit={handleCreateWebhook} className="space-y-3">
-                <div>
-                  <label className="text-[11px] text-ink/50 block mb-1">Destination URL (HTTPS only)</label>
-                  <input
-                    type="url"
-                    required
-                    value={newUrl}
-                    onChange={(e) => setNewUrl(e.target.value)}
-                    placeholder="https://api.example.com/webhooks/spectra"
-                    className="w-full px-3 py-2 rounded-xl bg-ink/[0.04] border border-ink/10 text-xs font-mono text-ink focus:outline-none focus:border-[#00F2FE]"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11px] text-ink/50 block mb-1">Description (Optional)</label>
-                  <input
-                    type="text"
-                    value={newDesc}
-                    onChange={(e) => setNewDesc(e.target.value)}
-                    placeholder="Production alert handler, Slack integration, etc."
-                    className="w-full px-3 py-2 rounded-xl bg-ink/[0.04] border border-ink/10 text-xs text-ink focus:outline-none focus:border-[#00F2FE]"
-                  />
-                </div>
-                <div className="flex justify-end pt-1">
-                  <button
-                    type="submit"
-                    disabled={addingWebhook}
-                    className="px-4 py-2 rounded-xl bg-[#00F2FE] text-[#040711] font-semibold text-xs hover:brightness-110 disabled:opacity-50 transition-all"
-                  >
-                    {addingWebhook ? 'Validating...' : 'Add Webhook'}
-                  </button>
-                </div>
-              </form>
-            </div>
-
-            <div className="rounded-2xl border border-ink/10 bg-ink/[0.03] p-6 space-y-4">
-              <h2 className="text-base font-semibold text-ink">Configured Endpoints</h2>
-              {webhooks.length === 0 ? (
-                <div className="text-xs text-ink/50 py-4 text-center">No webhook endpoints configured yet.</div>
-              ) : (
-                <div className="space-y-3">
-                  {webhooks.map((wh) => (
-                    <div
-                      key={wh.id}
-                      className="p-4 rounded-xl bg-ink/[0.02] border border-white/5 space-y-3"
-                    >
-                      <div className="flex items-start justify-between gap-4">
-                        <div>
-                          <div className="font-mono text-xs text-ink break-all">{wh.url}</div>
-                          {wh.description && (
-                            <div className="text-xs text-ink/60 mt-0.5">{wh.description}</div>
-                          )}
-                          <div className="text-[11px] font-mono text-ink/50 mt-1">
-                            Signing Secret: <span className="text-ink/60">{wh.masked_secret}</span>
-                          </div>
-                        </div>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 uppercase font-mono">
-                          Active
-                        </span>
-                      </div>
-
-                      {testResults[wh.id] && (
-                        <div
-                          className={`text-xs px-3 py-1.5 rounded-lg border font-mono ${
-                            testResults[wh.id].ok
-                              ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
-                              : 'bg-rose-500/10 border-rose-500/20 text-rose-300'
-                          }`}
-                        >
-                          {testResults[wh.id].message}
-                        </div>
-                      )}
-
-                      <div className="flex items-center gap-2 pt-2 border-t border-white/5 justify-end">
-                        <button
-                          type="button"
-                          disabled={testingId === wh.id}
-                          onClick={() => handleTestWebhook(wh.id)}
-                          className="px-3 py-1 rounded-lg bg-ink/5 text-xs text-emerald-900 dark:text-emerald-400 border border-[#00F2FE]/20 hover:bg-[#00F2FE]/10 transition-all disabled:opacity-50"
-                        >
-                          {testingId === wh.id ? 'Testing...' : 'Test Delivery'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleRotateSecret(wh.id)}
-                          className="px-3 py-1 rounded-lg bg-ink/5 text-xs text-amber-400 border border-amber-500/20 hover:bg-amber-500/10 transition-all"
-                        >
-                          Rotate Secret
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteWebhook(wh.id)}
-                          className="px-3 py-1 rounded-lg bg-ink/5 text-xs text-rose-400 border border-rose-500/20 hover:bg-rose-500/10 transition-all"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
+          <WebhookSettingsTab
+            webhooks={webhooks}
+            newUrl={newUrl}
+            onNewUrlChange={setNewUrl}
+            newDesc={newDesc}
+            onNewDescChange={setNewDesc}
+            addingWebhook={addingWebhook}
+            webhookMessage={webhookMessage}
+            webhookError={webhookError}
+            newlyCreatedSecret={newlyCreatedSecret}
+            testingId={testingId}
+            testResults={testResults}
+            onCreateWebhook={handleCreateWebhook}
+            onTestWebhook={handleTestWebhook}
+            onRotateSecret={handleRotateSecret}
+            onDeleteWebhook={handleDeleteWebhook}
+          />
         ) : (
           <div className="rounded-2xl border border-ink/10 bg-ink/[0.03] p-6">
             <form onSubmit={handleSavePreferences} className="space-y-6">

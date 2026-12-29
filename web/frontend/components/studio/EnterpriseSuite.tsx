@@ -649,8 +649,13 @@ export function EnterpriseSuite() {
                 ref={searchRef}
                 value={moduleSearch}
                 onChange={(e) => setModuleSearch(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape' && moduleSearch) {
+                    setModuleSearch('');
+                  }
+                }}
                 placeholder="Filter enterprise modules (e.g. audit, risk, rbac)..."
-                className="w-full rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs text-ink placeholder:text-ink/40 focus:border-sky-500 focus:outline-none"
+                className="w-full rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs text-ink placeholder:text-ink/40 focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
               />
               <kbd className="rounded border border-ink/15 bg-surface px-1.5 py-0.5 font-mono text-[10px] text-ink/50">
                 /

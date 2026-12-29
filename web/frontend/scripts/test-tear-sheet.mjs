@@ -31,7 +31,14 @@ test('tear-sheet and PDF/CSV report exports', async (t) => {
 
     assert.ok(content.includes('import { TearSheetModal }'), 'Imports TearSheetModal');
     assert.ok(content.includes('tearSheetOpen'), 'Manages tearSheetOpen modal state');
-    assert.ok(content.includes('Tear-Sheet & PDF'), 'Renders Tear-Sheet & PDF button');
+    const controlsFile = path.join(frontendDir, 'components/studio/risk/RiskSimulationControls.tsx');
+    const controlsContent = fs.existsSync(controlsFile) ? fs.readFileSync(controlsFile, 'utf8') : '';
+    assert.ok(
+      content.includes('Tear-Sheet & PDF') ||
+        controlsContent.includes('Tear-Sheet & PDF') ||
+        controlsContent.includes('Tear-Sheet &amp; PDF'),
+      'Renders Tear-Sheet & PDF button',
+    );
     assert.ok(content.includes('reportType="Risk Audit"'), 'Passes Risk Audit report type');
     assert.ok(content.includes('Value at Risk & Capital Protection'), 'Contains VaR & Capital metrics section');
     assert.ok(content.includes('Concentration & Exposure Analytics'), 'Contains concentration analytics');

@@ -1461,14 +1461,14 @@ export function RiskCenter() {
                         </span>
                       </td>
                       <td className="px-3 py-2.5 font-sans text-xs text-ink/60 max-w-sm whitespace-normal break-words">
-                        {log.reasons?.length > 0 ? log.reasons.join('; ') : '—'}
+                        {log.reasons?.length > 0 ? log.reasons.map((r) => r.trim().replace(/\.+$/, '')).join('; ') : '—'}
                       </td>
                       <td className="px-3 py-2.5 font-sans">
                         {replayResults[log.id] ? (
                           <div className="flex items-center gap-1.5">
                             <span
                               className={cn(
-                                'rounded px-2 py-0.5 text-[10px] font-semibold font-mono uppercase tracking-wide',
+                                'whitespace-nowrap rounded px-2 py-0.5 text-[10px] font-semibold font-mono uppercase tracking-wide',
                                 replayResults[log.id].matches
                                   ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400'
                                   : 'bg-rose-500/20 text-rose-600 dark:text-rose-400'

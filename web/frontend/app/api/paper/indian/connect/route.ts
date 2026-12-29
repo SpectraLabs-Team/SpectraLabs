@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requireWorkspace } from '@/lib/server/requireUser';
+import { requireRecentAuth, requireTwoFactorOn, requireWorkspace } from '@/lib/server/requireUser';
 import { putSecret, deleteSecret, SecretValidationError, VaultConfigError } from '@/lib/server/vault';
 import { record as audit, requestMeta } from '@/lib/server/audit';
 import { clientIp, hit, tooMany } from '@/lib/server/rateLimit';
@@ -8,8 +8,12 @@ export const dynamic = 'force-dynamic';
 
 /** Connect or replace Zerodha Kite Connect / DhanHQ BYOK credentials in the encrypted workspace vault. */
 export async function POST(req: Request) {
-  const { auth, workspace, res } = await requireWorkspace('editor');
+  const { auth, workspace, res } = await requireWorkspace('owner');
   if (res) return res;
+  const need2fa = requireTwoFactorOn(auth.user, 'adding a broker key');
+  if (need2fa) return need2fa;
+  const stepUp = requireRecentAuth(auth.session);
+  if (stepUp) return stepUp;
 
   const limit = await hit(`indian-broker-connect:${auth.user.id}:${clientIp(req)}`, 20, 60 * 60_000);
   if (!limit.ok) return tooMany(limit.retryAfter, 'connection attempts');
@@ -50,8 +54,12 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ ok: true, broker, hint: info.hint });
   } catch (err) {
-    if (err instanceof SecretValidationError || err instanceof VaultConfigError) {
+    if (err instanceof SecretValidationError) {
       return NextResponse.json({ ok: false, error: err.message }, { status: 400 });
+    }
+    if (err instanceof VaultConfigError) {
+      console.error('[INDIAN BROKER CONFIG]', err.name);
+      return NextResponse.json({ ok: false, error: 'Key storage is not configured on this server (SECRETS_MASTER_KEY).' }, { status: 503 });
     }
     return NextResponse.json({ ok: false, error: 'Failed to store BYOK broker credentials.' }, { status: 500 });
   }
@@ -59,8 +67,10 @@ export async function POST(req: Request) {
 
 /** Disconnect Zerodha Kite Connect or DhanHQ BYOK credentials from the workspace vault. */
 export async function DELETE(req: Request) {
-  const { auth, workspace, res } = await requireWorkspace('editor');
+  const { auth, workspace, res } = await requireWorkspace('owner');
   if (res) return res;
+  const stepUp = requireRecentAuth(auth.session);
+  if (stepUp) return stepUp;
 
   try {
     const { searchParams } = new URL(req.url);

@@ -571,7 +571,7 @@ export function EnterpriseSuite() {
         </div>
       </div>
       {/* Header & Honest Readiness Strip */}
-      <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
+      <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-sky-600 dark:text-sky-400">
@@ -711,7 +711,7 @@ export function EnterpriseSuite() {
           {(() => {
             const activeArea = areas.find((a) => a.id === area);
             return activeArea ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/[0.08] bg-ink/[0.02] px-4 py-2 text-xs text-ink/75">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm px-4 py-2 text-xs text-ink/75">
                 <span>
                   <strong className="font-semibold text-ink">{activeArea.label}:</strong> {activeArea.desc}
                 </span>
@@ -725,10 +725,10 @@ export function EnterpriseSuite() {
         <div className="space-y-5">
           {/* Authenticated Session + Infrastructure Configuration Status */}
           <div className="grid gap-5 lg:grid-cols-2">
-            <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5 space-y-4">
+            <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-                  <KeyRound className="h-4 w-4 text-accent" />
+                  <KeyRound className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
                   Authenticated Identity &amp; Role Matrix
                 </div>
                 <span className="rounded-full border border-ink/15 px-2.5 py-0.5 font-mono text-[10px] text-ink/70">
@@ -769,9 +769,9 @@ export function EnterpriseSuite() {
               )}
             </div>
 
-            <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5 space-y-3">
+            <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5 space-y-3">
               <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-                <ShieldCheck className="h-4 w-4 text-accent" />
+                <ShieldCheck className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
                 Infrastructure Integration Status
               </div>
               <p className="text-xs text-ink/60">
@@ -796,7 +796,7 @@ export function EnterpriseSuite() {
           </div>
 
           {/* Genuine Stateful Maker-Checker Workflow */}
-          <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5 space-y-4">
+          <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2 text-sm font-semibold text-ink">
@@ -810,7 +810,7 @@ export function EnterpriseSuite() {
               <button
                 type="button"
                 onClick={() => void handleSiemExport()}
-                className="rounded-lg border border-ink/15 px-3 py-1.5 text-xs font-medium text-ink hover:border-accent/40"
+                className="rounded-lg border border-ink/15 px-3 py-1.5 text-xs font-medium text-ink hover:border-emerald-900/40 dark:hover:border-emerald-400/40"
               >
                 Export Audit Trail (CEF)
               </button>
@@ -851,7 +851,7 @@ export function EnterpriseSuite() {
                 <button type="button" onClick={() => void handleCreateApproval(false)} className="rounded-lg border border-ink/20 px-3 py-1.5 text-xs text-ink hover:bg-ink/5">
                   Save Draft
                 </button>
-                <button type="button" onClick={() => void handleCreateApproval(true)} className="btn-primary px-3 py-1.5 text-xs">
+                <button type="button" onClick={() => void handleCreateApproval(true)} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 px-3 py-1.5 text-xs">
                   Submit for Approval
                 </button>
               </div>
@@ -889,7 +889,7 @@ export function EnterpriseSuite() {
                     <div key={req.id} className="rounded-xl border border-ink/[0.08] bg-canvas/50 p-4 text-xs">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono font-semibold text-accent">{req.id}</span>
+                          <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-400">{req.id}</span>
                           <span className="font-semibold text-ink">{req.title}</span>
                           <span className={cn('rounded-full border px-2 py-0.5 font-mono text-[10px]', meta.badge)}>
                             {meta.label}
@@ -917,7 +917,7 @@ export function EnterpriseSuite() {
                             </>
                           )}
                           {req.status === 'approved' && (
-                            <button type="button" onClick={() => void handleExecuteApproval(req.id)} className="btn-primary px-2.5 py-1 text-[11px]">
+                            <button type="button" onClick={() => void handleExecuteApproval(req.id)} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 px-2.5 py-1 text-[11px]">
                               Execute Approved Action
                             </button>
                           )}
@@ -931,7 +931,7 @@ export function EnterpriseSuite() {
 
             {siemResult && (
               <div className="rounded-xl border border-ink/10 bg-canvas/70 p-3 text-xs">
-                <div className="font-semibold text-ink">CEF Export ({siemResult.event_count} events) · Head Hash: <span className="font-mono text-accent">{siemResult.head_chain_sha256.slice(0, 16)}…</span></div>
+                <div className="font-semibold text-ink">CEF Export ({siemResult.event_count} events) · Head Hash: <span className="font-mono text-emerald-700 dark:text-emerald-400">{siemResult.head_chain_sha256.slice(0, 16)}…</span></div>
                 <pre className="mt-1.5 overflow-x-auto font-mono text-[10px] text-ink/70">{siemResult.cef_records.join('\n')}</pre>
               </div>
             )}
@@ -941,11 +941,11 @@ export function EnterpriseSuite() {
 
       {/* AREA 2: PORTFOLIO & EOD RISK MANAGEMENT */}
       {area === 'risk' && (
-        <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5 space-y-4">
+        <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5 space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-                <Activity className="h-4 w-4 text-accent" />
+                <Activity className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
                 End-of-Day Portfolio Risk Batch
               </div>
               <p className="mt-0.5 text-xs text-ink/60">
@@ -992,7 +992,7 @@ export function EnterpriseSuite() {
                   setEodPositions((p) => [...p, { symbol: 'SPY', quantity: 100, price: 500 }]);
                   setEodUsingDemo(false);
                 }}
-                className="inline-flex items-center gap-1 rounded-lg border border-ink/15 px-2.5 py-1 text-[11px] text-ink hover:border-accent/40"
+                className="inline-flex items-center gap-1 rounded-lg border border-ink/15 px-2.5 py-1 text-[11px] text-ink hover:border-emerald-900/40 dark:hover:border-emerald-400/40"
               >
                 <Plus className="h-3 w-3" /> Add Position
               </button>
@@ -1017,7 +1017,7 @@ export function EnterpriseSuite() {
             )}
           </div>
 
-          <button type="button" onClick={() => void handleEodBatch()} className="btn-primary px-4 py-2 text-xs">
+          <button type="button" onClick={() => void handleEodBatch()} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 px-4 py-2 text-xs">
             <Play className="h-3.5 w-3.5" /> Run EOD Risk Calculation
           </button>
 
@@ -1040,10 +1040,10 @@ export function EnterpriseSuite() {
 
       {/* AREA 3: MODEL GOVERNANCE */}
       {area === 'governance' && (
-        <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5 space-y-4">
+        <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5 space-y-4">
           <div>
             <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-              <FileCheck2 className="h-4 w-4 text-accent" />
+              <FileCheck2 className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
               Model Governance &amp; Validation
             </div>
             <p className="mt-0.5 text-xs text-ink/60">
@@ -1086,7 +1086,7 @@ export function EnterpriseSuite() {
               </label>
             </div>
           </div>
-          <button type="button" onClick={() => void handleModelCard()} className="btn-primary px-4 py-2 text-xs">
+          <button type="button" onClick={() => void handleModelCard()} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 px-4 py-2 text-xs">
             Validate Model Card
           </button>
           {modelCardRes && (
@@ -1108,10 +1108,10 @@ export function EnterpriseSuite() {
       {/* AREA 4: TRADING & EXECUTION INFRASTRUCTURE */}
       {area === 'execution' && (
         <div className="grid gap-5 lg:grid-cols-3">
-          <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5 space-y-3">
+          <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-                <Network className="h-4 w-4 text-accent" />
+                <Network className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
                 Order Connectivity
               </div>
               <StatusPill status="staging_only" label="Staging Only" />
@@ -1149,7 +1149,7 @@ export function EnterpriseSuite() {
                 <input type="number" step="0.01" value={fixLimitPrice} onChange={(e) => setFixLimitPrice(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
               </label>
             </div>
-            <button type="button" onClick={() => void handleStageFix()} className="btn-primary w-full justify-center py-2 text-xs">
+            <button type="button" onClick={() => void handleStageFix()} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 w-full justify-center py-2 text-xs">
               Stage Order Message
             </button>
             {fixResult && (
@@ -1159,7 +1159,7 @@ export function EnterpriseSuite() {
             )}
           </div>
 
-          <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5 space-y-3">
+          <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5 space-y-3">
             <div className="flex items-center gap-2 text-sm font-semibold text-ink">
               <ShieldAlert className="h-4 w-4 text-amber-700 dark:text-amber-400" />
               Pre-Trade Mandate Check
@@ -1177,7 +1177,7 @@ export function EnterpriseSuite() {
                 <input type="number" value={orderNotional} onChange={(e) => setOrderNotional(Number(e.target.value) || 0)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
               </label>
             </div>
-            <button type="button" onClick={() => void handleMandateCheck()} className="btn-primary w-full justify-center py-2 text-xs">
+            <button type="button" onClick={() => void handleMandateCheck()} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 w-full justify-center py-2 text-xs">
               Evaluate Mandate Rules
             </button>
             {mandateResult && (
@@ -1195,7 +1195,7 @@ export function EnterpriseSuite() {
             )}
           </div>
 
-          <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5 space-y-3">
+          <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5 space-y-3">
             <div className="flex items-center gap-2 text-sm font-semibold text-ink">
               <Scale className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
               Multi-Sleeve Allocation
@@ -1207,7 +1207,7 @@ export function EnterpriseSuite() {
               Total Order Shares
               <input type="number" value={splitShares} onChange={(e) => setSplitShares(Number(e.target.value) || 0)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
             </label>
-            <button type="button" onClick={() => void handleSplitSleeves()} className="btn-primary w-full justify-center py-2 text-xs">
+            <button type="button" onClick={() => void handleSplitSleeves()} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 w-full justify-center py-2 text-xs">
               Split Pro-Rata
             </button>
             {splitResult && (
@@ -1226,11 +1226,11 @@ export function EnterpriseSuite() {
 
       {/* AREA 5: TREASURY & RECONCILIATION */}
       {area === 'treasury' && (
-        <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5 space-y-4">
+        <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5 space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-                <Landmark className="h-4 w-4 text-accent" />
+                <Landmark className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
                 Statement Import &amp; Reconciliation
               </div>
               <p className="mt-0.5 text-xs text-ink/60">
@@ -1264,7 +1264,7 @@ export function EnterpriseSuite() {
             </label>
           </div>
 
-          <button type="button" onClick={() => void handleCustodyReconcile()} className="btn-primary px-4 py-2 text-xs">
+          <button type="button" onClick={() => void handleCustodyReconcile()} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 px-4 py-2 text-xs">
             Run Read-Only Reconciliation
           </button>
 
@@ -1316,11 +1316,11 @@ export function EnterpriseSuite() {
 
       {/* AREA 6: REGULATORY REPORTING */}
       {area === 'regulatory' && (
-        <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5 space-y-4">
+        <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5 space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-                <FileSpreadsheet className="h-4 w-4 text-accent" />
+                <FileSpreadsheet className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
                 Market Risk VaR Backtesting &amp; Regulatory Reporting
               </div>
               <p className="mt-0.5 text-xs text-ink/60">
@@ -1368,7 +1368,7 @@ export function EnterpriseSuite() {
             </label>
           </div>
 
-          <button type="button" onClick={() => void handleBaselPack()} className="btn-primary px-4 py-2 text-xs">
+          <button type="button" onClick={() => void handleBaselPack()} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 px-4 py-2 text-xs">
             Generate VaR Backtest Report
           </button>
 

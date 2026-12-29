@@ -117,11 +117,11 @@ function exportRiskReport(run: RiskRun, matchesCurrentInputs: boolean) {
 
 function MetricCard({ icon: Icon, label, value, sub, tone = 'neutral', loading, metric }: { icon: typeof Activity; label: string; value: string; sub: React.ReactNode; tone?: 'neutral' | 'loss' | 'accent'; loading?: boolean; metric?: MetricId }) {
   return (
-    <GlassCard className="relative overflow-hidden p-4 sm:p-5">
+    <GlassCard className="relative overflow-hidden !bg-white p-4 shadow-xs dark:!bg-zinc-900 sm:p-5">
       {loading && <div className="absolute inset-x-0 top-0 h-px animate-shimmer bg-[linear-gradient(90deg,transparent,#22D3EE,transparent)] bg-[length:200%_100%]" />}
       <div className="flex items-center justify-between">
         <span className="text-xs text-ink/60">{metric ? <MetricLabel metric={metric}>{label}</MetricLabel> : label}</span>
-        <Icon className={cn('h-4 w-4', tone === 'loss' ? 'text-loss' : tone === 'accent' ? 'text-accent' : 'text-ink/50')} />
+        <Icon className={cn('h-4 w-4', tone === 'loss' ? 'text-loss' : tone === 'accent' ? 'text-emerald-900 dark:text-emerald-400' : 'text-ink/50')} />
       </div>
       <p className={cn('num mt-3 text-2xl font-semibold tracking-tight sm:text-[26px]', tone === 'loss' ? 'text-loss' : 'text-ink')}>
         <AnimatedValue value={value} />
@@ -248,7 +248,7 @@ export function RiskLab() {
     } finally {
       setGarchLoading(false);
     }
-  }, [results, garchModel, horizon, currentTier, warning, toastError]);
+  }, [results, garchModel, currentTier, warning, toastError]);
 
   const run = useCallback(async () => {
     const id = ++reqId.current;
@@ -292,7 +292,7 @@ export function RiskLab() {
     } finally {
       if (id === reqId.current) setLoading(false);
     }
-  }, [csv, confidence, simulations, horizon, backend, dependence, revision, setResults, success, warning, toastError]);
+  }, [csv, positions.length, confidence, simulations, horizon, backend, dependence, revision, setResults, success, warning, toastError]);
 
   // Live mode (opt-in): re-run (debounced) whenever an input or the portfolio changes.
   // Nothing runs on mount; the first run is always an explicit click or switching Live on.
@@ -335,16 +335,30 @@ export function RiskLab() {
 
   return (
     <div className="space-y-4">
+      <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-ink/[0.08] bg-white px-5 py-4 shadow-xs dark:bg-zinc-900">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <ShieldAlert className="h-5 w-5 text-emerald-900 dark:text-emerald-400" />
+            <h1 className="text-xl font-bold tracking-tight text-ink">Risk &amp; Stress Lab</h1>
+            <span className="rounded-full bg-emerald-900 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-white dark:bg-emerald-700">
+              Monte Carlo &amp; EVT
+            </span>
+          </div>
+          <p className="mt-1 text-sm text-ink/60">
+            Simulate VaR/CVaR distributions, extreme value tails, HMM market regimes, GARCH volatility, and stress shocks.
+          </p>
+        </div>
+      </header>
       <RiskDisclaimerBanner id="risk_simulation" />
       <div className="grid gap-5 xl:grid-cols-[340px_1fr] [&>*]:min-w-0">
       {/* Controls */}
-      <GlassCard as="section" data-tour="risk-controls" className="flex flex-col xl:sticky xl:top-16 xl:max-h-[calc(100dvh-5rem)] overflow-hidden !p-0">
+      <GlassCard as="section" data-tour="risk-controls" className="flex flex-col overflow-hidden !bg-white !p-0 shadow-xs dark:!bg-zinc-900 xl:sticky xl:top-16 xl:max-h-[calc(100dvh-5rem)]">
         {/* Pinned Card Header */}
-        <div className="flex items-center justify-between border-b border-ink/[0.07] px-5 py-3.5 bg-panel/70">
+        <div className="flex items-center justify-between border-b border-ink/[0.07] px-5 py-3.5 bg-zinc-50 dark:bg-zinc-800/60">
           <h2 className="text-sm font-semibold text-ink">Simulation</h2>
           <label className="flex cursor-pointer items-center gap-2 text-[11px] text-ink/60">
             Live
-            <button type="button" role="switch" aria-checked={auto} onClick={() => setAuto((a) => !a)} className={cn('relative h-4 w-7 rounded-full transition-colors', auto ? 'bg-accent' : 'bg-ink/15')}>
+            <button type="button" role="switch" aria-checked={auto} onClick={() => setAuto((a) => !a)} className={cn('relative h-4 w-7 rounded-full transition-colors', auto ? 'bg-emerald-900 dark:bg-emerald-700' : 'bg-ink/15')}>
               <span className={cn('absolute top-0.5 h-3 w-3 rounded-full bg-white transition-all', auto ? 'left-3.5' : 'left-0.5')} />
             </button>
           </label>
@@ -391,7 +405,7 @@ export function RiskLab() {
                   onClick={() => setDependence(d)}
                   className={cn(
                     'rounded px-2 py-1 text-center font-mono capitalize transition',
-                    dependence === d ? 'bg-accent/15 font-semibold text-accent shadow-sm' : 'text-ink/60 hover:text-ink'
+                    dependence === d ? 'bg-emerald-900 font-semibold text-white shadow-sm dark:bg-emerald-700' : 'text-ink/60 hover:text-ink'
                   )}
                 >
                   {d === 'gaussian_copula' ? 'Gaussian' : d === 't_copula' ? 't-Copula' : 'Aggregate'}
@@ -400,8 +414,8 @@ export function RiskLab() {
             </div>
 
             {/* Informational Explainer: Difference Between All 3 Dependence Models */}
-            <div className="mt-2 rounded-lg border border-accent/20 bg-accent/[0.04] p-2.5 text-[11px] leading-relaxed text-ink/80">
-              <div className="flex items-center gap-1.5 font-semibold text-accent">
+            <div className="mt-2 rounded-lg border border-emerald-900/20 bg-emerald-50/40 dark:border-emerald-500/30 dark:bg-emerald-950/30 p-2.5 text-[11px] leading-relaxed text-ink/80">
+              <div className="flex items-center gap-1.5 font-semibold text-emerald-900 dark:text-emerald-400">
                 <Info className="h-3.5 w-3.5" />
                 <span>Dependence Model Breakdown</span>
               </div>
@@ -467,7 +481,7 @@ export function RiskLab() {
           </div>
 
           <p className="flex items-start gap-2 rounded-lg border border-ink/[0.07] bg-ink/[0.02] px-3 py-2 text-[11px] leading-4 text-ink/50">
-            <Cpu className="mt-px h-3.5 w-3.5 shrink-0 text-accent" />
+            <Cpu className="mt-px h-3.5 w-3.5 shrink-0 text-emerald-900 dark:text-emerald-400" />
             <span>
               Runs on all CPU cores. Results depend only on the seed and path count, so a run is reproducible on any machine.
             </span>
@@ -475,9 +489,9 @@ export function RiskLab() {
         </div>
 
         {/* Pinned Sticky Action Footer - Always on screen */}
-        <div className="border-t border-ink/[0.08] bg-panel/95 backdrop-blur-sm px-5 py-3.5 space-y-2">
+        <div className="border-t border-ink/[0.08] bg-white dark:bg-zinc-900 backdrop-blur-sm px-5 py-3.5 space-y-2">
           <div className="flex gap-2">
-            <button type="button" onClick={run} disabled={!online || loading} className="btn-primary flex-1 shadow-sm">
+            <button type="button" onClick={run} disabled={!online || loading} className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-900 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:opacity-90 disabled:opacity-50 dark:bg-emerald-700">
               {loading ? <Spinner /> : <Play className="h-4 w-4" />} {loading ? 'Simulating…' : 'Run simulation'}
             </button>
           </div>
@@ -492,7 +506,7 @@ export function RiskLab() {
               <button
                 type="button"
                 onClick={() => setTearSheetOpen(true)}
-                className="btn-secondary flex-1 justify-center text-xs font-medium border-accent/30 text-accent hover:bg-accent/10"
+                className="btn-secondary flex-1 justify-center text-xs font-medium border-emerald-900/30 text-emerald-900 hover:bg-emerald-50 dark:border-emerald-500/40 dark:text-emerald-400 dark:hover:bg-emerald-950/40"
               >
                 <FileText className="h-3.5 w-3.5" /> Tear-Sheet & PDF
               </button>
@@ -512,8 +526,8 @@ export function RiskLab() {
 
       <div className="min-w-0 space-y-5">
         {positions.length === 0 && (
-          <GlassCard className="border-accent/30 bg-accent/[0.03] p-6 text-center">
-            <Sparkles className="mx-auto h-7 w-7 text-accent" />
+          <GlassCard className="border-emerald-900/20 !bg-white p-6 text-center shadow-xs dark:border-emerald-500/30 dark:!bg-zinc-900">
+            <Sparkles className="mx-auto h-7 w-7 text-emerald-900 dark:text-emerald-400" />
             <h3 className="mt-2.5 text-sm font-semibold text-ink">No Positions in Active Portfolio</h3>
             <p className="mx-auto mt-1 max-w-md text-xs text-ink/60">
               Monte Carlo simulation requires active positions. Select an institutional demo portfolio below or load the engine sample with 1 click:
@@ -526,7 +540,7 @@ export function RiskLab() {
                   onClick={() => loadPreset(p.id)}
                   className="btn-secondary px-3 py-1.5 text-xs"
                 >
-                  <Plus className="h-3 w-3 text-accent" /> {p.name.split('·')[0].trim()}
+                  <Plus className="h-3 w-3 text-emerald-900 dark:text-emerald-400" /> {p.name.split('·')[0].trim()}
                 </button>
               ))}
               <button
@@ -534,7 +548,7 @@ export function RiskLab() {
                 onClick={() => loadSample(true)}
                 className="btn-secondary px-3 py-1.5 text-xs"
               >
-                <RefreshCw className="h-3 w-3 text-accent" /> Engine Sample
+                <RefreshCw className="h-3 w-3 text-emerald-900 dark:text-emerald-400" /> Engine Sample
               </button>
             </div>
           </GlassCard>
@@ -550,7 +564,7 @@ export function RiskLab() {
 
         {/* M7 EVT Heavy-Tail Alert / Metrics */}
         {results?.var.evt_var != null && results.var.evt_var > 0 && (
-          <GlassCard as="section" className="border-loss/20 bg-loss/[0.02] p-4">
+          <GlassCard as="section" className="border-loss/20 !bg-white p-4 shadow-xs dark:!bg-zinc-900">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-loss/30 bg-loss/10 text-loss">
@@ -588,7 +602,7 @@ export function RiskLab() {
               </div>
               <div className="rounded-lg border border-ink/[0.08] bg-ink/[0.02] p-2.5">
                 <span className="inline-flex items-center gap-1 text-[10px] uppercase text-ink/40">Tail Ratio (EVT / MC) <InfoTip metric="evt_tail_ratio" /></span>
-                <p className="mt-1 font-semibold text-accent">
+                <p className="mt-1 font-semibold text-emerald-900 dark:text-emerald-400">
                   {(results.var.evt_var / results.var.value).toFixed(2)}x
                 </p>
               </div>
@@ -597,7 +611,7 @@ export function RiskLab() {
         )}
 
         {/* Distribution */}
-        <GlassCard as="section" data-tour="risk-distribution" className="p-5">
+        <GlassCard as="section" data-tour="risk-distribution" className="!bg-white p-5 shadow-xs dark:!bg-zinc-900">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="text-sm font-semibold text-ink">Loss distribution · density histogram</h2>
@@ -627,10 +641,10 @@ export function RiskLab() {
                 {/* Faint silhouette of the histogram that will appear */}
                 <div aria-hidden className="pointer-events-none absolute inset-x-10 bottom-6 flex h-24 items-end gap-1 opacity-[0.18]">
                   {[4, 7, 12, 19, 28, 39, 52, 66, 80, 92, 100, 96, 86, 72, 57, 43, 31, 21, 13, 8, 5, 3].map((h, k) => (
-                    <div key={k} className={cn('flex-1 rounded-t', k >= 17 ? 'bg-loss' : 'bg-accent')} style={{ height: `${h}%` }} />
+                    <div key={k} className={cn('flex-1 rounded-t', k >= 17 ? 'bg-loss' : 'bg-emerald-700 dark:bg-emerald-500')} style={{ height: `${h}%` }} />
                   ))}
                 </div>
-                <span className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-accent/30 bg-accent/10 text-accent shadow-glow">
+                <span className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-emerald-900/20 bg-emerald-50 text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-950/50 dark:text-emerald-400">
                   <Sparkles className="h-5 w-5" />
                 </span>
                 <p className="relative mt-4 text-sm font-semibold text-ink">{loading ? 'Running simulation…' : 'Ready to simulate'}</p>
@@ -648,7 +662,7 @@ export function RiskLab() {
               : 'Bars are loss bin probabilities of the portfolio distribution. Markers denote Monte Carlo VaR & CVaR thresholds.'}
           </p>
           {results?.var.model_warning && (
-            <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3.5 py-2.5 text-[11.5px] leading-5 text-amber-200/90">
+            <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3.5 py-2.5 text-[11.5px] leading-5 text-amber-900 dark:text-amber-200">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
               <span>{results.var.model_warning}</span>
             </div>
@@ -657,7 +671,7 @@ export function RiskLab() {
 
         {/* M7: Euler Risk Attribution */}
         {results?.var.position_contributions && results.var.position_contributions.length > 0 && (
-          <GlassCard as="section" className="p-5">
+          <GlassCard as="section" className="!bg-white p-5 shadow-xs dark:!bg-zinc-900">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-semibold text-ink">Euler Component Risk Attribution</h2>
@@ -687,7 +701,7 @@ export function RiskLab() {
                       <td className="py-2 text-ink/60">{formatPercent(pos.weight, 1)}</td>
                       <td className="py-2 text-loss">{formatCurrency(pos.component_var)}</td>
                       <td className="py-2 text-loss">{formatCurrency(pos.component_cvar)}</td>
-                      <td className="py-2 text-right font-semibold text-accent">{formatPercent(pos.cvar_contribution_pct / 100, 1)}</td>
+                      <td className="py-2 text-right font-semibold text-emerald-900 dark:text-emerald-400">{formatPercent(pos.cvar_contribution_pct / 100, 1)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -697,7 +711,7 @@ export function RiskLab() {
         )}
 
         {/* M7: Regime-Aware Risk & Dynamic Volatility Forecasting */}
-        <GlassCard as="section" className="p-5">
+        <GlassCard as="section" className="!bg-white p-5 shadow-xs dark:!bg-zinc-900">
           {currentTier === 'free' && (
             <div className="mb-4 rounded-xl border border-blue-500/30 bg-blue-500/10 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
               <div>
@@ -711,7 +725,7 @@ export function RiskLab() {
               </div>
               <a
                 href="/settings/billing"
-                className="btn-primary shrink-0 py-1.5 px-3 text-xs flex items-center gap-1 shadow-sm"
+                className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-emerald-900 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:opacity-90 disabled:opacity-50 dark:bg-emerald-700"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 <span>Upgrade to Plus (₹499)</span>
@@ -732,7 +746,7 @@ export function RiskLab() {
                 onClick={() => setActiveM7Tab('regimes')}
                 className={cn(
                   'rounded px-3 py-1 font-medium transition',
-                  activeM7Tab === 'regimes' ? 'bg-accent/15 font-semibold text-accent shadow-sm' : 'text-ink/60 hover:text-ink'
+                  activeM7Tab === 'regimes' ? 'bg-emerald-900 font-semibold text-white shadow-sm dark:bg-emerald-700' : 'text-ink/60 hover:text-ink'
                 )}
               >
                 Market Regimes (HMM)
@@ -742,7 +756,7 @@ export function RiskLab() {
                 onClick={() => setActiveM7Tab('garch')}
                 className={cn(
                   'rounded px-3 py-1 font-medium transition',
-                  activeM7Tab === 'garch' ? 'bg-accent/15 font-semibold text-accent shadow-sm' : 'text-ink/60 hover:text-ink'
+                  activeM7Tab === 'garch' ? 'bg-emerald-900 font-semibold text-white shadow-sm dark:bg-emerald-700' : 'text-ink/60 hover:text-ink'
                 )}
               >
                 Volatility Dynamics (GARCH)
@@ -775,7 +789,7 @@ export function RiskLab() {
                   type="button"
                   onClick={runRegimeAnalysis}
                   disabled={regimeLoading}
-                  className="btn-primary py-1 px-3 text-xs"
+                  className="inline-flex items-center justify-center rounded-xl bg-emerald-900 px-3 py-1 text-xs font-semibold text-white shadow-sm transition hover:opacity-90 disabled:opacity-50 dark:bg-emerald-700"
                 >
                   {regimeLoading ? <Spinner /> : <Zap className="h-3.5 w-3.5" />}
                   {regimeLoading ? 'Analyzing...' : 'Detect Regimes'}
@@ -927,11 +941,11 @@ export function RiskLab() {
                   </div>
 
                   {/* HMM Regime Timeline Plot (Viterbi Decoding) */}
-                  <div className="rounded-xl border border-ink/[0.08] bg-canvas/60 p-4">
+                  <div className="rounded-xl border border-ink/[0.08] bg-zinc-50 dark:bg-zinc-800/60 p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/10 pb-3">
                       <div>
                         <h4 className="flex items-center gap-2 text-xs font-semibold text-ink">
-                          <BarChart3 className="h-4 w-4 text-accent" />
+                          <BarChart3 className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
                           HMM Regime Sequence (Viterbi Algorithm)
                         </h4>
                         <p className="mt-0.5 text-[11px] text-ink/50">
@@ -1052,7 +1066,7 @@ export function RiskLab() {
 
                   {/* Transition Matrix Heatmap */}
                   {regimeData.transitions && regimeData.transitions.length > 0 && (
-                    <div className="rounded-xl border border-ink/[0.08] bg-canvas/40 p-4">
+                    <div className="rounded-xl border border-ink/[0.08] bg-zinc-50 dark:bg-zinc-800/60 p-4">
                       <div className="flex items-center justify-between border-b border-ink/10 pb-2">
                         <span className="inline-flex items-center gap-1 text-xs font-semibold uppercase text-ink">Markov Transition Probability Matrix (P_ij) <InfoTip metric="regime_transitions" /></span>
                         <span className="text-[11px] text-ink/50">Likelihood of regime persistence vs switching</span>
@@ -1081,7 +1095,7 @@ export function RiskLab() {
                                       className={cn(
                                         'inline-block min-w-[54px] rounded px-2 py-1 font-semibold',
                                         p > 0.8
-                                          ? 'bg-accent/20 text-accent font-bold'
+                                          ? 'bg-emerald-500/15 text-emerald-900 dark:text-emerald-400 font-bold'
                                           : p > 0.3
                                           ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
                                           : 'text-ink/60'
@@ -1133,7 +1147,7 @@ export function RiskLab() {
                   type="button"
                   onClick={runGarchForecast}
                   disabled={garchLoading}
-                  className="btn-primary py-1 px-3 text-xs"
+                  className="inline-flex items-center justify-center rounded-xl bg-emerald-900 px-3 py-1 text-xs font-semibold text-white shadow-sm transition hover:opacity-90 disabled:opacity-50 dark:bg-emerald-700"
                 >
                   {garchLoading ? <Spinner /> : <TrendingUp className="h-3.5 w-3.5" />}
                   {garchLoading ? 'Fitting...' : 'Forecast Volatility'}
@@ -1143,8 +1157,8 @@ export function RiskLab() {
               {garchData ? (
                 <div className="space-y-4">
                   <div className="grid gap-3 sm:grid-cols-4 font-mono text-xs">
-                    <div className="rounded-lg border border-accent/20 bg-accent/[0.03] p-3">
-                      <span className="inline-flex items-center gap-1 text-[10px] uppercase text-accent">1-Day Vol Forecast (Ann.) <InfoTip metric="garch_forecast_vol" /></span>
+                    <div className="rounded-lg border border-emerald-900/20 bg-emerald-50/40 dark:border-emerald-500/30 dark:bg-emerald-950/30 p-3">
+                      <span className="inline-flex items-center gap-1 text-[10px] uppercase text-emerald-900 dark:text-emerald-400">1-Day Vol Forecast (Ann.) <InfoTip metric="garch_forecast_vol" /></span>
                       <p className="mt-1 text-lg font-bold text-ink">
                         {formatPercent(garchData.forecast_1d_volatility_annualized)}
                       </p>
@@ -1157,7 +1171,7 @@ export function RiskLab() {
                     </div>
                     <div className="rounded-lg border border-ink/[0.08] bg-ink/[0.02] p-3">
                       <span className="inline-flex items-center gap-1 text-[10px] uppercase text-ink/40">Volatility Persistence (α+β) <InfoTip metric="garch_persistence" /></span>
-                      <p className="mt-1 text-lg font-semibold text-accent">
+                      <p className="mt-1 text-lg font-semibold text-emerald-900 dark:text-emerald-400">
                         {garchData.persistence.toFixed(4)}
                       </p>
                     </div>
@@ -1184,17 +1198,17 @@ export function RiskLab() {
                       <tbody className="divide-y divide-ink/[0.04]">
                         <tr>
                           <td className="p-2.5 font-semibold text-ink">ω (Base Variance)</td>
-                          <td className="p-2.5 text-accent">{garchData.omega.toExponential(4)}</td>
+                          <td className="p-2.5 text-emerald-900 dark:text-emerald-400">{garchData.omega.toExponential(4)}</td>
                           <td className="p-2.5 text-ink/60">Long-term baseline variance scale</td>
                         </tr>
                         <tr>
                           <td className="p-2.5 font-semibold text-ink">α (ARCH Shock Reaction)</td>
-                          <td className="p-2.5 text-accent">{garchData.alpha.toFixed(4)}</td>
+                          <td className="p-2.5 text-emerald-900 dark:text-emerald-400">{garchData.alpha.toFixed(4)}</td>
                           <td className="p-2.5 text-ink/60">Sensitivity to immediate return shocks ε²</td>
                         </tr>
                         <tr>
                           <td className="p-2.5 font-semibold text-ink">β (GARCH Memory)</td>
-                          <td className="p-2.5 text-accent">{garchData.beta.toFixed(4)}</td>
+                          <td className="p-2.5 text-emerald-900 dark:text-emerald-400">{garchData.beta.toFixed(4)}</td>
                           <td className="p-2.5 text-ink/60">Persistence of previous variance σ²</td>
                         </tr>
                         {garchData.gamma != null && (
@@ -1227,7 +1241,7 @@ export function RiskLab() {
 
         {/* Run metadata */}
         <div>
-          <GlassCard as="section" className="p-5">
+          <GlassCard as="section" className="!bg-white p-5 shadow-xs dark:!bg-zinc-900">
             <h2 className="text-sm font-semibold text-ink">Run record</h2>
             {results ? (
               <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 font-mono text-[12px] sm:grid-cols-3">

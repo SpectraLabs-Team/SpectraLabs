@@ -76,6 +76,7 @@ function MetricTooltip({ metric }: { metric: MetricId }) {
   );
 }
 import { CreditMigrationSection } from './risk/CreditMigrationSection';
+import { CreditOverviewSection } from './risk/CreditOverviewSection';
 import {
   DataOriginBanner,
   EmptyUnavailableState,
@@ -842,131 +843,15 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
             </button>
           </div>
 
-          {/* Section 1: Overview & Rating Distribution */}
+          {/* Section 1 & 2: Overview, Rating Distribution & Concentration */}
           {section === 'overview' && (
-            <div className="grid gap-5 lg:grid-cols-2">
-              <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="flex items-center gap-1.5">
-                      <h3 className="text-sm font-semibold text-ink">EAD & Vasicek Unexpected Loss by Rating</h3>
-                      <MetricTooltip metric="vasicek_unexpected_loss" />
-                    </div>
-                    <p className="text-[11px] text-ink/55">Units: USD Millions ($M) across credit quality tiers</p>
-                  </div>
-                  <ObservedVsModelBadge kind="model" />
-                </div>
-                <div className="mt-4 h-72 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={ratingChartData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                      <XAxis dataKey="rating" stroke="#94a3b8" fontSize={11} />
-                      <YAxis yAxisId="ead" stroke="#94a3b8" fontSize={11} unit="M" />
-                      <YAxis yAxisId="ul" orientation="right" stroke="#f59e0b" fontSize={11} unit="M" />
-                      <Tooltip
-                        contentStyle={{ backgroundColor: '#0b0f19', borderColor: 'rgba(255,255,255,0.12)', fontSize: 12 }}
-                        formatter={(value: unknown, name: unknown) => [`$${Number(value).toFixed(2)}M`, String(name)]}
-                      />
-                      <Legend wrapperStyle={{ fontSize: 11 }} />
-                      <Bar yAxisId="ead" dataKey="eadM" name="EAD ($M)" radius={[4, 4, 0, 0]}>
-                        {ratingChartData.map((entry) => (
-                          <Cell key={entry.rating} fill={RATING_COLORS[entry.rating] ?? '#60a5fa'} />
-                        ))}
-                      </Bar>
-                      <Bar yAxisId="ul" dataKey="ulM" name="Unexpected Loss ($M)" fill="#f59e0b" radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="flex items-center gap-1.5">
-                      <h3 className="text-sm font-semibold text-ink">12-Month ECL & Weighted PD by Rating</h3>
-                      <MetricTooltip metric="ifrs9_ecl_staging" />
-                    </div>
-                    <p className="text-[11px] text-ink/55">Units: 12M Expected Credit Loss ($K) and PD (%)</p>
-                  </div>
-                  <ObservedVsModelBadge kind="model" />
-                </div>
-                <div className="mt-4 h-72 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={ratingChartData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                      <XAxis dataKey="rating" stroke="#94a3b8" fontSize={11} />
-                      <YAxis yAxisId="left" stroke="#94a3b8" fontSize={11} unit="K" />
-                      <YAxis yAxisId="right" orientation="right" stroke="#f43f5e" fontSize={11} unit="%" />
-                      <Tooltip
-                        contentStyle={{ backgroundColor: '#0b0f19', borderColor: 'rgba(255,255,255,0.12)', fontSize: 12 }}
-                      />
-                      <Legend wrapperStyle={{ fontSize: 11 }} />
-                      <Bar yAxisId="left" dataKey="ecl12mK" name="12M ECL ($K)" fill="#38bdf8" radius={[4, 4, 0, 0]} />
-                      <Bar yAxisId="right" dataKey="pdPct" name="Weighted PD (%)" fill="#f43f5e" radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Section 2: Concentration Analysis (inside Portfolio Overview) */}
-          {section === 'overview' && (
-            <div className="grid gap-5 lg:grid-cols-3">
-              {[
-                {
-                  title: 'Sector Concentration',
-                  icon: Building2,
-                  hhi: analysis.concentration.sector_hhi,
-                  rows: analysis.concentration.by_sector,
-                },
-                {
-                  title: 'Geographic Concentration',
-                  icon: Globe2,
-                  hhi: analysis.concentration.geography_hhi,
-                  rows: analysis.concentration.by_geography,
-                },
-                {
-                  title: 'Top Borrower Concentration',
-                  icon: Layers,
-                  hhi: analysis.concentration.borrower_hhi,
-                  rows: analysis.concentration.by_borrower,
-                },
-              ].map((panel) => {
-                const Icon = panel.icon;
-                return (
-                  <div key={panel.title} className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Icon className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
-                        <h3 className="text-sm font-semibold text-ink">{panel.title}</h3>
-                      </div>
-                      <span className="rounded bg-ink/[0.06] px-2 py-0.5 font-mono text-[10px] text-ink/75">
-                        HHI {panel.hhi.toFixed(3)} · {hhiLabel(panel.hhi)}
-                      </span>
-                    </div>
-                    <div className="mt-4 space-y-2.5">
-                      {panel.rows.map((row) => (
-                        <div key={row.key} className="space-y-1">
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="truncate font-medium text-ink">{row.key}</span>
-                            <span className="font-mono text-ink/70">
-                              {fmtUsd(row.ead, true)} ({fmtPct(row.ead_share, 1)})
-                            </span>
-                          </div>
-                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-ink/[0.08]">
-                            <div
-                              className="h-full rounded-full bg-sky-600/75"
-                              style={{ width: `${Math.min(100, row.ead_share * 100)}%` }}
-                            />
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            <CreditOverviewSection
+              ratingChartData={ratingChartData}
+              ratingColors={RATING_COLORS}
+              concentration={analysis.concentration}
+              ulTooltipNode={<MetricTooltip metric="vasicek_unexpected_loss" />}
+              eclTooltipNode={<MetricTooltip metric="ifrs9_ecl_staging" />}
+            />
           )}
 
           {/* Section 3: Rating Migration & Transition Matrix (inside Stress & Migration) */}

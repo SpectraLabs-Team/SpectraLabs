@@ -914,7 +914,10 @@ fn registry_routes() -> Router<AppState> {
         )
         .route("/api/v1/experiments/{id}", only(get(registry_api::get_experiment)))
         .route("/api/v1/experiments/{id}/lineage", only(get(registry_api::get_lineage)))
-        .route("/api/v1/experiments/{id}/notes", only(post(registry_api::add_experiment_note)))
+        .route(
+            "/api/v1/experiments/{id}/notes",
+            only(get(registry_api::list_experiment_notes).post(registry_api::add_experiment_note)),
+        )
         .route("/api/v1/experiments/{id}/runs", only(post(registry_api::create_backtest)))
         .route("/api/v1/runs", only(get(registry_api::list_runs).post(registry_api::create_run)))
         .route("/api/v1/runs/{id}", only(get(registry_api::get_run)))

@@ -1,6 +1,15 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+import { request } from '@/lib/api';
 import type { Experiment } from '../ExperimentRegistry';
+
+type ExperimentNoteDetail = {
+  id: string;
+  body: string;
+  author_email: string | null;
+  created_at: string;
+};
 
 export function ExperimentsListCard({
   items,
@@ -23,6 +32,28 @@ export function ExperimentsListCard({
   savingNote: boolean;
   onAddNote: (event: React.FormEvent<HTMLFormElement>) => void;
 }) {
+  const [noteDetails, setNoteDetails] = useState<ExperimentNoteDetail[]>([]);
+  const expId = selectedExperiment?.id ?? '';
+  const noteCount = selectedExperiment?.notes.length ?? 0;
+
+  useEffect(() => {
+    if (!expId) {
+      const id = requestAnimationFrame(() => setNoteDetails([]));
+      return () => cancelAnimationFrame(id);
+    }
+    let cancelled = false;
+    void request<{ items: ExperimentNoteDetail[] }>(`/api/v1/experiments/${encodeURIComponent(expId)}/notes`)
+      .then((res) => {
+        if (!cancelled) setNoteDetails(res.items ?? []);
+      })
+      .catch(() => {
+        if (!cancelled) setNoteDetails([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [expId, noteCount]);
+
   return (
     <div data-tour="registry-runs" className="rounded-2xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-5 shadow-xs">
       <h2 className="text-base font-semibold text-ink">
@@ -84,7 +115,19 @@ export function ExperimentsListCard({
           <h3 className="text-xs font-semibold text-ink/70">
             Experiment Notes <span className="font-mono text-[10px] text-ink/40">{selectedExperiment.notes.length}</span>
           </h3>
-          {selectedExperiment.notes.length > 0 ? (
+          {noteDetails.length > 0 ? (
+            <ul className="mt-2 space-y-1.5">
+              {noteDetails.map((n) => (
+                <li key={n.id} className="rounded-lg bg-zinc-50 dark:bg-zinc-800/60 px-3 py-2 text-xs text-ink/75">
+                  <p>{n.body}</p>
+                  <p className="mt-1 flex items-center justify-between gap-2 font-mono text-[10px] text-ink/45">
+                    <span>{n.author_email ?? 'Unknown author'}</span>
+                    <span>{n.created_at.slice(0, 10)}</span>
+                  </p>
+                </li>
+              ))}
+            </ul>
+          ) : selectedExperiment.notes.length > 0 ? (
             <ul className="mt-2 space-y-1.5">
               {selectedExperiment.notes.map((text, idx) => (
                 <li key={idx} className="rounded-lg bg-zinc-50 dark:bg-zinc-800/60 px-3 py-2 text-xs text-ink/75">

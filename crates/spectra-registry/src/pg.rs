@@ -974,6 +974,28 @@ impl PgRegistry {
     }
 
     /// Append a note to an experiment or run; the target itself remains immutable.
+    pub async fn experiment_notes_detail(
+        &self,
+        experiment_id: &str,
+    ) -> Result<Vec<(String, String, Option<String>, String)>, PgRegistryError> {
+        let mut tx = self.pool.begin().await?;
+        let Some(id) = find_experiment_id(&mut tx, self.workspace_id, experiment_id).await? else {
+            return Ok(Vec::new());
+        };
+        let rows = sqlx::query_as::<_, (String, String, Option<String>, String)>(
+            "SELECT n.id::text, n.body, u.email, to_char(n.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')
+             FROM experiment_notes n
+             LEFT JOIN users u ON u.id = n.author_id
+             WHERE n.workspace_id = $1 AND n.experiment_id = $2
+             ORDER BY n.created_at ASC, n.id ASC",
+        )
+        .bind(self.workspace_id)
+        .bind(id)
+        .fetch_all(&mut *tx)
+        .await?;
+        Ok(rows)
+    }
+
     pub async fn add_note(
         &self,
         target_id: &str,

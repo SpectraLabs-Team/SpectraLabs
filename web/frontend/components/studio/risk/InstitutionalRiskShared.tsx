@@ -57,7 +57,7 @@ export function InstitutionalRiskNav({
 }) {
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink/[0.08] bg-ink/[0.02] px-3.5 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink/[0.08] bg-white px-3.5 py-2.5 shadow-xs dark:bg-zinc-900">
         <div className="flex flex-wrap items-center gap-2 text-xs text-ink/55">
           <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-ink/45">
             <ShieldAlert className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
@@ -120,7 +120,7 @@ export function RiskKpiCard({
   tone?: 'neutral' | 'accent' | 'warning' | 'danger' | 'profit';
 }) {
   const toneClass = {
-    neutral: 'border-ink/[0.08] bg-ink/[0.02]',
+    neutral: 'border-ink/[0.08] bg-white shadow-xs dark:bg-zinc-900',
     accent: 'border-emerald-900/20 bg-emerald-50/40 dark:border-emerald-400/20 dark:bg-emerald-950/20',
     warning: 'border-amber-500/25 bg-amber-500/[0.04]',
     danger: 'border-rose-500/25 bg-rose-500/[0.04]',
@@ -272,7 +272,7 @@ export function MethodologyPanel({
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02]">
+    <div className="rounded-2xl border border-ink/[0.08] bg-white shadow-xs dark:bg-zinc-900">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -408,7 +408,7 @@ export function QuickTipBanner({ tip }: { tip: string }) {
   const [dismissed, setDismissed] = useState(false);
   if (dismissed) return null;
   return (
-    <div className="flex items-center justify-between gap-2 rounded-lg border border-ink/[0.08] bg-ink/[0.02] px-3 py-1.5 text-[11px] text-ink/65">
+    <div className="flex items-center justify-between gap-2 rounded-lg border border-ink/[0.08] bg-white px-3 py-2 text-[11px] text-ink/75 shadow-xs dark:bg-zinc-900 dark:text-zinc-300">
       <span>
         <strong className="font-medium text-ink/80">Tip:</strong> {tip}
       </span>

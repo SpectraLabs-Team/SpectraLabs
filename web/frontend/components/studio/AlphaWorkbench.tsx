@@ -157,15 +157,17 @@ export function AlphaWorkbench() {
   };
 
   useEffect(() => {
-    loadTests();
-    loadSavedSignals();
+    void Promise.resolve().then(() => {
+      loadTests();
+      loadSavedSignals();
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Fetch detail when selection changes
   useEffect(() => {
     if (!selectedId) {
-      setSelectedTest(null);
+      void Promise.resolve().then(() => setSelectedTest(null));
       return;
     }
     let live = true;
@@ -382,7 +384,7 @@ export function AlphaWorkbench() {
         {/* Left Sidebar: Run Form & Test History */}
         <div className="space-y-6 lg:col-span-4">
           {/* New Signal Evaluation Form */}
-          <div data-tour="alpha-form" className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-5 shadow-xs">
+          <div data-tour="alpha-form" className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-zinc-900 p-5 shadow-xs">
             <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
               <Sparkles className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
               Evaluate Signal
@@ -399,7 +401,7 @@ export function AlphaWorkbench() {
                       const found = savedSignals.find((s) => s.id === e.target.value);
                       if (found) handleReloadSavedSignal(found);
                     }}
-                    className="mt-1.5 block h-9 w-full appearance-none rounded-lg border border-[#DDE5DF] bg-white leading-tight dark:border-ink/15 dark:bg-canvas px-3 py-2 text-xs font-medium text-ink focus:border-emerald-900 focus:outline-none"
+                    className="mt-1.5 block h-9 w-full appearance-none rounded-lg border border-[#DDE5DF] bg-white leading-tight dark:border-ink/15 dark:bg-zinc-900 px-3 py-2 text-xs font-medium text-ink focus:border-emerald-900 focus:outline-none"
                   >
                     <option value="">-- Choose saved signal to reload --</option>
                     {savedSignals.map((s) => (
@@ -584,7 +586,7 @@ export function AlphaWorkbench() {
           </div>
 
           {/* Test History */}
-          <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-5 shadow-xs">
+          <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-zinc-900 p-5 shadow-xs">
             <div className="flex items-center justify-between">
               <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
                 <History className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
@@ -669,7 +671,7 @@ export function AlphaWorkbench() {
           {selectedTest ? (
             <>
               {/* Header card with export actions */}
-              <div className="sticky top-2 z-20 rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-6 shadow-md">
+              <div className="sticky top-2 z-20 rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-zinc-900 p-6 shadow-md">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -700,7 +702,7 @@ export function AlphaWorkbench() {
                       </span>
                     </div>
                     <p className="mt-1 font-mono text-xs text-ink/50">
-                      ID: <span title={selectedTest.id}>{selectedTest.id.slice(0, 8)}</span> · Evaluated {new Date(selectedTest.created_at).toLocaleString()}
+                      ID: <span title={selectedTest.id}>{selectedTest.id.slice(0, 8)}</span> · Evaluated {new Date(selectedTest.created_at).toLocaleString('en-US')}
                     </p>
                     {compareTestId && (() => {
                       const other = tests.find((t) => t.id === compareTestId);
@@ -807,7 +809,7 @@ export function AlphaWorkbench() {
 
               {/* KPI Summary Grid */}
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-4 transition-colors hover:border-emerald-900/25">
+                <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-zinc-900 p-4 transition-colors hover:border-emerald-900/25">
                   <p className="text-[11px] uppercase tracking-wider text-ink/50">
                     <MetricLabel metric="mean_ic">Mean IC ({selectedTest.primary_horizon}d)</MetricLabel>
                   </p>
@@ -817,7 +819,7 @@ export function AlphaWorkbench() {
                   <p className="mt-0.5 text-[10px] text-ink/40">Spearman rank corr</p>
                 </div>
 
-                <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-4 transition-colors hover:border-emerald-900/25">
+                <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-zinc-900 p-4 transition-colors hover:border-emerald-900/25">
                   <p className="text-[11px] uppercase tracking-wider text-ink/50">
                     <MetricLabel metric="ic_t_stat">t-Statistic</MetricLabel>
                   </p>
@@ -827,7 +829,7 @@ export function AlphaWorkbench() {
                   <p className="mt-0.5 text-[10px] text-ink/40">Stdev: {selectedTest.ic_stdev.toFixed(4)}</p>
                 </div>
 
-                <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-4 transition-colors hover:border-emerald-900/25">
+                <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-zinc-900 p-4 transition-colors hover:border-emerald-900/25">
                   <p className="whitespace-nowrap text-[11px] uppercase tracking-wider text-ink/50">
                     <MetricLabel metric="decay_half_life">Decay Half-Life</MetricLabel>
                   </p>
@@ -843,7 +845,7 @@ export function AlphaWorkbench() {
                   <p className="mt-0.5 text-[10px] text-ink/40">Exponential fit (t₁/₂)</p>
                 </div>
 
-                <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-4 transition-colors hover:border-emerald-900/25">
+                <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-zinc-900 p-4 transition-colors hover:border-emerald-900/25">
                   <p className="text-[11px] uppercase tracking-wider text-ink/50">
                     <MetricLabel metric="quantile_spread">Q{quantileReturns.length || quantileCount} - Q1 Spread</MetricLabel>
                   </p>
@@ -855,7 +857,7 @@ export function AlphaWorkbench() {
               </div>
 
               {/* Multi-Horizon Decay Section */}
-              <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-6 shadow-xs">
+              <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-zinc-900 p-6 shadow-xs">
                 <div className="flex items-center justify-between">
                   <div>
                     <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
@@ -922,7 +924,7 @@ export function AlphaWorkbench() {
               </div>
 
               {/* Quantile Performance & Turnover */}
-              <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-canvas p-6 shadow-xs">
+              <div className="rounded-2xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-zinc-900 p-6 shadow-xs">
                 <div className="flex items-center justify-between">
                   <div>
                     <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">

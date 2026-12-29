@@ -72,7 +72,7 @@ function StateNote({ state, error, empty }: { state: PanelState; error?: string 
   if (state === 'error') return <ErrorNote>{error}</ErrorNote>;
   if (state === 'running')
     return (
-      <p className="flex items-center gap-2 text-xs text-accent">
+      <p className="flex items-center gap-2 text-xs text-emerald-900 dark:text-emerald-400">
         <Spinner /> {RUNNING}
       </p>
     );
@@ -144,7 +144,7 @@ export function PortfolioLab() {
         state={state}
         title={
           <>
-            <Briefcase className="h-4 w-4 text-accent" /> Saved portfolios
+            <Briefcase className="h-4 w-4 text-emerald-900 dark:text-emerald-400" /> Saved portfolios
           </>
         }
         actions={
@@ -153,7 +153,7 @@ export function PortfolioLab() {
               <RefreshCw className="h-4 w-4" />
             </button>
             {canEdit && (
-              <button type="button" className="btn-primary px-3 py-1.5 text-xs" onClick={() => setEditing('new')}>
+              <button type="button" className="rounded-xl bg-emerald-900 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:opacity-90 dark:bg-emerald-700" onClick={() => setEditing('new')}>
                 <Plus className="mr-1 inline h-3.5 w-3.5" /> New portfolio
               </button>
             )}
@@ -168,7 +168,7 @@ export function PortfolioLab() {
                 <button
                   type="button"
                   onClick={() => setSelected(p.id)}
-                  className={`flex w-full items-center justify-between px-2 py-2 text-left text-sm ${selected === p.id ? 'bg-accent/10 text-accent' : 'text-ink hover:bg-ink/[0.03]'}`}
+                  className={`flex w-full items-center justify-between px-2 py-2 text-left text-sm ${selected === p.id ? 'bg-emerald-50 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-400' : 'text-ink hover:bg-ink/[0.03]'}`}
                 >
                   <span className="font-medium">{p.name}</span>
                   <span className="text-xs text-ink/50">{METHODS.find((m) => m.id === p.method)?.label ?? p.method}</span>
@@ -369,7 +369,7 @@ function PortfolioEditor({ initial, onCancel, onSaved }: { initial: Portfolio | 
             {method === 'inverse_volatility' && (
               <button
                 type="button"
-                className="btn-secondary px-3 py-1.5 text-xs text-accent"
+                className="btn-secondary px-3 py-1.5 text-xs text-emerald-900 dark:text-emerald-400"
                 onClick={async () => {
                   const updated = await Promise.all(
                     rows.map(async (r) => {
@@ -410,7 +410,7 @@ function PortfolioEditor({ initial, onCancel, onSaved }: { initial: Portfolio | 
         <button type="button" className="btn-secondary px-3 py-1.5 text-xs" onClick={onCancel} disabled={busy}>
           Cancel
         </button>
-        <button type="button" className="btn-primary px-3 py-1.5 text-xs" onClick={save} disabled={busy || !name.trim() || (fromPrices && !datasetId)}>
+        <button type="button" className="rounded-xl bg-emerald-900 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:opacity-90 disabled:opacity-50 dark:bg-emerald-700" onClick={save} disabled={busy || !name.trim() || (fromPrices && !datasetId)}>
           {busy ? 'Saving…' : 'Save'}
         </button>
       </div>
@@ -538,7 +538,7 @@ function PortfolioDetail({ portfolioId, canEdit, onEdit, onDeleted }: { portfoli
               {runs.map((r) => (
                 <tr
                   key={r.id}
-                  className={`cursor-pointer border-t border-ink/[0.04] ${selectedRun === r.id ? 'bg-accent/10' : 'hover:bg-ink/[0.03]'}`}
+                  className={`cursor-pointer border-t border-ink/[0.04] ${selectedRun === r.id ? 'bg-emerald-50 dark:bg-emerald-950/40' : 'hover:bg-ink/[0.03]'}`}
                   onClick={() => setSelectedRun(r.id)}
                 >
                   <td className="py-1.5 text-ink/70">{new Date(r.created_at).toLocaleString()}</td>
@@ -664,7 +664,7 @@ function RunForm({ busy, onRun }: { busy: boolean; onRun: (body: RunPortfolioReq
         )}
       </div>
       <div className="flex justify-end">
-        <button type="button" className="btn-primary px-3 py-1.5 text-xs" onClick={submit} disabled={busy || !ready}>
+        <button type="button" className="rounded-xl bg-emerald-900 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:opacity-90 disabled:opacity-50 dark:bg-emerald-700" onClick={submit} disabled={busy || !ready}>
           {busy ? <Spinner className="mr-1 inline h-3.5 w-3.5" /> : <Play className="mr-1 inline h-3.5 w-3.5" />}
           {busy ? 'Running…' : 'Run'}
         </button>

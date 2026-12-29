@@ -49,6 +49,7 @@ for (const rel of [
   'components/studio/risk/CreditOverviewSection.tsx',
   'components/studio/risk/CreditMigrationSection.tsx',
   'components/studio/risk/CreditStressSection.tsx',
+  'components/studio/risk/CreditFacilitiesSection.tsx',
   'components/studio/risk/InstitutionalRiskShared.tsx',
 ]) {
   const src = read(rel);
@@ -59,10 +60,10 @@ for (const rel of [
   assert.equal(src.includes('text-onaccent'), false, `${rel} must not use legacy text-onaccent`);
 }
 for (const rel of [
-  'components/studio/CreditRiskLab.tsx',
   'components/studio/risk/CreditOverviewSection.tsx',
   'components/studio/risk/CreditMigrationSection.tsx',
   'components/studio/risk/CreditStressSection.tsx',
+  'components/studio/risk/CreditFacilitiesSection.tsx',
 ]) {
   const src = read(rel);
   assert.ok(

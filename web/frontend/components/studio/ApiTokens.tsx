@@ -66,7 +66,7 @@ export function ApiTokens() {
   }, [call]);
 
   useEffect(() => {
-    load();
+    void Promise.resolve().then(() => load());
   }, [load]);
 
   const create = async (e: FormEvent) => {

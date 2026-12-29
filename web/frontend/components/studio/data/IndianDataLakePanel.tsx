@@ -51,7 +51,7 @@ export function IndianDataLakePanel({ canEdit }: { canEdit: boolean }) {
   }, []);
 
   useEffect(() => {
-    void loadCatalog();
+    void Promise.resolve().then(() => loadCatalog());
   }, [loadCatalog]);
 
   const handleSync = async (symbol: string) => {

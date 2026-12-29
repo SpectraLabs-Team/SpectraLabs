@@ -297,7 +297,7 @@ export function ProvidersManager({
       <GlassCard className="!bg-white p-5 shadow-xs dark:!bg-zinc-900">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-400">
               <Zap className="h-5 w-5" />
             </div>
             <div>
@@ -380,7 +380,7 @@ export function ProvidersManager({
       <GlassCard className="!bg-white p-6 space-y-5 shadow-xs dark:!bg-zinc-900">
         <div>
           <div className="flex items-center gap-2">
-            <Database className="h-5 w-5 text-accent" />
+            <Database className="h-5 w-5 text-emerald-900 dark:text-emerald-400" />
             <h3 className="text-base font-semibold text-ink">1-Click Ingest Real Market Dataset</h3>
           </div>
           <p className="mt-1 text-xs text-ink/60">
@@ -404,8 +404,8 @@ export function ProvidersManager({
                   }}
                   className={`flex flex-col items-start rounded-lg border p-2.5 text-left transition ${
                     isSelected
-                      ? 'border-accent bg-accent/10 shadow-sm'
-                      : 'border-ink/10 bg-panel/40 hover:border-ink/20 hover:bg-panel'
+                      ? 'border-emerald-900 bg-emerald-50/70 shadow-xs dark:border-emerald-500/40 dark:bg-emerald-950/30'
+                      : 'border-ink/10 bg-zinc-50 hover:border-ink/20 hover:bg-white dark:bg-zinc-800/60 dark:hover:bg-zinc-800'
                   }`}
                 >
                   <div className="flex w-full items-center justify-between">
@@ -436,7 +436,7 @@ export function ProvidersManager({
                 placeholder="e.g. BTCUSDT, RELIANCE.NS, EURUSD=X, TSLA, GC=F"
                 value={customSymbol}
                 onChange={(e) => setCustomSymbol(e.target.value)}
-                className="w-full rounded-lg border border-ink/15 bg-panel px-3 py-2 text-xs font-mono text-ink placeholder:text-ink/30 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+                className="w-full rounded-lg border border-ink/15 bg-white dark:bg-zinc-900 px-3 py-2 text-xs font-mono text-ink placeholder:text-ink/30 focus:border-emerald-900 focus:outline-none focus:ring-1 focus:ring-emerald-900 dark:focus:border-emerald-500 dark:focus:ring-emerald-500"
               />
               {customSymbol && (
                 <button
@@ -455,14 +455,14 @@ export function ProvidersManager({
 
           <div>
             <label className="text-xs font-medium text-ink/70 mb-1.5 block">Bar Resolution</label>
-            <div className="grid grid-cols-3 gap-1 rounded-lg border border-ink/15 p-1 bg-panel/40">
+            <div className="grid grid-cols-3 gap-1 rounded-lg border border-ink/15 p-1 bg-zinc-50 dark:bg-zinc-800/60">
               {(['1Day', '1Hour', '15Min'] as const).map((tf) => (
                 <button
                   key={tf}
                   type="button"
                   onClick={() => setTimeframe(tf)}
                   className={`rounded py-1.5 text-xs font-mono font-medium transition ${
-                    timeframe === tf ? 'bg-accent text-white shadow-sm' : 'text-ink/60 hover:text-ink'
+                    timeframe === tf ? 'bg-emerald-900 text-white shadow-xs dark:bg-emerald-700' : 'text-ink/60 hover:text-ink'
                   }`}
                 >
                   {tf}
@@ -479,7 +479,7 @@ export function ProvidersManager({
               type="button"
               onClick={handleIngestDataset}
               disabled={!canEdit || ingesting}
-              className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-xs font-medium text-white shadow transition hover:bg-accent/90 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-lg bg-emerald-900 px-4 py-2.5 text-xs font-medium text-white shadow-xs transition hover:opacity-90 disabled:opacity-50 dark:bg-emerald-700"
             >
               {ingesting ? <Spinner className="h-4 w-4" /> : <Play className="h-4 w-4 fill-current" />}
               {ingesting ? 'Ingesting Dataset...' : `Ingest ${activeSymbol} into Datasets`}
@@ -488,7 +488,7 @@ export function ProvidersManager({
               type="button"
               onClick={() => handleTestProbe(activeSymbol)}
               disabled={probing}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-panel px-3 py-2.5 text-xs font-medium text-ink transition hover:bg-ink/[0.04] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-white dark:bg-zinc-900 px-3 py-2.5 text-xs font-medium text-ink transition hover:bg-ink/[0.04] disabled:opacity-50"
             >
               {probing ? <Spinner className="h-3.5 w-3.5" /> : <Activity className="h-3.5 w-3.5" />}
               Probe Live Quote
@@ -497,7 +497,7 @@ export function ProvidersManager({
 
           {ingestStatus && (
             <div className="text-xs font-mono text-ink/70 flex items-center gap-2 animate-pulse">
-              <Spinner className="h-3.5 w-3.5 text-accent" />
+              <Spinner className="h-3.5 w-3.5 text-emerald-900 dark:text-emerald-400" />
               <span>{ingestStatus}</span>
             </div>
           )}
@@ -505,14 +505,14 @@ export function ProvidersManager({
 
         {/* Probe Live Quote Results */}
         {probeResult && (
-          <div className="rounded-xl border border-ink/10 bg-panel/60 p-4">
+          <div className="rounded-xl border border-ink/10 bg-zinc-50 dark:bg-zinc-800/60 p-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="font-mono text-sm font-bold text-ink">{probeResult.symbol}</span>
                 <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-mono font-medium text-emerald-600 dark:text-emerald-400">
                   {probeResult.source}
                 </span>
-                <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-mono font-medium text-accent">
+                <span className="rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 text-[10px] font-mono font-medium text-emerald-900 dark:text-emerald-400">
                   Verified Real Quote · Non-Simulated
                 </span>
               </div>
@@ -523,7 +523,7 @@ export function ProvidersManager({
             <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4 font-mono text-xs">
               <div>
                 <span className="text-[11px] text-ink/50 block">Last Price</span>
-                <span className="text-base font-bold text-ink">${probeResult.price.toLocaleString()}</span>
+                <span className="text-base font-bold text-ink">${probeResult.price.toLocaleString('en-US')}</span>
               </div>
               <div>
                 <span className="text-[11px] text-ink/50 block">24h Change</span>
@@ -534,11 +534,11 @@ export function ProvidersManager({
               </div>
               <div>
                 <span className="text-[11px] text-ink/50 block">24h High / Low</span>
-                <span className="text-ink/80">${probeResult.high.toLocaleString()} / ${probeResult.low.toLocaleString()}</span>
+                <span className="text-ink/80">${probeResult.high.toLocaleString('en-US')} / ${probeResult.low.toLocaleString('en-US')}</span>
               </div>
               <div>
                 <span className="text-[11px] text-ink/50 block">Volume</span>
-                <span className="text-ink/80">{probeResult.volume.toLocaleString()}</span>
+                <span className="text-ink/80">{probeResult.volume.toLocaleString('en-US')}</span>
               </div>
             </div>
           </div>
@@ -580,7 +580,7 @@ export function ProvidersManager({
                   setTimeout(() => setCopiedPath(false), 2000);
                   success('Copied Path', 'Parquet file path copied to clipboard');
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-panel px-3 py-2 text-xs font-medium text-ink transition hover:bg-ink/[0.04]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-white dark:bg-zinc-900 px-3 py-2 text-xs font-medium text-ink transition hover:bg-ink/[0.04]"
                 title="Copy primary Parquet file path"
               >
                 {copiedPath ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5 text-ink/60" />}
@@ -604,7 +604,7 @@ export function ProvidersManager({
           <div className="rounded-xl border border-ink/10 bg-zinc-50 dark:bg-zinc-800/60 p-4 space-y-3" data-testid="storage-location-card">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <HardDrive className="h-4 w-4 text-accent" />
+                <HardDrive className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
                 <span className="text-xs font-semibold text-ink">Where It Is Saved (Content-Addressed Storage)</span>
               </div>
               <span className="text-[11px] font-mono text-ink/50">
@@ -613,7 +613,7 @@ export function ProvidersManager({
             </div>
 
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 text-xs font-mono">
-              <div className="rounded-lg border border-ink/5 bg-panel/60 p-2.5 space-y-1">
+              <div className="rounded-lg border border-ink/5 bg-zinc-50 dark:bg-zinc-800/60 p-2.5 space-y-1">
                 <span className="text-[10px] uppercase tracking-wider text-ink/50 block font-sans">
                   Primary Parquet Storage Location
                 </span>
@@ -622,7 +622,7 @@ export function ProvidersManager({
                 </span>
               </div>
 
-              <div className="rounded-lg border border-ink/5 bg-panel/60 p-2.5 space-y-1">
+              <div className="rounded-lg border border-ink/5 bg-zinc-50 dark:bg-zinc-800/60 p-2.5 space-y-1">
                 <span className="text-[10px] uppercase tracking-wider text-ink/50 block font-sans">
                   CAS Object Reference (Content Hash)
                 </span>
@@ -631,14 +631,14 @@ export function ProvidersManager({
                 </span>
               </div>
 
-              <div className="rounded-lg border border-ink/5 bg-panel/60 p-2.5 space-y-1">
+              <div className="rounded-lg border border-ink/5 bg-zinc-50 dark:bg-zinc-800/60 p-2.5 space-y-1">
                 <span className="text-[10px] uppercase tracking-wider text-ink/50 block font-sans">
                   Registered Dataset Version ID
                 </span>
                 <span className="text-ink/80 select-all block">{ingestedPreview.datasetVersionId}</span>
               </div>
 
-              <div className="rounded-lg border border-ink/5 bg-panel/60 p-2.5 space-y-1">
+              <div className="rounded-lg border border-ink/5 bg-zinc-50 dark:bg-zinc-800/60 p-2.5 space-y-1">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] uppercase tracking-wider text-ink/50 block font-sans">
                     SHA-256 Content Integrity Checksum
@@ -651,7 +651,7 @@ export function ProvidersManager({
                       setTimeout(() => setCopiedHash(false), 2000);
                       success('Copied Hash', 'SHA-256 checksum copied');
                     }}
-                    className="text-[10px] text-accent hover:underline flex items-center gap-0.5"
+                    className="text-[10px] text-emerald-900 dark:text-emerald-400 hover:underline flex items-center gap-0.5"
                   >
                     {copiedHash ? 'Copied' : 'Copy'}
                   </button>
@@ -678,13 +678,13 @@ export function ProvidersManager({
             {/* Chart Header & Price Summary */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/10 text-accent">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-400">
                   <BarChart2 className="h-4 w-4" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-sm font-bold text-ink">{ingestedPreview.symbol}</span>
-                    <span className="rounded bg-accent/10 px-1.5 py-0.5 text-[10px] font-mono text-accent">
+                    <span className="rounded bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 text-[10px] font-mono text-emerald-900 dark:text-emerald-400">
                       {ingestedPreview.timeframe}
                     </span>
                     <span className="text-xs text-ink/50">
@@ -700,7 +700,7 @@ export function ProvidersManager({
               <div className="flex items-center gap-4 text-xs font-mono">
                 <div>
                   <span className="text-[10px] text-ink/50 block">Last Close</span>
-                  <span className="text-sm font-bold text-ink">${ingestedPreview.lastPrice.toLocaleString()}</span>
+                  <span className="text-sm font-bold text-ink">${ingestedPreview.lastPrice.toLocaleString('en-US')}</span>
                 </div>
                 <div>
                   <span className="text-[10px] text-ink/50 block">Period Return</span>
@@ -712,18 +712,18 @@ export function ProvidersManager({
             </div>
 
             {/* Metrics Strip */}
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 rounded-lg bg-panel/50 p-2.5 text-xs font-mono border border-ink/5">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 rounded-lg bg-zinc-50 dark:bg-zinc-800/60 p-2.5 text-xs font-mono border border-ink/5">
               <div>
                 <span className="text-[10px] text-ink/50 block">First Bar Open</span>
-                <span className="text-ink/80 font-medium">${ingestedPreview.firstPrice.toLocaleString()}</span>
+                <span className="text-ink/80 font-medium">${ingestedPreview.firstPrice.toLocaleString('en-US')}</span>
               </div>
               <div>
                 <span className="text-[10px] text-ink/50 block">Period High</span>
-                <span className="text-ink/80 font-medium">${ingestedPreview.maxPrice.toLocaleString()}</span>
+                <span className="text-ink/80 font-medium">${ingestedPreview.maxPrice.toLocaleString('en-US')}</span>
               </div>
               <div>
                 <span className="text-[10px] text-ink/50 block">Period Low</span>
-                <span className="text-ink/80 font-medium">${ingestedPreview.minPrice.toLocaleString()}</span>
+                <span className="text-ink/80 font-medium">${ingestedPreview.minPrice.toLocaleString('en-US')}</span>
               </div>
               <div>
                 <span className="text-[10px] text-ink/50 block">Total Volume</span>

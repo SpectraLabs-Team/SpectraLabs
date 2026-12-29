@@ -174,7 +174,7 @@ function PasswordInput({
 
 export function AuthModal() {
   const router = useRouter();
-  const { isAuthModalOpen, openAuthModal, closeAuthModal, login, authMode, setAuthMode } = useAuth();
+  const { isAuthModalOpen, closeAuthModal, login, authMode, setAuthMode } = useAuth();
   const [step, setStep] = useState<1 | 2>(1);
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
@@ -231,65 +231,6 @@ export function AuthModal() {
     setTermsOpen(false);
     focusEmail();
   }, [isAuthModalOpen, authMode]);
-
-  // Handle Google OAuth return parameters: resume real 2FA verification or show auth errors.
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const params = new URLSearchParams(window.location.search);
-    const google2fa = params.get('google2fa');
-    const authError = params.get('authError');
-    if (!google2fa && !authError) return;
-
-    const cleanUrl = () => {
-      const next = new URL(window.location.href);
-      next.searchParams.delete('google2fa');
-      next.searchParams.delete('authError');
-      window.history.replaceState({}, '', next.pathname + next.search + next.hash);
-    };
-
-    if (authError) {
-      const messages: Record<string, string> = {
-        google_2fa_required: 'Two-factor authentication is required for this account. Please complete verification to sign in.',
-        google_state: 'Google sign-in session expired or did not match this domain. Please try again.',
-        google_token: 'Google sign-in could not exchange the authorization code. Check redirect URI configuration.',
-        google_profile: 'Could not read your Google profile. Please try again.',
-        google_unverified: 'Your Google account email must be verified before signing in.',
-        google_config: 'Google sign-in is not fully configured on this server.',
-        google_server: 'Server error while finishing Google sign-in. Please try again.',
-      };
-      openAuthModal('login');
-      setTimeout(() => setError(messages[authError] || 'Sign-in failed. Please try again.'), 60);
-      cleanUrl();
-      return;
-    }
-
-    if (google2fa === 'totp' || google2fa === 'email') {
-      openAuthModal('login');
-      fetch('/api/auth/google/pending')
-        .then((r) => r.json())
-        .then((data: { ok?: boolean; email?: string; method?: 'totp' | 'email'; challenge?: string }) => {
-          if (!data.ok || !data.email || (data.method !== 'totp' && data.method !== 'email')) {
-            setError('Google two-factor session expired. Please sign in again.');
-            return;
-          }
-          setEmail(data.email);
-          setMfaMethod(data.method);
-          setChallenge(data.challenge ?? '');
-          setUseRecovery(false);
-          setRecovery('');
-          setDigits(empty());
-          setLeft(data.method === 'totp' ? 0 : RESEND_SECONDS);
-          setError(null);
-          setStep(2);
-          setTimeout(() => boxes.current[0]?.focus(), 80);
-          void fetch('/api/auth/google/pending', { method: 'DELETE' });
-        })
-        .catch(() => {
-          setError('Could not load two-factor verification. Please try again.');
-        });
-      cleanUrl();
-    }
-  }, [openAuthModal]);
 
   useEffect(() => {
     if (!isAuthModalOpen) return;

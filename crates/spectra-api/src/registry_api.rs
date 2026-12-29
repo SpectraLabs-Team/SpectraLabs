@@ -669,6 +669,44 @@ pub(crate) async fn add_run_note(
     }
 }
 
+#[derive(Deserialize)]
+struct UpdateExperiment {
+    hypothesis: Option<String>,
+    archived: Option<bool>,
+}
+
+pub(crate) async fn patch_experiment(
+    State(st): State<AppState>,
+    Extension(identity): Extension<Identity>,
+    Path(id): Path<String>,
+    body: Result<Bytes, BytesRejection>,
+) -> Response {
+    let registry = match registry(&st, &identity) {
+        Ok(value) => value,
+        Err(response) => return response,
+    };
+    let Ok(bytes) = body else { return error_response(400, "Could not read the request body.") };
+    let request: UpdateExperiment = match serde_json::from_slice(&bytes) {
+        Ok(value) => value,
+        Err(error) => return error_response(422, format!("Invalid experiment update: {error}")),
+    };
+    if let Some(ref h) = request.hypothesis {
+        if h.len() > 10_000 {
+            return error_response(422, "Hypothesis must be at most 10,000 characters.");
+        }
+    }
+    match registry.experiment(&id).await {
+        Ok(Some(_)) => {}
+        Ok(None) => return error_response(404, "Experiment not found."),
+        Err(error) => return fail(&error),
+    }
+    match registry.update_experiment(&id, request.hypothesis.as_deref(), request.archived).await {
+        Ok(()) => json_response(200, json!({ "ok": true }).to_string()),
+        Err(spectra_registry::PgRegistryError::Invalid(message)) => error_response(422, message),
+        Err(error) => fail(&error),
+    }
+}
+
 pub(crate) async fn list_experiment_notes(
     State(st): State<AppState>,
     Extension(identity): Extension<Identity>,

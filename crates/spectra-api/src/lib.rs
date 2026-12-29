@@ -912,7 +912,10 @@ fn registry_routes() -> Router<AppState> {
             "/api/v1/experiments",
             only(get(registry_api::list_experiments).post(registry_api::create_experiment)),
         )
-        .route("/api/v1/experiments/{id}", only(get(registry_api::get_experiment)))
+        .route(
+            "/api/v1/experiments/{id}",
+            only(get(registry_api::get_experiment).patch(registry_api::patch_experiment)),
+        )
         .route("/api/v1/experiments/{id}/lineage", only(get(registry_api::get_lineage)))
         .route(
             "/api/v1/experiments/{id}/notes",

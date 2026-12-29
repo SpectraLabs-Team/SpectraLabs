@@ -21,6 +21,7 @@ export function ExperimentsListCard({
   onExpNoteChange,
   savingNote,
   onAddNote,
+  onChanged,
 }: {
   items: Experiment[];
   selected: string;
@@ -31,10 +32,39 @@ export function ExperimentsListCard({
   onExpNoteChange: (value: string) => void;
   savingNote: boolean;
   onAddNote: (event: React.FormEvent<HTMLFormElement>) => void;
+  onChanged: () => void;
 }) {
   const [noteDetails, setNoteDetails] = useState<ExperimentNoteDetail[]>([]);
+  const [editingHypothesis, setEditingHypothesis] = useState(false);
+  const [hypothesisDraft, setHypothesisDraft] = useState('');
+  const [savingHypothesis, setSavingHypothesis] = useState(false);
   const expId = selectedExperiment?.id ?? '';
   const noteCount = selectedExperiment?.notes.length ?? 0;
+
+  const saveHypothesis = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!selectedExperiment) return;
+    setSavingHypothesis(true);
+    try {
+      await request(`/api/v1/experiments/${encodeURIComponent(selectedExperiment.id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ hypothesis: hypothesisDraft }),
+      });
+      setEditingHypothesis(false);
+      onChanged();
+    } finally {
+      setSavingHypothesis(false);
+    }
+  };
+
+  const archiveExperiment = async () => {
+    if (!selectedExperiment) return;
+    await request(`/api/v1/experiments/${encodeURIComponent(selectedExperiment.id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ archived: true }),
+    });
+    onChanged();
+  };
 
   useEffect(() => {
     if (!expId) {
@@ -112,6 +142,48 @@ export function ExperimentsListCard({
 
       {selectedExperiment && (
         <div className="mt-4 border-t border-ink/10 pt-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-xs font-semibold text-ink/70">
+              Manage {selectedExperiment.name}
+            </h3>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setHypothesisDraft(selectedExperiment.hypothesis);
+                  setEditingHypothesis((prev) => !prev);
+                }}
+                className="rounded-lg border border-ink/10 bg-zinc-50 dark:bg-zinc-800/60 px-2 py-0.5 text-[11px] font-medium text-ink/70 hover:text-emerald-900 dark:hover:text-emerald-400 transition"
+              >
+                {editingHypothesis ? 'Cancel' : 'Edit hypothesis'}
+              </button>
+              <button
+                type="button"
+                onClick={() => void archiveExperiment()}
+                className="rounded-lg border border-ink/10 bg-zinc-50 dark:bg-zinc-800/60 px-2 py-0.5 text-[11px] font-medium text-ink/60 hover:bg-rose-500/10 hover:text-rose-700 dark:hover:text-rose-400 transition"
+                title="Archive this experiment"
+              >
+                Archive
+              </button>
+            </div>
+          </div>
+          {editingHypothesis && (
+            <form onSubmit={saveHypothesis} className="mb-3 space-y-2">
+              <textarea
+                value={hypothesisDraft}
+                onChange={(event) => setHypothesisDraft(event.target.value)}
+                maxLength={10000}
+                className="input min-h-16 w-full resize-y text-xs"
+                placeholder="Update experiment hypothesis..."
+              />
+              <button
+                disabled={savingHypothesis}
+                className="rounded-xl bg-emerald-900 px-3 py-1.5 text-xs font-semibold text-white dark:bg-emerald-700 transition hover:opacity-90 disabled:opacity-50"
+              >
+                Save hypothesis
+              </button>
+            </form>
+          )}
           <h3 className="text-xs font-semibold text-ink/70">
             Experiment Notes <span className="font-mono text-[10px] text-ink/40">{selectedExperiment.notes.length}</span>
           </h3>

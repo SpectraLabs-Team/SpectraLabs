@@ -168,6 +168,8 @@ export function RiskCenter() {
   const [simEquity, setSimEquity] = useState(100_000);
   const [simResult, setSimResult] = useState<PreTradeResult | null>(null);
   const [simEvaluating, setSimEvaluating] = useState(false);
+  const [auditSearch, setAuditSearch] = useState('');
+  const [auditVerdictFilter, setAuditVerdictFilter] = useState<'all' | 'approved' | 'reduced' | 'rejected'>('all');
 
   // Unique Form IDs for Accessibility
   const reasonInputId = useId();
@@ -1293,6 +1295,32 @@ export function RiskCenter() {
             </button>
           </div>
 
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              value={auditSearch}
+              onChange={(e) => setAuditSearch(e.target.value)}
+              placeholder="Search symbol or reason..."
+              aria-label="Search audit trail"
+              className="w-full sm:w-56 rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-zinc-900 px-3 py-1.5 text-xs text-ink outline-none focus:border-emerald-900 dark:focus:border-emerald-400"
+            />
+            {(['all', 'approved', 'reduced', 'rejected'] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => setAuditVerdictFilter(v)}
+                className={cn(
+                  'shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-medium capitalize transition',
+                  auditVerdictFilter === v
+                    ? 'bg-emerald-900 text-white dark:bg-emerald-700'
+                    : 'border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel text-ink/70 hover:bg-ink/5',
+                )}
+              >
+                {v}
+              </button>
+            ))}
+          </div>
+
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-ink/10 bg-ink/[0.02] text-ink/60">
@@ -1309,8 +1337,17 @@ export function RiskCenter() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-ink/10 font-mono">
-                {auditLogs.length > 0 ? (
-                  auditLogs.map((log) => (
+                {(() => {
+                  const q = auditSearch.trim().toLowerCase();
+                  const filtered = auditLogs.filter((log) => {
+                    if (auditVerdictFilter !== 'all' && log.verdict !== auditVerdictFilter) return false;
+                    if (!q) return true;
+                    return (
+                      log.symbol.toLowerCase().includes(q) ||
+                      (log.reasons || []).some((r) => r.toLowerCase().includes(q))
+                    );
+                  });
+                  return filtered.length > 0 ? filtered.map((log) => (
                     <tr key={log.id} className="hover:bg-ink/[0.02]">
                       <td className="px-3 py-2.5 text-ink/60">
                         {new Date(log.created_at).toLocaleTimeString()}
@@ -1366,14 +1403,14 @@ export function RiskCenter() {
                         )}
                       </td>
                     </tr>
-                  ))
-                ) : (
+                  )) : (
                   <tr>
-                    <td colSpan={9} className="px-3 py-8 text-center text-xs font-sans text-ink/40">
-                      No pre-trade decisions logged yet.
+                    <td colSpan={9} className="px-3 py-8 text-center text-xs font-sans text-ink/60">
+                      No matching pre-trade decisions found.
                     </td>
                   </tr>
-                )}
+                );
+                })()}
               </tbody>
             </table>
           </div>

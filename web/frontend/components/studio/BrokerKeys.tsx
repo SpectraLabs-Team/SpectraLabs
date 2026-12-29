@@ -112,12 +112,12 @@ export function BrokerKeys() {
         const stored = state.secrets.find((s) => s.kind === k.kind);
         const open = editing === k.kind;
         return (
-          <div key={k.kind} className="rounded-lg border border-ink/[0.08] bg-canvas/60 p-3.5">
+          <div key={k.kind} className="rounded-lg border border-ink/[0.08] bg-zinc-50 dark:bg-zinc-800/60 p-3.5">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="flex items-center gap-1.5 text-[13px] font-medium text-ink">
-                    <KeyRound className="h-3.5 w-3.5 text-accent" /> {k.label}
+                    <KeyRound className="h-3.5 w-3.5 text-emerald-900 dark:text-emerald-400" /> {k.label}
                   </p>
                   {k.kind === 'zerodha_kite' && (
                     <span className="rounded-full bg-orange-500/10 px-2 py-0.5 text-[10px] font-semibold text-orange-600 dark:text-orange-400 border border-orange-500/20">
@@ -175,7 +175,7 @@ export function BrokerKeys() {
                   <button type="button" className="btn-ghost" onClick={close}>
                     Cancel
                   </button>
-                  <button type="submit" className="btn-primary px-3 py-1.5 text-xs" disabled={busy !== null || k.fields.some((f) => !values[f.name]?.trim())}>
+                  <button type="submit" className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-900 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:opacity-90 disabled:opacity-50 dark:bg-emerald-700" disabled={busy !== null || k.fields.some((f) => !values[f.name]?.trim())}>
                     {busy === k.kind ? <Spinner className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />} Save encrypted
                   </button>
                 </div>

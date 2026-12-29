@@ -101,7 +101,7 @@ export function WorkspaceMembers() {
               {owner && !me ? (
                 <select
                   aria-label={`Role for ${m.email}`}
-                  className="rounded-lg border border-ink/10 bg-canvas/70 px-2 py-1 text-[12px] text-ink"
+                  className="rounded-lg border border-ink/10 bg-white dark:bg-zinc-900 px-2 py-1 text-[12px] text-ink"
                   value={m.role}
                   disabled={busy !== null}
                   onChange={(e) => {
@@ -117,7 +117,7 @@ export function WorkspaceMembers() {
                   <option value="viewer">Viewer</option>
                 </select>
               ) : (
-                <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', m.role === 'owner' ? 'bg-accent/12 text-accent' : 'bg-ink/[0.06] text-ink/65')} title={ROLE_HELP[m.role]}>
+                <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', m.role === 'owner' ? 'bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-400' : 'bg-ink/[0.06] text-ink/65')} title={ROLE_HELP[m.role]}>
                   {m.role[0].toUpperCase() + m.role.slice(1)}
                 </span>
               )}
@@ -187,7 +187,7 @@ export function WorkspaceMembers() {
               <span className="mb-1 block text-[11.5px] font-medium text-ink/60">Invite by email</span>
               <input className="input py-1.5 text-[13px]" type="email" placeholder="name@fund.com" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" />
             </label>
-            <select aria-label="Role" className="rounded-lg border border-ink/10 bg-canvas/70 px-2 py-2 text-[12.5px] text-ink" value={role} onChange={(e) => setRole(e.target.value as 'editor' | 'viewer')}>
+            <select aria-label="Role" className="rounded-lg border border-ink/10 bg-white dark:bg-zinc-900 px-2 py-2 text-[12.5px] text-ink" value={role} onChange={(e) => setRole(e.target.value as 'editor' | 'viewer')}>
               <option value="editor">Editor · create and run</option>
               <option value="viewer">Viewer · read only</option>
             </select>

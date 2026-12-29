@@ -14,8 +14,8 @@ const inr = (n: number) =>
   `₹${n.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
 
 export function HniPortfolioPanel({ portfolioValueUsd }: { portfolioValueUsd: number }) {
-  const defaultAumInr = Math.max(5_000_000, Math.round(portfolioValueUsd * 85));
-  const [aumInr, setAumInr] = useState(defaultAumInr);
+  const [fxRate, setFxRate] = useState(85);
+  const [aumInr, setAumInr] = useState(Math.max(5_000_000, Math.round(portfolioValueUsd * 85)));
   const [grossReturnPct, setGrossReturnPct] = useState(18);
   const [managementFeePct, setManagementFeePct] = useState(1.5);
   const [hurdleRatePct, setHurdleRatePct] = useState(10);
@@ -75,7 +75,27 @@ export function HniPortfolioPanel({ portfolioValueUsd }: { portfolioValueUsd: nu
             </h4>
             <div className="grid grid-cols-2 gap-2 text-xs">
               <label className="space-y-1">
-                <span className="text-[10.5px] text-ink/55" title="Auto-converted from USD portfolio value using USD/INR ≈ 85">AUM (₹) <span className="font-mono text-[9px] text-ink/40">≈85/USD</span></span>
+                <span className="flex items-center justify-between gap-2 text-[10.5px] text-ink/55" title="Auto-converted from USD portfolio value using the editable USD/INR rate">
+                  <span>AUM (₹)</span>
+                  <span className="inline-flex items-center gap-1 font-mono text-[9.5px] text-ink/45">
+                    USD/INR
+                    <input
+                      type="number"
+                      min={1}
+                      step={0.5}
+                      value={fxRate}
+                      onChange={(e) => {
+                        const next = Number(e.target.value);
+                        if (Number.isFinite(next) && next > 0) {
+                          setFxRate(next);
+                          setAumInr(Math.max(5_000_000, Math.round(portfolioValueUsd * next)));
+                        }
+                      }}
+                      className="w-12 rounded border border-ink/10 bg-white px-1 py-0.5 text-right font-mono text-[9.5px] text-ink dark:bg-zinc-900"
+                      aria-label="USD to INR FX rate"
+                    />
+                  </span>
+                </span>
                 <input
                   type="number"
                   className="input py-1 text-xs"

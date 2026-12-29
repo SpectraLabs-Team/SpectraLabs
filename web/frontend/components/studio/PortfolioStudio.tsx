@@ -287,7 +287,12 @@ export function PortfolioStudio() {
           })()}
         </GlassCard>
         <GlassCard className="!bg-white p-5 shadow-xs dark:!bg-zinc-900">
-          <p className="text-xs text-ink/60"><MetricLabel metric="risk_volatility">Model volatility</MetricLabel></p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs text-ink/60"><MetricLabel metric="risk_volatility">Model volatility</MetricLabel></p>
+            <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[9.5px] font-medium uppercase tracking-wider text-ink/55 dark:bg-zinc-800">
+              {positions.some((p) => p.volatility === undefined) ? 'Fallback 20%' : 'Estimated'}
+            </span>
+          </div>
           <p className="num mt-2 text-2xl font-semibold text-ink">{formatPercent(stats.modelVolatility)}</p>
           <p className="num mt-1 text-[11.5px] text-ink/50">weighted asset σ · auto-analyzed from market dynamics</p>
         </GlassCard>

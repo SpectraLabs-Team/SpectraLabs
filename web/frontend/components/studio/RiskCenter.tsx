@@ -654,6 +654,7 @@ export function RiskCenter() {
                 <span className="text-2xl font-bold font-mono text-ink">
                   {formatCurrency(effectiveMetrics?.gross_exposure ?? 0)}
                 </span>
+                <InfoTip metric="gross_exposure" label="Gross exposure" className="self-center" />
                 <span className="text-xs font-mono text-ink/60">
                   / {renderLimitEditor('max_gross_exposure', effectiveMetrics?.gross_exposure_limit ?? limitsForm.max_gross_exposure, formatCurrency(effectiveMetrics?.gross_exposure_limit ?? 1_000_000))}
                 </span>
@@ -685,6 +686,7 @@ export function RiskCenter() {
                 <span className="text-2xl font-bold font-mono text-ink">
                   {formatCurrency(effectiveMetrics?.net_exposure ?? 0)}
                 </span>
+                <InfoTip metric="net_exposure" label="Net exposure" className="self-center" />
                 <span className="text-xs font-mono text-ink/60">
                   / {formatCurrency(effectiveMetrics?.net_exposure_limit ?? 500_000)}
                 </span>

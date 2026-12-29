@@ -389,7 +389,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
             <button
               type="button"
               onClick={() => setShowAddForm((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-ink/[0.04] px-3 py-1.5 text-xs font-medium text-ink transition hover:border-emerald-900/40 dark:hover:border-emerald-400/40"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-900 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:opacity-90 dark:bg-emerald-700"
             >
               <Plus className="h-3.5 w-3.5" />
               Add Facility
@@ -766,7 +766,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
             return (
               <>
               <QuickTipBanner tip="Pick a preset above, use + Add Facility to test a new loan, or toggle Executive View for a 1-screen summary." />
-              <div className="sticky top-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 border-l-4 border-l-sky-500 bg-sky-500/[0.06] px-4 py-2.5 text-xs text-ink/80 backdrop-blur-md">
+              <div className="sticky top-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/[0.08] border-l-4 border-l-emerald-900 bg-white px-4 py-2.5 text-xs text-ink/85 shadow-xs dark:border-l-emerald-500 dark:bg-zinc-900 dark:text-zinc-200">
                 <span>
                   <strong className="font-semibold text-ink">Bottom Line:</strong>{' '}
                   If borrowers default this year, expected loss is{' '}

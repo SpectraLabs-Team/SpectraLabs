@@ -512,7 +512,7 @@ export function RiskCenter() {
                 className="inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow hover:bg-emerald-500 disabled:opacity-50"
               >
                 <Power className="h-4 w-4" />
-                Clear Kill Switch
+                {killSubmitting ? 'Clearing...' : 'Clear Kill Switch'}
               </button>
             ) : (
               <button
@@ -522,7 +522,7 @@ export function RiskCenter() {
                 className="inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white shadow hover:bg-rose-500 disabled:opacity-50"
               >
                 <Power className="h-4 w-4" />
-                Emergency Halt (Kill Switch)
+                {killSubmitting ? 'Halting...' : 'Emergency Halt (Kill Switch)'}
               </button>
             )}
           </div>

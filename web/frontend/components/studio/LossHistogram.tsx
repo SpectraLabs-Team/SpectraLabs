@@ -58,8 +58,8 @@ export function LossHistogram({ input, varValue, cvarValue, confidenceLabel }: {
       <svg width={W} height={H} className="block" role="img" aria-label={`Loss distribution histogram. VaR ${confidenceLabel} ${formatCurrency(varValue)}.`} onMouseLeave={() => setHover(null)}>
         <defs>
           <linearGradient id="lh-body" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" style={{ stopColor: 'rgb(var(--accent))', stopOpacity: 0.9 }} />
-            <stop offset="1" style={{ stopColor: 'rgb(var(--accent))', stopOpacity: 0.25 }} />
+            <stop offset="0" style={{ stopColor: '#064e3b', stopOpacity: 0.9 }} />
+            <stop offset="1" style={{ stopColor: '#10b981', stopOpacity: 0.25 }} />
           </linearGradient>
           <linearGradient id="lh-tail" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" style={{ stopColor: 'rgb(var(--loss))', stopOpacity: 1 }} />

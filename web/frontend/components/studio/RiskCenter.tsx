@@ -475,7 +475,7 @@ export function RiskCenter() {
               <div className="flex items-center gap-2">
                 <h1 className="text-xl font-bold tracking-tight text-ink">Risk Center & Pre-Trade Enforcement</h1>
                 <span className={cn(
-                  'rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider',
+                  'shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider',
                   isHalted ? 'bg-rose-500/20 text-rose-600 dark:text-rose-400' : 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400'
                 )}>
                   {isHalted ? 'Trading Halted' : 'Normal Operations'}
@@ -494,7 +494,7 @@ export function RiskCenter() {
               type="button"
               onClick={loadData}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 text-xs font-medium text-ink/70 hover:bg-ink/5"
+              className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 text-xs font-medium text-ink/70 hover:bg-ink/5"
             >
               <RotateCcw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
               Refresh
@@ -505,7 +505,7 @@ export function RiskCenter() {
                 type="button"
                 onClick={() => handleToggleKillSwitch(false)}
                 disabled={killSubmitting}
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow hover:bg-emerald-500 disabled:opacity-50"
+                className="inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow hover:bg-emerald-500 disabled:opacity-50"
               >
                 <Power className="h-4 w-4" />
                 Clear Kill Switch
@@ -515,7 +515,7 @@ export function RiskCenter() {
                 type="button"
                 onClick={() => handleToggleKillSwitch(true)}
                 disabled={killSubmitting}
-                className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white shadow hover:bg-rose-500 disabled:opacity-50"
+                className="inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white shadow hover:bg-rose-500 disabled:opacity-50"
               >
                 <Power className="h-4 w-4" />
                 Emergency Halt (Kill Switch)
@@ -580,7 +580,7 @@ export function RiskCenter() {
       )}
 
       {/* Navigation Tabs */}
-      <div className="flex flex-nowrap overflow-x-auto border-b border-ink/10">
+      <div className="flex flex-nowrap overflow-x-auto border-b border-ink/10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <button
           type="button"
           onClick={() => setActiveTab('overview')}

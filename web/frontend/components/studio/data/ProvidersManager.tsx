@@ -321,7 +321,7 @@ export function ProvidersManager({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {/* Crypto Feed */}
         <GlassCard className="!bg-white p-4 space-y-3 shadow-xs dark:!bg-zinc-900">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Coins className="h-5 w-5 text-amber-500" />
               <span className="font-semibold text-ink text-sm">Crypto Spot &amp; Perpetuals Feed</span>
@@ -340,7 +340,7 @@ export function ProvidersManager({
 
         {/* Global Equities & Macro Feed */}
         <GlassCard className="!bg-white p-4 space-y-3 shadow-xs dark:!bg-zinc-900">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Globe2 className="h-5 w-5 text-sky-500" />
               <span className="font-semibold text-ink text-sm">Global Equities, FX &amp; Futures</span>
@@ -359,7 +359,7 @@ export function ProvidersManager({
 
         {/* US Equities Execution & Market Feed */}
         <GlassCard className="!bg-white p-4 space-y-3 shadow-xs dark:!bg-zinc-900">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Activity className="h-5 w-5 text-purple-500" />
               <span className="font-semibold text-ink text-sm">US Equities Execution Feed</span>
@@ -507,7 +507,7 @@ export function ProvidersManager({
         {/* Probe Live Quote Results */}
         {probeResult && (
           <div className="rounded-xl border border-ink/10 bg-zinc-50 dark:bg-zinc-800/60 p-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="font-mono text-sm font-bold text-ink">{probeResult.symbol}</span>
                 <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-mono font-medium text-emerald-600 dark:text-emerald-400">

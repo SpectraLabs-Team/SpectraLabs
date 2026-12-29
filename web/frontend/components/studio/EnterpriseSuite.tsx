@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { QuickTipBanner } from './risk/InstitutionalRiskShared';
+import { EnterpriseExecutionPanel } from './enterprise/EnterpriseExecutionPanel';
+import { EnterpriseTreasuryPanel } from './enterprise/EnterpriseTreasuryPanel';
+import { EnterpriseRegulatoryPanel } from './enterprise/EnterpriseRegulatoryPanel';
 import {
   Activity,
   AlertTriangle,
@@ -215,12 +218,17 @@ export function EnterpriseSuite() {
   }, []);
 
   useEffect(() => {
-    void loadInitial();
+    const id = window.setTimeout(() => {
+      void loadInitial();
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [loadInitial]);
 
   useEffect(() => {
     if (user?.email && !makerEmail) {
-      setMakerEmail(user.email);
+      const email = user.email;
+      const id = window.setTimeout(() => setMakerEmail(email), 0);
+      return () => window.clearTimeout(id);
     }
   }, [user?.email, makerEmail]);
 
@@ -641,8 +649,13 @@ export function EnterpriseSuite() {
                 ref={searchRef}
                 value={moduleSearch}
                 onChange={(e) => setModuleSearch(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape' && moduleSearch) {
+                    setModuleSearch('');
+                  }
+                }}
                 placeholder="Filter enterprise modules (e.g. audit, risk, rbac)..."
-                className="w-full rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs text-ink placeholder:text-ink/40 focus:border-sky-500 focus:outline-none"
+                className="w-full rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs text-ink placeholder:text-ink/40 focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
               />
               <kbd className="rounded border border-ink/15 bg-surface px-1.5 py-0.5 font-mono text-[10px] text-ink/50">
                 /
@@ -958,7 +971,7 @@ export function EnterpriseSuite() {
           </div>
 
           {eodUsingDemo && (
-            <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
+            <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-200">
               <Info className="h-3.5 w-3.5 shrink-0" />
               <span><strong>SYNTHETIC DEMO DATA:</strong> Positions below are illustrative sample holdings, not a live custody book.</span>
             </div>
@@ -1096,7 +1109,7 @@ export function EnterpriseSuite() {
                 {modelCardRes.compliant_sr11_7 ? 'Model Card Complete & Independent' : 'Validation Findings Raised'}
               </div>
               {modelCardRes.findings.length > 0 && (
-                <ul className="mt-1.5 list-disc pl-5 text-rose-200">
+                <ul className="mt-1.5 list-disc pl-5 text-rose-700 dark:text-rose-200">
                   {modelCardRes.findings.map((f) => <li key={f}>{f}</li>)}
                 </ul>
               )}
@@ -1107,290 +1120,70 @@ export function EnterpriseSuite() {
 
       {/* AREA 4: TRADING & EXECUTION INFRASTRUCTURE */}
       {area === 'execution' && (
-        <div className="grid gap-5 lg:grid-cols-3">
-          <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-                <Network className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
-                Order Connectivity
-              </div>
-              <StatusPill status="staging_only" label="Staging Only" />
-            </div>
-            <p className="text-xs text-ink/60">
-              Configure execution venue routing and build compliant FIX order payloads for OMS handoff. No live counterparty session is connected in this environment.
-            </p>
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <label className="text-ink/70">
-                FIX Protocol Version
-                <select value={fixVersion} onChange={(e) => setFixVersion(e.target.value as '4.2' | '4.4' | '5.0')} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 text-xs text-ink">
-                  <option value="4.2">FIX 4.2</option>
-                  <option value="4.4">FIX 4.4</option>
-                  <option value="5.0">FIX 5.0 (FIXT 1.1)</option>
-                </select>
-              </label>
-              <label className="text-ink/70">
-                Symbol
-                <input value={fixSymbol} onChange={(e) => setFixSymbol(e.target.value.toUpperCase())} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
-              </label>
-              <label className="text-ink/70">
-                SenderCompID
-                <input value={senderCompId} onChange={(e) => setSenderCompId(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
-              </label>
-              <label className="text-ink/70">
-                TargetCompID
-                <input value={targetCompId} onChange={(e) => setTargetCompId(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
-              </label>
-              <label className="text-ink/70">
-                Quantity
-                <input type="number" value={fixQty} onChange={(e) => setFixQty(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
-              </label>
-              <label className="text-ink/70">
-                Limit Price
-                <input type="number" step="0.01" value={fixLimitPrice} onChange={(e) => setFixLimitPrice(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
-              </label>
-            </div>
-            <button type="button" onClick={() => void handleStageFix()} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 w-full justify-center py-2 text-xs">
-              Stage Order Message
-            </button>
-            {fixResult && (
-              <pre className="overflow-x-auto rounded-lg border border-ink/10 bg-canvas p-2.5 font-mono text-[10px] text-ink/80">
-                {fixResult.messages[0]?.fix_message_readable}
-              </pre>
-            )}
-          </div>
-
-          <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5 space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-              <ShieldAlert className="h-4 w-4 text-amber-700 dark:text-amber-400" />
-              Pre-Trade Mandate Check
-            </div>
-            <p className="text-xs text-ink/60">
-              Verify single-name concentration, sector caps, gross leverage, liquidity participation, and restricted list before staging orders.
-            </p>
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <label className="text-ink/70">
-                Symbol
-                <input value={mandateSymbol} onChange={(e) => setMandateSymbol(e.target.value.toUpperCase())} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
-              </label>
-              <label className="text-ink/70">
-                Order Notional (USD)
-                <input type="number" value={orderNotional} onChange={(e) => setOrderNotional(Number(e.target.value) || 0)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
-              </label>
-            </div>
-            <button type="button" onClick={() => void handleMandateCheck()} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 w-full justify-center py-2 text-xs">
-              Evaluate Mandate Rules
-            </button>
-            {mandateResult && (
-              <div className={cn('rounded-xl border p-3 text-xs', mandateResult.verdict === 'APPROVED' ? 'border-emerald-500/30 bg-emerald-500/10' : 'border-rose-500/30 bg-rose-500/10')}>
-                <div className="font-semibold text-ink">{mandateResult.verdict}</div>
-                <div className="mt-1 font-mono text-[10.5px] text-ink/75">
-                  Name: {mandateResult.metrics.post_single_name_pct.toFixed(2)}% · Sector: {mandateResult.metrics.post_sector_pct.toFixed(2)}% · Lev: {mandateResult.metrics.post_gross_leverage.toFixed(2)}x
-                </div>
-                {mandateResult.breaches.length > 0 && (
-                  <ul className="mt-1 list-disc pl-4 text-[11px] text-rose-200">
-                    {mandateResult.breaches.map((b) => <li key={b}>{b}</li>)}
-                  </ul>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5 space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-              <Scale className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
-              Multi-Sleeve Allocation
-            </div>
-            <p className="text-xs text-ink/60">
-              Pro-rata NAV share allocation with deterministic largest-remainder rounding across fund sleeves.
-            </p>
-            <label className="block text-xs text-ink/70">
-              Total Order Shares
-              <input type="number" value={splitShares} onChange={(e) => setSplitShares(Number(e.target.value) || 0)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
-            </label>
-            <button type="button" onClick={() => void handleSplitSleeves()} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 w-full justify-center py-2 text-xs">
-              Split Pro-Rata
-            </button>
-            {splitResult && (
-              <div className="space-y-1.5 rounded-xl border border-ink/10 bg-canvas/50 p-3 text-xs">
-                {splitResult.allocations.map((a) => (
-                  <div key={a.account_id} className="flex justify-between font-mono text-[11px]">
-                    <span className="text-ink/75">{a.account_name} ({a.weight_pct.toFixed(0)}%)</span>
-                    <span className="font-semibold text-ink">{a.allocated_shares} sh</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
+        <EnterpriseExecutionPanel
+          stagingPillNode={<StatusPill status="staging_only" label="Staging Only" />}
+          fixVersion={fixVersion}
+          onFixVersionChange={setFixVersion}
+          fixSymbol={fixSymbol}
+          onFixSymbolChange={setFixSymbol}
+          senderCompId={senderCompId}
+          onSenderCompIdChange={setSenderCompId}
+          targetCompId={targetCompId}
+          onTargetCompIdChange={setTargetCompId}
+          fixQty={fixQty}
+          onFixQtyChange={setFixQty}
+          fixLimitPrice={fixLimitPrice}
+          onFixLimitPriceChange={setFixLimitPrice}
+          onStageFix={() => void handleStageFix()}
+          fixResult={fixResult}
+          mandateSymbol={mandateSymbol}
+          onMandateSymbolChange={setMandateSymbol}
+          orderNotional={orderNotional}
+          onOrderNotionalChange={setOrderNotional}
+          onMandateCheck={() => void handleMandateCheck()}
+          mandateResult={mandateResult}
+          splitShares={splitShares}
+          onSplitSharesChange={setSplitShares}
+          onSplitSleeves={() => void handleSplitSleeves()}
+          splitResult={splitResult}
+        />
       )}
 
       {/* AREA 5: TREASURY & RECONCILIATION */}
       {area === 'treasury' && (
-        <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5 space-y-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-                <Landmark className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
-                Statement Import &amp; Reconciliation
-              </div>
-              <p className="mt-0.5 text-xs text-ink/60">
-                Compare internal ledger positions and cash against custodian statements (ISO 20022 camt.053, SWIFT MT940, or CSV). Custody access is strictly read-only; break resolutions require dual-control approval.
-              </p>
-            </div>
-            <button type="button" onClick={loadDemoCustodyStatement} className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-800 dark:text-amber-300 hover:bg-amber-500/20">
-              Load Illustrative Demo Statement
-            </button>
-          </div>
-
-          {custodyUsingDemo && (
-            <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
-              <Info className="h-3.5 w-3.5 shrink-0" />
-              <span><strong>SYNTHETIC DEMO DATA:</strong> Statement rows below are illustrative examples with an intentional $15,000 USD break for workflow testing.</span>
-            </div>
-          )}
-
-          <div className="grid gap-3 sm:grid-cols-2 text-xs">
-            <label className="text-ink/75">
-              Custody Book / Account
-              <input value={custodyBook} onChange={(e) => setCustodyBook(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
-            </label>
-            <label className="text-ink/75">
-              Statement Format
-              <select value={custodyFeed} onChange={(e) => setCustodyFeed(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 text-xs text-ink">
-                <option value="ISO_20022_camt053">ISO 20022 camt.053 (XML Cash Statement)</option>
-                <option value="SWIFT_MT940">SWIFT MT940 (EOD Cash Statement)</option>
-                <option value="CSV_CUSTODY">CSV Position &amp; Cash Statement</option>
-              </select>
-            </label>
-          </div>
-
-          <button type="button" onClick={() => void handleCustodyReconcile()} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 px-4 py-2 text-xs">
-            Run Read-Only Reconciliation
-          </button>
-
-          {custodyRes && (
-            <div className="space-y-3 rounded-xl border border-ink/10 bg-canvas/50 p-4 text-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-semibold text-ink">
-                  {custodyRes.total_items} items · {custodyRes.break_count} break(s) · Format: {custodyRes.feed_format}
-                </span>
-                <span className="rounded-full border border-ink/15 px-2.5 py-0.5 font-mono text-[10px] text-ink/65">
-                  Read-Only Custody Mode
-                </span>
-              </div>
-              {custodyRes.rows.map((r) => {
-                const rowKey = `${r.account}:${r.symbol_or_ccy}`;
-                return (
-                  <div key={rowKey} className="space-y-2 rounded-lg border border-ink/10 bg-canvas/70 p-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
-                      <span className="font-semibold text-ink">{r.account} · {r.symbol_or_ccy}</span>
-                      <span>Internal: {r.internal_value.toLocaleString()} | Custody: {r.custody_value.toLocaleString()}</span>
-                      <span className={r.status === 'BREAK' ? 'font-semibold text-rose-700 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'}>
-                        {r.status} ({r.variance.toLocaleString()})
-                      </span>
-                    </div>
-                    {r.status === 'BREAK' && (
-                      <div className="flex flex-wrap items-center gap-2 pt-1">
-                        <input
-                          value={breakNotes[rowKey] || ''}
-                          onChange={(e) => setBreakNotes((prev) => ({ ...prev, [rowKey]: e.target.value }))}
-                          placeholder="Investigate & record break explanation (e.g., pending wire / fee accrual)..."
-                          className="min-w-[260px] flex-1 rounded-lg border border-ink/15 bg-canvas px-2.5 py-1 text-xs text-ink"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => void submitBreakResolution(rowKey, r.variance)}
-                          className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-1 text-[11px] font-medium text-sky-700 hover:bg-sky-500/20 dark:text-sky-300"
-                        >
-                          Submit Resolution for Approval
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        <EnterpriseTreasuryPanel
+          custodyUsingDemo={custodyUsingDemo}
+          onLoadDemo={loadDemoCustodyStatement}
+          custodyBook={custodyBook}
+          onCustodyBookChange={setCustodyBook}
+          custodyFeed={custodyFeed}
+          onCustodyFeedChange={setCustodyFeed}
+          onRunReconcile={() => void handleCustodyReconcile()}
+          custodyRes={custodyRes}
+          breakNotes={breakNotes}
+          onBreakNoteChange={(rowKey, value) => setBreakNotes((prev) => ({ ...prev, [rowKey]: value }))}
+          onSubmitBreakResolution={(rowKey, variance) => void submitBreakResolution(rowKey, variance)}
+        />
       )}
 
       {/* AREA 6: REGULATORY REPORTING */}
       {area === 'regulatory' && (
-        <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5 space-y-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-                <FileSpreadsheet className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
-                Market Risk VaR Backtesting &amp; Regulatory Reporting
-              </div>
-              <p className="mt-0.5 text-xs text-ink/60">
-                Evaluate realized daily losses against predicted VaR using the Basel Traffic Light framework, Kupiec proportion-of-failures test, and Christoffersen independence test.
-              </p>
-            </div>
-            <button type="button" onClick={loadDemoBaselSeries} className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-800 dark:text-amber-300 hover:bg-amber-500/20">
-              Load Illustrative 252-Day Series
-            </button>
-          </div>
-
-          {baselUsingDemo && (
-            <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
-              <Info className="h-3.5 w-3.5 shrink-0" />
-              <span><strong>SYNTHETIC DEMO DATA:</strong> The 252-day loss and VaR series below is illustrative only and does not represent audited trading P&amp;L.</span>
-            </div>
-          )}
-
-          <div className="grid gap-3 sm:grid-cols-3 text-xs">
-            <label className="text-ink/75">
-              Book / Portfolio
-              <input value={baselBook} onChange={(e) => setBaselBook(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 text-xs text-ink" />
-            </label>
-            <label className="text-ink/75">
-              Reporting Period
-              <input value={baselPeriod} onChange={(e) => setBaselPeriod(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 text-xs text-ink" />
-            </label>
-            <label className="text-ink/75">
-              VaR Confidence Level
-              <select value={baselConfidence} onChange={(e) => setBaselConfidence(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 text-xs text-ink">
-                <option value={0.99}>99% (Basel Standard)</option>
-                <option value={0.95}>95%</option>
-              </select>
-            </label>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2 text-xs">
-            <label className="text-ink/75">
-              Realized Daily Losses (comma-separated)
-              <textarea rows={3} value={baselLossesCsv} onChange={(e) => { setBaselLossesCsv(e.target.value); setBaselUsingDemo(false); }} placeholder="45000, 51000, 185000, ..." className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-[11px] text-ink" />
-            </label>
-            <label className="text-ink/75">
-              Predicted Daily VaR Thresholds (comma-separated)
-              <textarea rows={3} value={baselVarsCsv} onChange={(e) => { setBaselVarsCsv(e.target.value); setBaselUsingDemo(false); }} placeholder="150000, 150000, 150000, ..." className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-[11px] text-ink" />
-            </label>
-          </div>
-
-          <button type="button" onClick={() => void handleBaselPack()} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 px-4 py-2 text-xs">
-            Generate VaR Backtest Report
-          </button>
-
-          {baselRes && (
-            <div className="space-y-3 rounded-xl border border-ink/10 bg-canvas/50 p-4 text-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink/55">
-                <span>Book: <strong className="text-ink">{baselRes.book_name}</strong> · Period: {baselPeriod}</span>
-                <span>Generated: {new Date(baselRes.generated_at).toLocaleString()}</span>
-              </div>
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Basel Traffic Light</div><div className="font-mono font-semibold text-emerald-700 dark:text-emerald-400">{baselRes.basel_zone}</div></div>
-                <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Exceptions</div><div className="font-mono font-semibold text-ink">{baselRes.exceptions} / {baselRes.observations}</div></div>
-                <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Kupiec POF p-val</div><div className="font-mono font-semibold text-ink">{baselRes.kupiec_p_value.toFixed(4)}</div></div>
-                <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Christoffersen p-val</div><div className="font-mono font-semibold text-ink">{baselRes.christoffersen_p_value.toFixed(4)}</div></div>
-              </div>
-              <div className="flex items-start gap-2 rounded-lg border border-ink/10 bg-ink/[0.03] px-3 py-2 text-[11px] text-ink/60">
-                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700 dark:text-amber-400" />
-                <span>Generating a backtest report does not by itself constitute regulatory compliance certification or supervisory sign-off.</span>
-              </div>
-            </div>
-          )}
-        </div>
+        <EnterpriseRegulatoryPanel
+          baselUsingDemo={baselUsingDemo}
+          onLoadDemo={loadDemoBaselSeries}
+          baselBook={baselBook}
+          onBaselBookChange={setBaselBook}
+          baselPeriod={baselPeriod}
+          onBaselPeriodChange={setBaselPeriod}
+          baselConfidence={baselConfidence}
+          onBaselConfidenceChange={setBaselConfidence}
+          baselLossesCsv={baselLossesCsv}
+          onBaselLossesCsvChange={(v) => { setBaselLossesCsv(v); setBaselUsingDemo(false); }}
+          baselVarsCsv={baselVarsCsv}
+          onBaselVarsCsvChange={(v) => { setBaselVarsCsv(v); setBaselUsingDemo(false); }}
+          onGenerateReport={() => void handleBaselPack()}
+          baselRes={baselRes}
+        />
       )}
         </>
       )}

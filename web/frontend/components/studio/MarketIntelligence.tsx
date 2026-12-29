@@ -1369,42 +1369,6 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
         </div>
       )}
 
-      {/* 4. MARKET SENTIMENT */}
-      {false && (
-        <div className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-4">
-            <div className="rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-zinc-900 p-4">
-              <div className="text-xs text-ink/70">Analyzed Articles</div>
-              <div className="mt-1 font-mono text-2xl font-semibold text-ink">{sentimentStats.total}</div>
-            </div>
-            <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-4">
-              <div className="flex items-center gap-1.5 text-xs text-emerald-800 dark:text-emerald-300"><TrendingUp className="h-3.5 w-3.5" /> Positive</div>
-              <div className="mt-1 font-mono text-2xl font-semibold text-emerald-800 dark:text-emerald-300">{sentimentStats.positive}</div>
-            </div>
-            <div className="rounded-xl border border-ink/15 bg-ink/[0.03] p-4">
-              <div className="text-xs text-ink/60">Neutral / Ambiguous</div>
-              <div className="mt-1 font-mono text-2xl font-semibold text-ink">{sentimentStats.neutral}</div>
-            </div>
-            <div className="rounded-xl border border-rose-500/25 bg-rose-500/[0.06] p-4">
-              <div className="flex items-center gap-1.5 text-xs text-rose-800 dark:text-rose-300"><TrendingDown className="h-3.5 w-3.5" /> Negative</div>
-              <div className="mt-1 font-mono text-2xl font-semibold text-rose-800 dark:text-rose-300">{sentimentStats.negative}</div>
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-zinc-900 p-5 text-xs space-y-2">
-            <div className="font-semibold text-ink">Sentiment Methodology &amp; Limitations</div>
-            <p className="text-ink/65 leading-5">
-              Model: <span className="font-mono text-emerald-900 dark:text-emerald-400">{providers?.sentiment_model.id ?? 'mathvest-finlex-v1'}</span> —{' '}
-              {providers?.sentiment_model.methodology ?? 'Contextual negated financial lexicon with company, macro, and market scope detection.'}
-            </p>
-            <p className="text-ink/70">
-              Scope Breakdown:{' '}
-              {Object.entries(sentimentStats.byScope).map(([k, v]) => `${k}: ${v}`).join(' · ') || 'No articles loaded'}
-            </p>
-          </div>
-        </div>
-      )}
-
       {/* 5. CORPORATE EVENTS */}
       {area === 'company' && (
         <CorporateEventsSection

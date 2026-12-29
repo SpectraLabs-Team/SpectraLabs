@@ -248,15 +248,15 @@ export function RiskCenter() {
     return () => clearTimeout(t);
   }, [success]);
 
+  const [confirmingHalt, setConfirmingHalt] = useState(false);
+
   const handleToggleKillSwitch = async (activate: boolean) => {
     const trimmed = killReason.trim();
     if (!activate && trimmed.length < 5) {
       setError('Please enter an audit reason (at least 5 characters) before clearing the kill switch.');
       return;
     }
-    if (activate && !window.confirm('Activate Emergency Kill Switch? This will immediately halt all trading for this workspace.')) {
-      return;
-    }
+    setConfirmingHalt(false);
     setKillSubmitting(true);
     setError(null);
     setSuccess(null);
@@ -346,7 +346,7 @@ export function RiskCenter() {
                 setEditingLimitKey(null);
               }
             }}
-            className="w-24 rounded border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-1.5 py-0.5 font-mono text-xs text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
+            className="w-24 rounded border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-1.5 py-0.5 font-mono text-xs text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20 focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
             autoFocus
           />
           <button
@@ -493,7 +493,7 @@ export function RiskCenter() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={loadData}
@@ -514,10 +514,30 @@ export function RiskCenter() {
                 <Power className="h-4 w-4" />
                 {killSubmitting ? 'Clearing...' : 'Clear Kill Switch'}
               </button>
+            ) : confirmingHalt ? (
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleToggleKillSwitch(true)}
+                  disabled={killSubmitting}
+                  className="inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white shadow hover:bg-rose-600 disabled:opacity-50"
+                >
+                  <Power className="h-4 w-4" />
+                  {killSubmitting ? 'Halting...' : 'Confirm Halt'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmingHalt(false)}
+                  disabled={killSubmitting}
+                  className="inline-flex shrink-0 whitespace-nowrap items-center rounded-xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2.5 text-sm font-medium text-ink/70 hover:bg-ink/5"
+                >
+                  Cancel
+                </button>
+              </div>
             ) : (
               <button
                 type="button"
-                onClick={() => handleToggleKillSwitch(true)}
+                onClick={() => setConfirmingHalt(true)}
                 disabled={killSubmitting}
                 className="inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white shadow hover:bg-rose-500 disabled:opacity-50"
               >
@@ -538,7 +558,7 @@ export function RiskCenter() {
             type="text"
             value={killReason}
             onChange={(e) => setKillReason(e.target.value)}
-            className="flex-1 rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-1.5 text-xs text-ink placeholder:text-ink/60 focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none"
+            className="flex-1 rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-1.5 text-xs text-ink placeholder:text-ink/60 focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20 focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
             placeholder="Audit explanation for kill switch toggle..."
           />
         </div>
@@ -971,7 +991,7 @@ export function RiskCenter() {
                     type="text"
                     value={simSymbol}
                     onChange={(e) => { setSimSymbol(e.target.value.toUpperCase()); setSimResult(null); }}
-                    className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm uppercase text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm uppercase text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20 focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
                     required
                   />
                 </div>
@@ -981,7 +1001,7 @@ export function RiskCenter() {
                     id={simSideId}
                     value={simSide}
                     onChange={(e) => { setSimSide(e.target.value as 'buy' | 'sell'); setSimResult(null); }}
-                    className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20 focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
                   >
                     <option value="buy">Buy (Long)</option>
                     <option value="sell">Sell (Short)</option>
@@ -1020,7 +1040,7 @@ export function RiskCenter() {
                     step="any"
                     value={simQty}
                     onChange={(e) => { setSimQty(Number(e.target.value)); setSimResult(null); }}
-                    className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20 focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
                     required
                   />
                 </div>
@@ -1032,7 +1052,7 @@ export function RiskCenter() {
                     step="any"
                     value={simPrice}
                     onChange={(e) => { setSimPrice(Number(e.target.value)); setSimResult(null); }}
-                    className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20 focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
                     required
                   />
                 </div>
@@ -1046,7 +1066,7 @@ export function RiskCenter() {
                     type="number"
                     value={simCash}
                     onChange={(e) => { setSimCash(Number(e.target.value)); setSimResult(null); }}
-                    className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20 focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
                   />
                 </div>
                 <div>
@@ -1056,7 +1076,7 @@ export function RiskCenter() {
                     type="number"
                     value={simEquity}
                     onChange={(e) => { setSimEquity(Number(e.target.value)); setSimResult(null); }}
-                    className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20 focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
                   />
                 </div>
               </div>
@@ -1202,7 +1222,7 @@ export function RiskCenter() {
                   onChange={(e) =>
                     setLimitsForm({ ...limitsForm, max_gross_exposure: Number(e.target.value) })
                   }
-                  className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20 focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
                   required
                 />
               </div>
@@ -1218,7 +1238,7 @@ export function RiskCenter() {
                   onChange={(e) =>
                     setLimitsForm({ ...limitsForm, max_net_exposure: Number(e.target.value) })
                   }
-                  className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20 focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
                   required
                 />
               </div>
@@ -1234,7 +1254,7 @@ export function RiskCenter() {
                   onChange={(e) =>
                     setLimitsForm({ ...limitsForm, max_position_size: Number(e.target.value) })
                   }
-                  className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20 focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
                   required
                 />
               </div>
@@ -1251,7 +1271,7 @@ export function RiskCenter() {
                   onChange={(e) =>
                     setLimitsForm({ ...limitsForm, max_concentration_pct: Number(e.target.value) })
                   }
-                  className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20 focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
                   required
                 />
               </div>
@@ -1268,7 +1288,7 @@ export function RiskCenter() {
                   onChange={(e) =>
                     setLimitsForm({ ...limitsForm, max_leverage: Number(e.target.value) })
                   }
-                  className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20 focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
                   required
                 />
               </div>
@@ -1285,7 +1305,7 @@ export function RiskCenter() {
                   onChange={(e) =>
                     setLimitsForm({ ...limitsForm, max_drawdown_pct: Number(e.target.value) })
                   }
-                  className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20 focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
                   required
                 />
               </div>
@@ -1301,7 +1321,7 @@ export function RiskCenter() {
                   onChange={(e) =>
                     setLimitsForm({ ...limitsForm, max_daily_loss: Number(e.target.value) })
                   }
-                  className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20 focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
                   required
                 />
               </div>
@@ -1393,7 +1413,7 @@ export function RiskCenter() {
               onChange={(e) => setAuditSearch(e.target.value)}
               placeholder="Search symbol or reason..."
               aria-label="Search audit trail"
-              className="w-full sm:w-56 rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-1.5 text-xs text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
+              className="w-full sm:w-56 rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-1.5 text-xs text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20 focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
             />
             {(['all', 'approved', 'reduced', 'rejected'] as const).map((v) => (
               <button

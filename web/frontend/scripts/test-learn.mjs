@@ -226,7 +226,7 @@ describe('Metric registry', () => {
     has('components/studio/BenchmarkLab.tsx', ['latency_p50', 'parallel_speedup', 'paths_per_second']);
     has('components/studio/optimization/OverfittingResultsPanel.tsx', ['psr', 'dsr', 'expected_max_sharpe', 'sharpe_variance', 'num_trials']);
     has('components/studio/BacktestToPaperGap.tsx', ['slippage', 'timing_latency', 'slippage_drift', 'pnl_gap']);
-    has('components/studio/RiskCenter.tsx', ['gross_exposure', 'net_exposure']);
+    has('components/studio/risk/RiskOverviewTab.tsx', ['gross_exposure', 'net_exposure']);
     // Every registry metric is shown somewhere with its ⓘ.
     const studio = files.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
     for (const id of Object.keys(metricDefinitions)) {

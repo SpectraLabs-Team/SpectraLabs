@@ -11,12 +11,17 @@ function read(rel) {
   return fs.readFileSync(path.resolve(root, rel), 'utf8');
 }
 
+const ALL_RISK_FILES = [
+  'components/studio/RiskCenter.tsx',
+  'components/studio/risk/RiskOverviewTab.tsx',
+  'components/studio/risk/RiskPreTradeSimulatorTab.tsx',
+  'components/studio/risk/RiskLimitsTab.tsx',
+  'components/studio/risk/RiskAuditTrailTab.tsx',
+];
+
 describe('Risk Center theme, metric registry & structure guards', () => {
   it('uses emerald brand theme with zero legacy gold accent/btn-primary classes', () => {
-    for (const rel of [
-      'components/studio/RiskCenter.tsx',
-      'components/studio/risk/RiskAuditTrailTab.tsx',
-    ]) {
+    for (const rel of ALL_RISK_FILES) {
       const src = read(rel);
       assert.equal(src.includes('btn-primary'), false, `${rel} must not use btn-primary`);
       assert.equal(src.includes('text-accent'), false, `${rel} must not use text-accent`);
@@ -26,9 +31,9 @@ describe('Risk Center theme, metric registry & structure guards', () => {
   });
 
   it('keeps required InfoTip glossary markers for metric registry CI', () => {
-    const src = read('components/studio/RiskCenter.tsx');
-    assert.ok(src.includes('<InfoTip metric="gross_exposure"'), 'RiskCenter.tsx must keep gross_exposure InfoTip');
-    assert.ok(src.includes('<InfoTip metric="net_exposure"'), 'RiskCenter.tsx must keep net_exposure InfoTip');
+    const src = read('components/studio/risk/RiskOverviewTab.tsx');
+    assert.ok(src.includes('<InfoTip metric="gross_exposure"'), 'RiskOverviewTab.tsx must keep gross_exposure InfoTip');
+    assert.ok(src.includes('<InfoTip metric="net_exposure"'), 'RiskOverviewTab.tsx must keep net_exposure InfoTip');
   });
 
   it('renders core Risk Center header and all four navigation tabs', () => {
@@ -41,10 +46,7 @@ describe('Risk Center theme, metric registry & structure guards', () => {
   });
 
   it('uses white card surface tokens consistently', () => {
-    for (const rel of [
-      'components/studio/RiskCenter.tsx',
-      'components/studio/risk/RiskAuditTrailTab.tsx',
-    ]) {
+    for (const rel of ALL_RISK_FILES) {
       const src = read(rel);
       assert.ok(
         src.includes('bg-white dark:border-ink/15 dark:bg-panel'),

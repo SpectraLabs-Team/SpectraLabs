@@ -191,7 +191,7 @@ export function WorkspaceMembers() {
               <option value="editor">Editor · create and run</option>
               <option value="viewer">Viewer · read only</option>
             </select>
-            <button type="submit" className="btn-primary px-3 py-2 text-xs" disabled={!email.trim() || busy !== null}>
+            <button type="submit" className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-900 font-semibold text-white shadow-xs transition hover:opacity-90 disabled:opacity-50 dark:bg-emerald-700 px-3 py-2 text-xs" disabled={!email.trim() || busy !== null}>
               {busy === 'invite' ? <Spinner className="h-3.5 w-3.5" /> : <UserPlus className="h-3.5 w-3.5" />} Invite
             </button>
           </form>

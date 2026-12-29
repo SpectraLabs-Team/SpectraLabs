@@ -25,7 +25,7 @@ jobs:
     env:
       GITLEAKS_VERSION: 8.21.2
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0 # the whole history: a secret removed in a later commit is still leaked
       - name: Install gitleaks (checksum verified)
@@ -60,7 +60,7 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Scan every commit (gitleaks)
         run: gitleaks detect --source . --config .gitleaks.toml --redact --verbose --no-banner
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
       # Reads package-lock.json only; nothing is installed or run.
@@ -70,7 +70,7 @@ jobs:
       - name: npm audit (web critical dependencies)
         working-directory: web/frontend
         run: npm audit --audit-level=critical
-      - uses: taiki-e/install-action@v2
+      - uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2
         with:
           tool: cargo-audit
       # SQLx's macros lock optional MySQL support (and its rsa dependency) even though this

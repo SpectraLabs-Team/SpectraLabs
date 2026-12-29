@@ -250,6 +250,7 @@ export function AuthModal() {
     if (authError) {
       const messages: Record<string, string> = {
         google_2fa_required: 'Two-factor authentication is required for this account. Please complete verification to sign in.',
+        google_link_required: 'An account with this email already exists with 2FA enabled. Please sign in with email and password first.',
         google_state: 'Google sign-in session expired or did not match this domain. Please try again.',
         google_token: 'Google sign-in could not exchange the authorization code. Check redirect URI configuration.',
         google_profile: 'Could not read your Google profile. Please try again.',

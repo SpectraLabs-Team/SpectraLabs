@@ -1,6 +1,6 @@
 ﻿import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import { createGoogleUser, findUserByIdentity, linkIdentity } from '@/lib/server/authStore';
+import { createGoogleUser, findUser, findUserByIdentity, linkIdentity, twoFactorOn } from '@/lib/server/authStore';
 import { startSession } from '@/lib/server/session';
 import { clientIp, hit, tooMany } from '@/lib/server/rateLimit';
 
@@ -37,8 +37,17 @@ export async function GET(req: Request) {
   if (!profile.sub || !profile.email || profile.email_verified !== true) return NextResponse.redirect(new URL('/?authError=google_unverified', appOrigin));
   try {
     const linked = await findUserByIdentity('google', profile.sub);
+    if (!linked) {
+      const existingByEmail = await findUser(profile.email);
+      // Prevent silent account-linking takeover of an existing 2FA-protected password account.
+      if (existingByEmail && twoFactorOn(existingByEmail)) {
+        return NextResponse.redirect(new URL('/?authError=google_link_required', appOrigin));
+      }
+    }
     const user = linked || await createGoogleUser(profile.email, profile.name || profile.email.split('@')[0], profile.sub);
-    await linkIdentity({ userId: user.id, provider: 'google', providerSubject: profile.sub, providerEmail: profile.email });
+    if (!linked) {
+      await linkIdentity({ userId: user.id, provider: 'google', providerSubject: profile.sub, providerEmail: profile.email });
+    }
     // Google OAuth already verifies identity; MathVest 2FA is enforced only on email+password sign-ins.
     await startSession(user, req);
     jar.delete('google_terms_accepted');

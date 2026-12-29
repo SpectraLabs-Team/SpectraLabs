@@ -31,8 +31,10 @@ export function PortfolioWorkspace() {
       type="button"
       onClick={() => select(v)}
       aria-pressed={view === v}
-      className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-medium transition ${
-        view === v ? 'bg-accent text-white shadow-sm' : 'bg-panel/40 text-ink/70 hover:bg-panel hover:text-ink'
+      className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-medium transition ${
+        view === v
+          ? 'bg-emerald-900 text-white shadow-sm dark:bg-emerald-700'
+          : 'border border-ink/[0.08] bg-white text-ink/70 hover:bg-zinc-50 hover:text-ink dark:bg-zinc-900 dark:hover:bg-zinc-800'
       }`}
     >
       <Icon className="h-4 w-4" />
@@ -41,10 +43,24 @@ export function PortfolioWorkspace() {
   );
   return (
     <div className="space-y-5">
-      <div data-tour="portfolio-tabs" className="flex items-center gap-2 border-b border-ink/10 pb-3">
-        {tab('positions', 'Positions & Risk', PieChart)}
-        {tab('saved', 'Saved Portfolios & Backtests', Briefcase)}
-      </div>
+      <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-ink/[0.08] bg-white px-5 py-4 shadow-xs dark:bg-zinc-900">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <Briefcase className="h-5 w-5 text-emerald-900 dark:text-emerald-400" />
+            <h1 className="text-xl font-bold tracking-tight text-ink">Portfolio Studio</h1>
+            <span className="rounded-full bg-emerald-900 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-white dark:bg-emerald-700">
+              Holdings &amp; Risk
+            </span>
+          </div>
+          <p className="mt-1 text-sm text-ink/60">
+            Analyze portfolio positions, concentration, volatility, saved target-weight portfolios, and backtests.
+          </p>
+        </div>
+        <div data-tour="portfolio-tabs" className="flex flex-wrap items-center gap-2">
+          {tab('positions', 'Positions & Risk', PieChart)}
+          {tab('saved', 'Saved Portfolios & Backtests', Briefcase)}
+        </div>
+      </header>
       {view === 'saved' ? <PortfolioLab /> : <PortfolioStudio />}
     </div>
   );

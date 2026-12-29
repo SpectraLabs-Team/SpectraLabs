@@ -17,6 +17,10 @@ const MARKET_DATA_FILES = [
   'components/studio/data/DatasetDetail.tsx',
   'components/studio/data/IndianDataLakePanel.tsx',
   'components/studio/MarketSettings.tsx',
+  'components/studio/ApiTokens.tsx',
+  'components/studio/BrokerKeys.tsx',
+  'components/studio/WorkspaceMembers.tsx',
+  'components/audit/AuditLog.tsx',
 ];
 
 describe('Market Data theme & locale regression guards', () => {
@@ -37,5 +41,10 @@ describe('Market Data theme & locale regression guards', () => {
     assert.equal(src.includes('bg-canvas'), false, 'MarketIntelligence must not use bg-canvas');
     assert.equal(src.includes('toLocaleString()'), false, 'MarketIntelligence must pin toLocaleString(\'en-US\')');
     assert.equal(src.includes('dark:bg-zinc-900'), true, 'MarketIntelligence must use dark:bg-zinc-900');
+  });
+
+  it('keeps WorkspaceActivity owner-only', () => {
+    const src = read('components/audit/WorkspaceActivity.tsx');
+    assert.ok(src.includes("ws.role !== 'owner'"), 'WorkspaceActivity must restrict audit log to owners');
   });
 });

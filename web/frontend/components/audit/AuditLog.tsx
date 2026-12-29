@@ -156,7 +156,7 @@ export function AuditLog({ endpoint, admin = false }: { endpoint: string; admin?
     }
   }, [admin, checkChain]);
 
-  const select = 'rounded-lg border border-ink/10 bg-canvas/70 px-2.5 py-1.5 text-[12.5px] text-ink focus:border-accent/60 focus:outline-none';
+  const select = 'rounded-lg border border-ink/10 bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-[12.5px] text-ink focus:border-accent/60 focus:outline-none';
 
   return (
     <div>
@@ -192,7 +192,7 @@ export function AuditLog({ endpoint, admin = false }: { endpoint: string; admin?
         <p className={cn('mt-3 flex flex-wrap items-center gap-1.5 text-[11.5px]', chain.ok ? 'text-ink/50' : 'font-medium text-loss')}>
           {chain.ok ? <ShieldCheck className="h-3.5 w-3.5 text-profit" /> : <ShieldAlert className="h-3.5 w-3.5" />}
           {chain.ok
-            ? `Hash chain intact · ${chain.events.toLocaleString()} events`
+            ? `Hash chain intact · ${chain.events.toLocaleString('en-US')} events`
             : `Hash chain BROKEN at seq ${chain.breaks.map((b) => b.seq).join(', ')}: rows were altered or removed outside the app.`}
           {chain.head && <span className="font-mono text-ink/40" title={`Head hash: ${chain.head}. Keep a copy elsewhere to detect removal of the newest rows.`}>head {chain.head.slice(0, 12)}…</span>}
         </p>

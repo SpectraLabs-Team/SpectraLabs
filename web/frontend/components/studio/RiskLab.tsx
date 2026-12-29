@@ -618,7 +618,7 @@ export function RiskLab() {
               <p className="mt-0.5 text-xs text-ink/50">{days}-day horizon · the shaded tail is the loss beyond VaR</p>
               <p className="mt-1.5 max-w-3xl text-xs leading-relaxed text-ink/65">
                 Shows the probability density of simulated {days}-day portfolio losses (values to the right of <span className="font-mono text-ink/80">$0</span> are losses; values to the left are gains).
-                Blue bars represent normal market outcomes inside the {label} confidence band, while red bars highlight tail losses exceeding <strong className="font-semibold text-loss">VaR ({label})</strong>.
+                Green bars represent normal market outcomes inside the {label} confidence band, while red bars highlight tail losses exceeding <strong className="font-semibold text-loss">VaR ({label})</strong>.
                 The dashed <strong className="font-semibold text-rose-500 dark:text-rose-300">ES</strong> marker shows Expected Shortfall (CVaR) — the average loss in those worst tail scenarios. Hover any bar to inspect bin probability and cumulative tail risk.
               </p>
             </div>
@@ -802,6 +802,7 @@ export function RiskLab() {
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink/[0.08] p-4">
                     <div className="flex items-center gap-3">
                       <div
+                        aria-hidden="true"
                         className={cn(
                           'flex h-10 w-10 items-center justify-center rounded-xl font-bold uppercase',
                           regimeData.current_regime === 'bull' || regimeData.current_regime === 'calm'
@@ -1166,7 +1167,13 @@ export function RiskLab() {
                     <div className="rounded-lg border border-ink/[0.08] bg-ink/[0.02] p-3">
                       <span className="inline-flex items-center gap-1 text-[10px] uppercase text-ink/40">Unconditional Vol (Ann.) <InfoTip metric="garch_unconditional_vol" /></span>
                       <p className="mt-1 text-lg font-semibold text-ink">
-                        {formatPercent(garchData.annualized_volatility)}
+                        {formatPercent(
+                          Number.isFinite(garchData.annualized_volatility) && garchData.annualized_volatility > 0
+                            ? garchData.annualized_volatility
+                            : garchData.persistence < 1 && garchData.omega > 0
+                              ? Math.sqrt((garchData.omega / (1 - garchData.persistence)) * 252)
+                              : Number.NaN
+                        )}
                       </p>
                     </div>
                     <div className="rounded-lg border border-ink/[0.08] bg-ink/[0.02] p-3">
@@ -1241,10 +1248,10 @@ export function RiskLab() {
 
         {/* Run metadata */}
         <div>
-          <GlassCard as="section" className="!bg-white p-5 shadow-xs dark:!bg-zinc-900">
-            <h2 className="text-sm font-semibold text-ink">Run record</h2>
+          <GlassCard as="section" className="!bg-white p-4 shadow-xs dark:!bg-zinc-900">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-ink/60">Run record</h2>
             {results ? (
-              <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 font-mono text-[12px] sm:grid-cols-3">
+              <dl className="mt-2.5 flex flex-wrap gap-x-6 gap-y-2 font-mono text-[11.5px]">
                 {[
                   ['backend', `${results.var.requested_backend} → ${results.var.backend}`],
                   ['compute', formatDuration(results.var.compute_ms)],
@@ -1255,15 +1262,17 @@ export function RiskLab() {
                   ['engine', `v${results.var.library_version}`],
                   ['commit', results.var.git_commit.slice(0, 10)],
                   ['model', results.var.dependence_model ? `${results.var.dependence_model} copula` : 'GBM aggregate'],
-                ].map(([k, v]) => (
+                ]
+                  .filter(([k, v]) => !(k === 'commit' && v === 'unknown'))
+                  .map(([k, v]) => (
                   <div key={k}>
-                    <dt className="text-[10px] uppercase tracking-wider text-ink/40">{k}</dt>
+                    <dt className="text-[9.5px] uppercase tracking-wider text-ink/40">{k}</dt>
                     <dd className="mt-0.5 truncate text-ink/75">{v}</dd>
                   </div>
                 ))}
               </dl>
             ) : (
-              <p className="mt-4 text-sm text-ink/50">{online ? 'No run yet. Click “Run simulation” to record backend, timings, seed and engine commit.' : 'Engine results and their reproducibility metadata show here once the API is running.'}</p>
+              <p className="mt-2 text-xs text-ink/50">{online ? 'No run yet. Click “Run simulation” to record backend, timings, seed and engine metadata.' : 'Engine results and their reproducibility metadata show here once the API is running.'}</p>
             )}
           </GlassCard>
 

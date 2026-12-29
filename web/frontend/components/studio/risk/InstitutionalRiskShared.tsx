@@ -122,9 +122,9 @@ export function RiskKpiCard({
   const toneClass = {
     neutral: 'border-ink/[0.08] bg-white shadow-xs dark:bg-zinc-900',
     accent: 'border-emerald-900/20 bg-emerald-50/40 dark:border-emerald-400/20 dark:bg-emerald-950/20',
-    warning: 'border-amber-500/25 bg-amber-500/[0.04]',
-    danger: 'border-rose-500/25 bg-rose-500/[0.04]',
-    profit: 'border-emerald-500/25 bg-emerald-500/[0.04]',
+    warning: 'border-ink/[0.08] border-l-4 border-l-amber-500 bg-white shadow-xs dark:bg-zinc-900',
+    danger: 'border-ink/[0.08] border-l-4 border-l-rose-500 bg-white shadow-xs dark:bg-zinc-900',
+    profit: 'border-ink/[0.08] border-l-4 border-l-emerald-600 bg-white shadow-xs dark:bg-zinc-900',
   }[tone];
 
   return (
@@ -197,8 +197,8 @@ export function DataOriginBanner({
       className={cn(
         'flex flex-col gap-2 rounded-xl border px-4 py-3 text-xs',
         isSample || incompleteCount > 0
-          ? 'border-amber-500/30 bg-amber-500/[0.06] text-ink/85'
-          : 'border-emerald-500/25 bg-emerald-500/[0.04] text-ink/80',
+          ? 'border-ink/[0.08] border-l-4 border-l-amber-500 bg-white text-ink/85 shadow-xs dark:bg-zinc-900 dark:text-zinc-200'
+          : 'border-ink/[0.08] border-l-4 border-l-emerald-600 bg-white text-ink/80 shadow-xs dark:bg-zinc-900 dark:text-zinc-200',
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -240,7 +240,7 @@ export function EmptyUnavailableState({
   onAction?: () => void;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-ink/15 bg-ink/[0.015] px-6 py-12 text-center">
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-ink/15 bg-white px-6 py-12 text-center shadow-xs dark:bg-zinc-900">
       <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-ink/10 bg-ink/[0.04] text-ink/50">
         <Layers className="h-5 w-5" />
       </div>

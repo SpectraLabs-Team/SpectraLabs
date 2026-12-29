@@ -351,13 +351,16 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
 
   return (
     <div className="space-y-6 pb-12" data-metric="credit_risk_analytics">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-ink/[0.08] bg-white p-5 shadow-xs dark:bg-zinc-900">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <h2 className="text-xl font-semibold tracking-tight text-ink">Credit Risk Analytics</h2>
+            <span className="inline-flex items-center rounded-full bg-emerald-900 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-white dark:bg-emerald-700">
+              Basel IRB &amp; ECL
+            </span>
             <Link
               href="/learn/metrics/credit-risk-analytics"
-              className="inline-flex items-center gap-1 rounded-full border border-ink/15 bg-ink/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-ink/75 transition hover:bg-ink/[0.08] hover:text-ink"
+              className="inline-flex items-center gap-1 rounded-full border border-emerald-900/20 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-900 transition hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-950/40 dark:text-emerald-400"
             >
               Learn more →
             </Link>
@@ -372,7 +375,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
               aria-label="Credit VaR confidence level"
               value={confidence}
               onChange={(e) => handleParamUpdate(Number(e.target.value), horizonYears)}
-              className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink"
+              className="rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 font-mono text-xs text-ink dark:bg-zinc-900"
             >
               <option value={0.99}>99.0% Credit VaR</option>
               <option value={0.999}>99.9% Basel IRB</option>
@@ -767,13 +770,17 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
             const subIgBreach = subIgShare > 0.20;
             return (
               <>
-              <QuickTipBanner tip="Pick a preset above, use + Add Facility to test a new loan, or toggle Executive View for a 1-screen summary." />
-              <div className="sticky top-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/[0.08] border-l-4 border-l-emerald-900 bg-white px-4 py-2.5 text-xs text-ink/85 shadow-xs dark:border-l-emerald-500 dark:bg-zinc-900 dark:text-zinc-200">
-                <span>
-                  <strong className="font-semibold text-ink">Bottom Line:</strong>{' '}
-                  If borrowers default this year, expected loss is{' '}
-                  <strong className="font-semibold text-ink">{fmtUsd(analysis.summary.expected_loss_rate * analysis.summary.total_ead, true)}</strong>{' '}
-                  ({fmtPct(analysis.summary.expected_loss_rate, 2)} of EAD); {igShare.toFixed(0)}% of exposure is Investment Grade (AAA–BBB).
+              <div className="sticky top-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/[0.08] border-l-4 border-l-emerald-900 bg-white px-4 py-3 text-xs text-ink/85 shadow-xs dark:border-l-emerald-500 dark:bg-zinc-900 dark:text-zinc-200">
+                <span className="flex flex-wrap items-center gap-1.5">
+                  <span className="inline-flex items-center rounded border border-emerald-900/20 bg-emerald-50 px-1.5 py-0.5 font-mono text-[9.5px] font-semibold uppercase tracking-wider text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-950/40 dark:text-emerald-300">
+                    Bottom Line
+                  </span>
+                  <span>
+                    If borrowers default this year, expected loss is{' '}
+                    <strong className="font-mono font-semibold tabular-nums text-ink">{fmtUsd(analysis.summary.expected_loss_rate * analysis.summary.total_ead, true)}</strong>{' '}
+                    (<strong className="font-mono font-semibold tabular-nums text-ink">{fmtPct(analysis.summary.expected_loss_rate, 2)}</strong> of EAD);{' '}
+                    <strong className="font-mono font-semibold tabular-nums text-ink">{igShare.toFixed(0)}%</strong> of exposure is Investment Grade (AAA–BBB).
+                  </span>
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {top1Breach && (
@@ -801,7 +808,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
           })()}
 
           {/* Consolidated 3-View Sub-module Tabs */}
-          <div role="tablist" aria-label="Credit risk sections" className="flex flex-wrap gap-1.5 border-b border-ink/[0.08] pb-2">
+          <div role="tablist" aria-label="Credit risk sections" className="flex flex-wrap items-center gap-1.5 rounded-xl border border-ink/[0.08] bg-white px-3 py-2 shadow-xs dark:bg-zinc-900">
             {(
               [
                 { id: 'overview', label: 'Portfolio Overview' },
@@ -819,10 +826,10 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                   setSection(t.id);
                 }}
                 className={cn(
-                  'shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-xs transition',
+                  'shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition',
                   section === t.id && !executiveView
-                    ? 'border-emerald-900 font-semibold text-ink dark:border-emerald-400'
-                    : 'border-transparent text-ink/55 hover:border-ink/20 hover:text-ink',
+                    ? 'bg-emerald-900 font-semibold text-white shadow-xs dark:bg-emerald-700'
+                    : 'text-ink/60 hover:bg-ink/[0.04] hover:text-ink',
                 )}
               >
                 {t.label}

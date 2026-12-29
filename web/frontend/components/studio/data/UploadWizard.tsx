@@ -60,7 +60,7 @@ function headerOf(sample: string, delimiter: string): string[] {
 function Suggest({ value, label, current, onUse }: { value: string | null | undefined; label?: string; current: string; onUse: () => void }) {
   if (value == null || value === '' || value === current) return null;
   return (
-    <button type="button" onClick={onUse} className="ml-auto inline-flex items-center gap-1 rounded-full border border-accent/30 bg-accent/[0.07] px-2 py-0.5 text-[10.5px] text-accent hover:bg-accent/15" title="Use the suggestion">
+    <button type="button" onClick={onUse} className="ml-auto inline-flex items-center gap-1 rounded-full border border-emerald-900/25 bg-emerald-50/70 px-2 py-0.5 text-[10.5px] text-emerald-900 hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-950/30 dark:text-emerald-400" title="Use the suggestion">
       <Sparkles className="h-3 w-3" /> {label ?? value}
     </button>
   );
@@ -194,7 +194,7 @@ export function UploadWizard({ datasetNames, onClose, onDone, onBacktest }: { da
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
-            <FileUp className="h-4 w-4 text-accent" /> Upload a CSV
+            <FileUp className="h-4 w-4 text-emerald-900 dark:text-emerald-400" /> Upload a CSV
           </h2>
           <p className="mt-0.5 text-xs text-ink/50">Prices are read exactly (up to 8 decimals, never rounded). Nothing is guessed for you: confirm each setting, preview, then ingest.</p>
         </div>
@@ -207,7 +207,7 @@ export function UploadWizard({ datasetNames, onClose, onDone, onBacktest }: { da
         {(['File', 'Settings & preview', 'Ingest'] as const).map((label, i) => {
           const at = stage === 'pick' ? 0 : stage === 'settings' ? 1 : 2;
           return (
-            <li key={label} className={cn('rounded-full border px-2.5 py-0.5', i === at ? 'border-accent/40 bg-accent/10 text-accent' : i < at ? 'border-profit/30 text-profit' : 'border-ink/10 text-ink/40')}>
+            <li key={label} className={cn('rounded-full border px-2.5 py-0.5', i === at ? 'border-emerald-900/30 bg-emerald-50 text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-950/40 dark:text-emerald-400' : i < at ? 'border-profit/30 text-profit' : 'border-ink/10 text-ink/40')}>
               {i + 1}. {label}
             </li>
           );
@@ -222,14 +222,14 @@ export function UploadWizard({ datasetNames, onClose, onDone, onBacktest }: { da
 
       {stage === 'pick' && (
         <label
-          className="mt-4 flex min-h-[180px] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-ink/20 bg-canvas/40 p-6 text-center transition hover:border-accent/50"
+          className="mt-4 flex min-h-[180px] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-ink/20 bg-zinc-50 dark:bg-zinc-800/60 p-6 text-center transition hover:border-emerald-900/50 dark:hover:border-emerald-500/50"
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
             e.preventDefault();
             pick(e.dataTransfer.files?.[0]);
           }}
         >
-          {busy ? <Spinner /> : <UploadIcon className="h-6 w-6 text-accent" />}
+          {busy ? <Spinner /> : <UploadIcon className="h-6 w-6 text-emerald-900 dark:text-emerald-400" />}
           <span className="text-sm font-medium text-ink">Drop a CSV here, or choose one</span>
           <span className="text-[11.5px] text-ink/50">Up to {bytes(maxBytes)}; an interrupted upload resumes when you choose the same file again. Columns: a timestamp, open, high, low, close; optionally volume and symbol.</span>
           <input type="file" accept=".csv,.tsv,.txt,text/csv" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} disabled={busy} aria-label="CSV file" />
@@ -248,8 +248,8 @@ export function UploadWizard({ datasetNames, onClose, onDone, onBacktest }: { da
           </div>
 
           {s && (
-            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-accent/20 bg-accent/[0.05] px-3 py-2 text-[11.5px] text-ink/70">
-              <Sparkles className="h-3.5 w-3.5 text-accent" />
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-emerald-900/20 bg-emerald-50/50 dark:border-emerald-500/30 dark:bg-emerald-950/25 px-3 py-2 text-[11.5px] text-ink/70">
+              <Sparkles className="h-3.5 w-3.5 text-emerald-900 dark:text-emerald-400" />
               <span>Suggestions from the first rows are shown next to each setting. They are not applied unless you choose them.</span>
               <button type="button" className="btn-secondary ml-auto px-2.5 py-1 text-[11px]" onClick={() => setDraft((d) => applySuggestions(d, s))}>
                 Use all suggestions
@@ -431,7 +431,7 @@ export function UploadWizard({ datasetNames, onClose, onDone, onBacktest }: { da
                   ))}
                 </datalist>
               </Field>
-              <button type="button" className="btn-primary" onClick={start} disabled={!name.trim() || busy}>
+              <button type="button" className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-900 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:opacity-90 disabled:opacity-50 dark:bg-emerald-700" onClick={start} disabled={!name.trim() || busy}>
                 <UploadIcon className="h-3.5 w-3.5" /> {uploaded?.file === file ? 'Ingest again' : 'Upload and ingest'}
               </button>
             </div>
@@ -472,7 +472,7 @@ export function UploadWizard({ datasetNames, onClose, onDone, onBacktest }: { da
               </div>
               <QualityReport report={result.ok.quality_report} compact />
               <div className="flex flex-wrap gap-2">
-                <button type="button" className="btn-primary" onClick={() => onBacktest(result.ok.dataset_version_id)}>
+                <button type="button" className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-900 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:opacity-90 disabled:opacity-50 dark:bg-emerald-700" onClick={() => onBacktest(result.ok.dataset_version_id)}>
                   <LineChart className="h-3.5 w-3.5" /> Backtest this dataset
                 </button>
                 <button type="button" className="btn-secondary" onClick={onClose}>
@@ -510,7 +510,7 @@ function Progress({ label, value, detail }: { label: string; value: number; deta
         <span className="num text-ink/50">{detail}</span>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-ink/[0.07]" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct * 100)} aria-label={label}>
-        <div className="h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: `${pct * 100}%` }} />
+        <div className="h-full rounded-full bg-emerald-900 dark:bg-emerald-600 transition-[width] duration-300" style={{ width: `${pct * 100}%` }} />
       </div>
     </div>
   );
@@ -544,7 +544,7 @@ function PreviewPanel({ preview, stale, truncated, showQuality, onToggleQuality 
       {rows.length > 0 && (
         <div className="max-h-72 overflow-auto rounded-lg border border-ink/[0.07]">
           <table className="w-full text-left text-[11.5px]">
-            <thead className="sticky top-0 bg-canvas text-ink/50">
+            <thead className="sticky top-0 bg-zinc-50 dark:bg-zinc-900 text-ink/50">
               <tr>
                 {['Timestamp (UTC)', 'Symbol', 'Open', 'High', 'Low', 'Close', 'Volume'].map((h) => (
                   <th key={h} className="whitespace-nowrap px-2.5 py-1.5 font-medium">

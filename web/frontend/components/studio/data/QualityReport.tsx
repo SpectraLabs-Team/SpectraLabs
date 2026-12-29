@@ -8,7 +8,7 @@ import { CATEGORY, duration, int, range } from './format';
 
 function Tile({ label, value, tone }: { label: string; value: string; tone?: 'loss' | 'caution' | 'profit' }) {
   return (
-    <div className="rounded-lg border border-ink/[0.07] bg-canvas/50 px-3 py-2">
+    <div className="rounded-lg border border-ink/[0.07] bg-zinc-50 dark:bg-zinc-800/60 px-3 py-2">
       <div className="text-[10.5px] uppercase tracking-wider text-ink/45">{label}</div>
       <div className={cn('num mt-0.5 text-[15px] font-semibold text-ink', tone === 'loss' && 'text-loss', tone === 'caution' && 'text-caution', tone === 'profit' && 'text-profit')}>{value}</div>
     </div>
@@ -84,7 +84,7 @@ export function QualityReport({ report, compact }: { report: Partial<Report>; co
           </h4>
           <div className="max-h-56 overflow-auto rounded-lg border border-ink/[0.07]">
             <table className="w-full text-left text-[11.5px]">
-              <thead className="sticky top-0 bg-canvas text-ink/50">
+              <thead className="sticky top-0 bg-zinc-50 dark:bg-zinc-900 text-ink/50">
                 <tr>
                   <th className="px-2.5 py-1.5 font-medium">Line</th>
                   <th className="px-2.5 py-1.5 font-medium">Problem</th>
@@ -110,7 +110,7 @@ export function QualityReport({ report, compact }: { report: Partial<Report>; co
           <h4 className="mb-1.5 text-[11.5px] font-semibold uppercase tracking-wider text-ink/50">Per symbol</h4>
           <div className="overflow-x-auto rounded-lg border border-ink/[0.07]">
             <table className="w-full min-w-[640px] text-left text-[11.5px]">
-              <thead className="bg-canvas/60 text-ink/50">
+              <thead className="bg-zinc-50 dark:bg-zinc-800/60 text-ink/50">
                 <tr>
                   {[
                     'Symbol',

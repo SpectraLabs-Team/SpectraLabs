@@ -43,9 +43,10 @@ for (const term of [
   assert.ok(lab.includes(term), `CreditRiskLab missing required UI element: ${term}`);
 }
 
-// 4. Emerald brand theme & light-mode contrast regression guards
+// 4. Emerald brand theme & white-card surface regression guards
 for (const rel of [
   'components/studio/CreditRiskLab.tsx',
+  'components/studio/risk/CreditOverviewSection.tsx',
   'components/studio/risk/CreditMigrationSection.tsx',
   'components/studio/risk/InstitutionalRiskShared.tsx',
 ]) {
@@ -55,6 +56,17 @@ for (const rel of [
   assert.equal(src.includes('border-accent'), false, `${rel} must not use legacy border-accent`);
   assert.equal(src.includes('shadow-glow'), false, `${rel} must not use legacy shadow-glow`);
   assert.equal(src.includes('text-onaccent'), false, `${rel} must not use legacy text-onaccent`);
+}
+for (const rel of [
+  'components/studio/CreditRiskLab.tsx',
+  'components/studio/risk/CreditOverviewSection.tsx',
+  'components/studio/risk/CreditMigrationSection.tsx',
+]) {
+  const src = read(rel);
+  assert.ok(
+    src.includes('bg-white') && src.includes('dark:bg-panel'),
+    `${rel} must use standard white/dark-panel card surfaces`,
+  );
 }
 
 console.log('test-credit-risk: all assertions passed');

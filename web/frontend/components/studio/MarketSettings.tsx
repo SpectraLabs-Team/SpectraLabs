@@ -142,7 +142,7 @@ export function MarketSettings() {
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <button
             type="button"
-            className="btn-primary px-3 py-1.5 text-xs"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-900 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:opacity-90 disabled:opacity-50 dark:bg-emerald-700"
             disabled={!valid}
             onClick={() => {
               setPaper({ startingCapital: capitalN, leverageLimit: limitN });

@@ -2,6 +2,9 @@
 
 import { InfoTip, MetricLabel } from '@/components/ui/MetricInfo';
 import { RiskSourceNote } from './RiskSourceNote';
+import { RiskOverviewTab } from './risk/RiskOverviewTab';
+import { RiskPreTradeSimulatorTab } from './risk/RiskPreTradeSimulatorTab';
+import { RiskLimitsTab } from './risk/RiskLimitsTab';
 import { RiskAuditTrailTab } from './risk/RiskAuditTrailTab';
 import { usePortfolio } from './PortfolioContext';
 import { useState, useEffect, useCallback, useId, useMemo } from 'react';
@@ -690,699 +693,75 @@ export function RiskCenter() {
 
       {/* Tab 1: Live Metrics Gauges */}
       {activeTab === 'overview' && (
-        <div className="space-y-6">
-          {/* Active Alerts Banner (Task 11 / M8) */}
-          {alerts.length > 0 && (
-            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 dark:border-amber-500/20 dark:bg-amber-950/20">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2 font-semibold text-amber-600 dark:text-amber-400">
-                  <AlertTriangle className="h-5 w-5 shrink-0" />
-                  <span>Active Risk Warnings & Threshold Alerts ({alerts.length})</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleDispatchAlerts}
-                  disabled={dispatchingAlerts}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-surface/80 px-2.5 py-1 text-xs font-medium text-amber-700 shadow-xs hover:bg-surface disabled:opacity-50 dark:text-amber-300"
-                >
-                  <Mail className="h-3.5 w-3.5" />
-                  <span>{dispatchResult ? dispatchResult : dispatchingAlerts ? 'Delivering...' : 'Deliver via Email'}</span>
-                </button>
-              </div>
-              <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
-                {alerts.map((a, idx) => (
-                  <div
-                    key={idx}
-                    className="flex items-start justify-between rounded-lg bg-surface/80 p-3 text-xs border border-ink/5 shadow-xs"
-                  >
-                    <div>
-                      <span className="font-semibold text-ink uppercase tracking-wider">{a.metric}</span>
-                      <p className="text-ink/70 mt-0.5">{a.message}</p>
-                    </div>
-                    <span
-                      className={cn(
-                        'ml-2 shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] font-bold uppercase',
-                        a.severity === 'breach'
-                          ? 'bg-rose-500/20 text-rose-600 dark:text-rose-400'
-                          : 'bg-amber-500/20 text-amber-600 dark:text-amber-400'
-                      )}
-                    >
-                      {a.utilization_pct.toFixed(0)}% limit
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
+        <RiskOverviewTab
+          alerts={alerts}
+          dispatchingAlerts={dispatchingAlerts}
+          dispatchResult={dispatchResult}
+          onDispatchAlerts={handleDispatchAlerts}
+          metrics={metrics}
+          effectiveMetrics={effectiveMetrics}
+          usingActivePortfolio={usingActivePortfolio}
+          maxGrossExposureFallback={limitsForm.max_gross_exposure}
+          grossExposureLimitNode={renderLimitEditor(
+            'max_gross_exposure',
+            effectiveMetrics?.gross_exposure_limit ?? limitsForm.max_gross_exposure,
+            formatCurrency(effectiveMetrics?.gross_exposure_limit ?? 1_000_000),
           )}
-
-          <RiskSourceNote
-            grossExposure={metrics?.gross_exposure}
-            usingActivePortfolio={usingActivePortfolio}
-          />
-
-          {/* Metric Gauges Grid */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {/* Gross Exposure Gauge */}
-            <div className="rounded-xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel p-5 shadow-sm">
-              <div className="flex items-center justify-between text-xs font-semibold text-ink/60 uppercase tracking-wider">
-                <span><MetricLabel metric="gross_exposure_utilization">Gross Exposure</MetricLabel></span>
-                <span className="font-mono text-ink/90">
-                  {effectiveMetrics?.gross_exposure_utilization_pct?.toFixed(1) ?? '0.0'}%
-                </span>
-              </div>
-              <div className="mt-3 flex items-baseline gap-2">
-                <span className="text-2xl font-bold font-mono text-ink">
-                  {formatCurrency(effectiveMetrics?.gross_exposure ?? 0)}
-                </span>
-                <InfoTip metric="gross_exposure" label="Gross exposure" className="self-center" />
-                <span className="text-xs font-mono text-ink/60">
-                  / {renderLimitEditor('max_gross_exposure', effectiveMetrics?.gross_exposure_limit ?? limitsForm.max_gross_exposure, formatCurrency(effectiveMetrics?.gross_exposure_limit ?? 1_000_000))}
-                </span>
-              </div>
-              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-ink/10">
-                <div
-                  className={cn(
-                    'h-full transition-all',
-                    (effectiveMetrics?.gross_exposure_utilization_pct ?? 0) > 90
-                      ? 'bg-rose-500'
-                      : (effectiveMetrics?.gross_exposure_utilization_pct ?? 0) > 70
-                      ? 'bg-amber-500'
-                      : 'bg-emerald-500'
-                  )}
-                  style={{ width: `${Math.min(100, Math.max(0, effectiveMetrics?.gross_exposure_utilization_pct ?? 0))}%` }}
-                />
-              </div>
-            </div>
-
-            {/* Net Exposure Gauge */}
-            <div className="rounded-xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel p-5 shadow-sm">
-              <div className="flex items-center justify-between text-xs font-semibold text-ink/60 uppercase tracking-wider">
-                <span><MetricLabel metric="net_exposure_utilization">Net Exposure</MetricLabel></span>
-                <span className="font-mono text-ink/90">
-                  {effectiveMetrics?.net_exposure_utilization_pct?.toFixed(1) ?? '0.0'}%
-                </span>
-              </div>
-              <div className="mt-3 flex items-baseline gap-2">
-                <span className="text-2xl font-bold font-mono text-ink">
-                  {formatCurrency(effectiveMetrics?.net_exposure ?? 0)}
-                </span>
-                <InfoTip metric="net_exposure" label="Net exposure" className="self-center" />
-                <span className="text-xs font-mono text-ink/60">
-                  / {formatCurrency(effectiveMetrics?.net_exposure_limit ?? 500_000)}
-                </span>
-              </div>
-              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-ink/10">
-                <div
-                  className={cn(
-                    'h-full transition-all',
-                    (effectiveMetrics?.net_exposure_utilization_pct ?? 0) > 90
-                      ? 'bg-rose-500'
-                      : (effectiveMetrics?.net_exposure_utilization_pct ?? 0) > 70
-                      ? 'bg-amber-500'
-                      : 'bg-emerald-500'
-                  )}
-                  style={{ width: `${Math.min(100, Math.max(0, effectiveMetrics?.net_exposure_utilization_pct ?? 0))}%` }}
-                />
-              </div>
-            </div>
-
-            {/* Leverage Gauge */}
-            <div className="rounded-xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel p-5 shadow-sm">
-              <div className="flex items-center justify-between text-xs font-semibold text-ink/60 uppercase tracking-wider">
-                <span><MetricLabel metric="leverage_utilization">Leverage</MetricLabel></span>
-                <span className="font-mono text-ink/90">
-                  {effectiveMetrics?.leverage_utilization_pct?.toFixed(1) ?? '0.0'}%
-                </span>
-              </div>
-              <div className="mt-3 flex items-baseline gap-2">
-                <span className="text-2xl font-bold font-mono text-ink">
-                  {effectiveMetrics?.leverage?.toFixed(2) ?? '0.00'}x
-                </span>
-                <span className="text-xs font-mono text-ink/60">
-                  / {effectiveMetrics?.leverage_limit?.toFixed(2) ?? '3.00'}x max
-                </span>
-              </div>
-              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-ink/10">
-                <div
-                  className={cn(
-                    'h-full transition-all',
-                    (effectiveMetrics?.leverage_utilization_pct ?? 0) > 90
-                      ? 'bg-rose-500'
-                      : (effectiveMetrics?.leverage_utilization_pct ?? 0) > 70
-                      ? 'bg-amber-500'
-                      : 'bg-emerald-500'
-                  )}
-                  style={{ width: `${Math.min(100, Math.max(0, effectiveMetrics?.leverage_utilization_pct ?? 0))}%` }}
-                />
-              </div>
-            </div>
-
-            {/* Drawdown Gauge */}
-            <div className="rounded-xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel p-5 shadow-sm">
-              <div className="flex items-center justify-between text-xs font-semibold text-ink/60 uppercase tracking-wider">
-                <span><MetricLabel metric="drawdown_utilization">Drawdown</MetricLabel></span>
-                <span className="font-mono text-ink/90">
-                  {effectiveMetrics?.drawdown_utilization_pct?.toFixed(1) ?? '0.0'}%
-                </span>
-              </div>
-              <div className="mt-3 flex items-baseline gap-2">
-                <span className="text-2xl font-bold font-mono text-ink">
-                  {((effectiveMetrics?.drawdown_pct ?? 0) * 100).toFixed(2)}%
-                </span>
-                <span className="text-xs font-mono text-ink/60">
-                  / {((effectiveMetrics?.drawdown_limit_pct ?? 0.15) * 100).toFixed(1)}% limit
-                </span>
-              </div>
-              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-ink/10">
-                <div
-                  className={cn(
-                    'h-full transition-all',
-                    (effectiveMetrics?.drawdown_utilization_pct ?? 0) > 90
-                      ? 'bg-rose-500'
-                      : (effectiveMetrics?.drawdown_utilization_pct ?? 0) > 70
-                      ? 'bg-amber-500'
-                      : 'bg-emerald-500'
-                  )}
-                  style={{ width: `${Math.min(100, Math.max(0, effectiveMetrics?.drawdown_utilization_pct ?? 0))}%` }}
-                />
-              </div>
-            </div>
-
-            {/* Daily Loss Gauge */}
-            <div className="rounded-xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel p-5 shadow-sm">
-              <div className="flex items-center justify-between text-xs font-semibold text-ink/60 uppercase tracking-wider">
-                <span><MetricLabel metric="daily_loss_utilization">Daily Loss</MetricLabel></span>
-                <span className="font-mono text-ink/90">
-                  {effectiveMetrics?.daily_loss_utilization_pct?.toFixed(1) ?? '0.0'}%
-                </span>
-              </div>
-              <div className="mt-3 flex items-baseline gap-2">
-                <span className="text-2xl font-bold font-mono text-ink">
-                  {formatCurrency(effectiveMetrics?.daily_loss ?? 0)}
-                </span>
-                <span className="text-xs font-mono text-ink/60">
-                  / {formatCurrency(effectiveMetrics?.daily_loss_limit ?? 25_000)}
-                </span>
-              </div>
-              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-ink/10">
-                <div
-                  className={cn(
-                    'h-full transition-all',
-                    (effectiveMetrics?.daily_loss_utilization_pct ?? 0) > 90
-                      ? 'bg-rose-500'
-                      : (effectiveMetrics?.daily_loss_utilization_pct ?? 0) > 70
-                      ? 'bg-amber-500'
-                      : 'bg-emerald-500'
-                  )}
-                  style={{ width: `${Math.min(100, Math.max(0, effectiveMetrics?.daily_loss_utilization_pct ?? 0))}%` }}
-                />
-              </div>
-            </div>
-
-            {/* VaR Gauge */}
-            <div className="rounded-xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel p-5 shadow-sm">
-              <div className="flex items-center justify-between text-xs font-semibold text-ink/60 uppercase tracking-wider">
-                <span><MetricLabel metric="var_utilization">Value at Risk (99% 1-Day)</MetricLabel></span>
-                <span className="font-mono text-ink/90">
-                  {effectiveMetrics?.var_utilization_pct?.toFixed(1) ?? '0.0'}%
-                </span>
-              </div>
-              <div className="mt-3 flex items-baseline gap-2">
-                <span className="text-2xl font-bold font-mono text-ink">
-                  {((effectiveMetrics?.var_pct ?? 0) * 100).toFixed(2)}%
-                </span>
-                <span className="text-xs font-mono text-ink/60">
-                  / {((effectiveMetrics?.var_limit_pct ?? 0.05) * 100).toFixed(1)}% limit
-                </span>
-              </div>
-              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-ink/10">
-                <div
-                  className={cn(
-                    'h-full transition-all',
-                    (effectiveMetrics?.var_utilization_pct ?? 0) > 90
-                      ? 'bg-rose-500'
-                      : (effectiveMetrics?.var_utilization_pct ?? 0) > 70
-                      ? 'bg-amber-500'
-                      : 'bg-emerald-500'
-                  )}
-                  style={{ width: `${Math.min(100, Math.max(0, effectiveMetrics?.var_utilization_pct ?? 0))}%` }}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Exposure & Equity History Chart (Task 10) */}
-          <div className="rounded-xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel p-5 shadow-sm">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-sm font-semibold text-ink">Portfolio Exposure & Equity History</h3>
-                <p className="text-xs text-ink/60">Time series of recorded portfolio equity & cash levels</p>
-              </div>
-              <span className="text-xs font-mono text-ink/50">{exposureHistory.length} snapshots</span>
-            </div>
-            <div className="mt-4 h-64 w-full">
-              {exposureHistory.length > 0 ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart
-                    data={exposureHistory.map((s) => ({
-                      time: new Date(s.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                      equity: s.equity,
-                      cash: s.cash,
-                    }))}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.15} />
-                    <XAxis dataKey="time" tick={{ fontSize: 10, fill: '#64748B' }} />
-                    <YAxis tick={{ fontSize: 10, fill: '#64748B' }} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`} />
-                    <Tooltip formatter={(value: unknown) => formatCurrency(Number(value))} />
-                    <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Line type="monotone" dataKey="equity" stroke="#10b981" strokeWidth={2} dot={false} name="Equity" />
-                    <Line type="monotone" dataKey="cash" stroke="#6366f1" strokeWidth={1.5} dot={false} strokeDasharray="4 4" name="Cash" />
-                  </LineChart>
-                </ResponsiveContainer>
-              ) : (
-                <div className="flex h-full flex-col items-center justify-center gap-1 text-center text-xs text-ink/60">
-                  <span className="font-medium text-ink/80">No equity history snapshots recorded yet.</span>
-                  <span>Place paper orders or run a portfolio valuation to populate exposure history.</span>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Active Positions Table (Task 1) */}
-          {positions.length > 0 && (
-            <div className="rounded-xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel p-5 shadow-sm">
-              <h3 className="text-sm font-semibold text-ink">Active Server Portfolio Positions</h3>
-              <div className="mt-3 overflow-x-auto">
-                <table className="w-full min-w-[540px] text-left text-xs">
-                  <thead className="border-b border-ink/10 bg-ink/[0.02] text-ink/60">
-                    <tr>
-                      <th className="px-3 py-2 font-medium">Symbol</th>
-                      <th className="px-3 py-2 font-medium">Quantity</th>
-                      <th className="px-3 py-2 font-medium">Mark Price</th>
-                      <th className="px-3 py-2 font-medium"><MetricLabel metric="market_value">Market Value</MetricLabel></th>
-                      <th className="px-3 py-2 font-medium">Last Updated</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-ink/10 font-mono">
-                    {positions.map((p) => (
-                      <tr key={p.symbol} className="hover:bg-ink/[0.02]">
-                        <td className="px-3 py-2 font-bold text-ink">{p.symbol}</td>
-                        <td className="px-3 py-2 text-ink">{p.qty.toFixed(4)}</td>
-                        <td className="px-3 py-2 text-ink">${p.price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                        <td className="px-3 py-2 text-ink font-semibold">${(p.qty * p.price).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                        <td className="px-3 py-2 whitespace-nowrap text-ink/60 font-sans">{new Date(p.updated_at).toLocaleString()}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-        </div>
+          exposureHistory={exposureHistory}
+          positions={positions}
+        />
       )}
 
       {/* Tab 2: Pre-Trade Simulator */}
       {activeTab === 'simulator' && (
-        <div className="grid gap-6 lg:grid-cols-2">
-          {/* Simulator Form */}
-          <div data-tour="risk-center-eval" className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel p-6 shadow-sm">
-            <h2 className="text-base font-semibold text-ink">Hypothetical Order Evaluation</h2>
-            <p className="mt-1 text-xs text-ink/60">
-              Simulate candidate orders against current portfolio state, limits, and kill switches.
-            </p>
-
-            <form onSubmit={handleRunSimulation} className="mt-5 space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label htmlFor={simSymbolId} className="text-xs font-medium text-ink/70">Symbol</label>
-                  <input
-                    id={simSymbolId}
-                    type="text"
-                    value={simSymbol}
-                    onChange={(e) => { setSimSymbol(e.target.value.toUpperCase()); setSimResult(null); }}
-                    className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm uppercase text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20 focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
-                    required
-                  />
-                </div>
-                <div>
-                  <label htmlFor={simSideId} className="text-xs font-medium text-ink/70">Side</label>
-                  <select
-                    id={simSideId}
-                    value={simSide}
-                    onChange={(e) => { setSimSide(e.target.value as 'buy' | 'sell'); setSimResult(null); }}
-                    className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20 focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
-                  >
-                    <option value="buy">Buy (Long)</option>
-                    <option value="sell">Sell (Short)</option>
-                  </select>
-                </div>
-              </div>
-
-              {positions.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                  <span className="text-ink/60">Quick flatten held position:</span>
-                  {positions.map((p) => (
-                    <button
-                      key={p.symbol}
-                      type="button"
-                      onClick={() => {
-                        setSimSymbol(p.symbol);
-                        setSimSide(p.qty > 0 ? 'sell' : 'buy');
-                        setSimQty(Math.abs(p.qty));
-                        setSimPrice(p.price);
-                      }}
-                      className="rounded border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-2 py-0.5 font-mono text-[11px] text-ink hover:bg-ink/5 hover:border-ink/20 transition"
-                      title={`Autofill to flatten ${p.qty} ${p.symbol} position`}
-                    >
-                      Flatten {p.symbol} ({p.qty > 0 ? 'long' : 'short'} {Math.abs(p.qty)})
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label htmlFor={simQtyId} className="text-xs font-medium text-ink/70">Quantity (Shares)</label>
-                  <input
-                    id={simQtyId}
-                    type="number"
-                    step="any"
-                    value={simQty}
-                    onChange={(e) => { setSimQty(Number(e.target.value)); setSimResult(null); }}
-                    className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20 focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
-                    required
-                  />
-                </div>
-                <div>
-                  <label htmlFor={simPriceId} className="text-xs font-medium text-ink/70">Limit / Market Price ($)</label>
-                  <input
-                    id={simPriceId}
-                    type="number"
-                    step="any"
-                    value={simPrice}
-                    onChange={(e) => { setSimPrice(Number(e.target.value)); setSimResult(null); }}
-                    className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20 focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4 pt-2 border-t border-ink/10">
-                <div>
-                  <label htmlFor={simCashId} className="text-xs font-medium text-ink/70">Hypothetical Cash ($)</label>
-                  <input
-                    id={simCashId}
-                    type="number"
-                    value={simCash}
-                    onChange={(e) => { setSimCash(Number(e.target.value)); setSimResult(null); }}
-                    className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20 focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
-                  />
-                </div>
-                <div>
-                  <label htmlFor={simEquityId} className="text-xs font-medium text-ink/70">Portfolio Equity ($)</label>
-                  <input
-                    id={simEquityId}
-                    type="number"
-                    value={simEquity}
-                    onChange={(e) => { setSimEquity(Number(e.target.value)); setSimResult(null); }}
-                    className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20 focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={simEvaluating}
-                className="mt-2 w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-900 px-4 py-2.5 text-sm font-semibold text-white shadow transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 disabled:opacity-50"
-              >
-                <Play className="h-4 w-4" />
-                {simEvaluating ? 'Evaluating Order...' : 'Run Pre-Trade Risk Check'}
-              </button>
-            </form>
-          </div>
-
-          {/* Simulator Verdict & Breakdown */}
-          <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel p-6 shadow-sm">
-            <h2 className="text-base font-semibold text-ink">Risk Engine Verdict</h2>
-            <p className="mt-1 text-xs text-ink/60">Real-time enforcement decision and projected impacts.</p>
-
-            {simResult ? (
-              <div className="mt-5 space-y-4">
-                <div
-                  className={cn(
-                    'rounded-xl border p-4 text-center',
-                    simResult.verdict === 'approved'
-                      ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                      : simResult.verdict === 'reduced'
-                      ? 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300'
-                      : 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300'
-                  )}
-                >
-                  <div className="text-lg font-bold uppercase tracking-wider">
-                    {simResult.verdict}
-                  </div>
-                  <div className="mt-1 text-xs">
-                    {simResult.verdict === 'approved' && 'Order fully passes all limits and active risk policies.'}
-                    {simResult.verdict === 'reduced' &&
-                      `Order reduced from ${simResult.requested_qty} to ${simResult.approved_qty} shares.`}
-                    {simResult.verdict === 'rejected' && 'Order completely blocked due to limit breach or kill switch.'}
-                  </div>
-                </div>
-
-                {simResult.breaches.length > 0 && (
-                  <div className="space-y-2">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-ink/60">
-                      Detected Violations ({simResult.breaches.length})
-                    </span>
-                    <div className="space-y-1.5">
-                      {simResult.breaches.map((b, idx) => (
-                        <div
-                          key={idx}
-                          className="flex items-start gap-2 rounded-lg border border-rose-500/20 bg-rose-500/5 p-2.5 text-xs text-rose-600 dark:text-rose-400"
-                        >
-                          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-                          <div>
-                            <span className="font-semibold capitalize">{b.code.replace(/_/g, ' ').toLowerCase()}</span>: {b.message}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                <div className="space-y-2 pt-2 border-t border-ink/10">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-ink/60">
-                    {simResult.verdict === 'reduced' ? 'Post-Reduction Projected Metrics' : 'Projected Metrics'}
-                  </span>
-                  {(() => {
-                    const isReduced = simResult.verdict === 'reduced' && simResult.requested_qty > 0;
-                    const ratio = isReduced ? simResult.approved_qty / simResult.requested_qty : 1;
-                    const effGross = isReduced ? simResult.projected_metrics.gross_exposure * ratio : simResult.projected_metrics.gross_exposure;
-                    const effLev = isReduced ? simResult.projected_metrics.leverage * ratio : simResult.projected_metrics.leverage;
-                    const effPos = isReduced ? simResult.projected_metrics.position_size * ratio : simResult.projected_metrics.position_size;
-                    const effConc = isReduced ? simResult.projected_metrics.concentration_pct * ratio : simResult.projected_metrics.concentration_pct;
-                    return (
-                  <div className="grid grid-cols-2 gap-3 text-xs">
-                    <div className="rounded-lg bg-ink/[0.03] p-2.5">
-                      <span className="text-ink/60">Projected Gross Exposure:</span>
-                      <div className="font-mono font-bold text-ink">
-                        {formatCurrency(effGross)}
-                      </div>
-                    </div>
-                    <div className="rounded-lg bg-ink/[0.03] p-2.5">
-                      <span className="text-ink/60">Projected Leverage:</span>
-                      <div className="font-mono font-bold text-ink">
-                        {effLev.toFixed(2)}x
-                      </div>
-                    </div>
-                    <div className="rounded-lg bg-ink/[0.03] p-2.5">
-                      <span className="text-ink/60">Position Size:</span>
-                      <div className="font-mono font-bold text-ink">
-                        {formatCurrency(effPos)}
-                      </div>
-                    </div>
-                    <div className="rounded-lg bg-ink/[0.03] p-2.5">
-                      <span className="text-ink/60">Concentration:</span>
-                      <div className="font-mono font-bold text-ink">
-                        {(effConc * 100).toFixed(1)}%
-                      </div>
-                    </div>
-                  </div>
-                    );
-                  })()}
-                </div>
-              </div>
-            ) : (
-              <div className="mt-12 text-center text-xs text-ink/60">
-                Submit an order candidate to inspect simulated pre-trade checks and sizing verdict.
-              </div>
-            )}
-          </div>
-        </div>
+        <RiskPreTradeSimulatorTab
+          positions={positions}
+          simSymbol={simSymbol}
+          onSimSymbolChange={setSimSymbol}
+          simSide={simSide}
+          onSimSideChange={setSimSide}
+          simQty={simQty}
+          onSimQtyChange={setSimQty}
+          simPrice={simPrice}
+          onSimPriceChange={setSimPrice}
+          simCash={simCash}
+          onSimCashChange={setSimCash}
+          simEquity={simEquity}
+          onSimEquityChange={setSimEquity}
+          simResult={simResult}
+          onClearSimResult={() => setSimResult(null)}
+          simEvaluating={simEvaluating}
+          onSubmit={handleRunSimulation}
+          ids={{
+            simSymbolId,
+            simSideId,
+            simQtyId,
+            simPriceId,
+            simCashId,
+            simEquityId,
+          }}
+        />
       )}
 
       {/* Tab 3: Limits Configuration */}
       {activeTab === 'limits' && (
-        <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel p-6 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-base font-semibold text-ink">Workspace Risk Limits</h2>
-              <p className="mt-1 text-xs text-ink/60">
-                Configure gross/net limits, max position size, max concentration, leverage and drawdowns.
-              </p>
-            </div>
-            {limits?.updated_at && (
-              <span className="text-xs text-ink/60">
-                Last updated: {new Date(limits.updated_at).toLocaleString()}
-              </span>
-            )}
-          </div>
-
-          <form onSubmit={handleSaveLimits} className="mt-6 space-y-5">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div>
-                <label htmlFor={grossExposureId} className="text-xs font-medium text-ink/70">
-                  Max Gross Exposure ($)
-                </label>
-                <input
-                  id={grossExposureId}
-                  type="number"
-                  value={limitsForm.max_gross_exposure}
-                  onChange={(e) =>
-                    setLimitsForm({ ...limitsForm, max_gross_exposure: Number(e.target.value) })
-                  }
-                  className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20 focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
-                  required
-                />
-              </div>
-
-              <div>
-                <label htmlFor={netExposureId} className="text-xs font-medium text-ink/70">
-                  Max Net Exposure ($)
-                </label>
-                <input
-                  id={netExposureId}
-                  type="number"
-                  value={limitsForm.max_net_exposure}
-                  onChange={(e) =>
-                    setLimitsForm({ ...limitsForm, max_net_exposure: Number(e.target.value) })
-                  }
-                  className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20 focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
-                  required
-                />
-              </div>
-
-              <div>
-                <label htmlFor={positionSizeId} className="text-xs font-medium text-ink/70">
-                  Max Position Size ($)
-                </label>
-                <input
-                  id={positionSizeId}
-                  type="number"
-                  value={limitsForm.max_position_size}
-                  onChange={(e) =>
-                    setLimitsForm({ ...limitsForm, max_position_size: Number(e.target.value) })
-                  }
-                  className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20 focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
-                  required
-                />
-              </div>
-
-              <div>
-                <label htmlFor={concentrationId} className="text-xs font-medium text-ink/70">
-                  Max Concentration (0.01 - 1.00)
-                </label>
-                <input
-                  id={concentrationId}
-                  type="number"
-                  step="0.01"
-                  value={limitsForm.max_concentration_pct}
-                  onChange={(e) =>
-                    setLimitsForm({ ...limitsForm, max_concentration_pct: Number(e.target.value) })
-                  }
-                  className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20 focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
-                  required
-                />
-              </div>
-
-              <div>
-                <label htmlFor={leverageId} className="text-xs font-medium text-ink/70">
-                  Max Leverage (x)
-                </label>
-                <input
-                  id={leverageId}
-                  type="number"
-                  step="0.1"
-                  value={limitsForm.max_leverage}
-                  onChange={(e) =>
-                    setLimitsForm({ ...limitsForm, max_leverage: Number(e.target.value) })
-                  }
-                  className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20 focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
-                  required
-                />
-              </div>
-
-              <div>
-                <label htmlFor={drawdownId} className="text-xs font-medium text-ink/70">
-                  Max Drawdown (0.01 - 1.00)
-                </label>
-                <input
-                  id={drawdownId}
-                  type="number"
-                  step="0.01"
-                  value={limitsForm.max_drawdown_pct}
-                  onChange={(e) =>
-                    setLimitsForm({ ...limitsForm, max_drawdown_pct: Number(e.target.value) })
-                  }
-                  className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20 focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
-                  required
-                />
-              </div>
-
-              <div>
-                <label htmlFor={dailyLossId} className="text-xs font-medium text-ink/70">
-                  Max Daily Loss ($)
-                </label>
-                <input
-                  id={dailyLossId}
-                  type="number"
-                  value={limitsForm.max_daily_loss}
-                  onChange={(e) =>
-                    setLimitsForm({ ...limitsForm, max_daily_loss: Number(e.target.value) })
-                  }
-                  className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20 focus-visible:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 pt-3 border-t border-ink/10">
-              <input
-                id={reductionToggleId}
-                type="checkbox"
-                checked={limitsForm.size_reduction_enabled}
-                onChange={(e) =>
-                  setLimitsForm({ ...limitsForm, size_reduction_enabled: e.target.checked })
-                }
-                className="h-4 w-4 rounded border-ink/20 accent-emerald-900 dark:accent-emerald-700 text-emerald-900 focus:ring-emerald-900/20 dark:text-emerald-400 dark:focus:ring-emerald-400/20"
-              />
-              <label htmlFor={reductionToggleId} className="text-xs font-medium text-ink">
-                Enable Automatic Size Reduction (if an order exceeds position size or leverage, downscale it to max permissible size instead of full rejection)
-              </label>
-            </div>
-
-            <div className="pt-2">
-              <button
-                type="submit"
-                disabled={loading}
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-900 px-5 py-2.5 text-sm font-semibold text-white shadow transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 disabled:opacity-50"
-              >
-                <Sliders className="h-4 w-4" />
-                {loading ? 'Saving Limits...' : 'Save Risk Limits'}
-              </button>
-            </div>
-          </form>
-        </div>
+        <RiskLimitsTab
+          limits={limits}
+          limitsForm={limitsForm}
+          onLimitsFormChange={setLimitsForm}
+          loading={loading}
+          onSubmit={handleSaveLimits}
+          ids={{
+            grossExposureId,
+            netExposureId,
+            positionSizeId,
+            concentrationId,
+            leverageId,
+            drawdownId,
+            dailyLossId,
+            reductionToggleId,
+          }}
+        />
       )}
 
       {/* Tab 4: Decision Audit Trail */}

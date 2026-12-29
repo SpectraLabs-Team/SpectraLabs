@@ -74,12 +74,12 @@ export function MarketSettings() {
     <div className="grid gap-5 xl:grid-cols-2">
       <Link
         href="/account"
-        className="flex items-center justify-between gap-4 rounded-2xl border border-ink/[0.08] bg-ink/[0.02] px-5 py-3.5 text-sm transition hover:border-accent/30 hover:bg-accent/[0.04] xl:col-span-2"
+        className="flex items-center justify-between gap-4 rounded-2xl border border-ink/[0.08] bg-white shadow-xs dark:bg-zinc-900 px-5 py-3.5 text-sm transition hover:border-emerald-900/30 hover:bg-emerald-50/50 dark:hover:border-emerald-500/30 dark:hover:bg-emerald-950/20 xl:col-span-2"
       >
         <span className="flex items-center gap-2 text-ink/75">
-          <ShieldCheck className="h-4 w-4 text-accent" /> Profile, password and two-factor login now live on your Account page.
+          <ShieldCheck className="h-4 w-4 text-emerald-900 dark:text-emerald-400" /> Profile, password and two-factor login now live on your Account page.
         </span>
-        <span className="shrink-0 font-semibold text-accent">Open Account →</span>
+        <span className="shrink-0 font-semibold text-emerald-900 dark:text-emerald-400">Open Account →</span>
       </Link>
       <GlassCard as="section" className="p-5 xl:col-span-2">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -92,7 +92,7 @@ export function MarketSettings() {
             </p>
             {live.connected && live.acceptedAt && (
               <p className="mt-1.5 font-mono text-[11px] text-emerald-400">
-                Connected: {live.accountLabel || brokerDisplayName(live.broker)} · Agreement accepted {new Date(live.acceptedAt).toLocaleString()}
+                Connected: {live.accountLabel || brokerDisplayName(live.broker)} · Agreement accepted {new Date(live.acceptedAt).toLocaleString('en-US')}
               </p>
             )}
           </div>
@@ -109,7 +109,7 @@ export function MarketSettings() {
               <button
                 type="button"
                 onClick={() => setLiveModalOpen(true)}
-                className="btn-primary px-3.5 py-1.5 text-xs"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-900 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:opacity-90 disabled:opacity-50 dark:bg-emerald-700"
               >
                 Connect Live Account
               </button>
@@ -183,7 +183,7 @@ export function MarketSettings() {
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
-              <PlugZap className="h-4 w-4 text-accent" /> Alpaca brokerage
+              <PlugZap className="h-4 w-4 text-emerald-900 dark:text-emerald-400" /> Alpaca brokerage
             </h2>
             <p className="mt-1 text-xs leading-5 text-ink/50">Live trading goes through the engine&apos;s <code className="font-mono">/api/alpaca/*</code> proxy. This is the engine&apos;s current answer:</p>
           </div>
@@ -191,7 +191,7 @@ export function MarketSettings() {
             {probe.status === 'checking' ? <Spinner className="h-3.5 w-3.5" /> : <RefreshCw className="h-3.5 w-3.5" />} Re-check
           </button>
         </div>
-        <div className="mt-4 rounded-lg border border-ink/[0.08] bg-canvas/60 p-4 font-mono text-[12px]">
+        <div className="mt-4 rounded-lg border border-ink/[0.08] bg-zinc-50 dark:bg-zinc-800/60 p-4 font-mono text-[12px]">
           <p className="text-ink/50">GET {API_BASE}/api/alpaca/account</p>
           {probe.status === 'done' && (
             <>
@@ -236,9 +236,9 @@ export function MarketSettings() {
       <GlassCard as="section" data-tour="settings-ledger" className="p-5">
         <div className="flex items-center justify-between gap-3">
           <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
-            <Database className="h-4 w-4 text-accent-ice" /> Market data
+            <Database className="h-4 w-4 text-emerald-900 dark:text-emerald-400" /> Market data
           </h2>
-          <Link href="/studio?tab=data" className="text-xs font-semibold text-accent hover:underline">
+          <Link href="/studio?tab=data" className="text-xs font-semibold text-emerald-900 dark:text-emerald-400 hover:underline">
             Configure Providers →
           </Link>
         </div>
@@ -258,7 +258,7 @@ export function MarketSettings() {
 
       <GlassCard as="section" data-tour="settings-ledger" className="p-5">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
-          <Server className="h-4 w-4 text-accent" /> Engine connection
+          <Server className="h-4 w-4 text-emerald-900 dark:text-emerald-400" /> Engine connection
         </h2>
         <dl className="mt-4 space-y-2.5 text-[12.5px]">
           {[
@@ -276,21 +276,21 @@ export function MarketSettings() {
       </GlassCard>
       <GlassCard as="section" className="p-5 xl:col-span-2">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
-          <Users className="h-4 w-4 text-accent" /> Team Workspace &amp; Permissions
+          <Users className="h-4 w-4 text-emerald-900 dark:text-emerald-400" /> Team Workspace &amp; Permissions
         </h2>
         <p className="mb-3 mt-1 text-xs leading-5 text-ink/55">
           Collaborate across shared team workspaces with role-based access control:
         </p>
         <div className="mb-4 grid gap-2 sm:grid-cols-3 text-[11.5px]">
-          <div className="rounded-lg border border-ink/[0.07] bg-ink/[0.02] px-3 py-2">
+          <div className="rounded-lg border border-ink/[0.07] bg-white shadow-xs dark:bg-zinc-900 px-3 py-2">
             <span className="font-semibold text-ink">Viewer</span>
             <p className="text-ink/55">Read-only access to dashboards, charts, and reports.</p>
           </div>
-          <div className="rounded-lg border border-ink/[0.07] bg-ink/[0.02] px-3 py-2">
+          <div className="rounded-lg border border-ink/[0.07] bg-white shadow-xs dark:bg-zinc-900 px-3 py-2">
             <span className="font-semibold text-ink">Editor</span>
             <p className="text-ink/55">Create strategies, ingest data, run backtests &amp; paper trades.</p>
           </div>
-          <div className="rounded-lg border border-ink/[0.07] bg-ink/[0.02] px-3 py-2">
+          <div className="rounded-lg border border-ink/[0.07] bg-white shadow-xs dark:bg-zinc-900 px-3 py-2">
             <span className="font-semibold text-ink">Owner</span>
             <p className="text-ink/55">Manage team members, broker keys, API tokens &amp; billing.</p>
           </div>
@@ -306,7 +306,7 @@ export function MarketSettings() {
       </GlassCard>
       <GlassCard as="section" className="p-5 xl:col-span-2">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
-          <Terminal className="h-4 w-4 text-accent" /> API tokens
+          <Terminal className="h-4 w-4 text-emerald-900 dark:text-emerald-400" /> API tokens
         </h2>
         <p className="mb-4 mt-1 text-xs leading-5 text-ink/50">Call the engine from scripts and notebooks with <code className="font-mono">Authorization: Bearer &lt;token&gt;</code>. Tokens can read, or read and run computations; they never manage members, keys or settings. Every use is logged.</p>
         <TierGate
@@ -320,7 +320,7 @@ export function MarketSettings() {
       </GlassCard>
       <GlassCard as="section" className="p-5 xl:col-span-2">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
-          <ScrollText className="h-4 w-4 text-accent" /> Workspace activity
+          <ScrollText className="h-4 w-4 text-emerald-900 dark:text-emerald-400" /> Workspace activity
         </h2>
         <p className="mb-4 mt-1 text-xs leading-5 text-ink/50">Key changes, settings and membership in this workspace, from the append-only audit log.</p>
         <WorkspaceActivity />

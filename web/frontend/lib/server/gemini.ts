@@ -108,10 +108,10 @@ export async function callGemini(options: GeminiCallOptions): Promise<GeminiCall
     if (remaining < 1_000) {
       throw new GeminiError('Gemini request timed out. Please try again.', 'timeout', 504);
     }
-    // Fail fast on slow google_search grounding so we still have budget for the non-search fallback.
+    // Give grounded calls (especially reasoning models like gemini-helium) enough time to finish.
     const attemptTimeoutMs = includeSearch
-      ? Math.min(8_000, remaining)
-      : Math.min(12_000, remaining);
+      ? Math.min(22_000, remaining)
+      : Math.min(20_000, remaining);
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), attemptTimeoutMs);
@@ -135,6 +135,7 @@ export async function callGemini(options: GeminiCallOptions): Promise<GeminiCall
     }
 
     const url = `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent`;
+    const startedAt = Date.now();
 
     try {
       const res = await fetch(url, {
@@ -149,15 +150,27 @@ export async function callGemini(options: GeminiCallOptions): Promise<GeminiCall
 
       if (!res.ok) {
         let detail = `Gemini API error (${res.status})`;
+        let upstreamCode: string | undefined;
         try {
           const errJson = (await res.json()) as RawGeminiResponse;
           if (errJson?.error?.message) {
             detail = errJson.error.message;
           }
+          if (errJson?.error?.status) {
+            upstreamCode = errJson.error.status;
+          }
         } catch {
           // ignore non-JSON upstream error body
         }
-        throw new GeminiError(detail, 'upstream_error', res.status === 401 || res.status === 403 ? 401 : res.status === 429 ? 429 : 502);
+        const elapsedMs = Date.now() - startedAt;
+        console.warn('[gemini] upstream error', { model, includeSearch, upstreamStatus: res.status, upstreamCode, elapsedMs });
+        const mappedStatus =
+          res.status === 401 || res.status === 403
+            ? 401
+            : res.status === 429 || res.status === 503 || res.status === 400 || res.status === 404
+              ? res.status
+              : 502;
+        throw new GeminiError(detail, 'upstream_error', mappedStatus);
       }
 
       const data = (await res.json()) as RawGeminiResponse;
@@ -207,8 +220,8 @@ export async function callGemini(options: GeminiCallOptions): Promise<GeminiCall
       lastError = gErr;
       // Do not retry other models on auth failure (invalid API key).
       if (gErr.status === 401) throw gErr;
-      // Retry the same model without google_search grounding on ANY non-auth failure (including timeout & empty response).
-      if (options.useGoogleSearch && deadline - Date.now() >= 1_000) {
+      // On upstream 503 overload, immediately try the next model instead of retrying the same overloaded model.
+      if (gErr.status !== 503 && options.useGoogleSearch && deadline - Date.now() >= 1_000) {
         try {
           console.warn(`[gemini] ${model} failed with google_search (${gErr.code}: ${gErr.message}); retrying without search.`);
           return await doRequest(model, false);

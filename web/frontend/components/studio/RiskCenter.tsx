@@ -170,6 +170,8 @@ export function RiskCenter() {
   const [simEvaluating, setSimEvaluating] = useState(false);
   const [auditSearch, setAuditSearch] = useState('');
   const [auditVerdictFilter, setAuditVerdictFilter] = useState<'all' | 'approved' | 'reduced' | 'rejected'>('all');
+  const [auditLimit, setAuditLimit] = useState(50);
+  const [loadingMoreAudit, setLoadingMoreAudit] = useState(false);
 
   // Unique Form IDs for Accessibility
   const reasonInputId = useId();
@@ -196,7 +198,7 @@ export function RiskCenter() {
         getRiskMetrics(),
         getKillSwitches(),
         getRiskLimits(),
-        listAuditDecisions(50),
+        listAuditDecisions(auditLimit),
         getRiskAlerts().catch(() => []),
         getExposureHistory(undefined, 50).catch(() => []),
         getPositions().catch(() => []),
@@ -224,7 +226,21 @@ export function RiskCenter() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [auditLimit]);
+
+  const handleLoadMoreAudit = async () => {
+    const nextLimit = auditLimit + 50;
+    setLoadingMoreAudit(true);
+    try {
+      const more = await listAuditDecisions(nextLimit);
+      setAuditLogs(more);
+      setAuditLimit(nextLimit);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load more audit decisions.');
+    } finally {
+      setLoadingMoreAudit(false);
+    }
+  };
 
   const handleReplayDecision = async (decisionId: string) => {
     setReplayingIds((prev) => ({ ...prev, [decisionId]: true }));
@@ -431,7 +447,7 @@ export function RiskCenter() {
       });
       setSimResult(res);
       // Refresh audit logs
-      const updatedAudit = await listAuditDecisions(50);
+      const updatedAudit = await listAuditDecisions(auditLimit);
       setAuditLogs(updatedAudit);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Pre-trade check failed.');
@@ -1532,6 +1548,34 @@ export function RiskCenter() {
                 })()}
               </tbody>
             </table>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-ink/10 pt-3 text-xs text-ink/60">
+            <span>
+              {(() => {
+                const q = auditSearch.trim().toLowerCase();
+                const visibleCount = auditLogs.filter((log) => {
+                  if (auditVerdictFilter !== 'all' && log.verdict !== auditVerdictFilter) return false;
+                  if (!q) return true;
+                  return (
+                    log.symbol.toLowerCase().includes(q) ||
+                    (log.reasons || []).some((r) => r.toLowerCase().includes(q))
+                  );
+                }).length;
+                return `Showing ${visibleCount} of ${auditLogs.length} loaded decisions${auditLogs.length >= auditLimit ? ' (more available)' : ''}`;
+              })()}
+            </span>
+            {auditLogs.length >= auditLimit && (
+              <button
+                type="button"
+                onClick={handleLoadMoreAudit}
+                disabled={loadingMoreAudit}
+                className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-1.5 text-xs font-medium text-ink/70 hover:bg-ink/5 disabled:opacity-50"
+              >
+                <RotateCcw className={cn('h-3.5 w-3.5', loadingMoreAudit && 'animate-spin')} />
+                {loadingMoreAudit ? 'Loading...' : 'Load more'}
+              </button>
+            )}
           </div>
         </div>
       )}

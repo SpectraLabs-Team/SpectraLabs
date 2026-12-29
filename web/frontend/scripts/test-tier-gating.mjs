@@ -79,7 +79,13 @@ describe('Subscription Tier Limits & Gating Specifications', () => {
     assert.ok(content.includes('useSubscriptionTier'), 'RiskLab must consume useSubscriptionTier');
     assert.ok(content.includes('limits.maxMonteCarloPaths'), 'Must check max Monte Carlo paths allowed by tier');
     assert.ok(content.includes('Plus Tier Required'), 'Must warn if free user runs HMM or GARCH analysis');
-    assert.ok(content.includes('Advanced Quant Feature: Hidden Markov Models'), 'Must render Plus tier feature notice banner');
+    const regimePanelPath = path.resolve(root, 'components/studio/risk/RegimeGarchPanel.tsx');
+    const regimeContent = fs.existsSync(regimePanelPath) ? fs.readFileSync(regimePanelPath, 'utf8') : '';
+    assert.ok(
+      content.includes('Advanced Quant Feature: Hidden Markov Models') ||
+        regimeContent.includes('Advanced Quant Feature: Hidden Markov Models'),
+      'Must render Plus tier feature notice banner',
+    );
   });
 
   it('useSubscriptionTier.ts defines hierarchical tier weights and granular simulation limits', () => {

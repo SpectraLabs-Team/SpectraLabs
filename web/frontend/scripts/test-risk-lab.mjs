@@ -13,7 +13,12 @@ function read(rel) {
 
 describe('Risk & Stress Lab theme, contrast & header guards', () => {
   it('uses emerald brand theme with zero legacy gold accent/btn-primary classes', () => {
-    for (const rel of ['components/studio/RiskLab.tsx', 'components/studio/StressPanel.tsx']) {
+    for (const rel of [
+      'components/studio/RiskLab.tsx',
+      'components/studio/StressPanel.tsx',
+      'components/studio/risk/RegimeGarchPanel.tsx',
+      'components/studio/risk/RunRecordCard.tsx',
+    ]) {
       const src = read(rel);
       assert.equal(src.includes('btn-primary'), false, `${rel} must not use btn-primary`);
       assert.equal(src.includes('text-accent'), false, `${rel} must not use text-accent`);

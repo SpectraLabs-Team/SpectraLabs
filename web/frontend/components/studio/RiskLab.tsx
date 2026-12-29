@@ -176,7 +176,7 @@ export function RiskLab() {
       if (simulations !== limits.maxMonteCarloPaths) {
         warning(
           'Simulation Limit',
-          `${sims.toLocaleString()} paths requires a Plus Trader (₹499/mo) or Pro Trader plan. Clamped to ${limits.maxMonteCarloPaths.toLocaleString()} paths.`
+          `${sims.toLocaleString('en-US')} paths requires a Plus Trader (₹499/mo) or Pro Trader plan. Clamped to ${limits.maxMonteCarloPaths.toLocaleString('en-US')} paths.`
         );
       }
       setRiskParams({ simulations: limits.maxMonteCarloPaths });
@@ -280,7 +280,7 @@ export function RiskLab() {
             `Copula joint simulations across ${numPositions} assets require an empirical correlation matrix. Simulated using Aggregate GBM.`
           );
         } else {
-          success('Monte Carlo simulation completed', `${simulations.toLocaleString()} paths · ${formatCurrency(v.value)} VaR (${confidenceLabel(confidence)})`);
+          success('Monte Carlo simulation completed', `${simulations.toLocaleString('en-US')} paths · ${formatCurrency(v.value)} VaR (${confidenceLabel(confidence)})`);
         }
       }
     } catch (e) {
@@ -352,7 +352,7 @@ export function RiskLab() {
       <RiskDisclaimerBanner id="risk_simulation" />
       <div className="grid gap-5 xl:grid-cols-[340px_1fr] [&>*]:min-w-0">
       {/* Controls */}
-      <GlassCard as="section" data-tour="risk-controls" className="flex flex-col overflow-hidden !bg-white !p-0 shadow-xs dark:!bg-zinc-900 xl:sticky xl:top-16 xl:max-h-[calc(100dvh-5rem)]">
+      <GlassCard as="section" data-tour="risk-controls" className="flex flex-col overflow-hidden !bg-white !p-0 shadow-xs dark:!bg-zinc-900 xl:sticky xl:top-16">
         {/* Pinned Card Header */}
         <div className="flex items-center justify-between border-b border-ink/[0.07] px-5 py-3.5 bg-zinc-50 dark:bg-zinc-800/60">
           <h2 className="text-sm font-semibold text-ink">Simulation</h2>
@@ -375,7 +375,7 @@ export function RiskLab() {
             max={SIMS.length - 1}
             step={1}
             onChange={(i) => setSimulations(SIMS[i])}
-            display={`${simulations.toLocaleString()} paths`}
+            display={`${simulations.toLocaleString('en-US')} paths`}
             hint={
               <>
                 <span>{limits.maxMonteCarloPaths < 10_000 ? `${Math.round(limits.maxMonteCarloPaths / 1000)}k` : '10k'}</span>
@@ -616,14 +616,14 @@ export function RiskLab() {
             <div>
               <h2 className="text-sm font-semibold text-ink">Loss distribution · density histogram</h2>
               <p className="mt-0.5 text-xs text-ink/50">{days}-day horizon · the shaded tail is the loss beyond VaR</p>
-              <p className="mt-1.5 max-w-3xl text-xs leading-relaxed text-ink/65">
-                Shows the probability density of simulated {days}-day portfolio losses (values to the right of <span className="font-mono text-ink/80">$0</span> are losses; values to the left are gains).
-                Green bars represent normal market outcomes inside the {label} confidence band, while red bars highlight tail losses exceeding <strong className="font-semibold text-loss">VaR ({label})</strong>.
-                The dashed <strong className="font-semibold text-rose-500 dark:text-rose-300">ES</strong> marker shows Expected Shortfall (CVaR) — the average loss in those worst tail scenarios. Hover any bar to inspect bin probability and cumulative tail risk.
-              </p>
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-ink/60">
+                <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-emerald-700 dark:bg-emerald-500" />Normal outcome</span>
+                <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-loss" />Exceeds VaR ({label})</span>
+                <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-px border-l border-dashed border-loss" />ES (CVaR)</span>
+              </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              {results && <Badge tone={fresh ? 'profit' : 'caution'}>Monte Carlo · {results.var.simulations_run.toLocaleString()} paths{fresh ? '' : ' · last run'}</Badge>}
+              {results && <Badge tone={fresh ? 'profit' : 'caution'}>Monte Carlo · {results.var.simulations_run.toLocaleString('en-US')} paths{fresh ? '' : ' · last run'}</Badge>}
               {mcErr !== null && (
                 <span className="num text-[11px] text-ink/50" title="Monte Carlo VaR vs the exact closed-form value of the same model">
                   vs closed form {mcErr >= 0 ? '+' : ''}
@@ -1256,7 +1256,7 @@ export function RiskLab() {
                   ['backend', `${results.var.requested_backend} → ${results.var.backend}`],
                   ['compute', formatDuration(results.var.compute_ms)],
                   ['wall', formatDuration(results.var.total_ms)],
-                  ['paths', results.var.simulations_run.toLocaleString()],
+                  ['paths', results.var.simulations_run.toLocaleString('en-US')],
                   ['seed', String(results.var.seed)],
                   ['throughput', `${formatCompact((results.var.simulations_run * 1000) / results.var.compute_ms)}/s`],
                   ['engine', `v${results.var.library_version}`],
@@ -1284,7 +1284,7 @@ export function RiskLab() {
           open={tearSheetOpen}
           onClose={() => setTearSheetOpen(false)}
           title="Monte Carlo Tail Risk Audit Report"
-          subtitle={`${runBook.positions.length} portfolio positions · ${results.simulations.toLocaleString()} simulated paths · ${Math.round(results.var.horizon_years * 252)}d horizon`}
+          subtitle={`${runBook.positions.length} portfolio positions · ${results.simulations.toLocaleString('en-US')} simulated paths · ${Math.round(results.var.horizon_years * 252)}d horizon`}
           reportType="Risk Audit"
           timestamp={new Date(results.at).toISOString()}
           metadata={{
@@ -1378,7 +1378,7 @@ export function RiskLab() {
               const weight = results.var.portfolio_value > 0 ? (val / results.var.portfolio_value) * 100 : 0;
               return [
                 p.symbol,
-                p.quantity.toLocaleString(),
+                p.quantity.toLocaleString('en-US'),
                 formatCurrency(p.price),
                 formatCurrency(val),
                 `${weight.toFixed(1)}%`,

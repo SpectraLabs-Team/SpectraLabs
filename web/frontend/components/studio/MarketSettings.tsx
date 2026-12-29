@@ -197,8 +197,8 @@ export function MarketSettings() {
           <p className="text-ink/50">GET {API_BASE}/api/alpaca/account</p>
           {probe.status === 'done' && (
             <>
-              <p className={cn('mt-2', probe.code === 200 ? 'text-profit' : 'text-caution')}>
-                → {probe.code} {probe.code === 501 ? 'Paper Trading Mode Active (Live Keys Unset)' : ''}
+              <p className={cn('mt-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold', probe.code === 200 || probe.code === 501 ? 'border border-emerald-900/20 bg-emerald-50 text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-950/40 dark:text-emerald-400' : 'text-caution')}>
+                {probe.code === 501 ? 'Paper Trading Mode Active (Live Keys Unset)' : `→ ${probe.code}`}
               </p>
               <p className="mt-1 whitespace-pre-wrap text-ink/70">
                 {probe.code === 501

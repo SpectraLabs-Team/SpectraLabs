@@ -106,7 +106,7 @@ export function BrokerKeys() {
           {state.canManage && ' Adding a key needs two-step login on, and asks you to confirm it’s you.'}
         </span>
       </p>
-      {!state.configured && <p className="rounded-lg border border-caution/25 bg-caution/[0.06] px-3 py-2 text-xs text-amber-800 dark:text-amber-200/90">Key storage isn&apos;t configured on this server (SECRETS_MASTER_KEY).</p>}
+      {!state.configured && <p className="rounded-lg border border-ink/[0.08] border-l-4 border-l-amber-500 bg-white px-3 py-2 text-xs text-ink/85 shadow-xs dark:bg-zinc-900 dark:text-amber-200/90">Key storage isn&apos;t configured on this server (SECRETS_MASTER_KEY).</p>}
 
       {state.kinds.map((k) => {
         const stored = state.secrets.find((s) => s.kind === k.kind);

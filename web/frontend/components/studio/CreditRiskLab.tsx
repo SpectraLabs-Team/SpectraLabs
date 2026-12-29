@@ -351,13 +351,16 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
 
   return (
     <div className="space-y-6 pb-12" data-metric="credit_risk_analytics">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-ink/[0.08] bg-white p-5 shadow-xs dark:bg-zinc-900">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <h2 className="text-xl font-semibold tracking-tight text-ink">Credit Risk Analytics</h2>
+            <span className="inline-flex items-center rounded-full bg-emerald-900 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-white dark:bg-emerald-700">
+              Basel IRB &amp; ECL
+            </span>
             <Link
               href="/learn/metrics/credit-risk-analytics"
-              className="inline-flex items-center gap-1 rounded-full border border-ink/15 bg-ink/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-ink/75 transition hover:bg-ink/[0.08] hover:text-ink"
+              className="inline-flex items-center gap-1 rounded-full border border-emerald-900/20 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-900 transition hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-950/40 dark:text-emerald-400"
             >
               Learn more →
             </Link>
@@ -372,7 +375,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
               aria-label="Credit VaR confidence level"
               value={confidence}
               onChange={(e) => handleParamUpdate(Number(e.target.value), horizonYears)}
-              className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink"
+              className="rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 font-mono text-xs text-ink dark:bg-zinc-900"
             >
               <option value={0.99}>99.0% Credit VaR</option>
               <option value={0.999}>99.9% Basel IRB</option>
@@ -801,7 +804,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
           })()}
 
           {/* Consolidated 3-View Sub-module Tabs */}
-          <div role="tablist" aria-label="Credit risk sections" className="flex flex-wrap gap-1.5 border-b border-ink/[0.08] pb-2">
+          <div role="tablist" aria-label="Credit risk sections" className="flex flex-wrap items-center gap-1.5 rounded-xl border border-ink/[0.08] bg-white px-3 py-2 shadow-xs dark:bg-zinc-900">
             {(
               [
                 { id: 'overview', label: 'Portfolio Overview' },

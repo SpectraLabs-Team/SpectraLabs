@@ -240,6 +240,12 @@ export function RiskCenter() {
     loadData();
   }, [loadData]);
 
+  useEffect(() => {
+    if (!success) return;
+    const t = setTimeout(() => setSuccess(null), 4000);
+    return () => clearTimeout(t);
+  }, [success]);
+
   const handleToggleKillSwitch = async (activate: boolean) => {
     const trimmed = killReason.trim();
     if (!activate && trimmed.length < 5) {
@@ -259,6 +265,7 @@ export function RiskCenter() {
         reason: trimmed || 'Emergency risk halt triggered by operator.',
       });
       setKillReason('');
+      setSimResult(null);
       if (activate) {
         setError('Emergency kill switch ACTIVATED: all trading halted for workspace.');
       } else {
@@ -283,6 +290,7 @@ export function RiskCenter() {
         ...limitsForm,
       });
       setLimits(updated);
+      setSimResult(null);
       setSuccess('Risk limits updated.');
       await loadData();
     } catch (err) {
@@ -374,6 +382,26 @@ export function RiskCenter() {
 
   const handleRunSimulation = async (e: React.FormEvent) => {
     e.preventDefault();
+    const sym = simSymbol.trim();
+    const qty = Number(simQty);
+    const price = Number(simPrice);
+    const equity = Number(simEquity);
+    if (!sym) {
+      setError('Symbol is required for pre-trade evaluation.');
+      return;
+    }
+    if (!Number.isFinite(qty) || qty <= 0) {
+      setError('Quantity must be greater than 0.');
+      return;
+    }
+    if (!Number.isFinite(price) || price <= 0) {
+      setError('Price must be greater than 0.');
+      return;
+    }
+    if (!Number.isFinite(equity) || equity <= 0) {
+      setError('Portfolio equity must be greater than 0.');
+      return;
+    }
     setSimEvaluating(true);
     setError(null);
     try {
@@ -1301,15 +1329,44 @@ export function RiskCenter() {
                 Immutable ledger of all pre-trade evaluations, size reductions, rejections and overrides.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={loadData}
-              disabled={loading}
-              className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-1.5 text-xs font-medium text-ink/70 hover:bg-ink/5"
-            >
-              <RotateCcw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
-              Refresh Log
-            </button>
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const header = 'timestamp,symbol,side,requested_qty,approved_qty,price,verdict,reasons';
+                  const rows = auditLogs.map((l) => [
+                    new Date(l.created_at).toISOString(),
+                    l.symbol,
+                    l.side,
+                    l.requested_qty,
+                    l.approved_qty,
+                    l.price,
+                    l.verdict,
+                    `"${(l.reasons || []).join('; ').replace(/"/g, '""')}"`,
+                  ].join(','));
+                  const blob = new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = 'risk-audit-trail.csv';
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+                disabled={auditLogs.length === 0}
+                className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-1.5 text-xs font-medium text-ink/70 hover:bg-ink/5 disabled:opacity-40"
+              >
+                Export CSV
+              </button>
+              <button
+                type="button"
+                onClick={loadData}
+                disabled={loading}
+                className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-1.5 text-xs font-medium text-ink/70 hover:bg-ink/5"
+              >
+                <RotateCcw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
+                Refresh Log
+              </button>
+            </div>
           </div>
 
           <div className="overflow-x-auto">

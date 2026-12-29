@@ -4,6 +4,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { QuickTipBanner } from './risk/InstitutionalRiskShared';
 import { EnterpriseExecutionPanel } from './enterprise/EnterpriseExecutionPanel';
+import {
+  EnterpriseModelGovernancePanel,
+  EnterpriseRiskBatchPanel,
+} from './enterprise/EnterpriseGovernancePanels';
 import { EnterpriseTreasuryPanel } from './enterprise/EnterpriseTreasuryPanel';
 import { EnterpriseRegulatoryPanel } from './enterprise/EnterpriseRegulatoryPanel';
 import {
@@ -954,168 +958,53 @@ export function EnterpriseSuite() {
 
       {/* AREA 2: PORTFOLIO & EOD RISK MANAGEMENT */}
       {area === 'risk' && (
-        <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5 space-y-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-                <Activity className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
-                End-of-Day Portfolio Risk Batch
-              </div>
-              <p className="mt-0.5 text-xs text-ink/60">
-                Select a book, valuation date, and positions to compute 1-Day 99% VaR and CVaR in the Rust risk engine.
-              </p>
-            </div>
-            <button type="button" onClick={loadDemoEodBook} className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-800 dark:text-amber-300 hover:bg-amber-500/20">
-              Load Illustrative Demo Book
-            </button>
-          </div>
-
-          {eodUsingDemo && (
-            <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-200">
-              <Info className="h-3.5 w-3.5 shrink-0" />
-              <span><strong>SYNTHETIC DEMO DATA:</strong> Positions below are illustrative sample holdings, not a live custody book.</span>
-            </div>
-          )}
-
-          <div className="grid gap-3 sm:grid-cols-4 text-xs">
-            <label className="text-ink/75">
-              Book / Portfolio
-              <input value={eodBook} onChange={(e) => setEodBook(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 text-xs text-ink" />
-            </label>
-            <label className="text-ink/75">
-              Valuation Date
-              <input type="date" value={eodDate} onChange={(e) => setEodDate(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 text-xs text-ink" />
-            </label>
-            <label className="text-ink/75">
-              Methodology
-              <input value={eodMethodology} onChange={(e) => setEodMethodology(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 text-xs text-ink" />
-            </label>
-            <label className="text-ink/75">
-              Daily VaR Limit (USD)
-              <input type="number" value={varLimitUsd} onChange={(e) => setVarLimitUsd(Number(e.target.value) || 0)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
-            </label>
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-ink">Positions ({eodPositions.length})</span>
-              <button
-                type="button"
-                onClick={() => {
-                  setEodPositions((p) => [...p, { symbol: 'SPY', quantity: 100, price: 500 }]);
-                  setEodUsingDemo(false);
-                }}
-                className="inline-flex items-center gap-1 rounded-lg border border-ink/15 px-2.5 py-1 text-[11px] text-ink hover:border-emerald-900/40 dark:hover:border-emerald-400/40"
-              >
-                <Plus className="h-3 w-3" /> Add Position
-              </button>
-            </div>
-            {eodPositions.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-ink/15 p-5 text-center text-xs text-ink/55">
-                No positions loaded. Add positions manually or click &ldquo;Load Illustrative Demo Book&rdquo;.
-              </div>
-            ) : (
-              <div className="space-y-1.5">
-                {eodPositions.map((pos, idx) => (
-                  <div key={idx} className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 items-center">
-                    <input value={pos.symbol} onChange={(e) => setEodPositions((prev) => prev.map((r, i) => (i === idx ? { ...r, symbol: e.target.value.toUpperCase() } : r)))} className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" placeholder="Symbol" />
-                    <input type="number" value={pos.quantity} onChange={(e) => setEodPositions((prev) => prev.map((r, i) => (i === idx ? { ...r, quantity: Number(e.target.value) } : r)))} className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" placeholder="Quantity" />
-                    <input type="number" value={pos.price} onChange={(e) => setEodPositions((prev) => prev.map((r, i) => (i === idx ? { ...r, price: Number(e.target.value) } : r)))} className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" placeholder="Price" />
-                    <button type="button" onClick={() => setEodPositions((prev) => prev.filter((_, i) => i !== idx))} aria-label="Remove position" className="rounded p-1.5 text-ink/45 hover:text-rose-700 dark:text-rose-400">
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <button type="button" onClick={() => void handleEodBatch()} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 px-4 py-2 text-xs">
-            <Play className="h-3.5 w-3.5" /> Run EOD Risk Calculation
-          </button>
-
-          {eodResult && (
-            <div className="space-y-3 rounded-xl border border-ink/10 bg-canvas/60 p-4 text-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink/55">
-                <span>Book: <strong className="text-ink">{eodResult.book_name}</strong> · Valuation Date: {eodDate} · {eodMethodology}</span>
-                <span>Calculated at: {new Date(eodResult.run_at).toLocaleString()}</span>
-              </div>
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Portfolio NAV</div><div className="font-mono font-semibold text-ink">{formatCurrency(eodResult.nav_usd)}</div></div>
-                <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">1D 99% VaR</div><div className="font-mono font-semibold text-ink">{formatCurrency(eodResult.var_99_1d_usd)}</div></div>
-                <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">1D 99% CVaR</div><div className="font-mono font-semibold text-ink">{formatCurrency(eodResult.cvar_99_1d_usd)}</div></div>
-                <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Limit Check</div><div className={cn('font-mono font-semibold', eodResult.breached ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400')}>{eodResult.breached ? 'LIMIT BREACHED' : 'WITHIN LIMIT'}</div></div>
-              </div>
-            </div>
-          )}
-        </div>
+        <EnterpriseRiskBatchPanel
+          eodUsingDemo={eodUsingDemo}
+          onLoadDemo={loadDemoEodBook}
+          eodBook={eodBook}
+          onEodBookChange={setEodBook}
+          eodDate={eodDate}
+          onEodDateChange={setEodDate}
+          eodMethodology={eodMethodology}
+          onEodMethodologyChange={setEodMethodology}
+          varLimitUsd={varLimitUsd}
+          onVarLimitUsdChange={setVarLimitUsd}
+          eodPositions={eodPositions}
+          onAddPosition={() => {
+            setEodPositions((p) => [...p, { symbol: 'SPY', quantity: 100, price: 500 }]);
+            setEodUsingDemo(false);
+          }}
+          onUpdatePosition={(idx, patch) =>
+            setEodPositions((prev) => prev.map((r, i) => (i === idx ? { ...r, ...patch } : r)))
+          }
+          onRemovePosition={(idx) => setEodPositions((prev) => prev.filter((_, i) => i !== idx))}
+          onRunBatch={() => void handleEodBatch()}
+          eodResult={eodResult}
+        />
       )}
 
       {/* AREA 3: MODEL GOVERNANCE */}
       {area === 'governance' && (
-        <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5 space-y-4">
-          <div>
-            <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-              <FileCheck2 className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
-              Model Governance &amp; Validation
-            </div>
-            <p className="mt-0.5 text-xs text-ink/60">
-              Document model assumptions, parameter bounds, and out-of-sample evidence. Enforces independent model owner and validator separation (aligned with SR 11-7 model risk governance principles).
-            </p>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-xs">
-            <label className="text-ink/75">
-              Model Name
-              <input value={modelName} onChange={(e) => setModelName(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 text-xs text-ink" />
-            </label>
-            <label className="text-ink/75">
-              Version
-              <input value={modelVersion} onChange={(e) => setModelVersion(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
-            </label>
-            <label className="text-ink/75">
-              Model Owner (Quant)
-              <input value={modelOwner} onChange={(e) => setModelOwner(e.target.value)} placeholder="owner@company.com" className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
-            </label>
-            <label className="text-ink/75">
-              Independent Validator
-              <input value={modelValidator} onChange={(e) => setModelValidator(e.target.value)} placeholder="validator@company.com" className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
-            </label>
-            <label className="sm:col-span-2 text-ink/75">
-              Documented Assumptions (one per line)
-              <textarea rows={3} value={modelAssumptions} onChange={(e) => setModelAssumptions(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 text-xs text-ink" />
-            </label>
-            <label className="text-ink/75">
-              Parameter Bounds (one per line)
-              <textarea rows={3} value={modelBounds} onChange={(e) => setModelBounds(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
-            </label>
-            <div className="space-y-2 text-ink/75">
-              <label className="block">
-                OOS Sharpe Ratio
-                <input type="number" step="0.01" value={modelOosSharpe} onChange={(e) => setModelOosSharpe(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
-              </label>
-              <label className="flex items-center gap-2 pt-1">
-                <input type="checkbox" checked={modelOosPassed} onChange={(e) => setModelOosPassed(e.target.checked)} />
-                OOS Validation Passed
-              </label>
-            </div>
-          </div>
-          <button type="button" onClick={() => void handleModelCard()} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 px-4 py-2 text-xs">
-            Validate Model Card
-          </button>
-          {modelCardRes && (
-            <div className={cn('rounded-xl border p-4 text-xs', modelCardRes.compliant_sr11_7 ? 'border-emerald-500/30 bg-emerald-500/10' : 'border-rose-500/30 bg-rose-500/10')}>
-              <div className="flex items-center gap-1.5 font-semibold text-ink">
-                {modelCardRes.compliant_sr11_7 ? <CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-400" /> : <XCircle className="h-4 w-4 text-rose-700 dark:text-rose-400" />}
-                {modelCardRes.compliant_sr11_7 ? 'Model Card Complete & Independent' : 'Validation Findings Raised'}
-              </div>
-              {modelCardRes.findings.length > 0 && (
-                <ul className="mt-1.5 list-disc pl-5 text-rose-700 dark:text-rose-200">
-                  {modelCardRes.findings.map((f) => <li key={f}>{f}</li>)}
-                </ul>
-              )}
-            </div>
-          )}
-        </div>
+        <EnterpriseModelGovernancePanel
+          modelName={modelName}
+          onModelNameChange={setModelName}
+          modelVersion={modelVersion}
+          onModelVersionChange={setModelVersion}
+          modelOwner={modelOwner}
+          onModelOwnerChange={setModelOwner}
+          modelValidator={modelValidator}
+          onModelValidatorChange={setModelValidator}
+          modelAssumptions={modelAssumptions}
+          onModelAssumptionsChange={setModelAssumptions}
+          modelBounds={modelBounds}
+          onModelBoundsChange={setModelBounds}
+          modelOosSharpe={modelOosSharpe}
+          onModelOosSharpeChange={setModelOosSharpe}
+          modelOosPassed={modelOosPassed}
+          onModelOosPassedChange={setModelOosPassed}
+          onValidate={() => void handleModelCard()}
+          modelCardRes={modelCardRes}
+        />
       )}
 
       {/* AREA 4: TRADING & EXECUTION INFRASTRUCTURE */}

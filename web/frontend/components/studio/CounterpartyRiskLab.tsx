@@ -55,7 +55,7 @@ function MetricTooltip({ metric }: { metric: MetricId }) {
         <Info className="h-3.5 w-3.5" />
       </button>
       {open && (
-        <span className="absolute left-0 top-6 z-50 w-64 rounded-xl border border-ink/20 bg-canvas p-3 text-left shadow-xl">
+        <span className="absolute left-0 top-6 z-50 w-64 rounded-xl border border-ink/20 bg-white dark:bg-zinc-900 p-3 text-left shadow-xl">
           <span className="block text-xs font-semibold text-ink">{def.name}</span>
           <span className="mt-1 block text-[11px] leading-relaxed text-ink/75">{def.shortDescription}</span>
           <Link
@@ -285,7 +285,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               aria-label="PFE confidence level"
               value={pfeConf}
               onChange={(e) => handleParamChange(Number(e.target.value), horizonYears)}
-              className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink"
+              className="rounded-lg border border-ink/15 bg-white dark:bg-zinc-900 px-2.5 py-1.5 font-mono text-xs text-ink"
             >
               <option value={0.95}>95% PFE</option>
               <option value={0.99}>99% PFE</option>
@@ -295,7 +295,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               aria-label="Simulation horizon"
               value={horizonYears}
               onChange={(e) => handleParamChange(pfeConf, Number(e.target.value))}
-              className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink"
+              className="rounded-lg border border-ink/15 bg-white dark:bg-zinc-900 px-2.5 py-1.5 font-mono text-xs text-ink"
             >
               <option value={2}>2Y Profile</option>
               <option value={5}>5Y Profile</option>
@@ -305,7 +305,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               aria-label="Margin Period of Risk"
               value={mporDays}
               onChange={(e) => setMporDays(Number(e.target.value) as 5 | 10 | 20)}
-              className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink"
+              className="rounded-lg border border-ink/15 bg-white dark:bg-zinc-900 px-2.5 py-1.5 font-mono text-xs text-ink"
             >
               <option value={5}>5D MPOR</option>
               <option value={10}>10D MPOR</option>
@@ -607,7 +607,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               className={cn(
                 'ml-auto mb-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition',
                 executiveView
-                  ? 'border-sky-500/40 bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                  ? 'border-emerald-600/40 bg-sky-500/15 text-sky-700 dark:text-sky-300'
                   : 'border-ink/15 text-ink/60 hover:border-ink/30 hover:text-ink',
               )}
             >
@@ -617,7 +617,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
 
           {/* Section 1: Exposure Profile */}
           {section === 'profile' && (
-            <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
+            <div className="rounded-2xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-zinc-900 p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-1.5">
@@ -698,7 +698,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
           {/* Section 2: Netting, Collateral & WWR */}
           {section === 'profile' && (
             <div className="grid gap-5 lg:grid-cols-2">
-              <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
+              <div className="rounded-2xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-zinc-900 p-5">
                 <div className="flex items-center justify-between">
                   <div>
                     <div className="flex items-center gap-1.5">
@@ -727,7 +727,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 </div>
               </div>
 
-              <div className="space-y-3 rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
+              <div className="space-y-3 rounded-2xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-zinc-900 p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">
                     <h3 className="text-sm font-semibold text-ink">Counterparty Concentration &amp; Wrong-Way Uplift</h3>
@@ -767,7 +767,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Filter counterparty name, ID, or sector..."
-                  className="w-full max-w-md rounded-lg border border-ink/15 bg-canvas px-3 py-1.5 text-xs text-ink focus:border-sky-500 focus:outline-none"
+                  className="w-full max-w-md rounded-lg border border-ink/15 bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs text-ink focus:border-emerald-600 focus:outline-none"
                 />
                 <button
                   type="button"
@@ -782,12 +782,12 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                       },
                     ])
                   }
-                  className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-1.5 text-xs font-medium text-sky-700 transition hover:bg-sky-500/20 dark:text-sky-300"
+                  className="rounded-lg border border-emerald-600/30 bg-sky-500/10 px-3 py-1.5 text-xs font-medium text-sky-700 transition hover:bg-sky-500/20 dark:text-sky-300"
                 >
                   + Add Trade
                 </button>
               </div>
-              <div className="overflow-x-auto rounded-2xl border border-ink/[0.08] bg-ink/[0.02]">
+              <div className="overflow-x-auto rounded-2xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-zinc-900">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
                     <tr className="border-b border-ink/10 text-[11px] uppercase tracking-wider text-ink/50">
@@ -939,7 +939,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                                     </div>
                                   </div>
                                   {cpTrades.map((t) => (
-                                    <div key={t.trade_id} className="flex flex-wrap justify-between gap-2 rounded bg-canvas/50 px-3 py-1.5 font-mono">
+                                    <div key={t.trade_id} className="flex flex-wrap justify-between gap-2 rounded bg-zinc-50 dark:bg-zinc-800/60 px-3 py-1.5 font-mono">
                                       <span>{t.trade_id} · {t.instrument_type} · {t.netting_set_id}</span>
                                       <span>Notional: {fmtUsd(t.notional, true)}</span>
                                       <span>MtM: {fmtUsd(t.mtm, true)}</span>
@@ -963,7 +963,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
           {/* Section 4: CCR Stress Testing */}
           {section === 'stress' && (
             <div className="space-y-5">
-              <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
+              <div className="rounded-2xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-zinc-900 p-5">
                 <div className="flex items-center gap-1.5">
                   <h3 className="text-sm font-semibold text-ink">Live What-If Volatility &amp; Collateral Haircut</h3>
                   <MetricTooltip metric="ccr_pfe_epe" />
@@ -984,7 +984,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                       step={10}
                       value={whatIfVolPct}
                       onChange={(e) => setWhatIfVolPct(Number(e.target.value))}
-                      className="mt-1 w-full accent-sky-600"
+                      className="mt-1 w-full accent-emerald-700"
                     />
                   </label>
                   <label className="block text-[11px] text-ink/75">
@@ -999,7 +999,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                       step={5}
                       value={whatIfHaircutPct}
                       onChange={(e) => setWhatIfHaircutPct(Number(e.target.value))}
-                      className="mt-1 w-full accent-sky-600"
+                      className="mt-1 w-full accent-emerald-700"
                     />
                   </label>
                   {(whatIfVolPct > 0 || whatIfHaircutPct > 0) && (() => {
@@ -1030,7 +1030,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                   })()}
                 </div>
               </div>
-              <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
+              <div className="rounded-2xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-zinc-900 p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h3 className="text-sm font-semibold text-ink">Custom Counterparty Margin & Volatility Stress</h3>
@@ -1057,7 +1057,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                       step="0.1"
                       value={volMult}
                       onChange={(e) => setVolMult(Number(e.target.value))}
-                      className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink"
+                      className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-zinc-900 px-2.5 py-1.5 font-mono text-xs text-ink"
                     />
                   </label>
                   <label className="text-xs text-ink/70">
@@ -1069,7 +1069,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                       step="5"
                       value={collHaircutPct}
                       onChange={(e) => setCollHaircutPct(Number(e.target.value))}
-                      className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink"
+                      className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-zinc-900 px-2.5 py-1.5 font-mono text-xs text-ink"
                     />
                   </label>
                   <label className="text-xs text-ink/70">
@@ -1081,7 +1081,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                       step="1"
                       value={mporAddon}
                       onChange={(e) => setMporAddon(Number(e.target.value))}
-                      className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink"
+                      className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-zinc-900 px-2.5 py-1.5 font-mono text-xs text-ink"
                     />
                   </label>
                   <label className="text-xs text-ink/70">
@@ -1093,7 +1093,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                       step="0.05"
                       value={wwrAddon}
                       onChange={(e) => setWwrAddon(Number(e.target.value))}
-                      className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink"
+                      className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-zinc-900 px-2.5 py-1.5 font-mono text-xs text-ink"
                     />
                   </label>
                 </div>
@@ -1101,7 +1101,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
 
               <div className="grid gap-4 md:grid-cols-3">
                 {analysis.stress_scenarios.map((s) => (
-                  <div key={s.scenario.id} className="rounded-xl border border-ink/[0.08] bg-ink/[0.02] p-4">
+                  <div key={s.scenario.id} className="rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-zinc-900 p-4">
                     <div className="flex items-start justify-between gap-2">
                       <h4 className="text-xs font-semibold text-ink">{s.scenario.name}</h4>
                       <span className="rounded border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 font-mono text-[10px] text-rose-700 dark:text-rose-300">

@@ -88,7 +88,7 @@ export function StressPanel({ simulations, horizonDays, backend }: { simulations
             <Flame className="h-4 w-4 text-loss" /> Stress testing
           </h2>
           <p className="mt-0.5 text-xs text-ink/50">
-            Immediate P&amp;L of a uniform price shock, then the engine&apos;s {formatPercent(STRESS_CONFIDENCE, 0)} VaR of the shocked book ({horizonDays}d, {simulations.toLocaleString()} paths).
+            Immediate P&amp;L of a uniform price shock, then the engine&apos;s {formatPercent(STRESS_CONFIDENCE, 0)} VaR of the shocked book ({horizonDays}d, {simulations.toLocaleString('en-US')} paths).
             {baseVaR !== null && (
               <>
                 {' '}Base VaR <span className="num text-ink/80">{formatCurrency(baseVaR)}</span>.

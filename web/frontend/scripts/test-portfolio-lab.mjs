@@ -8,7 +8,12 @@ const t = transpileForTest('portfolio-lab', { files: ['lib/portfolios.ts', 'lib/
 after(t.cleanup);
 const p = t.load('lib/portfolios.js');
 const routes = t.load('lib/server/engineRoutes.js');
-const lab = t.source('components/studio/PortfolioLab.tsx');
+const lab = [
+  t.source('components/studio/PortfolioLab.tsx'),
+  t.source('components/studio/portfolio/PortfolioEditor.tsx'),
+  t.source('components/studio/portfolio/PortfolioDetail.tsx'),
+  t.source('components/studio/portfolio/RunPanel.tsx'),
+].join('\n');
 const workspace = t.source('components/studio/PortfolioWorkspace.tsx');
 const studio = t.source('components/studio/StudioApp.tsx');
 const panel = t.source('components/studio/ReportPanel.tsx');

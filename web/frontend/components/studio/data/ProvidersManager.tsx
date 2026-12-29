@@ -111,7 +111,7 @@ export function ProvidersManager({
     try {
       const saved = sessionStorage.getItem('spectralabs_last_ingested_preview');
       if (saved) {
-        setIngestedPreview(JSON.parse(saved));
+        void Promise.resolve().then(() => setIngestedPreview(JSON.parse(saved)));
       }
     } catch {}
   }, []);
@@ -294,7 +294,7 @@ export function ProvidersManager({
   return (
     <div className="space-y-6">
       {/* Overview Banner */}
-      <GlassCard className="p-5">
+      <GlassCard className="!bg-white p-5 shadow-xs dark:!bg-zinc-900">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent">
@@ -319,7 +319,7 @@ export function ProvidersManager({
       {/* Provider Status Grid */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {/* Crypto Feed */}
-        <GlassCard className="p-4 space-y-3">
+        <GlassCard className="!bg-white p-4 space-y-3 shadow-xs dark:!bg-zinc-900">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Coins className="h-5 w-5 text-amber-500" />
@@ -338,7 +338,7 @@ export function ProvidersManager({
         </GlassCard>
 
         {/* Global Equities & Macro Feed */}
-        <GlassCard className="p-4 space-y-3">
+        <GlassCard className="!bg-white p-4 space-y-3 shadow-xs dark:!bg-zinc-900">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Globe2 className="h-5 w-5 text-sky-500" />
@@ -357,7 +357,7 @@ export function ProvidersManager({
         </GlassCard>
 
         {/* US Equities Execution & Market Feed */}
-        <GlassCard className="p-4 space-y-3">
+        <GlassCard className="!bg-white p-4 space-y-3 shadow-xs dark:!bg-zinc-900">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Activity className="h-5 w-5 text-purple-500" />
@@ -377,7 +377,7 @@ export function ProvidersManager({
       </div>
 
       {/* 1-Click Ingest Real Market Dataset Card */}
-      <GlassCard className="p-6 space-y-5">
+      <GlassCard className="!bg-white p-6 space-y-5 shadow-xs dark:!bg-zinc-900">
         <div>
           <div className="flex items-center gap-2">
             <Database className="h-5 w-5 text-accent" />
@@ -591,7 +591,7 @@ export function ProvidersManager({
                 <button
                   type="button"
                   onClick={onViewDatasets}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-accent/90"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-900 px-3 py-2 text-xs font-medium text-white shadow-xs transition hover:opacity-90 dark:bg-emerald-700"
                 >
                   <Database className="h-3.5 w-3.5" />
                   View in Datasets
@@ -601,7 +601,7 @@ export function ProvidersManager({
           </div>
 
           {/* Institutional Storage Location Card */}
-          <div className="rounded-xl border border-ink/10 bg-panel/75 p-4 space-y-3" data-testid="storage-location-card">
+          <div className="rounded-xl border border-ink/10 bg-zinc-50 dark:bg-zinc-800/60 p-4 space-y-3" data-testid="storage-location-card">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <HardDrive className="h-4 w-4 text-accent" />
@@ -674,7 +674,7 @@ export function ProvidersManager({
           </div>
 
           {/* Interactive Chart of the Data Ingested */}
-          <div className="rounded-xl border border-ink/10 bg-panel/75 p-4 space-y-4" data-testid="ingested-data-chart">
+          <div className="rounded-xl border border-ink/10 bg-zinc-50 dark:bg-zinc-800/60 p-4 space-y-4" data-testid="ingested-data-chart">
             {/* Chart Header & Price Summary */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3">

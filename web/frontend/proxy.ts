@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { buildCsp, CSP_REPORT_PATH, cspMode, isCrossSite, newNonce } from '@/lib/csp';
 import { looksLikeSessionToken } from '@/lib/sessionEdge';
 
-const PROTECTED = ['/admin', '/account', '/settings'];
+const PROTECTED = ['/studio', '/admin', '/account', '/settings'];
 const isProtected = (p: string) => PROTECTED.some((base) => p === base || p.startsWith(`${base}/`));
 
 /**
@@ -11,9 +11,9 @@ const isProtected = (p: string) => PROTECTED.some((base) => p === base || p.star
  *   usable Origin and they change nothing).
  * - Pages: a per-request nonce and the Content-Security-Policy header (report-only by default;
  *   CSP_MODE=enforce to block). Next adds the nonce to its own scripts; app/layout.tsx adds it to ours.
- * - /admin, /account, /settings: a request without a session cookie never receives the page; it is
- *   redirected to the landing page, which opens Log In. (/studio opens directly in guest/demo mode;
- *   the real session and role checks are database lookups in the API routes.)
+ * - /studio, /admin, /account: a request without a session cookie never receives the page; it is
+ *   redirected to the landing page, which opens Log In. (The real session and role checks are
+ *   database lookups in the API routes.)
  */
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -24,7 +24,7 @@ export function proxy(req: NextRequest) {
       isCrossSite({
         method: req.method,
         origin: req.headers.get('origin'),
-        host: req.headers.get('x-forwarded-host') || req.headers.get('host'),
+        host: req.headers.get('host') || req.headers.get('x-forwarded-host'),
         secFetchSite: req.headers.get('sec-fetch-site'),
       });
     if (blocked) return NextResponse.json({ ok: false, error: 'Cross-site request blocked.' }, { status: 403 });

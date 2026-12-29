@@ -45,7 +45,7 @@ export function DividendCalendarWidget({ portfolioId, portfolioName }: DividendC
   }, [fetchCalendar]);
 
   return (
-    <GlassCard className="space-y-4 p-5">
+    <GlassCard className="space-y-4 !bg-white p-5 shadow-xs dark:!bg-zinc-900">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 pb-4">
         <div>
           <div className="flex items-center gap-2">

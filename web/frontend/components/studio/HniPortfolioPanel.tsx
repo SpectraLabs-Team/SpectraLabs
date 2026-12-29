@@ -55,7 +55,7 @@ export function HniPortfolioPanel({ portfolioValueUsd }: { portfolioValueUsd: nu
       featureName="HNI Wealth & PMS Mandate Management"
       description="High-water mark PMS fee modeling, Indian STCG/LTCG tax-lot impact estimation, and client IPS mandate drift monitoring."
     >
-      <GlassCard as="section" className="space-y-4 p-5">
+      <GlassCard as="section" className="space-y-4 !bg-white p-5 shadow-xs dark:!bg-zinc-900">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/[0.07] pb-3">
           <div className="flex items-center gap-2">
             <Briefcase className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />

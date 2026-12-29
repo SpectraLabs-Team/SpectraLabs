@@ -567,7 +567,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                 setCopiedSummary(true);
                 setTimeout(() => setCopiedSummary(false), 1800);
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/5 hover:text-ink"
+              className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/5 hover:text-ink"
             >
               {copiedSummary ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
               {copiedSummary ? 'Copied' : 'Copy Summary'}
@@ -575,9 +575,10 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
             <button
               type="button"
               onClick={() => {
+                const csvCell = (val: unknown) => `"${String(val ?? '').replace(/"/g, '""')}"`;
                 const header = 'facility_id,borrower_name,rating,sector,geography,ead,pd_12m,lgd';
                 const rows = facilities.map((f) =>
-                  [f.facility_id, `"${(f.borrower_name ?? '').replace(/"/g, '""')}"`, f.rating, f.sector, f.geography, f.ead, f.pd_12m, f.lgd].join(',')
+                  [csvCell(f.facility_id), csvCell(f.borrower_name), csvCell(f.rating), csvCell(f.sector), csvCell(f.geography), f.ead, f.pd_12m, f.lgd].join(',')
                 );
                 const blob = new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
                 const url = URL.createObjectURL(blob);
@@ -587,7 +588,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                 a.click();
                 URL.revokeObjectURL(url);
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/5 hover:text-ink"
+              className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/5 hover:text-ink"
             >
               Export CSV
             </button>

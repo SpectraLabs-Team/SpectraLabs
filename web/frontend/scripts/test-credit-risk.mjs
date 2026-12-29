@@ -43,4 +43,18 @@ for (const term of [
   assert.ok(lab.includes(term), `CreditRiskLab missing required UI element: ${term}`);
 }
 
+// 4. Emerald brand theme & light-mode contrast regression guards
+for (const rel of [
+  'components/studio/CreditRiskLab.tsx',
+  'components/studio/risk/CreditMigrationSection.tsx',
+  'components/studio/risk/InstitutionalRiskShared.tsx',
+]) {
+  const src = read(rel);
+  assert.equal(src.includes('bg-accent'), false, `${rel} must not use legacy bg-accent`);
+  assert.equal(src.includes('text-accent'), false, `${rel} must not use legacy text-accent`);
+  assert.equal(src.includes('border-accent'), false, `${rel} must not use legacy border-accent`);
+  assert.equal(src.includes('shadow-glow'), false, `${rel} must not use legacy shadow-glow`);
+  assert.equal(src.includes('text-onaccent'), false, `${rel} must not use legacy text-onaccent`);
+}
+
 console.log('test-credit-risk: all assertions passed');

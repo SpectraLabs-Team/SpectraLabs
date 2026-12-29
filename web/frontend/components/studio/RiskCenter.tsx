@@ -75,7 +75,8 @@ export function RiskCenter() {
 
   useEffect(() => {
     if (sectionParam === 'limits' || sectionParam === 'audit' || sectionParam === 'simulator' || sectionParam === 'overview') {
-      setActiveTab(sectionParam);
+      const id = window.requestAnimationFrame(() => setActiveTab(sectionParam));
+      return () => window.cancelAnimationFrame(id);
     }
   }, [sectionParam]);
   const [loading, setLoading] = useState(false);
@@ -256,7 +257,10 @@ export function RiskCenter() {
   };
 
   useEffect(() => {
-    loadData();
+    const id = window.setTimeout(() => {
+      void loadData();
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [loadData]);
 
   useEffect(() => {

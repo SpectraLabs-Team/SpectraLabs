@@ -13,11 +13,16 @@ function read(rel) {
 
 describe('Risk Center theme, metric registry & structure guards', () => {
   it('uses emerald brand theme with zero legacy gold accent/btn-primary classes', () => {
-    const src = read('components/studio/RiskCenter.tsx');
-    assert.equal(src.includes('btn-primary'), false, 'RiskCenter.tsx must not use btn-primary');
-    assert.equal(src.includes('text-accent'), false, 'RiskCenter.tsx must not use text-accent');
-    assert.equal(src.includes('bg-accent'), false, 'RiskCenter.tsx must not use bg-accent');
-    assert.equal(src.includes('Badge tone="accent"'), false, 'RiskCenter.tsx must not use Badge tone="accent"');
+    for (const rel of [
+      'components/studio/RiskCenter.tsx',
+      'components/studio/risk/RiskAuditTrailTab.tsx',
+    ]) {
+      const src = read(rel);
+      assert.equal(src.includes('btn-primary'), false, `${rel} must not use btn-primary`);
+      assert.equal(src.includes('text-accent'), false, `${rel} must not use text-accent`);
+      assert.equal(src.includes('bg-accent'), false, `${rel} must not use bg-accent`);
+      assert.equal(src.includes('Badge tone="accent"'), false, `${rel} must not use Badge tone="accent"`);
+    }
   });
 
   it('keeps required InfoTip glossary markers for metric registry CI', () => {
@@ -36,11 +41,16 @@ describe('Risk Center theme, metric registry & structure guards', () => {
   });
 
   it('uses white card surface tokens consistently', () => {
-    const src = read('components/studio/RiskCenter.tsx');
-    assert.ok(
-      src.includes('bg-white dark:border-ink/15 dark:bg-panel'),
-      'RiskCenter.tsx must use standard white/dark-panel card surfaces',
-    );
+    for (const rel of [
+      'components/studio/RiskCenter.tsx',
+      'components/studio/risk/RiskAuditTrailTab.tsx',
+    ]) {
+      const src = read(rel);
+      assert.ok(
+        src.includes('bg-white dark:border-ink/15 dark:bg-panel'),
+        `${rel} must use standard white/dark-panel card surfaces`,
+      );
+    }
   });
 
   it('escapes Audit Trail CSV reason strings safely', () => {

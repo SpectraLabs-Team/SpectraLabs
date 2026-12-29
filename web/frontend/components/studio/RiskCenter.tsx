@@ -389,18 +389,22 @@ export function RiskCenter() {
     const price = Number(simPrice);
     const equity = Number(simEquity);
     if (!sym) {
+      setSimResult(null);
       setError('Symbol is required for pre-trade evaluation.');
       return;
     }
     if (!Number.isFinite(qty) || qty <= 0) {
+      setSimResult(null);
       setError('Quantity must be greater than 0.');
       return;
     }
     if (!Number.isFinite(price) || price <= 0) {
+      setSimResult(null);
       setError('Price must be greater than 0.');
       return;
     }
     if (!Number.isFinite(equity) || equity <= 0) {
+      setSimResult(null);
       setError('Portfolio equity must be greater than 0.');
       return;
     }
@@ -966,7 +970,7 @@ export function RiskCenter() {
                     id={simSymbolId}
                     type="text"
                     value={simSymbol}
-                    onChange={(e) => setSimSymbol(e.target.value.toUpperCase())}
+                    onChange={(e) => { setSimSymbol(e.target.value.toUpperCase()); setSimResult(null); }}
                     className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm uppercase text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none"
                     required
                   />
@@ -976,7 +980,7 @@ export function RiskCenter() {
                   <select
                     id={simSideId}
                     value={simSide}
-                    onChange={(e) => setSimSide(e.target.value as 'buy' | 'sell')}
+                    onChange={(e) => { setSimSide(e.target.value as 'buy' | 'sell'); setSimResult(null); }}
                     className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none"
                   >
                     <option value="buy">Buy (Long)</option>
@@ -1015,7 +1019,7 @@ export function RiskCenter() {
                     type="number"
                     step="any"
                     value={simQty}
-                    onChange={(e) => setSimQty(Number(e.target.value))}
+                    onChange={(e) => { setSimQty(Number(e.target.value)); setSimResult(null); }}
                     className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none"
                     required
                   />
@@ -1027,7 +1031,7 @@ export function RiskCenter() {
                     type="number"
                     step="any"
                     value={simPrice}
-                    onChange={(e) => setSimPrice(Number(e.target.value))}
+                    onChange={(e) => { setSimPrice(Number(e.target.value)); setSimResult(null); }}
                     className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none"
                     required
                   />
@@ -1041,7 +1045,7 @@ export function RiskCenter() {
                     id={simCashId}
                     type="number"
                     value={simCash}
-                    onChange={(e) => setSimCash(Number(e.target.value))}
+                    onChange={(e) => { setSimCash(Number(e.target.value)); setSimResult(null); }}
                     className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none"
                   />
                 </div>
@@ -1051,7 +1055,7 @@ export function RiskCenter() {
                     id={simEquityId}
                     type="number"
                     value={simEquity}
-                    onChange={(e) => setSimEquity(Number(e.target.value))}
+                    onChange={(e) => { setSimEquity(Number(e.target.value)); setSimResult(null); }}
                     className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none"
                   />
                 </div>

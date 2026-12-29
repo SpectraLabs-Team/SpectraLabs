@@ -25,7 +25,7 @@ test('decision-point components render RiskDisclaimerBanner with the matching di
     ['components/studio/backtests/RunDetail.tsx', 'backtest_hypothetical'],
     ['components/studio/OptimizationLab.tsx', 'backtest_hypothetical'],
     ['components/studio/RiskLab.tsx', 'risk_simulation'],
-    ['components/studio/PortfolioLab.tsx', 'portfolio_analytics'],
+    ['components/studio/portfolio/RunPanel.tsx', 'portfolio_analytics'],
     ['components/studio/PaperLab.tsx', 'paper_trading'],
   ];
   for (const [file, id] of checks) {

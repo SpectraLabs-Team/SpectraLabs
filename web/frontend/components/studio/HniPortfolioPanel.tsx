@@ -75,7 +75,7 @@ export function HniPortfolioPanel({ portfolioValueUsd }: { portfolioValueUsd: nu
             </h4>
             <div className="grid grid-cols-2 gap-2 text-xs">
               <label className="space-y-1">
-                <span className="text-[10.5px] text-ink/55">AUM (₹)</span>
+                <span className="text-[10.5px] text-ink/55" title="Auto-converted from USD portfolio value using USD/INR ≈ 85">AUM (₹) <span className="font-mono text-[9px] text-ink/40">≈85/USD</span></span>
                 <input
                   type="number"
                   className="input py-1 text-xs"

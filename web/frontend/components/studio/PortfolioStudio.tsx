@@ -81,8 +81,29 @@ export function PortfolioStudio() {
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [engineHhi, setEngineHhi] = useState<number | null>(null);
+  const autoVolDone = useRef(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const online = engine.status === 'online';
+
+  // Auto-populate per-asset estimated volatility once on load so positions don't show a flat 0.2 placeholder.
+  useEffect(() => {
+    if (autoVolDone.current || !positions.length) return;
+    if (positions.every((p) => p.volatility !== undefined)) {
+      autoVolDone.current = true;
+      return;
+    }
+    autoVolDone.current = true;
+    const id = requestAnimationFrame(() => {
+      setPositions(
+        positions.map((p) => ({
+          ...p,
+          volatility: p.volatility ?? getEstimatedAssetVolatility(p.symbol),
+        })),
+        source,
+      );
+    });
+    return () => cancelAnimationFrame(id);
+  }, [positions, setPositions, source]);
 
   // Cross-check the client-side HHI against the engine's (same formula, gross weights).
   useEffect(() => {
@@ -315,7 +336,7 @@ export function PortfolioStudio() {
             </div>
           </div>
           {stats.concentrationRisk !== 'low' && (
-            <div className="mt-4 rounded-lg border border-amber-500/25 bg-amber-50/70 dark:bg-amber-950/30 px-3 py-2 text-xs text-ink/75">
+            <div className="mt-4 rounded-lg border border-ink/[0.08] bg-zinc-50 px-3 py-2 text-xs text-ink/75 dark:bg-zinc-800/60">
               Rebalance suggestion: review {stats.largestPositionIndex >= 0 ? positions[stats.largestPositionIndex]?.symbol : 'the largest positions'} first, then cap new buys in the largest three holdings until the top-3 share is below 60%.
             </div>
           )}

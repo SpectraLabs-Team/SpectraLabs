@@ -283,7 +283,7 @@ export function RiskCenter() {
         ...limitsForm,
       });
       setLimits(updated);
-      setSuccess('Risk limits updated successfully.');
+      setSuccess('Risk limits updated.');
       await loadData();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save risk limits.');
@@ -310,7 +310,7 @@ export function RiskCenter() {
       const updated = await upsertRiskLimits({ strategy_id: null, ...nextForm });
       setLimits(updated);
       setEditingLimitKey(null);
-      setSuccess('Risk limit updated.');
+      setSuccess('Risk limits updated.');
       await loadData();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update risk limit.');
@@ -523,18 +523,28 @@ export function RiskCenter() {
 
       {error && (
         <div className="rounded-xl border border-rose-500/20 bg-rose-500/5 p-4 text-sm text-rose-600 dark:text-rose-400">
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4 shrink-0" />
-            <span>{error}</span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+            <button type="button" onClick={() => setError(null)} className="shrink-0 rounded px-1.5 py-0.5 text-xs hover:bg-rose-500/10" aria-label="Dismiss error">
+              ×
+            </button>
           </div>
         </div>
       )}
 
       {success && (
         <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 text-sm text-emerald-600 dark:text-emerald-400">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
-            <span>{success}</span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <span>{success}</span>
+            </div>
+            <button type="button" onClick={() => setSuccess(null)} className="shrink-0 rounded px-1.5 py-0.5 text-xs hover:bg-emerald-500/10" aria-label="Dismiss message">
+              ×
+            </button>
           </div>
         </div>
       )}
@@ -1068,7 +1078,7 @@ export function RiskCenter() {
                         >
                           <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                           <div>
-                            <span className="font-mono font-bold uppercase">{b.code}</span>: {b.message}
+                            <span className="font-semibold capitalize">{b.code.replace(/_/g, ' ').toLowerCase()}</span>: {b.message}
                           </div>
                         </div>
                       ))}
@@ -1321,8 +1331,8 @@ export function RiskCenter() {
                 {auditLogs.length > 0 ? (
                   auditLogs.map((log) => (
                     <tr key={log.id} className="hover:bg-ink/[0.02]">
-                      <td className="px-3 py-2.5 text-ink/60">
-                        {new Date(log.created_at).toLocaleTimeString()}
+                      <td className="px-3 py-2.5 whitespace-nowrap text-ink/60">
+                        {new Date(log.created_at).toLocaleString()}
                       </td>
                       <td className="px-3 py-2.5 font-bold text-ink">{log.symbol}</td>
                       <td className="px-3 py-2.5 uppercase text-ink/80">{log.side}</td>

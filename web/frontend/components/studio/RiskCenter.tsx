@@ -242,7 +242,21 @@ export function RiskCenter() {
     loadData();
   }, [loadData]);
 
+  useEffect(() => {
+    if (!success) return;
+    const t = setTimeout(() => setSuccess(null), 4000);
+    return () => clearTimeout(t);
+  }, [success]);
+
   const handleToggleKillSwitch = async (activate: boolean) => {
+    const trimmed = killReason.trim();
+    if (!activate && trimmed.length < 5) {
+      setError('Please enter an audit reason (at least 5 characters) before clearing the kill switch.');
+      return;
+    }
+    if (activate && !window.confirm('Activate Emergency Kill Switch? This will immediately halt all trading for this workspace.')) {
+      return;
+    }
     setKillSubmitting(true);
     setError(null);
     setSuccess(null);
@@ -250,13 +264,15 @@ export function RiskCenter() {
       await setKillSwitch({
         strategy_id: null,
         active: activate,
-        reason: killReason,
+        reason: trimmed || 'Emergency risk halt triggered by operator.',
       });
-      setSuccess(
-        activate
-          ? 'Emergency kill switch ACTIVATED: all trading halted for workspace.'
-          : 'Emergency kill switch CLEARED: trading resumed.'
-      );
+      setKillReason('');
+      setSimResult(null);
+      if (activate) {
+        setError('Emergency kill switch ACTIVATED: all trading halted for workspace.');
+      } else {
+        setSuccess('Emergency kill switch CLEARED: trading resumed.');
+      }
       await loadData();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to update kill switch state.');
@@ -276,7 +292,8 @@ export function RiskCenter() {
         ...limitsForm,
       });
       setLimits(updated);
-      setSuccess('Risk limits updated successfully.');
+      setSimResult(null);
+      setSuccess('Risk limits updated.');
       await loadData();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save risk limits.');
@@ -303,7 +320,7 @@ export function RiskCenter() {
       const updated = await upsertRiskLimits({ strategy_id: null, ...nextForm });
       setLimits(updated);
       setEditingLimitKey(null);
-      setSuccess('Risk limit updated.');
+      setSuccess('Risk limits updated.');
       await loadData();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update risk limit.');
@@ -329,13 +346,13 @@ export function RiskCenter() {
                 setEditingLimitKey(null);
               }
             }}
-            className="w-24 rounded border border-accent/50 bg-panel px-1.5 py-0.5 font-mono text-xs text-ink outline-none"
+            className="w-24 rounded border border-emerald-900/50 bg-white dark:border-emerald-500/50 dark:bg-zinc-900 px-1.5 py-0.5 font-mono text-xs text-ink outline-none"
             autoFocus
           />
           <button
             type="button"
             onClick={() => void saveSingleLimit(field, editingLimitVal)}
-            className="rounded bg-accent/20 px-1.5 py-0.5 text-[10px] font-semibold text-ink hover:bg-accent/30"
+            className="rounded bg-emerald-900 px-1.5 py-0.5 text-[10px] font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600"
           >
             Save
           </button>
@@ -367,6 +384,26 @@ export function RiskCenter() {
 
   const handleRunSimulation = async (e: React.FormEvent) => {
     e.preventDefault();
+    const sym = simSymbol.trim();
+    const qty = Number(simQty);
+    const price = Number(simPrice);
+    const equity = Number(simEquity);
+    if (!sym) {
+      setError('Symbol is required for pre-trade evaluation.');
+      return;
+    }
+    if (!Number.isFinite(qty) || qty <= 0) {
+      setError('Quantity must be greater than 0.');
+      return;
+    }
+    if (!Number.isFinite(price) || price <= 0) {
+      setError('Price must be greater than 0.');
+      return;
+    }
+    if (!Number.isFinite(equity) || equity <= 0) {
+      setError('Portfolio equity must be greater than 0.');
+      return;
+    }
     setSimEvaluating(true);
     setError(null);
     try {
@@ -457,7 +494,7 @@ export function RiskCenter() {
               type="button"
               onClick={loadData}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/10 bg-surface px-3 py-2 text-xs font-medium text-ink/70 hover:bg-ink/5"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 text-xs font-medium text-ink/70 hover:bg-ink/5"
             >
               <RotateCcw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
               Refresh
@@ -497,14 +534,14 @@ export function RiskCenter() {
             type="text"
             value={killReason}
             onChange={(e) => setKillReason(e.target.value)}
-            className="flex-1 rounded-lg border border-ink/10 bg-surface px-3 py-1.5 text-xs text-ink placeholder:text-ink/40 focus:border-accent focus:outline-none"
+            className="flex-1 rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-1.5 text-xs text-ink placeholder:text-ink/60 focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none"
             placeholder="Audit explanation for kill switch toggle..."
           />
         </div>
       </div>
 
       {/* Educational Explainer: What is the Kill Switch? */}
-      <div className="rounded-xl border border-ink/[0.08] bg-canvas/40 p-4 text-xs text-ink/75">
+      <div className="rounded-xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel p-4 text-xs text-ink/75">
         <div className="flex items-center gap-2 font-semibold text-ink">
           <ShieldAlert className="h-4 w-4 text-rose-500" />
           <span>What is the Kill Switch?</span>
@@ -516,31 +553,41 @@ export function RiskCenter() {
 
       {error && (
         <div className="rounded-xl border border-rose-500/20 bg-rose-500/5 p-4 text-sm text-rose-600 dark:text-rose-400">
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4 shrink-0" />
-            <span>{error}</span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+            <button type="button" onClick={() => setError(null)} className="shrink-0 rounded px-1.5 py-0.5 text-xs hover:bg-rose-500/10" aria-label="Dismiss error">
+              ×
+            </button>
           </div>
         </div>
       )}
 
       {success && (
         <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 text-sm text-emerald-600 dark:text-emerald-400">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
-            <span>{success}</span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <span>{success}</span>
+            </div>
+            <button type="button" onClick={() => setSuccess(null)} className="shrink-0 rounded px-1.5 py-0.5 text-xs hover:bg-emerald-500/10" aria-label="Dismiss message">
+              ×
+            </button>
           </div>
         </div>
       )}
 
       {/* Navigation Tabs */}
-      <div className="flex border-b border-ink/10">
+      <div className="flex flex-nowrap overflow-x-auto border-b border-ink/10">
         <button
           type="button"
           onClick={() => setActiveTab('overview')}
           className={cn(
-            'flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition',
+            'flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition',
             activeTab === 'overview'
-              ? 'border-accent text-accent'
+              ? 'border-emerald-900 text-emerald-900 dark:border-emerald-400 dark:text-emerald-400'
               : 'border-transparent text-ink/60 hover:text-ink'
           )}
         >
@@ -551,9 +598,9 @@ export function RiskCenter() {
           type="button"
           onClick={() => setActiveTab('simulator')}
           className={cn(
-            'flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition',
+            'flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition',
             activeTab === 'simulator'
-              ? 'border-accent text-accent'
+              ? 'border-emerald-900 text-emerald-900 dark:border-emerald-400 dark:text-emerald-400'
               : 'border-transparent text-ink/60 hover:text-ink'
           )}
         >
@@ -564,9 +611,9 @@ export function RiskCenter() {
           type="button"
           onClick={() => setActiveTab('limits')}
           className={cn(
-            'flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition',
+            'flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition',
             activeTab === 'limits'
-              ? 'border-accent text-accent'
+              ? 'border-emerald-900 text-emerald-900 dark:border-emerald-400 dark:text-emerald-400'
               : 'border-transparent text-ink/60 hover:text-ink'
           )}
         >
@@ -577,9 +624,9 @@ export function RiskCenter() {
           type="button"
           onClick={() => setActiveTab('audit')}
           className={cn(
-            'flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition',
+            'flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition',
             activeTab === 'audit'
-              ? 'border-accent text-accent'
+              ? 'border-emerald-900 text-emerald-900 dark:border-emerald-400 dark:text-emerald-400'
               : 'border-transparent text-ink/60 hover:text-ink'
           )}
         >
@@ -643,7 +690,7 @@ export function RiskCenter() {
           {/* Metric Gauges Grid */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {/* Gross Exposure Gauge */}
-            <div className="rounded-xl border border-ink/10 bg-surface p-5 shadow-sm">
+            <div className="rounded-xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel p-5 shadow-sm">
               <div className="flex items-center justify-between text-xs font-semibold text-ink/60 uppercase tracking-wider">
                 <span><MetricLabel metric="gross_exposure_utilization">Gross Exposure</MetricLabel></span>
                 <span className="font-mono text-ink/90">
@@ -675,7 +722,7 @@ export function RiskCenter() {
             </div>
 
             {/* Net Exposure Gauge */}
-            <div className="rounded-xl border border-ink/10 bg-surface p-5 shadow-sm">
+            <div className="rounded-xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel p-5 shadow-sm">
               <div className="flex items-center justify-between text-xs font-semibold text-ink/60 uppercase tracking-wider">
                 <span><MetricLabel metric="net_exposure_utilization">Net Exposure</MetricLabel></span>
                 <span className="font-mono text-ink/90">
@@ -707,7 +754,7 @@ export function RiskCenter() {
             </div>
 
             {/* Leverage Gauge */}
-            <div className="rounded-xl border border-ink/10 bg-surface p-5 shadow-sm">
+            <div className="rounded-xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel p-5 shadow-sm">
               <div className="flex items-center justify-between text-xs font-semibold text-ink/60 uppercase tracking-wider">
                 <span><MetricLabel metric="leverage_utilization">Leverage</MetricLabel></span>
                 <span className="font-mono text-ink/90">
@@ -718,7 +765,7 @@ export function RiskCenter() {
                 <span className="text-2xl font-bold font-mono text-ink">
                   {effectiveMetrics?.leverage?.toFixed(2) ?? '0.00'}x
                 </span>
-                <span className="text-xs font-mono text-ink/40">
+                <span className="text-xs font-mono text-ink/60">
                   / {effectiveMetrics?.leverage_limit?.toFixed(2) ?? '3.00'}x max
                 </span>
               </div>
@@ -738,7 +785,7 @@ export function RiskCenter() {
             </div>
 
             {/* Drawdown Gauge */}
-            <div className="rounded-xl border border-ink/10 bg-surface p-5 shadow-sm">
+            <div className="rounded-xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel p-5 shadow-sm">
               <div className="flex items-center justify-between text-xs font-semibold text-ink/60 uppercase tracking-wider">
                 <span><MetricLabel metric="drawdown_utilization">Drawdown</MetricLabel></span>
                 <span className="font-mono text-ink/90">
@@ -749,7 +796,7 @@ export function RiskCenter() {
                 <span className="text-2xl font-bold font-mono text-ink">
                   {((effectiveMetrics?.drawdown_pct ?? 0) * 100).toFixed(2)}%
                 </span>
-                <span className="text-xs font-mono text-ink/40">
+                <span className="text-xs font-mono text-ink/60">
                   / {((effectiveMetrics?.drawdown_limit_pct ?? 0.15) * 100).toFixed(1)}% limit
                 </span>
               </div>
@@ -769,7 +816,7 @@ export function RiskCenter() {
             </div>
 
             {/* Daily Loss Gauge */}
-            <div className="rounded-xl border border-ink/10 bg-surface p-5 shadow-sm">
+            <div className="rounded-xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel p-5 shadow-sm">
               <div className="flex items-center justify-between text-xs font-semibold text-ink/60 uppercase tracking-wider">
                 <span><MetricLabel metric="daily_loss_utilization">Daily Loss</MetricLabel></span>
                 <span className="font-mono text-ink/90">
@@ -780,7 +827,7 @@ export function RiskCenter() {
                 <span className="text-2xl font-bold font-mono text-ink">
                   {formatCurrency(effectiveMetrics?.daily_loss ?? 0)}
                 </span>
-                <span className="text-xs font-mono text-ink/40">
+                <span className="text-xs font-mono text-ink/60">
                   / {formatCurrency(effectiveMetrics?.daily_loss_limit ?? 25_000)}
                 </span>
               </div>
@@ -800,7 +847,7 @@ export function RiskCenter() {
             </div>
 
             {/* VaR Gauge */}
-            <div className="rounded-xl border border-ink/10 bg-surface p-5 shadow-sm">
+            <div className="rounded-xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel p-5 shadow-sm">
               <div className="flex items-center justify-between text-xs font-semibold text-ink/60 uppercase tracking-wider">
                 <span><MetricLabel metric="var_utilization">Value at Risk (99% 1-Day)</MetricLabel></span>
                 <span className="font-mono text-ink/90">
@@ -811,7 +858,7 @@ export function RiskCenter() {
                 <span className="text-2xl font-bold font-mono text-ink">
                   {((effectiveMetrics?.var_pct ?? 0) * 100).toFixed(2)}%
                 </span>
-                <span className="text-xs font-mono text-ink/40">
+                <span className="text-xs font-mono text-ink/60">
                   / {((effectiveMetrics?.var_limit_pct ?? 0.05) * 100).toFixed(1)}% limit
                 </span>
               </div>
@@ -832,7 +879,7 @@ export function RiskCenter() {
           </div>
 
           {/* Exposure & Equity History Chart (Task 10) */}
-          <div className="rounded-xl border border-ink/10 bg-surface p-5 shadow-sm">
+          <div className="rounded-xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel p-5 shadow-sm">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-semibold text-ink">Portfolio Exposure & Equity History</h3>
@@ -870,7 +917,7 @@ export function RiskCenter() {
 
           {/* Active Positions Table (Task 1) */}
           {positions.length > 0 && (
-            <div className="rounded-xl border border-ink/10 bg-surface p-5 shadow-sm">
+            <div className="rounded-xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel p-5 shadow-sm">
               <h3 className="text-sm font-semibold text-ink">Active Server Portfolio Positions</h3>
               <div className="mt-3 overflow-x-auto">
                 <table className="w-full text-left text-xs">
@@ -905,7 +952,7 @@ export function RiskCenter() {
       {activeTab === 'simulator' && (
         <div className="grid gap-6 lg:grid-cols-2">
           {/* Simulator Form */}
-          <div data-tour="risk-center-eval" className="rounded-2xl border border-ink/10 bg-surface p-6 shadow-sm">
+          <div data-tour="risk-center-eval" className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel p-6 shadow-sm">
             <h2 className="text-base font-semibold text-ink">Hypothetical Order Evaluation</h2>
             <p className="mt-1 text-xs text-ink/60">
               Simulate candidate orders against current portfolio state, limits, and kill switches.
@@ -920,7 +967,7 @@ export function RiskCenter() {
                     type="text"
                     value={simSymbol}
                     onChange={(e) => setSimSymbol(e.target.value.toUpperCase())}
-                    className="mt-1 w-full rounded-lg border border-ink/10 bg-surface px-3 py-2 font-mono text-sm uppercase text-ink focus:border-accent focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm uppercase text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none"
                     required
                   />
                 </div>
@@ -930,7 +977,7 @@ export function RiskCenter() {
                     id={simSideId}
                     value={simSide}
                     onChange={(e) => setSimSide(e.target.value as 'buy' | 'sell')}
-                    className="mt-1 w-full rounded-lg border border-ink/10 bg-surface px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none"
                   >
                     <option value="buy">Buy (Long)</option>
                     <option value="sell">Sell (Short)</option>
@@ -951,7 +998,7 @@ export function RiskCenter() {
                         setSimQty(Math.abs(p.qty));
                         setSimPrice(p.price);
                       }}
-                      className="rounded border border-ink/10 bg-surface px-2 py-0.5 font-mono text-[11px] text-ink hover:bg-ink/5 hover:border-ink/20 transition"
+                      className="rounded border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-2 py-0.5 font-mono text-[11px] text-ink hover:bg-ink/5 hover:border-ink/20 transition"
                       title={`Autofill to flatten ${p.qty} ${p.symbol} position`}
                     >
                       Flatten {p.symbol} ({p.qty > 0 ? 'long' : 'short'} {Math.abs(p.qty)})
@@ -969,7 +1016,7 @@ export function RiskCenter() {
                     step="any"
                     value={simQty}
                     onChange={(e) => setSimQty(Number(e.target.value))}
-                    className="mt-1 w-full rounded-lg border border-ink/10 bg-surface px-3 py-2 font-mono text-sm text-ink focus:border-accent focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none"
                     required
                   />
                 </div>
@@ -981,7 +1028,7 @@ export function RiskCenter() {
                     step="any"
                     value={simPrice}
                     onChange={(e) => setSimPrice(Number(e.target.value))}
-                    className="mt-1 w-full rounded-lg border border-ink/10 bg-surface px-3 py-2 font-mono text-sm text-ink focus:border-accent focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none"
                     required
                   />
                 </div>
@@ -995,7 +1042,7 @@ export function RiskCenter() {
                     type="number"
                     value={simCash}
                     onChange={(e) => setSimCash(Number(e.target.value))}
-                    className="mt-1 w-full rounded-lg border border-ink/10 bg-surface px-3 py-2 font-mono text-sm text-ink focus:border-accent focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none"
                   />
                 </div>
                 <div>
@@ -1005,7 +1052,7 @@ export function RiskCenter() {
                     type="number"
                     value={simEquity}
                     onChange={(e) => setSimEquity(Number(e.target.value))}
-                    className="mt-1 w-full rounded-lg border border-ink/10 bg-surface px-3 py-2 font-mono text-sm text-ink focus:border-accent focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none"
                   />
                 </div>
               </div>
@@ -1013,7 +1060,7 @@ export function RiskCenter() {
               <button
                 type="submit"
                 disabled={simEvaluating}
-                className="mt-2 w-full inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-onaccent shadow transition hover:opacity-90 disabled:opacity-50"
+                className="mt-2 w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-900 px-4 py-2.5 text-sm font-semibold text-white shadow transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 disabled:opacity-50"
               >
                 <Play className="h-4 w-4" />
                 {simEvaluating ? 'Evaluating Order...' : 'Run Pre-Trade Risk Check'}
@@ -1022,7 +1069,7 @@ export function RiskCenter() {
           </div>
 
           {/* Simulator Verdict & Breakdown */}
-          <div className="rounded-2xl border border-ink/10 bg-surface p-6 shadow-sm">
+          <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel p-6 shadow-sm">
             <h2 className="text-base font-semibold text-ink">Risk Engine Verdict</h2>
             <p className="mt-1 text-xs text-ink/60">Real-time enforcement decision and projected impacts.</p>
 
@@ -1062,7 +1109,7 @@ export function RiskCenter() {
                         >
                           <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                           <div>
-                            <span className="font-mono font-bold uppercase">{b.code}</span>: {b.message}
+                            <span className="font-semibold capitalize">{b.code.replace(/_/g, ' ').toLowerCase()}</span>: {b.message}
                           </div>
                         </div>
                       ))}
@@ -1113,7 +1160,7 @@ export function RiskCenter() {
                 </div>
               </div>
             ) : (
-              <div className="mt-12 text-center text-xs text-ink/40">
+              <div className="mt-12 text-center text-xs text-ink/60">
                 Submit an order candidate to inspect simulated pre-trade checks and sizing verdict.
               </div>
             )}
@@ -1123,7 +1170,7 @@ export function RiskCenter() {
 
       {/* Tab 3: Limits Configuration */}
       {activeTab === 'limits' && (
-        <div className="rounded-2xl border border-ink/10 bg-surface p-6 shadow-sm">
+        <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel p-6 shadow-sm">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-base font-semibold text-ink">Workspace Risk Limits</h2>
@@ -1132,14 +1179,14 @@ export function RiskCenter() {
               </p>
             </div>
             {limits?.updated_at && (
-              <span className="text-xs text-ink/40">
+              <span className="text-xs text-ink/60">
                 Last updated: {new Date(limits.updated_at).toLocaleString()}
               </span>
             )}
           </div>
 
           <form onSubmit={handleSaveLimits} className="mt-6 space-y-5">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div>
                 <label htmlFor={grossExposureId} className="text-xs font-medium text-ink/70">
                   Max Gross Exposure ($)
@@ -1151,7 +1198,7 @@ export function RiskCenter() {
                   onChange={(e) =>
                     setLimitsForm({ ...limitsForm, max_gross_exposure: Number(e.target.value) })
                   }
-                  className="mt-1 w-full rounded-lg border border-ink/10 bg-surface px-3 py-2 font-mono text-sm text-ink focus:border-accent focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none"
                   required
                 />
               </div>
@@ -1167,7 +1214,7 @@ export function RiskCenter() {
                   onChange={(e) =>
                     setLimitsForm({ ...limitsForm, max_net_exposure: Number(e.target.value) })
                   }
-                  className="mt-1 w-full rounded-lg border border-ink/10 bg-surface px-3 py-2 font-mono text-sm text-ink focus:border-accent focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none"
                   required
                 />
               </div>
@@ -1183,7 +1230,7 @@ export function RiskCenter() {
                   onChange={(e) =>
                     setLimitsForm({ ...limitsForm, max_position_size: Number(e.target.value) })
                   }
-                  className="mt-1 w-full rounded-lg border border-ink/10 bg-surface px-3 py-2 font-mono text-sm text-ink focus:border-accent focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none"
                   required
                 />
               </div>
@@ -1200,7 +1247,7 @@ export function RiskCenter() {
                   onChange={(e) =>
                     setLimitsForm({ ...limitsForm, max_concentration_pct: Number(e.target.value) })
                   }
-                  className="mt-1 w-full rounded-lg border border-ink/10 bg-surface px-3 py-2 font-mono text-sm text-ink focus:border-accent focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none"
                   required
                 />
               </div>
@@ -1217,7 +1264,7 @@ export function RiskCenter() {
                   onChange={(e) =>
                     setLimitsForm({ ...limitsForm, max_leverage: Number(e.target.value) })
                   }
-                  className="mt-1 w-full rounded-lg border border-ink/10 bg-surface px-3 py-2 font-mono text-sm text-ink focus:border-accent focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none"
                   required
                 />
               </div>
@@ -1234,7 +1281,7 @@ export function RiskCenter() {
                   onChange={(e) =>
                     setLimitsForm({ ...limitsForm, max_drawdown_pct: Number(e.target.value) })
                   }
-                  className="mt-1 w-full rounded-lg border border-ink/10 bg-surface px-3 py-2 font-mono text-sm text-ink focus:border-accent focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none"
                   required
                 />
               </div>
@@ -1250,7 +1297,7 @@ export function RiskCenter() {
                   onChange={(e) =>
                     setLimitsForm({ ...limitsForm, max_daily_loss: Number(e.target.value) })
                   }
-                  className="mt-1 w-full rounded-lg border border-ink/10 bg-surface px-3 py-2 font-mono text-sm text-ink focus:border-accent focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-2 font-mono text-sm text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none"
                   required
                 />
               </div>
@@ -1264,7 +1311,7 @@ export function RiskCenter() {
                 onChange={(e) =>
                   setLimitsForm({ ...limitsForm, size_reduction_enabled: e.target.checked })
                 }
-                className="h-4 w-4 rounded border-ink/20 text-accent focus:ring-accent"
+                className="h-4 w-4 rounded border-ink/20 text-emerald-900 focus:ring-emerald-900 dark:text-emerald-400 dark:focus:ring-emerald-400"
               />
               <label htmlFor={reductionToggleId} className="text-xs font-medium text-ink">
                 Enable Automatic Size Reduction (if an order exceeds position size or leverage, downscale it to max permissible size instead of full rejection)
@@ -1275,7 +1322,7 @@ export function RiskCenter() {
               <button
                 type="submit"
                 disabled={loading}
-                className="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-onaccent shadow transition hover:opacity-90 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-xl bg-emerald-900 px-5 py-2.5 text-sm font-semibold text-white shadow transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 disabled:opacity-50"
               >
                 <Sliders className="h-4 w-4" />
                 {loading ? 'Saving Limits...' : 'Save Risk Limits'}
@@ -1287,7 +1334,7 @@ export function RiskCenter() {
 
       {/* Tab 4: Decision Audit Trail */}
       {activeTab === 'audit' && (
-        <div className="rounded-2xl border border-ink/10 bg-surface p-6 shadow-sm">
+        <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel p-6 shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="text-base font-semibold text-ink">Risk Decision Audit Trail</h2>
@@ -1295,15 +1342,44 @@ export function RiskCenter() {
                 Immutable ledger of all pre-trade evaluations, size reductions, rejections and overrides.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={loadData}
-              disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/10 bg-surface px-3 py-1.5 text-xs font-medium text-ink/70 hover:bg-ink/5"
-            >
-              <RotateCcw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
-              Refresh Log
-            </button>
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const header = 'timestamp,symbol,side,requested_qty,approved_qty,price,verdict,reasons';
+                  const rows = auditLogs.map((l) => [
+                    new Date(l.created_at).toISOString(),
+                    l.symbol,
+                    l.side,
+                    l.requested_qty,
+                    l.approved_qty,
+                    l.price,
+                    l.verdict,
+                    `"${(l.reasons || []).join('; ').replace(/"/g, '""')}"`,
+                  ].join(','));
+                  const blob = new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = 'risk-audit-trail.csv';
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+                disabled={auditLogs.length === 0}
+                className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-1.5 text-xs font-medium text-ink/70 hover:bg-ink/5 disabled:opacity-40"
+              >
+                Export CSV
+              </button>
+              <button
+                type="button"
+                onClick={loadData}
+                disabled={loading}
+                className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-1.5 text-xs font-medium text-ink/70 hover:bg-ink/5"
+              >
+                <RotateCcw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
+                Refresh Log
+              </button>
+            </div>
           </div>
 
           <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -1333,7 +1409,7 @@ export function RiskCenter() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[680px] text-left text-xs">
               <thead className="border-b border-ink/10 bg-ink/[0.02] text-ink/60">
                 <tr>
                   <th className="px-3 py-2.5 font-medium">Timestamp</th>
@@ -1360,8 +1436,8 @@ export function RiskCenter() {
                   });
                   return filtered.length > 0 ? filtered.map((log) => (
                     <tr key={log.id} className="hover:bg-ink/[0.02]">
-                      <td className="px-3 py-2.5 text-ink/60">
-                        {new Date(log.created_at).toLocaleTimeString()}
+                      <td className="px-3 py-2.5 whitespace-nowrap text-ink/60">
+                        {new Date(log.created_at).toLocaleString()}
                       </td>
                       <td className="px-3 py-2.5 font-bold text-ink">{log.symbol}</td>
                       <td className="px-3 py-2.5 uppercase text-ink/80">{log.side}</td>

@@ -83,14 +83,14 @@ export function CashFlowProjectionChart({ portfolioId, portfolioName }: CashFlow
           </button>
 
           {/* Duration Selector */}
-          <div className="flex items-center rounded-lg border border-ink/10 bg-canvas/60 p-0.5 text-xs font-medium">
+          <div className="flex items-center rounded-lg border border-ink/10 bg-zinc-100 dark:bg-zinc-800 p-0.5 text-xs font-medium">
             {[12, 24, 36].map((m) => (
               <button
                 key={m}
                 type="button"
                 onClick={() => setSimulationMonths(m)}
                 className={`rounded-md px-2.5 py-1 transition ${
-                  simulationMonths === m ? 'bg-accent text-white' : 'text-ink/60 hover:text-ink'
+                  simulationMonths === m ? 'bg-emerald-900 text-white dark:bg-emerald-700' : 'text-ink/60 hover:text-ink'
                 }`}
               >
                 {m}M
@@ -155,7 +155,7 @@ export function CashFlowProjectionChart({ portfolioId, portfolioName }: CashFlow
 
             <div className="rounded-lg border border-ink/10 bg-panel/40 p-3">
               <span className="text-[11px] font-medium uppercase tracking-wider text-ink/60">Net Dividends Received</span>
-              <div className="mt-1 font-mono text-lg font-semibold text-accent">
+              <div className="mt-1 font-mono text-lg font-semibold text-emerald-900 dark:text-emerald-400">
                 {formatCurrency(result.total_net_dividends)}
               </div>
               <span className="text-[10px] text-ink/50">
@@ -186,7 +186,7 @@ export function CashFlowProjectionChart({ portfolioId, portfolioName }: CashFlow
                     <td className="px-3 py-2 text-right text-ink/80">{formatCurrency(p.gross_dividend)}</td>
                     <td className="px-3 py-2 text-right text-loss/80">-{formatCurrency(p.tds_withheld)}</td>
                     <td className="px-3 py-2 text-right font-medium text-profit">{formatCurrency(p.net_dividend)}</td>
-                    <td className="px-3 py-2 text-right text-accent">{formatCurrency(p.reinvested_cash)}</td>
+                    <td className="px-3 py-2 text-right text-emerald-900 dark:text-emerald-400">{formatCurrency(p.reinvested_cash)}</td>
                     <td className="px-3 py-2 text-right text-ink/60">{formatCurrency(p.cash_balance)}</td>
                     <td className="px-3 py-2 text-right font-semibold text-ink">{formatCurrency(p.portfolio_equity)}</td>
                     <td className="px-3 py-2 text-right text-amber-500">{p.cash_drag_bps.toFixed(1)}</td>

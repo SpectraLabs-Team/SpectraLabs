@@ -82,7 +82,7 @@ function StateNote({ state, error, empty }: { state: PanelState; error?: string 
 
 function Panel({ testId, state, title, actions, children }: { testId: string; state: PanelState; title: ReactNode; actions?: ReactNode; children: ReactNode }) {
   return (
-    <GlassCard className="space-y-3 p-5" data-testid={testId} data-state={state}>
+    <GlassCard className="space-y-3 !bg-white p-5 shadow-xs dark:!bg-zinc-900" data-testid={testId} data-state={state}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">{title}</h3>
         {actions}

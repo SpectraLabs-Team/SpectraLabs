@@ -701,7 +701,10 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
       )}
 
       {error && (
-        <div className="flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
+        <div
+          role="alert"
+          className="flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-700 dark:text-rose-200"
+        >
           <AlertTriangle className="h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
@@ -795,7 +798,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
           })()}
 
           {/* Consolidated 3-View Sub-module Tabs */}
-          <div className="flex flex-wrap gap-1.5 border-b border-ink/[0.08] pb-2">
+          <div role="tablist" aria-label="Credit risk sections" className="flex flex-wrap gap-1.5 border-b border-ink/[0.08] pb-2">
             {(
               [
                 { id: 'overview', label: 'Portfolio Overview' },
@@ -806,14 +809,16 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
               <button
                 key={t.id}
                 type="button"
+                role="tab"
+                aria-selected={section === t.id && !executiveView}
                 onClick={() => {
                   setExecutiveView(false);
                   setSection(t.id);
                 }}
                 className={cn(
-                  'whitespace-nowrap border-b-2 px-3 py-2 text-xs transition',
+                  'shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-xs transition',
                   section === t.id && !executiveView
-                    ? 'border-ink font-semibold text-ink'
+                    ? 'border-emerald-900 font-semibold text-ink dark:border-emerald-400'
                     : 'border-transparent text-ink/55 hover:border-ink/20 hover:text-ink',
                 )}
               >
@@ -840,7 +845,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
           {/* Section 1: Overview & Rating Distribution */}
           {section === 'overview' && (
             <div className="grid gap-5 lg:grid-cols-2">
-              <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
+              <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5">
                 <div className="flex items-center justify-between">
                   <div>
                     <div className="flex items-center gap-1.5">
@@ -874,7 +879,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
+              <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5">
                 <div className="flex items-center justify-between">
                   <div>
                     <div className="flex items-center gap-1.5">
@@ -930,7 +935,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
               ].map((panel) => {
                 const Icon = panel.icon;
                 return (
-                  <div key={panel.title} className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
+                  <div key={panel.title} className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <Icon className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
@@ -976,7 +981,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
           {/* Section 4: Stress Testing */}
           {section === 'stress' && (
             <div className="space-y-5">
-              <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
+              <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h3 className="text-sm font-semibold text-ink">Custom Credit Stress Scenario</h3>
@@ -1049,7 +1054,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
               </div>
 
               <div className="grid gap-5 lg:grid-cols-2">
-                <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
+                <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5">
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <div className="flex items-center gap-1.5">
@@ -1143,7 +1148,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                   {analysis.stress_scenarios.map((s) => (
                     <div
                       key={s.scenario.id}
-                      className="rounded-xl border border-ink/[0.08] bg-ink/[0.02] p-4"
+                      className="rounded-xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-4"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
@@ -1227,7 +1232,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                 </select>
               </div>
 
-              <div className="overflow-x-auto rounded-2xl border border-ink/[0.08] bg-ink/[0.02]">
+              <div className="overflow-x-auto rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
                     <tr className="border-b border-ink/10 text-[11px] uppercase tracking-wider text-ink/50">

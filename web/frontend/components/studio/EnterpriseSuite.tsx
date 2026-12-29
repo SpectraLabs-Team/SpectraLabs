@@ -958,7 +958,7 @@ export function EnterpriseSuite() {
           </div>
 
           {eodUsingDemo && (
-            <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
+            <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-200">
               <Info className="h-3.5 w-3.5 shrink-0" />
               <span><strong>SYNTHETIC DEMO DATA:</strong> Positions below are illustrative sample holdings, not a live custody book.</span>
             </div>
@@ -1096,7 +1096,7 @@ export function EnterpriseSuite() {
                 {modelCardRes.compliant_sr11_7 ? 'Model Card Complete & Independent' : 'Validation Findings Raised'}
               </div>
               {modelCardRes.findings.length > 0 && (
-                <ul className="mt-1.5 list-disc pl-5 text-rose-200">
+                <ul className="mt-1.5 list-disc pl-5 text-rose-700 dark:text-rose-200">
                   {modelCardRes.findings.map((f) => <li key={f}>{f}</li>)}
                 </ul>
               )}
@@ -1187,7 +1187,7 @@ export function EnterpriseSuite() {
                   Name: {mandateResult.metrics.post_single_name_pct.toFixed(2)}% · Sector: {mandateResult.metrics.post_sector_pct.toFixed(2)}% · Lev: {mandateResult.metrics.post_gross_leverage.toFixed(2)}x
                 </div>
                 {mandateResult.breaches.length > 0 && (
-                  <ul className="mt-1 list-disc pl-4 text-[11px] text-rose-200">
+                  <ul className="mt-1 list-disc pl-4 text-[11px] text-rose-700 dark:text-rose-200">
                     {mandateResult.breaches.map((b) => <li key={b}>{b}</li>)}
                   </ul>
                 )}
@@ -1243,7 +1243,7 @@ export function EnterpriseSuite() {
           </div>
 
           {custodyUsingDemo && (
-            <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
+            <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-200">
               <Info className="h-3.5 w-3.5 shrink-0" />
               <span><strong>SYNTHETIC DEMO DATA:</strong> Statement rows below are illustrative examples with an intentional $15,000 USD break for workflow testing.</span>
             </div>
@@ -1333,7 +1333,7 @@ export function EnterpriseSuite() {
           </div>
 
           {baselUsingDemo && (
-            <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
+            <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-200">
               <Info className="h-3.5 w-3.5 shrink-0" />
               <span><strong>SYNTHETIC DEMO DATA:</strong> The 252-day loss and VaR series below is illustrative only and does not represent audited trading P&amp;L.</span>
             </div>

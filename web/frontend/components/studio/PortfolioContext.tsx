@@ -161,15 +161,17 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
     const cachedRisk = riskFrom(readCache(id, 'risk-params'));
     const paintedPositions = cachedBook?.positions ?? parseCsv(SAMPLE_CSV).positions;
     const paintedSource: Source = cachedBook?.source ?? 'bundled sample';
-    setPos(paintedPositions);
-    setSource(paintedSource);
-    setPaperState(cachedPaper ?? DEFAULT_PAPER);
-    setRiskParamsState(cachedRisk ?? DEFAULT_RISK_PARAMS);
-    setRiskRun(null);
-    setStressState(EMPTY_STRESS);
-    setRevision((r) => r + 1);
-    setLoadedFor(id);
-    setSyncedFor(null);
+    requestAnimationFrame(() => {
+      setPos(paintedPositions);
+      setSource(paintedSource);
+      setPaperState(cachedPaper ?? DEFAULT_PAPER);
+      setRiskParamsState(cachedRisk ?? DEFAULT_RISK_PARAMS);
+      setRiskRun(null);
+      setStressState(EMPTY_STRESS);
+      setRevision((r) => r + 1);
+      setLoadedFor(id);
+      setSyncedFor(null);
+    });
 
     const s: Savers = {
       portfolio: new StateSaver<PortfolioValue>('portfolio', (cur) => {
@@ -301,7 +303,9 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
   // Swap in the engine's sample once it is reachable, unless the user already changed the book.
   const online = engine.status === 'online';
   useEffect(() => {
-    if (online && source === 'bundled sample') loadSample(false);
+    if (!online || source !== 'bundled sample') return;
+    const id = requestAnimationFrame(() => loadSample(false));
+    return () => cancelAnimationFrame(id);
   }, [online, source, loadSample]);
 
   const importCsv = useCallback(

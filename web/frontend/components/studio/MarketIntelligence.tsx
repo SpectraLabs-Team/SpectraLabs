@@ -31,6 +31,7 @@ import {
   type StockInNewsRow,
 } from '@/lib/intelligence';
 import { cn, formatCurrency } from '@/lib/utils';
+import { CorporateEventsSection } from './data/CorporateEventsSection';
 import { ProvidersStatusSection } from './data/ProvidersStatusSection';
 import type { StudioTab } from './StudioShell';
 
@@ -1406,48 +1407,13 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
 
       {/* 5. CORPORATE EVENTS */}
       {area === 'company' && (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DDE5DF] bg-white p-3 pr-12 text-xs shadow-sm dark:border-ink/15 dark:bg-zinc-900">
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-ink/65">US Issuer Filing Lookup (SEC EDGAR):</span>
-                <input
-                  value={eventsSymbol}
-                  onChange={(e) => setEventsSymbol(e.target.value.toUpperCase())}
-                  className="w-32 rounded-lg border border-ink/15 bg-white dark:bg-zinc-900 px-2.5 py-1 font-mono text-xs text-ink"
-                />
-                <button type="button" onClick={() => void loadEvents(eventsSymbol)} className="rounded-lg bg-ink px-3.5 py-1.5 text-xs font-medium text-canvas transition hover:opacity-90">
-                  Fetch Filings
-                </button>
-              </div>
-              <p className="mt-1 text-[11px] text-ink/60">Covers 8-K, 10-K, 10-Q, Form 4, DEF 14A via SEC EDGAR</p>
-            </div>
-          </div>
-
-          {events.length === 0 && !loading ? (
-            <div className="rounded-xl border border-dashed border-ink/15 p-6 text-center text-xs text-ink/70">
-              No SEC EDGAR filings returned for {eventsSymbol}. (Indian NSE/BSE corporate filing adapters require exchange-licensed feed configuration.)
-            </div>
-          ) : (
-            <div className="space-y-2.5">
-              {events.map((ev) => (
-                <div key={ev.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-zinc-900 p-3.5 text-xs">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="rounded bg-emerald-600/15 px-2 py-0.5 font-mono text-[10.5px] font-semibold text-emerald-900 dark:text-emerald-400">{ev.event_type}</span>
-                      <span className="font-semibold text-ink">{ev.company_name} ({ev.symbol})</span>
-                      <span className="font-mono text-[11px] text-ink/70">{ev.filing_date}</span>
-                    </div>
-                    <div className="mt-1 text-ink/70">{ev.title}</div>
-                  </div>
-                  <a href={ev.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-ink/15 px-2.5 py-1 text-[11px] text-ink hover:border-emerald-500/40">
-                    SEC Filing <ExternalLink className="h-3 w-3" />
-                  </a>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <CorporateEventsSection
+          eventsSymbol={eventsSymbol}
+          onEventsSymbolChange={setEventsSymbol}
+          events={events}
+          loading={loading}
+          onLoadEvents={(sym) => void loadEvents(sym)}
+        />
       )}
 
       {/* 6. PROVIDERS & ARCHITECTURE */}

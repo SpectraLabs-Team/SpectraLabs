@@ -17,6 +17,8 @@ describe('Risk & Stress Lab theme, contrast & header guards', () => {
       'components/studio/RiskLab.tsx',
       'components/studio/StressPanel.tsx',
       'components/studio/risk/RegimeGarchPanel.tsx',
+      'components/studio/risk/HmmRegimeView.tsx',
+      'components/studio/risk/GarchForecastView.tsx',
       'components/studio/risk/RunRecordCard.tsx',
     ]) {
       const src = read(rel);

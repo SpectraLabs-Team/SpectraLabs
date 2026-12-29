@@ -6,6 +6,12 @@ import { clientIp, hit, tooMany } from '@/lib/server/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
+function publicOrigin(req: Request): string {
+  const proto = req.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() || new URL(req.url).protocol.replace(':', '');
+  const host = req.headers.get('x-forwarded-host')?.split(',')[0]?.trim() || req.headers.get('host')?.split(',')[0]?.trim();
+  return host ? `${proto}://${host}` : new URL(req.url).origin;
+}
+
 export async function GET(req: Request) {
   const limit = await hit(`google-oauth:callback:${clientIp(req)}`, 30, 15 * 60_000);
   if (!limit.ok) return tooMany(limit.retryAfter, 'Google sign-in attempts');
@@ -13,7 +19,7 @@ export async function GET(req: Request) {
   const code = url.searchParams.get('code');
   const state = url.searchParams.get('state');
   const jar = await cookies();
-  const configuredRedirect = process.env.GOOGLE_REDIRECT_URI || new URL('/api/auth/google/callback', req.url).toString();
+  const configuredRedirect = process.env.GOOGLE_REDIRECT_URI || new URL('/api/auth/google/callback', publicOrigin(req)).toString();
   const appOrigin = new URL(configuredRedirect).origin;
   if (!code || !state || state !== jar.get('google_oauth_state')?.value) return NextResponse.redirect(new URL('/?authError=google_state', appOrigin));
   jar.delete('google_oauth_state');

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { callGemini, GeminiError, isGeminiConfigured, type GeminiContent } from '@/lib/server/gemini';
+import { fetchNseMcpContextForQuery } from '@/lib/server/nseMcp';
 import { hit, tooMany } from '@/lib/server/rateLimit';
 import { requireUser } from '@/lib/server/requireUser';
 
@@ -86,7 +87,9 @@ export async function POST(req: Request) {
       : 'No portfolio snapshot provided.';
 
   const systemInstruction = SYSTEM_PROMPT;
-  const userMessage = `<portfolio_context_data>\n${safeContext}\n</portfolio_context_data>\n\nUser question:\n${query}`;
+  const nseContext = await fetchNseMcpContextForQuery(query);
+  const nseBlock = nseContext ? `\n\n<nse_mcp_data>\n${nseContext}\n</nse_mcp_data>` : '';
+  const userMessage = `<portfolio_context_data>\n${safeContext}\n</portfolio_context_data>${nseBlock}\n\nUser question:\n${query}`;
 
   const contents: GeminiContent[] = [
     ...historyContents,

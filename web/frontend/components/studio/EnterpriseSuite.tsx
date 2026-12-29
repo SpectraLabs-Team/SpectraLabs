@@ -215,12 +215,17 @@ export function EnterpriseSuite() {
   }, []);
 
   useEffect(() => {
-    void loadInitial();
+    const id = window.setTimeout(() => {
+      void loadInitial();
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [loadInitial]);
 
   useEffect(() => {
     if (user?.email && !makerEmail) {
-      setMakerEmail(user.email);
+      const email = user.email;
+      const id = window.setTimeout(() => setMakerEmail(email), 0);
+      return () => window.clearTimeout(id);
     }
   }, [user?.email, makerEmail]);
 

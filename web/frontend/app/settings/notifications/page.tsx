@@ -409,12 +409,12 @@ function NotificationsContent() {
   };
 
   return (
-    <div className="min-h-screen bg-canvas text-ink p-6 md:p-12">
+    <div className="min-h-screen bg-[#FAF8F4] dark:bg-zinc-950 text-ink p-6 md:p-12">
       <div className="max-w-3xl mx-auto">
         <div className="mb-6">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-            <span className="text-xs uppercase tracking-wider text-[#00F2FE] font-mono">Settings</span>
+            <span className="text-xs uppercase tracking-wider text-emerald-900 dark:text-emerald-400 font-mono">Settings</span>
             <span className="text-xs text-ink/50">/</span>
             <Link href="/studio" className="text-xs text-ink/60 hover:text-ink underline">
               Back to Studio
@@ -516,7 +516,7 @@ function NotificationsContent() {
             )}
             {newlyCreatedSecret && (
               <div className="p-4 rounded-xl bg-[#00F2FE]/10 border border-[#00F2FE]/30 space-y-2">
-                <div className="text-xs font-semibold text-[#00F2FE]">New Webhook Signing Secret:</div>
+                <div className="text-xs font-semibold text-emerald-900 dark:text-emerald-400">New Webhook Signing Secret:</div>
                 <div className="flex items-center gap-2">
                   <code className="text-xs font-mono bg-ink/[0.06] px-3 py-1.5 rounded-lg border border-ink/10 text-ink select-all break-all">
                     {newlyCreatedSecret}
@@ -620,7 +620,7 @@ function NotificationsContent() {
                           type="button"
                           disabled={testingId === wh.id}
                           onClick={() => handleTestWebhook(wh.id)}
-                          className="px-3 py-1 rounded-lg bg-ink/5 text-xs text-[#00F2FE] border border-[#00F2FE]/20 hover:bg-[#00F2FE]/10 transition-all disabled:opacity-50"
+                          className="px-3 py-1 rounded-lg bg-ink/5 text-xs text-emerald-900 dark:text-emerald-400 border border-[#00F2FE]/20 hover:bg-[#00F2FE]/10 transition-all disabled:opacity-50"
                         >
                           {testingId === wh.id ? 'Testing...' : 'Test Delivery'}
                         </button>
@@ -651,7 +651,7 @@ function NotificationsContent() {
               {/* In-App Notifications Channel */}
               <div className="flex items-start justify-between gap-4 p-4 rounded-xl bg-ink/[0.02] border border-white/5">
                 <div className="flex items-start gap-3">
-                  <div className="mt-0.5 rounded-lg bg-[#00F2FE]/10 p-2 text-[#00F2FE] border border-[#00F2FE]/20">
+                  <div className="mt-0.5 rounded-lg bg-[#00F2FE]/10 p-2 text-emerald-900 dark:text-emerald-400 border border-[#00F2FE]/20">
                     <Bell className="h-4 w-4" />
                   </div>
                   <div>
@@ -665,7 +665,7 @@ function NotificationsContent() {
                   type="checkbox"
                   checked={inAppEnabled}
                   onChange={(e) => setInAppEnabled(e.target.checked)}
-                  className="h-5 w-5 rounded border-white/20 bg-ink/5 text-[#00F2FE] focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
+                  className="h-5 w-5 rounded border-white/20 bg-ink/5 text-emerald-900 dark:text-emerald-400 focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
                 />
               </div>
 
@@ -687,7 +687,7 @@ function NotificationsContent() {
                     type="checkbox"
                     checked={telegramEnabled}
                     onChange={(e) => setTelegramEnabled(e.target.checked)}
-                    className="h-5 w-5 rounded border-white/20 bg-ink/5 text-[#00F2FE] focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
+                    className="h-5 w-5 rounded border-white/20 bg-ink/5 text-emerald-900 dark:text-emerald-400 focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
                   />
                 </div>
 
@@ -723,7 +723,7 @@ function NotificationsContent() {
                           type="button"
                           disabled={telegramLoading}
                           onClick={handleTestTelegram}
-                          className="px-3 py-1.5 rounded-lg bg-ink/5 text-xs text-[#00F2FE] border border-[#00F2FE]/20 hover:bg-[#00F2FE]/10 transition-all disabled:opacity-50"
+                          className="px-3 py-1.5 rounded-lg bg-ink/5 text-xs text-emerald-900 dark:text-emerald-400 border border-[#00F2FE]/20 hover:bg-[#00F2FE]/10 transition-all disabled:opacity-50"
                         >
                           {telegramLoading ? 'Sending...' : 'Test Delivery'}
                         </button>
@@ -794,7 +794,7 @@ function NotificationsContent() {
                     type="checkbox"
                     checked={webPushEnabled}
                     onChange={(e) => setWebPushEnabled(e.target.checked)}
-                    className="h-5 w-5 rounded border-white/20 bg-ink/5 text-[#00F2FE] focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
+                    className="h-5 w-5 rounded border-white/20 bg-ink/5 text-emerald-900 dark:text-emerald-400 focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
                   />
                 </div>
 
@@ -859,7 +859,7 @@ function NotificationsContent() {
                   type="checkbox"
                   checked={emailEnabled}
                   onChange={(e) => setEmailEnabled(e.target.checked)}
-                  className="h-5 w-5 rounded border-white/20 bg-ink/5 text-[#00F2FE] focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
+                  className="h-5 w-5 rounded border-white/20 bg-ink/5 text-emerald-900 dark:text-emerald-400 focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
                 />
               </div>
 
@@ -875,7 +875,7 @@ function NotificationsContent() {
                   type="checkbox"
                   checked={webhookEnabled}
                   onChange={(e) => setWebhookEnabled(e.target.checked)}
-                  className="h-5 w-5 rounded border-white/20 bg-ink/5 text-[#00F2FE] focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
+                  className="h-5 w-5 rounded border-white/20 bg-ink/5 text-emerald-900 dark:text-emerald-400 focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
                 />
               </div>
 
@@ -890,7 +890,7 @@ function NotificationsContent() {
                   type="checkbox"
                   checked={digestEnabled}
                   onChange={(e) => setDigestEnabled(e.target.checked)}
-                  className="h-5 w-5 rounded border-white/20 bg-ink/5 text-[#00F2FE] focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
+                  className="h-5 w-5 rounded border-white/20 bg-ink/5 text-emerald-900 dark:text-emerald-400 focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
                 />
               </div>
 
@@ -906,7 +906,7 @@ function NotificationsContent() {
                     type="checkbox"
                     checked={quietHoursEnabled}
                     onChange={(e) => setQuietHoursEnabled(e.target.checked)}
-                    className="h-5 w-5 rounded border-white/20 bg-ink/5 text-[#00F2FE] focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
+                    className="h-5 w-5 rounded border-white/20 bg-ink/5 text-emerald-900 dark:text-emerald-400 focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
                   />
                 </div>
                 {quietHoursEnabled && (

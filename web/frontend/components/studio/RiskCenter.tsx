@@ -576,7 +576,7 @@ export function RiskCenter() {
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-500/20 bg-rose-500/5 p-4 text-sm text-rose-600 dark:text-rose-400">
+        <div role="alert" className="rounded-xl border border-rose-500/20 bg-rose-500/5 p-4 text-sm text-rose-600 dark:text-rose-400">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 shrink-0" />
@@ -590,7 +590,7 @@ export function RiskCenter() {
       )}
 
       {success && (
-        <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 text-sm text-emerald-600 dark:text-emerald-400">
+        <div role="status" className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 text-sm text-emerald-600 dark:text-emerald-400">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
@@ -604,9 +604,11 @@ export function RiskCenter() {
       )}
 
       {/* Navigation Tabs */}
-      <div className="flex flex-nowrap overflow-x-auto border-b border-ink/10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div role="tablist" aria-label="Risk Center sections" className="flex flex-nowrap overflow-x-auto border-b border-ink/10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'overview'}
           onClick={() => setActiveTab('overview')}
           className={cn(
             'flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition',
@@ -620,6 +622,8 @@ export function RiskCenter() {
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'simulator'}
           onClick={() => setActiveTab('simulator')}
           className={cn(
             'flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition',
@@ -633,6 +637,8 @@ export function RiskCenter() {
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'limits'}
           onClick={() => setActiveTab('limits')}
           className={cn(
             'flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition',
@@ -646,6 +652,8 @@ export function RiskCenter() {
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'audit'}
           onClick={() => setActiveTab('audit')}
           className={cn(
             'flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition',

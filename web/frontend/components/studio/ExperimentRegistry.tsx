@@ -525,6 +525,7 @@ export function ExperimentRegistry() {
             onExpNoteChange={setExpNote}
             savingNote={savingNote}
             onAddNote={addExperimentNote}
+            onChanged={() => void loadExperiments()}
           />
         </section>
 

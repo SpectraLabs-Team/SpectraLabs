@@ -974,6 +974,40 @@ impl PgRegistry {
     }
 
     /// Append a note to an experiment or run; the target itself remains immutable.
+    pub async fn update_experiment(
+        &self,
+        experiment_id: &str,
+        hypothesis: Option<&str>,
+        archived: Option<bool>,
+    ) -> Result<(), PgRegistryError> {
+        let mut tx = self.pool.begin().await?;
+        let Some(id) = find_experiment_id(&mut tx, self.workspace_id, experiment_id).await? else {
+            return Err(PgRegistryError::Invalid(format!("unknown experiment: {experiment_id}")));
+        };
+        if let Some(h) = hypothesis {
+            sqlx::query("UPDATE experiments SET hypothesis = $1 WHERE workspace_id = $2 AND id = $3")
+                .bind(h)
+                .bind(self.workspace_id)
+                .bind(id)
+                .execute(&mut *tx)
+                .await?;
+        }
+        if let Some(archive) = archived {
+            sqlx::query(
+                "UPDATE experiments
+                 SET archived_at = CASE WHEN $1 THEN COALESCE(archived_at, now()) ELSE NULL END
+                 WHERE workspace_id = $2 AND id = $3",
+            )
+            .bind(archive)
+            .bind(self.workspace_id)
+            .bind(id)
+            .execute(&mut *tx)
+            .await?;
+        }
+        tx.commit().await?;
+        Ok(())
+    }
+
     pub async fn experiment_notes_detail(
         &self,
         experiment_id: &str,

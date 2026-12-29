@@ -1070,34 +1070,44 @@ export function RiskCenter() {
 
                 <div className="space-y-2 pt-2 border-t border-ink/10">
                   <span className="text-xs font-semibold uppercase tracking-wider text-ink/60">
-                    Projected Metrics
+                    {simResult.verdict === 'reduced' ? 'Post-Reduction Projected Metrics' : 'Projected Metrics'}
                   </span>
+                  {(() => {
+                    const isReduced = simResult.verdict === 'reduced' && simResult.requested_qty > 0;
+                    const ratio = isReduced ? simResult.approved_qty / simResult.requested_qty : 1;
+                    const effGross = isReduced ? simResult.projected_metrics.gross_exposure * ratio : simResult.projected_metrics.gross_exposure;
+                    const effLev = isReduced ? simResult.projected_metrics.leverage * ratio : simResult.projected_metrics.leverage;
+                    const effPos = isReduced ? simResult.projected_metrics.position_size * ratio : simResult.projected_metrics.position_size;
+                    const effConc = isReduced ? simResult.projected_metrics.concentration_pct * ratio : simResult.projected_metrics.concentration_pct;
+                    return (
                   <div className="grid grid-cols-2 gap-3 text-xs">
                     <div className="rounded-lg bg-ink/[0.03] p-2.5">
                       <span className="text-ink/60">Projected Gross Exposure:</span>
                       <div className="font-mono font-bold text-ink">
-                        {formatCurrency(simResult.projected_metrics.gross_exposure)}
+                        {formatCurrency(effGross)}
                       </div>
                     </div>
                     <div className="rounded-lg bg-ink/[0.03] p-2.5">
                       <span className="text-ink/60">Projected Leverage:</span>
                       <div className="font-mono font-bold text-ink">
-                        {simResult.projected_metrics.leverage.toFixed(2)}x
+                        {effLev.toFixed(2)}x
                       </div>
                     </div>
                     <div className="rounded-lg bg-ink/[0.03] p-2.5">
                       <span className="text-ink/60">Position Size:</span>
                       <div className="font-mono font-bold text-ink">
-                        {formatCurrency(simResult.projected_metrics.position_size)}
+                        {formatCurrency(effPos)}
                       </div>
                     </div>
                     <div className="rounded-lg bg-ink/[0.03] p-2.5">
                       <span className="text-ink/60">Concentration:</span>
                       <div className="font-mono font-bold text-ink">
-                        {(simResult.projected_metrics.concentration_pct * 100).toFixed(1)}%
+                        {(effConc * 100).toFixed(1)}%
                       </div>
                     </div>
                   </div>
+                    );
+                  })()}
                 </div>
               </div>
             ) : (

@@ -63,7 +63,7 @@ function NumberCell({ value, onCommit, placeholder, decimals, className }: { val
       onChange={(e) => setText(e.target.value)}
       onBlur={commit}
       onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()}
-      className={cn('num w-full rounded-md border border-transparent bg-transparent px-2 py-1 text-right text-[13px] text-ink/90 placeholder:text-ink/40 transition hover:border-ink/10 focus:border-accent/50 focus:bg-canvas focus:outline-none', bad && 'border-loss/60', className)}
+      className={cn('num w-full rounded-md border border-transparent bg-transparent px-2 py-1 text-right text-[13px] text-ink/90 placeholder:text-ink/40 transition hover:border-ink/10 focus:border-emerald-900/40 focus:bg-white dark:focus:bg-zinc-800 focus:outline-none', bad && 'border-loss/60', className)}
     />
   );
 }
@@ -140,7 +140,7 @@ export function PortfolioStudio() {
 
   const onFile = async (f: File | undefined) => {
     if (!f) return;
-    if (f.size > 10_000_000) return setErrors(['File exceeds the engineâ€™s 10 MB limit.']);
+    if (f.size > 10_000_000) return setErrors(["File exceeds the engine's 10 MB limit."]);
     setErrors(importCsv(await f.text(), 'uploaded'));
   };
   const applyPaste = () => {
@@ -180,7 +180,7 @@ export function PortfolioStudio() {
         <GlassCard className="p-5">
           <p className="text-xs text-ink/60"><MetricLabel metric="gross_exposure">Gross exposure</MetricLabel></p>
           <p className="num mt-2 text-2xl font-semibold text-ink">{formatCurrency(stats.grossExposure)}</p>
-          <p className="num mt-1 text-[11.5px] text-ink/50">Î£ |quantity Ã— price|</p>
+          <p className="num mt-1 text-[11.5px] text-ink/50">Σ |quantity × price|</p>
         </GlassCard>
         <GlassCard className="p-5">
           {(() => {
@@ -243,12 +243,12 @@ export function PortfolioStudio() {
             return (
               <>
                 <div className="flex items-center justify-between">
-                  <p className="text-xs text-ink/60"><MetricLabel metric="hhi">Concentration (0â€“1)</MetricLabel></p>
+                  <p className="text-xs text-ink/60"><MetricLabel metric="hhi">Concentration (0–1)</MetricLabel></p>
                   <Badge tone={normBand.tone}>{normBand.label}</Badge>
                 </div>
                 <p className="num mt-2 text-2xl font-semibold text-ink">{formatNumber(compositeScore, 4)}</p>
                 <p className="num mt-1 flex items-center gap-1.5 text-[11.5px] text-ink/50">
-                  raw {formatNumber(stats.hhi, 4)} Â· effective N {formatNumber(stats.effectiveN, 2)}
+                  raw {formatNumber(stats.hhi, 4)} · effective N {formatNumber(stats.effectiveN, 2)}
                   {hhiMatch && (
                     <span className="flex items-center gap-1 text-profit" title={`Engine HHI ${engineHhi}`}>
                       <CheckCircle2 className="h-3 w-3" /> engine
@@ -262,7 +262,7 @@ export function PortfolioStudio() {
         <GlassCard className="p-5">
           <p className="text-xs text-ink/60"><MetricLabel metric="risk_volatility">Model volatility</MetricLabel></p>
           <p className="num mt-2 text-2xl font-semibold text-ink">{formatPercent(stats.modelVolatility)}</p>
-          <p className="num mt-1 text-[11.5px] text-ink/50">weighted asset Ïƒ Â· auto-analyzed from market dynamics</p>
+          <p className="num mt-1 text-[11.5px] text-ink/50">weighted asset σ · auto-analyzed from market dynamics</p>
         </GlassCard>
       </div>
 
@@ -303,13 +303,13 @@ export function PortfolioStudio() {
               </p>
             </div>
             <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-right text-xs sm:grid-cols-3">
-              <div><p className="text-ink/50">Largest holding</p><p className="num font-semibold text-ink">{stats.largestPositionIndex >= 0 ? positions[stats.largestPositionIndex]?.symbol : 'â€”'} Â· {formatPercent(stats.maxWeight)}</p></div>
+              <div><p className="text-ink/50">Largest holding</p><p className="num font-semibold text-ink">{stats.largestPositionIndex >= 0 ? positions[stats.largestPositionIndex]?.symbol : '—'} · {formatPercent(stats.maxWeight)}</p></div>
               <div><p className="text-ink/50">Top 3 share</p><p className="num font-semibold text-ink">{formatPercent(stats.top3Weight)}</p></div>
               <div><p className="text-ink/50">Effective holdings</p><p className="num font-semibold text-ink">{formatNumber(stats.effectiveN, 1)}</p></div>
             </div>
           </div>
           {stats.concentrationRisk !== 'low' && (
-            <div className="mt-4 rounded-lg border border-caution/20 bg-caution/[0.06] px-3 py-2 text-xs text-ink/70">
+            <div className="mt-4 rounded-lg border border-amber-500/25 bg-amber-50/70 dark:bg-amber-950/30 px-3 py-2 text-xs text-ink/75">
               Rebalance suggestion: review {stats.largestPositionIndex >= 0 ? positions[stats.largestPositionIndex]?.symbol : 'the largest positions'} first, then cap new buys in the largest three holdings until the top-3 share is below 60%.
             </div>
           )}
@@ -326,7 +326,7 @@ export function PortfolioStudio() {
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              className="btn-secondary px-3 py-1.5 text-xs text-accent"
+              className="btn-secondary px-3 py-1.5 text-xs text-emerald-900 dark:text-emerald-400"
               onClick={async () => {
                 setErrors([]);
                 const updated = await Promise.all(
@@ -365,7 +365,7 @@ export function PortfolioStudio() {
               <FileUp className="h-3.5 w-3.5" /> Upload CSV
             </button>
             <input ref={fileRef} type="file" accept=".csv,text/csv,text/plain" className="hidden" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ''; }} />
-            <button type="button" className={cn('btn-secondary px-3 py-1.5 text-xs', pasteOpen && 'border-accent/40 text-accent')} onClick={() => { setPasteText(csv); setPasteOpen((o) => !o); }}>
+            <button type="button" className={cn('btn-secondary px-3 py-1.5 text-xs', pasteOpen && 'border-emerald-900/40 text-emerald-900 dark:text-emerald-400')} onClick={() => { setPasteText(csv); setPasteOpen((o) => !o); }}>
               <ClipboardPaste className="h-3.5 w-3.5" /> Paste CSV
             </button>
             <button type="button" className="btn-secondary px-3 py-1.5 text-xs" onClick={download} aria-label="Download CSV">
@@ -394,7 +394,7 @@ export function PortfolioStudio() {
                   <button type="button" className="btn-ghost" onClick={() => setPasteOpen(false)}>
                     Cancel
                   </button>
-                  <button type="button" className="btn-primary px-3 py-1.5 text-xs" onClick={applyPaste}>
+                  <button type="button" className="rounded-xl bg-emerald-900 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:opacity-90 dark:bg-emerald-700" onClick={applyPaste}>
                     Apply CSV
                   </button>
                 </div>
@@ -409,7 +409,7 @@ export function PortfolioStudio() {
               {errors.slice(0, 5).map((e) => (
                 <p key={e}>{e}</p>
               ))}
-              {errors.length > 5 && <p>â€¦and {errors.length - 5} more</p>}
+              {errors.length > 5 && <p>…and {errors.length - 5} more</p>}
             </ErrorNote>
           </div>
         )}
@@ -443,7 +443,7 @@ export function PortfolioStudio() {
                             else e.target.value = p.symbol;
                           }}
                           onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-                          className="w-24 rounded-md border border-transparent bg-transparent px-1.5 py-1 font-mono text-[13px] font-medium text-ink transition hover:border-ink/10 focus:border-accent/50 focus:bg-canvas focus:outline-none"
+                          className="w-24 rounded-md border border-transparent bg-transparent px-1.5 py-1 font-mono text-[13px] font-medium text-ink transition hover:border-ink/10 focus:border-emerald-900/40 focus:bg-white dark:focus:bg-zinc-800 focus:outline-none"
                         />
                       </div>
                     </td>
@@ -486,7 +486,7 @@ export function PortfolioStudio() {
                   </button>
                 </td>
                 <td className="num px-3 text-right font-semibold text-ink">{formatCurrency(stats.netValue)}</td>
-                <td className="num px-3 text-right text-ink/50">{positions.length ? '100.0%' : 'â€”'}</td>
+                <td className="num px-3 text-right text-ink/50">{positions.length ? '100.0%' : '—'}</td>
                 <td />
               </tr>
             </tfoot>
@@ -494,7 +494,7 @@ export function PortfolioStudio() {
         </div>
         {!positions.length && (
           <div className="p-8 text-center sm:p-12">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-accent/30 bg-accent/10 text-accent shadow-glow">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-900/20 bg-emerald-50 text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-950/50 dark:text-emerald-400">
               <Sparkles className="h-6 w-6" />
             </div>
             <h3 className="mt-4 text-base font-semibold text-ink">No Positions in Active Portfolio</h3>
@@ -511,11 +511,11 @@ export function PortfolioStudio() {
                     setErrors([]);
                     loadPreset(p.id);
                   }}
-                  className="group flex flex-col items-start rounded-xl border border-ink/10 bg-panel/60 p-4 text-left transition hover:border-accent/40 hover:bg-accent/[0.04] hover:shadow-lg focus:outline-none"
+                  className="group flex flex-col items-start rounded-xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-4 text-left shadow-xs transition hover:border-emerald-900/30 hover:bg-emerald-50/40 dark:hover:border-emerald-500/40 dark:hover:bg-emerald-950/30 focus:outline-none"
                 >
                   <div className="flex w-full items-center justify-between">
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-accent">Demo Preset</span>
-                    <Plus className="h-3.5 w-3.5 text-ink/40 transition group-hover:text-accent group-hover:rotate-90" />
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-emerald-900 dark:text-emerald-400">Demo Preset</span>
+                    <Plus className="h-3.5 w-3.5 text-ink/40 transition group-hover:text-emerald-900 dark:group-hover:text-emerald-400 group-hover:rotate-90" />
                   </div>
                   <span className="mt-2 text-sm font-semibold text-ink">{p.name}</span>
                   <span className="mt-1 line-clamp-2 text-[11.5px] leading-relaxed text-ink/55">{p.blurb}</span>
@@ -526,7 +526,7 @@ export function PortfolioStudio() {
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
-                className="btn-primary px-4 py-2 text-xs"
+                className="rounded-xl bg-emerald-900 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:opacity-90 dark:bg-emerald-700"
                 onClick={() => setAddModalOpen(true)}
               >
                 <Plus className="h-3.5 w-3.5" /> Pick & Add Stock
@@ -539,7 +539,7 @@ export function PortfolioStudio() {
                   loadSample(true);
                 }}
               >
-                <RotateCcw className="h-3.5 w-3.5 text-accent" /> Load Engine Sample
+                <RotateCcw className="h-3.5 w-3.5 text-emerald-900 dark:text-emerald-400" /> Load Engine Sample
               </button>
               <button
                 type="button"

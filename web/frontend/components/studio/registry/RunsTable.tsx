@@ -82,6 +82,9 @@ export function RunsTable({
   onLoadMore: () => void;
 }) {
   const [confirmHideId, setConfirmHideId] = useState<string | null>(null);
+  const [confirmBulkHide, setConfirmBulkHide] = useState(false);
+  const selectedRuns = filteredRuns.filter((r) => compareIds.includes(r.id));
+  const exportTarget = selectedRuns.length > 0 ? selectedRuns : filteredRuns;
 
   return (
     <div data-tour="registry-runs" className="rounded-2xl border border-ink/[0.08] bg-white dark:bg-zinc-900 p-5 shadow-xs">
@@ -111,14 +114,47 @@ export function RunsTable({
             </button>
           )}
 
+          {selectedRuns.length > 0 && (
+            confirmBulkHide ? (
+              <span className="inline-flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmBulkHide(false);
+                    for (const r of selectedRuns) onHideRun(r.id);
+                  }}
+                  className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 text-xs font-semibold text-rose-700 dark:text-rose-400 transition hover:bg-rose-500/20"
+                >
+                  Confirm Hide ({selectedRuns.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmBulkHide(false)}
+                  className="rounded-lg border border-ink/10 px-2 py-1 text-xs text-ink/55 hover:bg-ink/[0.05] hover:text-ink transition"
+                >
+                  Cancel
+                </button>
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmBulkHide(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-ink/10 bg-zinc-50 dark:bg-zinc-800/60 px-2.5 py-1 text-xs font-medium text-ink/70 hover:bg-rose-500/10 hover:text-rose-700 dark:hover:text-rose-400 transition"
+                title="Hide all selected runs"
+              >
+                Hide Selected ({selectedRuns.length})
+              </button>
+            )
+          )}
+
           <button
             type="button"
-            disabled={!filteredRuns.length}
-            onClick={() => exportRunsCsv(filteredRuns)}
+            disabled={!exportTarget.length}
+            onClick={() => exportRunsCsv(exportTarget)}
             className="inline-flex items-center gap-1.5 rounded-lg border border-ink/10 bg-zinc-50 dark:bg-zinc-800/60 px-2.5 py-1 text-xs font-medium text-ink/70 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-40 transition"
-            title="Export filtered runs as CSV"
+            title={selectedRuns.length > 0 ? 'Export selected runs as CSV' : 'Export filtered runs as CSV'}
           >
-            <Download className="h-3.5 w-3.5" /> Export CSV
+            <Download className="h-3.5 w-3.5" /> {selectedRuns.length > 0 ? `Export Selected (${selectedRuns.length})` : 'Export CSV'}
           </button>
 
           <button

@@ -168,6 +168,8 @@ export function RiskCenter() {
   const [simEquity, setSimEquity] = useState(100_000);
   const [simResult, setSimResult] = useState<PreTradeResult | null>(null);
   const [simEvaluating, setSimEvaluating] = useState(false);
+  const [auditSearch, setAuditSearch] = useState('');
+  const [auditVerdictFilter, setAuditVerdictFilter] = useState<'all' | 'approved' | 'reduced' | 'rejected'>('all');
 
   // Unique Form IDs for Accessibility
   const reasonInputId = useId();
@@ -905,8 +907,9 @@ export function RiskCenter() {
                   </LineChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="flex h-full items-center justify-center text-xs text-ink/60">
-                  No equity history snapshots recorded yet.
+                <div className="flex h-full flex-col items-center justify-center gap-1 text-center text-xs text-ink/60">
+                  <span className="font-medium text-ink/80">No equity history snapshots recorded yet.</span>
+                  <span>Place paper orders or run a portfolio valuation to populate exposure history.</span>
                 </div>
               )}
             </div>
@@ -1116,34 +1119,44 @@ export function RiskCenter() {
 
                 <div className="space-y-2 pt-2 border-t border-ink/10">
                   <span className="text-xs font-semibold uppercase tracking-wider text-ink/60">
-                    Projected Metrics
+                    {simResult.verdict === 'reduced' ? 'Post-Reduction Projected Metrics' : 'Projected Metrics'}
                   </span>
+                  {(() => {
+                    const isReduced = simResult.verdict === 'reduced' && simResult.requested_qty > 0;
+                    const ratio = isReduced ? simResult.approved_qty / simResult.requested_qty : 1;
+                    const effGross = isReduced ? simResult.projected_metrics.gross_exposure * ratio : simResult.projected_metrics.gross_exposure;
+                    const effLev = isReduced ? simResult.projected_metrics.leverage * ratio : simResult.projected_metrics.leverage;
+                    const effPos = isReduced ? simResult.projected_metrics.position_size * ratio : simResult.projected_metrics.position_size;
+                    const effConc = isReduced ? simResult.projected_metrics.concentration_pct * ratio : simResult.projected_metrics.concentration_pct;
+                    return (
                   <div className="grid grid-cols-2 gap-3 text-xs">
                     <div className="rounded-lg bg-ink/[0.03] p-2.5">
                       <span className="text-ink/60">Projected Gross Exposure:</span>
                       <div className="font-mono font-bold text-ink">
-                        {formatCurrency(simResult.projected_metrics.gross_exposure)}
+                        {formatCurrency(effGross)}
                       </div>
                     </div>
                     <div className="rounded-lg bg-ink/[0.03] p-2.5">
                       <span className="text-ink/60">Projected Leverage:</span>
                       <div className="font-mono font-bold text-ink">
-                        {simResult.projected_metrics.leverage.toFixed(2)}x
+                        {effLev.toFixed(2)}x
                       </div>
                     </div>
                     <div className="rounded-lg bg-ink/[0.03] p-2.5">
                       <span className="text-ink/60">Position Size:</span>
                       <div className="font-mono font-bold text-ink">
-                        {formatCurrency(simResult.projected_metrics.position_size)}
+                        {formatCurrency(effPos)}
                       </div>
                     </div>
                     <div className="rounded-lg bg-ink/[0.03] p-2.5">
                       <span className="text-ink/60">Concentration:</span>
                       <div className="font-mono font-bold text-ink">
-                        {(simResult.projected_metrics.concentration_pct * 100).toFixed(1)}%
+                        {(effConc * 100).toFixed(1)}%
                       </div>
                     </div>
                   </div>
+                    );
+                  })()}
                 </div>
               </div>
             ) : (
@@ -1369,6 +1382,32 @@ export function RiskCenter() {
             </div>
           </div>
 
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              value={auditSearch}
+              onChange={(e) => setAuditSearch(e.target.value)}
+              placeholder="Search symbol or reason..."
+              aria-label="Search audit trail"
+              className="w-full sm:w-56 rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-zinc-900 px-3 py-1.5 text-xs text-ink outline-none focus:border-emerald-900 dark:focus:border-emerald-400"
+            />
+            {(['all', 'approved', 'reduced', 'rejected'] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => setAuditVerdictFilter(v)}
+                className={cn(
+                  'shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-medium capitalize transition',
+                  auditVerdictFilter === v
+                    ? 'bg-emerald-900 text-white dark:bg-emerald-700'
+                    : 'border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel text-ink/70 hover:bg-ink/5',
+                )}
+              >
+                {v}
+              </button>
+            ))}
+          </div>
+
           <div className="overflow-x-auto">
             <table className="w-full min-w-[680px] text-left text-xs">
               <thead className="border-b border-ink/10 bg-ink/[0.02] text-ink/60">
@@ -1385,8 +1424,17 @@ export function RiskCenter() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-ink/10 font-mono">
-                {auditLogs.length > 0 ? (
-                  auditLogs.map((log) => (
+                {(() => {
+                  const q = auditSearch.trim().toLowerCase();
+                  const filtered = auditLogs.filter((log) => {
+                    if (auditVerdictFilter !== 'all' && log.verdict !== auditVerdictFilter) return false;
+                    if (!q) return true;
+                    return (
+                      log.symbol.toLowerCase().includes(q) ||
+                      (log.reasons || []).some((r) => r.toLowerCase().includes(q))
+                    );
+                  });
+                  return filtered.length > 0 ? filtered.map((log) => (
                     <tr key={log.id} className="hover:bg-ink/[0.02]">
                       <td className="px-3 py-2.5 whitespace-nowrap text-ink/60">
                         {new Date(log.created_at).toLocaleString()}
@@ -1442,14 +1490,14 @@ export function RiskCenter() {
                         )}
                       </td>
                     </tr>
-                  ))
-                ) : (
+                  )) : (
                   <tr>
                     <td colSpan={9} className="px-3 py-8 text-center text-xs font-sans text-ink/60">
-                      No pre-trade decisions logged yet.
+                      No matching pre-trade decisions found.
                     </td>
                   </tr>
-                )}
+                );
+                })()}
               </tbody>
             </table>
           </div>

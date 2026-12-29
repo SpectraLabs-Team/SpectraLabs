@@ -43,7 +43,10 @@ function NumberCell({ value, onCommit, placeholder, decimals, className }: { val
   const [text, setText] = useState(fmt(value));
   const [bad, setBad] = useState(false);
   useEffect(() => {
-    setText(value === undefined ? '' : decimals !== undefined ? value.toFixed(decimals) : String(value));
+    const id = requestAnimationFrame(() => {
+      setText(value === undefined ? '' : decimals !== undefined ? value.toFixed(decimals) : String(value));
+    });
+    return () => cancelAnimationFrame(id);
   }, [value, decimals]);
   const reject = () => {
     setBad(true);
@@ -83,7 +86,10 @@ export function PortfolioStudio() {
 
   // Cross-check the client-side HHI against the engine's (same formula, gross weights).
   useEffect(() => {
-    if (!online || !positions.length) return setEngineHhi(null);
+    if (!online || !positions.length) {
+      const id = requestAnimationFrame(() => setEngineHhi(null));
+      return () => cancelAnimationFrame(id);
+    }
     let live = true;
     const t = setTimeout(() => {
       calculateRisk({ portfolio_csv: csv, metric: 'hhi', confidence: 0.99, simulations: 1_000, horizon_days: 1, backend: 'auto' })

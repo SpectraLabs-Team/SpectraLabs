@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState, useCallback, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { AlertHistory } from '@/components/alerts/AlertHistory';
+import { ChannelPreferencesTab } from '@/components/alerts/ChannelPreferencesTab';
 import { WebhookSettingsTab } from '@/components/alerts/WebhookSettingsTab';
 import { AlertRulesTable } from '@/components/studio/alerts/AlertRulesTable';
 import { Footer } from '@/components/landing/Footer';
@@ -431,13 +432,13 @@ function NotificationsContent() {
             Manage your delivery preferences, configure webhooks, and inspect delivery outcomes.
           </p>
 
-          <div className="flex items-center gap-2 mt-5">
+          <div className="mt-5 flex items-center gap-2 overflow-x-auto pb-1">
             <button
               type="button"
               onClick={() => setActiveTab('preferences')}
-              className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`shrink-0 whitespace-nowrap rounded-lg px-4 py-1.5 text-xs font-semibold transition-all ${
                 activeTab === 'preferences'
-                  ? 'bg-ink/10 text-ink border border-ink/15'
+                  ? 'bg-emerald-900 text-white shadow-xs dark:bg-emerald-700'
                   : 'text-ink/60 hover:text-ink'
               }`}
             >
@@ -446,9 +447,9 @@ function NotificationsContent() {
             <button
               type="button"
               onClick={() => setActiveTab('rules')}
-              className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`shrink-0 whitespace-nowrap rounded-lg px-4 py-1.5 text-xs font-semibold transition-all ${
                 activeTab === 'rules'
-                  ? 'bg-ink/10 text-ink border border-ink/15'
+                  ? 'bg-emerald-900 text-white shadow-xs dark:bg-emerald-700'
                   : 'text-ink/60 hover:text-ink'
               }`}
             >
@@ -457,9 +458,9 @@ function NotificationsContent() {
             <button
               type="button"
               onClick={() => setActiveTab('webhooks')}
-              className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`shrink-0 whitespace-nowrap rounded-lg px-4 py-1.5 text-xs font-semibold transition-all ${
                 activeTab === 'webhooks'
-                  ? 'bg-ink/10 text-ink border border-ink/15'
+                  ? 'bg-emerald-900 text-white shadow-xs dark:bg-emerald-700'
                   : 'text-ink/60 hover:text-ink'
               }`}
             >
@@ -468,9 +469,9 @@ function NotificationsContent() {
             <button
               type="button"
               onClick={() => setActiveTab('history')}
-              className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`shrink-0 whitespace-nowrap rounded-lg px-4 py-1.5 text-xs font-semibold transition-all ${
                 activeTab === 'history'
-                  ? 'bg-ink/10 text-ink border border-ink/15'
+                  ? 'bg-emerald-900 text-white shadow-xs dark:bg-emerald-700'
                   : 'text-ink/60 hover:text-ink'
               }`}
             >
@@ -522,316 +523,47 @@ function NotificationsContent() {
             onDeleteWebhook={handleDeleteWebhook}
           />
         ) : (
-          <div className="rounded-2xl border border-ink/10 bg-ink/[0.03] p-6">
-            <form onSubmit={handleSavePreferences} className="space-y-6">
-              {/* In-App Notifications Channel */}
-              <div className="flex items-start justify-between gap-4 p-4 rounded-xl bg-ink/[0.02] border border-white/5">
-                <div className="flex items-start gap-3">
-                  <div className="mt-0.5 rounded-lg bg-[#00F2FE]/10 p-2 text-emerald-900 dark:text-emerald-400 border border-[#00F2FE]/20">
-                    <Bell className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <div className="font-medium text-ink text-sm">In-App Notification Drawer & Toasts</div>
-                    <div className="text-xs text-ink/60 mt-0.5">
-                      Receive real-time floating toast alerts while active in Studio, and store all historical alerts in your navbar notification bell drawer.
-                    </div>
-                  </div>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={inAppEnabled}
-                  onChange={(e) => setInAppEnabled(e.target.checked)}
-                  className="h-5 w-5 rounded border-white/20 bg-ink/5 text-emerald-900 dark:text-emerald-400 focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
-                />
-              </div>
-
-              {/* Telegram Channel */}
-              <div className="p-4 rounded-xl bg-ink/[0.02] border border-white/5 space-y-3">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-start gap-3">
-                    <div className="mt-0.5 rounded-lg bg-[#0088cc]/10 p-2 text-[#0088cc] border border-[#0088cc]/20">
-                      <Send className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <div className="font-medium text-ink text-sm">Telegram Bot Alerts</div>
-                      <div className="text-xs text-ink/60 mt-0.5">
-                        Deliver critical execution alerts, margin triggers, and risk breaches directly to your private Telegram chat via @{telegramBotUsername}.
-                      </div>
-                    </div>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={telegramEnabled}
-                    onChange={(e) => setTelegramEnabled(e.target.checked)}
-                    className="h-5 w-5 rounded border-white/20 bg-ink/5 text-emerald-900 dark:text-emerald-400 focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
-                  />
-                </div>
-
-                {telegramMessage && (
-                  <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs">
-                    {telegramMessage}
-                  </div>
-                )}
-                {telegramError && (
-                  <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs">
-                    {telegramError}
-                  </div>
-                )}
-
-                <div className="pt-2 border-t border-white/5 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-ink/60">Status:</span>
-                    {telegramConnected ? (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                        <CheckCircle2 className="h-3 w-3" /> Connected {telegramChatId ? `(${telegramChatId})` : ''}
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-500/15 text-slate-400 border border-slate-500/30">
-                        Not paired
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    {telegramConnected ? (
-                      <>
-                        <button
-                          type="button"
-                          disabled={telegramLoading}
-                          onClick={handleTestTelegram}
-                          className="px-3 py-1.5 rounded-lg bg-ink/5 text-xs text-emerald-900 dark:text-emerald-400 border border-[#00F2FE]/20 hover:bg-[#00F2FE]/10 transition-all disabled:opacity-50"
-                        >
-                          {telegramLoading ? 'Sending...' : 'Test Delivery'}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={telegramLoading}
-                          onClick={handleDisconnectTelegram}
-                          className="px-3 py-1.5 rounded-lg bg-ink/5 text-xs text-rose-400 border border-rose-500/20 hover:bg-rose-500/10 transition-all disabled:opacity-50"
-                        >
-                          Disconnect
-                        </button>
-                      </>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={telegramLoading}
-                        onClick={handleConnectTelegram}
-                        className="px-3 py-1.5 rounded-lg bg-[#0088cc]/20 text-xs text-[#0088cc] border border-[#0088cc]/40 hover:bg-[#0088cc]/30 transition-all font-medium disabled:opacity-50"
-                      >
-                        {telegramLoading ? 'Connecting...' : 'Connect Telegram'}
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {telegramPairingToken && (
-                  <div className="mt-3 p-3.5 rounded-xl bg-[#0088cc]/10 border border-[#0088cc]/25 space-y-2.5">
-                    <div className="text-xs font-semibold text-ink flex items-center justify-between">
-                      <span>Complete Telegram Pairing:</span>
-                      <span className="flex items-center gap-1.5 text-[11px] text-[#0088cc] font-mono">
-                        <RefreshCw className="h-3 w-3 animate-spin" /> Waiting for bot activation...
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-ink/60">
-                      Click the link below or send <code className="text-ink font-mono bg-ink/[0.04] px-1 py-0.5 rounded">/start {telegramPairingToken}</code> to @{telegramBotUsername}.
-                    </p>
-                    <div className="flex items-center gap-2">
-                      <a
-                        href={`https://t.me/${telegramBotUsername}?start=${telegramPairingToken}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0088cc] text-ink text-xs font-medium hover:brightness-110 transition"
-                      >
-                        <Send className="h-3.5 w-3.5" />
-                        <span>Open in Telegram</span>
-                        <ExternalLink className="h-3 w-3" />
-                      </a>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Web Push Channel */}
-              <div className="p-4 rounded-xl bg-ink/[0.02] border border-white/5 space-y-3">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-start gap-3">
-                    <div className="mt-0.5 rounded-lg bg-purple-500/10 p-2 text-purple-400 border border-purple-500/20">
-                      <Smartphone className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <div className="font-medium text-ink text-sm">Browser Web Push Notifications</div>
-                      <div className="text-xs text-ink/60 mt-0.5">
-                        Receive instant browser push notifications on your desktop or mobile device even when MathVest is closed.
-                      </div>
-                    </div>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={webPushEnabled}
-                    onChange={(e) => setWebPushEnabled(e.target.checked)}
-                    className="h-5 w-5 rounded border-white/20 bg-ink/5 text-emerald-900 dark:text-emerald-400 focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
-                  />
-                </div>
-
-                {webPushMessage && (
-                  <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs">
-                    {webPushMessage}
-                  </div>
-                )}
-                {webPushError && (
-                  <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs">
-                    {webPushError}
-                  </div>
-                )}
-
-                <div className="pt-2 border-t border-white/5 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-ink/60">Browser Support:</span>
-                    {webPushSupported ? (
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                        Supported ({webPushPermission})
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-500/10 text-rose-400 border border-rose-500/20">
-                        Not supported in this browser
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    {webPushEnabled ? (
-                      <button
-                        type="button"
-                        disabled={webPushLoading || !webPushSupported}
-                        onClick={handleDisableWebPush}
-                        className="px-3 py-1.5 rounded-lg bg-ink/5 text-xs text-rose-400 border border-rose-500/20 hover:bg-rose-500/10 transition-all disabled:opacity-50"
-                      >
-                        {webPushLoading ? 'Updating...' : 'Disable on this device'}
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={webPushLoading || !webPushSupported}
-                        onClick={handleEnableWebPush}
-                        className="px-3 py-1.5 rounded-lg bg-purple-500/20 text-xs text-purple-300 border border-purple-500/40 hover:bg-purple-500/30 transition-all font-medium disabled:opacity-50"
-                      >
-                        {webPushLoading ? 'Enabling...' : 'Enable Web Push'}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Email Channel */}
-              <div className="flex items-start justify-between gap-4 p-4 rounded-xl bg-ink/[0.02] border border-white/5">
-                <div>
-                  <div className="font-medium text-ink text-sm">Email Channel</div>
-                  <div className="text-xs text-ink/60 mt-0.5">
-                    Receive alert notifications at your verified account email address. Every alert includes a one-click unsubscribe link.
-                  </div>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={emailEnabled}
-                  onChange={(e) => setEmailEnabled(e.target.checked)}
-                  className="h-5 w-5 rounded border-white/20 bg-ink/5 text-emerald-900 dark:text-emerald-400 focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
-                />
-              </div>
-
-              {/* Webhook Channel */}
-              <div className="flex items-start justify-between gap-4 p-4 rounded-xl bg-ink/[0.02] border border-white/5">
-                <div>
-                  <div className="font-medium text-ink text-sm">Webhook Channel</div>
-                  <div className="text-xs text-ink/60 mt-0.5">
-                    Deliver alerts to your configured webhook endpoints with signed HMAC-SHA256 headers through the SSRF guard.
-                  </div>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={webhookEnabled}
-                  onChange={(e) => setWebhookEnabled(e.target.checked)}
-                  className="h-5 w-5 rounded border-white/20 bg-ink/5 text-emerald-900 dark:text-emerald-400 focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
-                />
-              </div>
-
-              <div className="flex items-start justify-between gap-4 p-4 rounded-xl bg-ink/[0.02] border border-white/5">
-                <div>
-                  <div className="font-medium text-ink text-sm">Hourly Digest (Decision 4)</div>
-                  <div className="text-xs text-ink/60 mt-0.5">
-                    Batch finished backtest and paper trading events into an hourly digest email to prevent floods. Risk breaches always deliver at once.
-                  </div>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={digestEnabled}
-                  onChange={(e) => setDigestEnabled(e.target.checked)}
-                  className="h-5 w-5 rounded border-white/20 bg-ink/5 text-emerald-900 dark:text-emerald-400 focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
-                />
-              </div>
-
-              <div className="p-4 rounded-xl bg-ink/[0.02] border border-white/5 space-y-3">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <div className="font-medium text-ink text-sm">Quiet Hours (Decision 7)</div>
-                    <div className="text-xs text-ink/60 mt-0.5">
-                      Hold non-urgent emails during your night hours in your local time zone. Risk breaches are never delayed.
-                    </div>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={quietHoursEnabled}
-                    onChange={(e) => setQuietHoursEnabled(e.target.checked)}
-                    className="h-5 w-5 rounded border-white/20 bg-ink/5 text-emerald-900 dark:text-emerald-400 focus:ring-0 focus:outline-none cursor-pointer mt-0.5"
-                  />
-                </div>
-                {quietHoursEnabled && (
-                  <div className="grid grid-cols-3 gap-3 pt-2 border-t border-white/5">
-                    <div>
-                      <label className="text-[11px] text-ink/50 block mb-1">Start (HH:MM)</label>
-                      <input
-                        type="text"
-                        value={quietHoursStart}
-                        onChange={(e) => setQuietHoursStart(e.target.value)}
-                        className="w-full px-2.5 py-1.5 rounded-lg bg-ink/[0.04] border border-ink/10 text-xs font-mono text-ink focus:outline-none focus:border-[#00F2FE]"
-                        placeholder="22:00"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[11px] text-ink/50 block mb-1">End (HH:MM)</label>
-                      <input
-                        type="text"
-                        value={quietHoursEnd}
-                        onChange={(e) => setQuietHoursEnd(e.target.value)}
-                        className="w-full px-2.5 py-1.5 rounded-lg bg-ink/[0.04] border border-ink/10 text-xs font-mono text-ink focus:outline-none focus:border-[#00F2FE]"
-                        placeholder="08:00"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[11px] text-ink/50 block mb-1">Timezone</label>
-                      <input
-                        type="text"
-                        value={timezone}
-                        onChange={(e) => setTimezone(e.target.value)}
-                        className="w-full px-2.5 py-1.5 rounded-lg bg-ink/[0.04] border border-ink/10 text-xs font-mono text-ink focus:outline-none focus:border-[#00F2FE]"
-                        placeholder="IST, UTC, EST"
-                      />
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div className="pt-2 flex items-center justify-end">
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="px-5 py-2.5 rounded-xl bg-[#00F2FE] text-[#040711] font-semibold text-xs tracking-wide hover:brightness-110 active:scale-95 transition-all disabled:opacity-50"
-                >
-                  {saving ? 'Saving...' : 'Save Preferences'}
-                </button>
-              </div>
-            </form>
-          </div>
+          <ChannelPreferencesTab
+            inAppEnabled={inAppEnabled}
+            onInAppEnabledChange={setInAppEnabled}
+            telegramEnabled={telegramEnabled}
+            onTelegramEnabledChange={setTelegramEnabled}
+            telegramConnected={telegramConnected}
+            telegramChatId={telegramChatId}
+            telegramPairingToken={telegramPairingToken}
+            telegramBotUsername={telegramBotUsername}
+            telegramLoading={telegramLoading}
+            telegramMessage={telegramMessage}
+            telegramError={telegramError}
+            onTestTelegram={handleTestTelegram}
+            onDisconnectTelegram={handleDisconnectTelegram}
+            onConnectTelegram={handleConnectTelegram}
+            webPushEnabled={webPushEnabled}
+            onWebPushEnabledChange={setWebPushEnabled}
+            webPushSupported={webPushSupported}
+            webPushPermission={webPushPermission}
+            webPushLoading={webPushLoading}
+            webPushMessage={webPushMessage}
+            webPushError={webPushError}
+            onEnableWebPush={handleEnableWebPush}
+            onDisableWebPush={handleDisableWebPush}
+            emailEnabled={emailEnabled}
+            onEmailEnabledChange={setEmailEnabled}
+            webhookEnabled={webhookEnabled}
+            onWebhookEnabledChange={setWebhookEnabled}
+            digestEnabled={digestEnabled}
+            onDigestEnabledChange={setDigestEnabled}
+            quietHoursEnabled={quietHoursEnabled}
+            onQuietHoursEnabledChange={setQuietHoursEnabled}
+            quietHoursStart={quietHoursStart}
+            onQuietHoursStartChange={setQuietHoursStart}
+            quietHoursEnd={quietHoursEnd}
+            onQuietHoursEndChange={setQuietHoursEnd}
+            timezone={timezone}
+            onTimezoneChange={setTimezone}
+            saving={saving}
+            onSubmit={handleSavePreferences}
+          />
         )}
       </div>
       <Footer className="mt-20" />
@@ -841,7 +573,7 @@ function NotificationsContent() {
 
 export default function NotificationsPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#040711] text-ink p-8">Loading...</div>}>
+    <Suspense fallback={<div className="min-h-screen bg-[#FAF8F4] text-ink p-8 dark:bg-zinc-950">Loading...</div>}>
       <NotificationsContent />
     </Suspense>
   );

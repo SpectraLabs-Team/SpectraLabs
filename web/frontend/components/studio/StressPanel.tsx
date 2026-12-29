@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Cpu, Flame, Play } from 'lucide-react';
 import { calculateRisk, runStressTest } from '@/lib/api';
@@ -25,7 +25,9 @@ export function StressPanel({ simulations, horizonDays, backend }: { simulations
   // They're only valid for the book + settings they were run with, identified by this key.
   const key = `${revision}|${simulations}|${horizonDays}|${backend}`;
   const keyRef = useRef(key);
-  keyRef.current = key;
+  useEffect(() => {
+    keyRef.current = key;
+  }, [key]);
   const results: Record<string, Outcome> = stress.key === key ? stress.results : {};
   const baseVaR = stress.key === key ? stress.baseVaR : null;
 
@@ -79,7 +81,7 @@ export function StressPanel({ simulations, horizonDays, backend }: { simulations
   const worst = Math.max(1, ...Object.values(results).map((r) => r.immediateLoss + r.postVaR));
 
   return (
-    <GlassCard as="section" className="p-5">
+    <GlassCard as="section" className="!bg-white p-5 shadow-xs dark:!bg-zinc-900">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
@@ -94,7 +96,7 @@ export function StressPanel({ simulations, horizonDays, backend }: { simulations
             )}
           </p>
         </div>
-        <button type="button" className="btn-primary px-3 py-1.5 text-xs" onClick={() => Promise.all(SCENARIOS.map(runOne))} disabled={!online || running.size > 0}>
+        <button type="button" className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-900 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:opacity-90 disabled:opacity-50 dark:bg-emerald-700" onClick={() => Promise.all(SCENARIOS.map(runOne))} disabled={!online || running.size > 0}>
           {running.size ? <Spinner className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />} Run all scenarios
         </button>
       </div>

@@ -2179,6 +2179,8 @@ const ROUTE_RULES = {
   'auth/google/start GET': 'public',
   'market/ticker GET': 'public',
   'market/landing-quotes GET': 'public',
+  'market/nse-mcp GET': 'user',
+  'market/nse-mcp POST': 'user',
   'admin/background-checks GET': 'admin',
   'admin/background-checks PATCH': 'admin',
   'auth/background-check GET': 'user',

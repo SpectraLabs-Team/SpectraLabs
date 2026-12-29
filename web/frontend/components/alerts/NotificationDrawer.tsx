@@ -66,15 +66,15 @@ function NotificationCard({ notification }: { notification: InboxNotification })
       className={cn(
         'group relative rounded-xl border p-4 transition-all duration-200',
         isUnread
-          ? 'border-accent/30 bg-accent/[0.04] shadow-sm hover:border-accent/50'
-          : 'border-ink/[0.06] bg-panel/40 opacity-80 hover:opacity-100',
+          ? 'border-emerald-900/25 bg-emerald-50/40 shadow-xs hover:border-emerald-900/40 dark:border-emerald-500/30 dark:bg-emerald-950/25'
+          : 'border-ink/[0.08] bg-white shadow-xs opacity-85 hover:opacity-100 dark:bg-zinc-900',
       )}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2">
           {isUnread && (
             <span
-              className="h-2 w-2 rounded-full bg-accent shadow-[0_0_8px_rgb(var(--accent))]"
+              className="h-2 w-2 rounded-full bg-emerald-700 dark:bg-emerald-400"
               title="Unread alert"
             />
           )}
@@ -116,7 +116,7 @@ function NotificationCard({ notification }: { notification: InboxNotification })
             <span>{expanded ? 'Hide details' : 'View payload'}</span>
           </button>
           {expanded && (
-            <pre className="mt-1.5 max-h-40 overflow-auto rounded-lg bg-black/60 p-2 text-[10px] font-mono text-ink/80 border border-ink/10">
+            <pre className="mt-1.5 max-h-40 overflow-auto rounded-lg bg-zinc-50 p-2 text-[10px] font-mono text-ink/80 border border-ink/10 dark:bg-zinc-800/80">
               {JSON.stringify(notification.payload, null, 2)}
             </pre>
           )}
@@ -158,15 +158,15 @@ export function NotificationDrawer() {
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 30, stiffness: 350 }}
-            className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-ink/10 bg-panel shadow-2xl"
+            className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-ink/10 bg-white shadow-2xl dark:bg-zinc-900"
           >
             {/* Header */}
-            <div className="flex h-14 items-center justify-between border-b border-ink/[0.07] px-5">
+            <div className="flex h-14 items-center justify-between border-b border-ink/[0.07] px-5 bg-zinc-50 dark:bg-zinc-800/60">
               <div className="flex items-center gap-2.5">
-                <Bell className="h-4 w-4 text-accent" />
+                <Bell className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
                 <h2 className="text-sm font-semibold text-ink">Notifications</h2>
                 {unreadCount > 0 && (
-                  <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-bold text-accent">
+                  <span className="rounded-full bg-emerald-50 border border-emerald-900/20 px-2 py-0.5 text-[11px] font-bold text-emerald-900 dark:bg-emerald-950/50 dark:border-emerald-500/30 dark:text-emerald-400">
                     {unreadCount}
                   </span>
                 )}
@@ -177,10 +177,10 @@ export function NotificationDrawer() {
                   <button
                     type="button"
                     onClick={() => markAllAsRead()}
-                    className="flex items-center gap-1.5 rounded-lg border border-ink/10 bg-ink/[0.03] px-2.5 py-1 text-xs font-medium text-ink/70 transition hover:bg-ink/5 hover:text-ink"
+                    className="flex items-center gap-1.5 rounded-lg border border-ink/10 bg-white px-2.5 py-1 text-xs font-medium text-ink/70 transition hover:bg-zinc-50 hover:text-ink dark:bg-zinc-900 dark:hover:bg-zinc-800"
                     title="Mark all as read"
                   >
-                    <CheckCheck className="h-3.5 w-3.5 text-accent" />
+                    <CheckCheck className="h-3.5 w-3.5 text-emerald-900 dark:text-emerald-400" />
                     <span>Read all</span>
                   </button>
                 )}
@@ -196,13 +196,13 @@ export function NotificationDrawer() {
             </div>
 
             {/* Drawer Sub-tabs */}
-            <div className="flex gap-1 border-b border-ink/[0.07] px-5 py-2">
+            <div className="flex gap-1 border-b border-ink/[0.07] px-5 py-2 bg-white dark:bg-zinc-900">
               <button
                 type="button"
                 onClick={() => setTab('inbox')}
                 className={cn(
                   'rounded-lg px-3 py-1 text-xs font-medium transition',
-                  tab === 'inbox' ? 'bg-accent text-onaccent' : 'text-ink/60 hover:text-ink',
+                  tab === 'inbox' ? 'bg-emerald-900 text-white shadow-xs dark:bg-emerald-700' : 'text-ink/60 hover:text-ink',
                 )}
               >
                 Inbox {unreadCount > 0 ? `(${unreadCount})` : ''}
@@ -212,7 +212,7 @@ export function NotificationDrawer() {
                 onClick={() => setTab('stocks')}
                 className={cn(
                   'rounded-lg px-3 py-1 text-xs font-medium transition',
-                  tab === 'stocks' ? 'bg-accent text-onaccent' : 'text-ink/60 hover:text-ink',
+                  tab === 'stocks' ? 'bg-emerald-900 text-white shadow-xs dark:bg-emerald-700' : 'text-ink/60 hover:text-ink',
                 )}
               >
                 Track Stocks (Notify Me)
@@ -243,11 +243,11 @@ export function NotificationDrawer() {
             </div>
 
             {/* Footer */}
-            <div className="border-t border-ink/[0.07] p-3 bg-canvas/40 flex items-center justify-between">
+            <div className="border-t border-ink/[0.07] p-3 bg-zinc-50 dark:bg-zinc-800/60 flex items-center justify-between">
               <Link
                 href="/settings/notifications"
                 onClick={closeDrawer}
-                className="flex items-center gap-1.5 text-xs font-medium text-ink/60 transition hover:text-accent"
+                className="flex items-center gap-1.5 text-xs font-medium text-ink/70 transition hover:text-emerald-900 dark:hover:text-emerald-400"
               >
                 <Settings className="h-3.5 w-3.5" />
                 <span>Alert & Channel Settings</span>

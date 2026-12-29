@@ -27,20 +27,20 @@ function ToastCard({ toast, onDismiss, onOpen }: { toast: ToastItem; onDismiss: 
       className={cn(
         'pointer-events-auto flex w-80 items-start gap-3 rounded-xl border p-3.5 shadow-xl backdrop-blur-xl transition-all cursor-pointer',
         isRisk
-          ? 'border-rose-500/40 bg-rose-950/80 text-rose-100 hover:border-rose-500/60'
+          ? 'border-rose-500/40 bg-rose-50/95 text-rose-900 hover:border-rose-500/60 dark:bg-rose-950/90 dark:text-rose-100'
           : isFill
-            ? 'border-emerald-500/40 bg-emerald-950/80 text-emerald-100 hover:border-emerald-500/60'
-            : 'border-accent/40 bg-canvas/90 text-ink hover:border-accent/60',
+            ? 'border-emerald-500/40 bg-emerald-50/95 text-emerald-900 hover:border-emerald-500/60 dark:bg-emerald-950/90 dark:text-emerald-100'
+            : 'border-emerald-900/25 bg-white/95 text-ink hover:border-emerald-900/45 dark:border-emerald-500/35 dark:bg-zinc-900/95',
       )}
       onClick={onOpen}
     >
       <div className="mt-0.5 shrink-0">
         {isRisk ? (
-          <AlertCircle className="h-4 w-4 text-rose-400" />
+          <AlertCircle className="h-4 w-4 text-rose-600 dark:text-rose-400" />
         ) : isFill ? (
-          <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+          <CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
         ) : (
-          <Info className="h-4 w-4 text-accent" />
+          <Info className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
         )}
       </div>
 

@@ -178,17 +178,17 @@ export function PortfolioStudio() {
     <div className="space-y-5">
       {/* KPIs */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <GlassCard className="p-5">
+        <GlassCard className="!bg-white p-5 shadow-xs dark:!bg-zinc-900">
           <p className="text-xs text-ink/60"><MetricLabel metric="portfolio_value">Net market value</MetricLabel></p>
           <p className="num mt-2 text-2xl font-semibold text-ink">{formatCurrency(stats.netValue)}</p>
           <p className="num mt-1 text-[11.5px] text-ink/50">{positions.length} positions</p>
         </GlassCard>
-        <GlassCard className="p-5">
+        <GlassCard className="!bg-white p-5 shadow-xs dark:!bg-zinc-900">
           <p className="text-xs text-ink/60"><MetricLabel metric="gross_exposure">Gross exposure</MetricLabel></p>
           <p className="num mt-2 text-2xl font-semibold text-ink">{formatCurrency(stats.grossExposure)}</p>
           <p className="num mt-1 text-[11.5px] text-ink/50">Σ |quantity × price|</p>
         </GlassCard>
-        <GlassCard className="p-5">
+        <GlassCard className="!bg-white p-5 shadow-xs dark:!bg-zinc-900">
           {(() => {
             const nPos = Math.max(1, positions.length);
             const normWeightHhi = nPos <= 1 ? 1 : Math.max(0, Math.min(1, (stats.hhi - 1 / nPos) / (1 - 1 / nPos)));
@@ -254,7 +254,7 @@ export function PortfolioStudio() {
                 </div>
                 <p className="num mt-2 text-2xl font-semibold text-ink">{formatNumber(compositeScore, 4)}</p>
                 <p className="num mt-1 flex items-center gap-1.5 text-[11.5px] text-ink/50">
-                  raw {formatNumber(stats.hhi, 4)} · effective N {formatNumber(stats.effectiveN, 2)}
+                  <span className="whitespace-nowrap">raw {formatNumber(stats.hhi, 4)} · effective N {formatNumber(stats.effectiveN, 2)}</span>
                   {hhiMatch && (
                     <span className="flex items-center gap-1 text-profit" title={`Engine HHI ${engineHhi}`}>
                       <CheckCircle2 className="h-3 w-3" /> engine
@@ -265,7 +265,7 @@ export function PortfolioStudio() {
             );
           })()}
         </GlassCard>
-        <GlassCard className="p-5">
+        <GlassCard className="!bg-white p-5 shadow-xs dark:!bg-zinc-900">
           <p className="text-xs text-ink/60"><MetricLabel metric="risk_volatility">Model volatility</MetricLabel></p>
           <p className="num mt-2 text-2xl font-semibold text-ink">{formatPercent(stats.modelVolatility)}</p>
           <p className="num mt-1 text-[11.5px] text-ink/50">weighted asset σ · auto-analyzed from market dynamics</p>
@@ -273,7 +273,7 @@ export function PortfolioStudio() {
       </div>
 
       {/* Weight strip */}
-      <GlassCard className="p-5">
+      <GlassCard className="!bg-white p-5 shadow-xs dark:!bg-zinc-900">
         <div className="mb-3 flex items-center justify-between text-xs">
           <span className="font-medium text-ink/75">Gross weight</span>
           <span className="text-ink/50">{source}</span>
@@ -294,7 +294,7 @@ export function PortfolioStudio() {
       </GlassCard>
 
       {positions.length > 0 && (
-        <GlassCard className="p-5">
+        <GlassCard className="!bg-white p-5 shadow-xs dark:!bg-zinc-900">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
@@ -323,7 +323,7 @@ export function PortfolioStudio() {
       )}
 
       {/* Table */}
-      <GlassCard as="section" className="overflow-hidden">
+      <GlassCard as="section" className="overflow-hidden !bg-white shadow-xs dark:!bg-zinc-900">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/[0.06] px-5 py-4">
           <div>
             <h2 className="text-sm font-semibold text-ink">Positions</h2>

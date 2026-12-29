@@ -67,7 +67,7 @@ export function IndianDataLakePanel({ canEdit }: { canEdit: boolean }) {
       setLastReplay(data);
       success(
         'Parquet Cache Materialized',
-        `${symbol}: ${data.bars_loaded.toLocaleString()} bars cached locally (${data.throughput_bars_per_sec.toLocaleString()} bars/sec).`,
+        `${symbol}: ${data.bars_loaded.toLocaleString('en-US')} bars cached locally (${data.throughput_bars_per_sec.toLocaleString('en-US')} bars/sec).`,
       );
       await loadCatalog();
     } catch (e) {
@@ -90,7 +90,7 @@ export function IndianDataLakePanel({ canEdit }: { canEdit: boolean }) {
       setLastReplay(data);
       success(
         'Zero-Network Parquet Replay',
-        `${symbol}: ${data.bars_loaded.toLocaleString()} bars in ${data.elapsed_ms} ms (${data.throughput_bars_per_sec.toLocaleString()} bars/s).`,
+        `${symbol}: ${data.bars_loaded.toLocaleString('en-US')} bars in ${data.elapsed_ms} ms (${data.throughput_bars_per_sec.toLocaleString('en-US')} bars/s).`,
       );
     } catch (e) {
       toastError('Replay failed', e instanceof Error ? e.message : 'Error replaying Parquet file');
@@ -133,8 +133,8 @@ export function IndianDataLakePanel({ canEdit }: { canEdit: boolean }) {
             <Zap className="h-4 w-4" />
             <span>
               <strong>{lastReplay.symbol}</strong> replayed{' '}
-              <strong>{lastReplay.bars_loaded.toLocaleString()}</strong> bars in{' '}
-              <strong>{lastReplay.elapsed_ms} ms</strong> ({lastReplay.throughput_bars_per_sec.toLocaleString()}{' '}
+              <strong>{lastReplay.bars_loaded.toLocaleString('en-US')}</strong> bars in{' '}
+              <strong>{lastReplay.elapsed_ms} ms</strong> ({lastReplay.throughput_bars_per_sec.toLocaleString('en-US')}{' '}
               bars/sec) · Zero Network Calls
             </span>
           </div>
@@ -150,14 +150,14 @@ export function IndianDataLakePanel({ canEdit }: { canEdit: boolean }) {
           return (
             <div
               key={ds.symbol}
-              className="flex flex-col justify-between rounded-xl border border-ink/10 bg-canvas/50 p-4"
+              className="flex flex-col justify-between rounded-xl border border-ink/10 bg-white shadow-xs dark:bg-zinc-900 p-4"
             >
               <div>
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-sm font-bold text-ink">{ds.symbol}</span>
                   {ds.cached ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
-                      <CheckCircle2 className="h-3 w-3" /> Cached ({ds.cached_rows.toLocaleString()} bars)
+                      <CheckCircle2 className="h-3 w-3" /> Cached ({ds.cached_rows.toLocaleString('en-US')} bars)
                     </span>
                   ) : (
                     <span className="rounded-full bg-ink/10 px-2 py-0.5 text-[10px] text-ink/60">

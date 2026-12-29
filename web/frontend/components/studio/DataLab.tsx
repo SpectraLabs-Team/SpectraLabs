@@ -122,8 +122,8 @@ export function DataLab() {
           onClick={() => setSubTab('datasets')}
           className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-medium transition ${
             subTab === 'datasets'
-              ? 'bg-accent text-white shadow-sm'
-              : 'bg-panel/40 text-ink/70 hover:bg-panel hover:text-ink'
+              ? 'bg-emerald-900 text-white shadow-xs dark:bg-emerald-700'
+              : 'bg-white text-ink/70 hover:bg-zinc-50 hover:text-ink dark:bg-zinc-900 dark:hover:bg-zinc-800'
           }`}
         >
           <Database className="h-4 w-4" />
@@ -134,8 +134,8 @@ export function DataLab() {
           onClick={() => setSubTab('instruments')}
           className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-medium transition ${
             subTab === 'instruments'
-              ? 'bg-accent text-white shadow-sm'
-              : 'bg-panel/40 text-ink/70 hover:bg-panel hover:text-ink'
+              ? 'bg-emerald-900 text-white shadow-xs dark:bg-emerald-700'
+              : 'bg-white text-ink/70 hover:bg-zinc-50 hover:text-ink dark:bg-zinc-900 dark:hover:bg-zinc-800'
           }`}
         >
           <Layers className="h-4 w-4 text-emerald-400" />
@@ -146,8 +146,8 @@ export function DataLab() {
           onClick={() => setSubTab('providers')}
           className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-medium transition ${
             subTab === 'providers'
-              ? 'bg-accent text-white shadow-sm'
-              : 'bg-panel/40 text-ink/70 hover:bg-panel hover:text-ink'
+              ? 'bg-emerald-900 text-white shadow-xs dark:bg-emerald-700'
+              : 'bg-white text-ink/70 hover:bg-zinc-50 hover:text-ink dark:bg-zinc-900 dark:hover:bg-zinc-800'
           }`}
         >
           <Zap className="h-4 w-4 text-amber-400" />

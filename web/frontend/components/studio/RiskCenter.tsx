@@ -241,6 +241,14 @@ export function RiskCenter() {
   }, [loadData]);
 
   const handleToggleKillSwitch = async (activate: boolean) => {
+    const trimmed = killReason.trim();
+    if (!activate && trimmed.length < 5) {
+      setError('Please enter an audit reason (at least 5 characters) before clearing the kill switch.');
+      return;
+    }
+    if (activate && !window.confirm('Activate Emergency Kill Switch? This will immediately halt all trading for this workspace.')) {
+      return;
+    }
     setKillSubmitting(true);
     setError(null);
     setSuccess(null);
@@ -248,13 +256,14 @@ export function RiskCenter() {
       await setKillSwitch({
         strategy_id: null,
         active: activate,
-        reason: killReason,
+        reason: trimmed || 'Emergency risk halt triggered by operator.',
       });
-      setSuccess(
-        activate
-          ? 'Emergency kill switch ACTIVATED: all trading halted for workspace.'
-          : 'Emergency kill switch CLEARED: trading resumed.'
-      );
+      setKillReason('');
+      if (activate) {
+        setError('Emergency kill switch ACTIVATED: all trading halted for workspace.');
+      } else {
+        setSuccess('Emergency kill switch CLEARED: trading resumed.');
+      }
       await loadData();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to update kill switch state.');
@@ -531,12 +540,12 @@ export function RiskCenter() {
       )}
 
       {/* Navigation Tabs */}
-      <div className="flex border-b border-ink/10">
+      <div className="flex flex-nowrap overflow-x-auto border-b border-ink/10">
         <button
           type="button"
           onClick={() => setActiveTab('overview')}
           className={cn(
-            'flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition',
+            'flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition',
             activeTab === 'overview'
               ? 'border-emerald-900 text-emerald-900 dark:border-emerald-400 dark:text-emerald-400'
               : 'border-transparent text-ink/60 hover:text-ink'
@@ -549,7 +558,7 @@ export function RiskCenter() {
           type="button"
           onClick={() => setActiveTab('simulator')}
           className={cn(
-            'flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition',
+            'flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition',
             activeTab === 'simulator'
               ? 'border-emerald-900 text-emerald-900 dark:border-emerald-400 dark:text-emerald-400'
               : 'border-transparent text-ink/60 hover:text-ink'
@@ -562,7 +571,7 @@ export function RiskCenter() {
           type="button"
           onClick={() => setActiveTab('limits')}
           className={cn(
-            'flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition',
+            'flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition',
             activeTab === 'limits'
               ? 'border-emerald-900 text-emerald-900 dark:border-emerald-400 dark:text-emerald-400'
               : 'border-transparent text-ink/60 hover:text-ink'
@@ -575,7 +584,7 @@ export function RiskCenter() {
           type="button"
           onClick={() => setActiveTab('audit')}
           className={cn(
-            'flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition',
+            'flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition',
             activeTab === 'audit'
               ? 'border-emerald-900 text-emerald-900 dark:border-emerald-400 dark:text-emerald-400'
               : 'border-transparent text-ink/60 hover:text-ink'
@@ -1126,7 +1135,7 @@ export function RiskCenter() {
           </div>
 
           <form onSubmit={handleSaveLimits} className="mt-6 space-y-5">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div>
                 <label htmlFor={grossExposureId} className="text-xs font-medium text-ink/70">
                   Max Gross Exposure ($)
@@ -1286,7 +1295,7 @@ export function RiskCenter() {
               type="button"
               onClick={loadData}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-1.5 text-xs font-medium text-ink/70 hover:bg-ink/5"
+              className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-1.5 text-xs font-medium text-ink/70 hover:bg-ink/5"
             >
               <RotateCcw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
               Refresh Log
@@ -1294,7 +1303,7 @@ export function RiskCenter() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[680px] text-left text-xs">
               <thead className="border-b border-ink/10 bg-ink/[0.02] text-ink/60">
                 <tr>
                   <th className="px-3 py-2.5 font-medium">Timestamp</th>

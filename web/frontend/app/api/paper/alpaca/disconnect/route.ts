@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requireWorkspace } from '@/lib/server/requireUser';
+import { requireRecentAuth, requireWorkspace } from '@/lib/server/requireUser';
 import { deleteSecret } from '@/lib/server/vault';
 import { record as audit, requestMeta } from '@/lib/server/audit';
 
@@ -7,8 +7,10 @@ export const dynamic = 'force-dynamic';
 
 /** Disconnect Alpaca credentials from the workspace. */
 export async function POST(req: Request) {
-  const { auth, workspace, res } = await requireWorkspace('editor');
+  const { auth, workspace, res } = await requireWorkspace('owner');
   if (res) return res;
+  const stepUp = requireRecentAuth(auth.session);
+  if (stepUp) return stepUp;
 
   try {
     const deleted = await deleteSecret(workspace.id, 'alpaca_paper');

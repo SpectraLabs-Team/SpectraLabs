@@ -3,6 +3,7 @@ import { clientIp, hit, tooMany } from '@/lib/server/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
+const MAX_BODY_BYTES = 256 * 1024;
 const ENGINE_URL = (process.env.ENGINE_URL || process.env.NEXT_PUBLIC_ENGINE_URL || 'http://127.0.0.1:8080').replace(/\/$/, '');
 
 /** Public unauthenticated proxy to the Rust M50 Overfitting Scorecard endpoint. */
@@ -11,8 +12,17 @@ export async function POST(req: Request) {
   if (!limit.ok) return tooMany(limit.retryAfter, 'scorecard requests');
 
   try {
-    const body = await req.json().catch(() => null);
-    if (!body || typeof body !== 'object') {
+    const declared = Number(req.headers.get('content-length') || 0);
+    if (declared > MAX_BODY_BYTES) {
+      return NextResponse.json({ error: 'Request payload too large.' }, { status: 413 });
+    }
+    const rawBody = await req.text();
+    if (Buffer.byteLength(rawBody, 'utf8') > MAX_BODY_BYTES) {
+      return NextResponse.json({ error: 'Request payload too large.' }, { status: 413 });
+    }
+    let body: unknown;
+    try { body = JSON.parse(rawBody); } catch { body = null; }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
     }
 

@@ -338,6 +338,8 @@ describe('7. Alpaca Secret Never Leaves the Browser (Decision 6)', () => {
     const loadRoute = createRouteLoader();
     const mocks = {
       '@/lib/server/requireUser': {
+        requireTwoFactorOn: () => null,
+        requireRecentAuth: () => null,
         requireWorkspace: async () => ({
           auth: { user: { id: 'usr-vault-test', email: 'vault-test@spectra.test' } },
           workspace: { id: 'ws-vault-test' },
@@ -447,6 +449,8 @@ describe('7. Alpaca Secret Never Leaves the Browser (Decision 6)', () => {
     const loadRoute = createRouteLoader();
     const mocks = {
       '@/lib/server/requireUser': {
+        requireTwoFactorOn: () => null,
+        requireRecentAuth: () => null,
         requireWorkspace: async () => ({
           auth: { user: { id: 'usr-log-test', email: 'log-test@spectra.test' } },
           workspace: { id: 'ws-log-test' },
@@ -535,6 +539,8 @@ describe('7. Alpaca Secret Never Leaves the Browser (Decision 6)', () => {
     const loadRoute = createRouteLoader();
     const mocks = {
       '@/lib/server/requireUser': {
+        requireTwoFactorOn: () => null,
+        requireRecentAuth: () => null,
         requireWorkspace: async () => ({
           auth: { user: { id: 'usr-audit-test', email: 'audit-test@spectra.test' } },
           workspace: { id: 'ws-audit-test' },
@@ -606,6 +612,8 @@ describe('7. Alpaca Secret Never Leaves the Browser (Decision 6)', () => {
     const loadRoute = createRouteLoader();
     const mocks = {
       '@/lib/server/requireUser': {
+        requireTwoFactorOn: () => null,
+        requireRecentAuth: () => null,
         requireWorkspace: async () => ({
           auth: { user: { id: 'usr-disc-test', email: 'disc-test@spectra.test' } },
           workspace: { id: 'ws-disc-test' },

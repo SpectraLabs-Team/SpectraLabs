@@ -11,7 +11,7 @@ const COOKIE_NAME = 'google_2fa_pending';
  * Never creates a session — verification still goes through POST /api/auth/login/verify.
  */
 export async function GET(req: NextRequest) {
-  const rl = await hit(`google_pending:${clientIp(req)}`, 30, 60);
+  const rl = await hit(`google_pending:${clientIp(req)}`, 30, 60_000);
   if (!rl.ok) return tooMany(rl.retryAfter);
   const jar = await cookies();
   const raw = jar.get(COOKIE_NAME)?.value;
@@ -33,7 +33,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const rl = await hit(`google_pending:${clientIp(req)}`, 30, 60);
+  const rl = await hit(`google_pending:${clientIp(req)}`, 30, 60_000);
   if (!rl.ok) return tooMany(rl.retryAfter);
   const res = NextResponse.json({ ok: true });
   res.cookies.delete(COOKIE_NAME);

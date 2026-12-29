@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requireWorkspace } from '@/lib/server/requireUser';
+import { requireRecentAuth, requireTwoFactorOn, requireWorkspace } from '@/lib/server/requireUser';
 import { putSecret, listSecrets, SecretValidationError, VaultConfigError } from '@/lib/server/vault';
 import { record as audit, requestMeta } from '@/lib/server/audit';
 import { clientIp, hit, tooMany } from '@/lib/server/rateLimit';
@@ -10,8 +10,12 @@ const ALPACA_PAPER_URL = 'https://paper-api.alpaca.markets';
 
 /** Connect or replace Alpaca paper credentials. Validates live against Alpaca before saving. */
 export async function POST(req: Request) {
-  const { auth, workspace, res } = await requireWorkspace('editor');
+  const { auth, workspace, res } = await requireWorkspace('owner');
   if (res) return res;
+  const need2fa = requireTwoFactorOn(auth.user, 'connecting a broker key');
+  if (need2fa) return need2fa;
+  const stepUp = requireRecentAuth(auth.session);
+  if (stepUp) return stepUp;
 
   const limit = await hit(`alpaca-connect:${auth.user.id}:${clientIp(req)}`, 15, 60 * 60_000);
   if (!limit.ok) return tooMany(limit.retryAfter, 'connection attempts');
@@ -141,10 +145,9 @@ export async function POST(req: Request) {
         { status: 503 },
       );
     }
-    const message = err instanceof Error ? err.message : String(err);
-    console.error('[ALPACA CONNECT ERROR]', err);
+    console.error('[ALPACA CONNECT ERROR]', err instanceof Error ? err.name : 'unknown');
     return NextResponse.json(
-      { ok: false, error: `Could not connect Alpaca credentials: ${message}` },
+      { ok: false, error: 'Could not connect Alpaca credentials.' },
       { status: 500 },
     );
   }

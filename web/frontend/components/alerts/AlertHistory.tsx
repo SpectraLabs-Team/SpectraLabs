@@ -142,7 +142,7 @@ export function AlertHistory() {
       </div>
 
       {error && (
-        <div className="p-3.5 rounded-xl bg-amber-950/30 border border-amber-500/30 text-xs text-amber-200">
+        <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-500/30 text-xs text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
           {error}
         </div>
       )}
@@ -172,7 +172,7 @@ export function AlertHistory() {
                   <span className="text-sm font-semibold text-white">{event.title}</span>
                 </div>
                 <span className="text-xs text-[#64748B] font-mono">
-                  {new Date(event.created_at).toLocaleString()}
+                  {new Date(event.created_at).toLocaleString('en-US')}
                 </span>
               </div>
 

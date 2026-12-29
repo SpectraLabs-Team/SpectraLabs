@@ -113,7 +113,7 @@ export function LossHistogram({ input, varValue, cvarValue, confidenceLabel }: {
         ))}
       </svg>
       {hb && (
-        <div className="pointer-events-none absolute top-2 rounded-lg border border-ink/10 bg-panel/95 px-3 py-2 font-mono text-[11px] shadow-xl backdrop-blur" style={{ left: Math.min(W - 190, Math.max(0, x(hb.lo) - 80)) }}>
+        <div className="pointer-events-none absolute top-2 rounded-lg border border-ink/10 bg-white/95 px-3 py-2 font-mono text-[11px] shadow-xl backdrop-blur dark:bg-zinc-900/95" style={{ left: Math.min(W - 190, Math.max(0, x(hb.lo) - 80)) }}>
           <p className={hb.lo >= varValue ? 'text-loss' : 'text-ink/90'}>
             {formatCurrency(hb.lo)} to {formatCurrency(hb.hi)}
           </p>

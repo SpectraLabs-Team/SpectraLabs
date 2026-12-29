@@ -248,7 +248,7 @@ export function AuditLog({ endpoint, admin = false }: { endpoint: string; admin?
             <ChevronLeft className="h-4 w-4" /> Previous
           </button>
           <span className="font-mono text-[11.5px] tabular-nums text-ink/60">
-            Showing {events?.length ?? 0} of {PAGE_SIZE} events · Page {pageIndex + 1}
+            Page {pageIndex + 1} · {events?.length ?? 0} {(events?.length ?? 0) === 1 ? 'event' : 'events'}
           </span>
           <button
             type="button"

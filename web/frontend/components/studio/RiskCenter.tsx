@@ -868,10 +868,10 @@ export function RiskCenter() {
 
           {/* Active Positions Table (Task 1) */}
           {positions.length > 0 && (
-            <div className="rounded-xl border border-ink/10 bg-surface p-5 shadow-sm">
+            <div className="rounded-xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel p-5 shadow-sm">
               <h3 className="text-sm font-semibold text-ink">Active Server Portfolio Positions</h3>
               <div className="mt-3 overflow-x-auto">
-                <table className="w-full text-left text-xs">
+                <table className="w-full min-w-[540px] text-left text-xs">
                   <thead className="border-b border-ink/10 bg-ink/[0.02] text-ink/60">
                     <tr>
                       <th className="px-3 py-2 font-medium">Symbol</th>
@@ -888,7 +888,7 @@ export function RiskCenter() {
                         <td className="px-3 py-2 text-ink">{p.qty.toFixed(4)}</td>
                         <td className="px-3 py-2 text-ink">${p.price.toFixed(2)}</td>
                         <td className="px-3 py-2 text-ink font-semibold">${(p.qty * p.price).toFixed(2)}</td>
-                        <td className="px-3 py-2 text-ink/50 font-sans">{new Date(p.updated_at).toLocaleString()}</td>
+                        <td className="px-3 py-2 whitespace-nowrap text-ink/60 font-sans">{new Date(p.updated_at).toLocaleString()}</td>
                       </tr>
                     ))}
                   </tbody>

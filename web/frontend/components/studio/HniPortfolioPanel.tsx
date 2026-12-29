@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Briefcase, ShieldAlert } from 'lucide-react';
 import { GlassCard, Badge } from '@/components/ui/primitives';
 import { TierGate } from '@/components/ui/TierGate';
@@ -16,6 +16,24 @@ const inr = (n: number) =>
 export function HniPortfolioPanel({ portfolioValueUsd }: { portfolioValueUsd: number }) {
   const [fxRate, setFxRate] = useState(85);
   const [aumInr, setAumInr] = useState(Math.max(5_000_000, Math.round(portfolioValueUsd * 85)));
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('https://api.frankfurter.app/latest?from=USD&to=INR')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { rates?: { INR?: number } } | null) => {
+        const live = data?.rates?.INR;
+        if (!cancelled && typeof live === 'number' && Number.isFinite(live) && live > 0) {
+          const rounded = Number(live.toFixed(2));
+          setFxRate(rounded);
+          setAumInr(Math.max(5_000_000, Math.round(portfolioValueUsd * rounded)));
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [portfolioValueUsd]);
   const [grossReturnPct, setGrossReturnPct] = useState(18);
   const [managementFeePct, setManagementFeePct] = useState(1.5);
   const [hurdleRatePct, setHurdleRatePct] = useState(10);

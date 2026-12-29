@@ -346,7 +346,7 @@ export function RiskCenter() {
                 setEditingLimitKey(null);
               }
             }}
-            className="w-24 rounded border border-emerald-900/50 bg-white dark:border-emerald-500/50 dark:bg-zinc-900 px-1.5 py-0.5 font-mono text-xs text-ink outline-none"
+            className="w-24 rounded border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-1.5 py-0.5 font-mono text-xs text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
             autoFocus
           />
           <button
@@ -1311,7 +1311,7 @@ export function RiskCenter() {
                 onChange={(e) =>
                   setLimitsForm({ ...limitsForm, size_reduction_enabled: e.target.checked })
                 }
-                className="h-4 w-4 rounded border-ink/20 text-emerald-900 focus:ring-emerald-900 dark:text-emerald-400 dark:focus:ring-emerald-400"
+                className="h-4 w-4 rounded border-ink/20 accent-emerald-900 dark:accent-emerald-700 text-emerald-900 focus:ring-emerald-900/20 dark:text-emerald-400 dark:focus:ring-emerald-400/20"
               />
               <label htmlFor={reductionToggleId} className="text-xs font-medium text-ink">
                 Enable Automatic Size Reduction (if an order exceeds position size or leverage, downscale it to max permissible size instead of full rejection)
@@ -1389,7 +1389,7 @@ export function RiskCenter() {
               onChange={(e) => setAuditSearch(e.target.value)}
               placeholder="Search symbol or reason..."
               aria-label="Search audit trail"
-              className="w-full sm:w-56 rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-zinc-900 px-3 py-1.5 text-xs text-ink outline-none focus:border-emerald-900 dark:focus:border-emerald-400"
+              className="w-full sm:w-56 rounded-lg border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel px-3 py-1.5 text-xs text-ink focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
             />
             {(['all', 'approved', 'reduced', 'rejected'] as const).map((v) => (
               <button

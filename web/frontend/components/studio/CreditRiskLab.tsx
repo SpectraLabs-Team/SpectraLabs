@@ -221,7 +221,10 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
   }, [confidence, horizonYears, runAnalysis]);
 
   useEffect(() => {
-    void loadSampleBook();
+    const id = window.setTimeout(() => {
+      void loadSampleBook();
+    }, 0);
+    return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

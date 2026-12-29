@@ -75,6 +75,7 @@ function MetricTooltip({ metric }: { metric: MetricId }) {
     </span>
   );
 }
+import { CreditMigrationSection } from './risk/CreditMigrationSection';
 import {
   DataOriginBanner,
   EmptyUnavailableState,
@@ -961,109 +962,11 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
 
           {/* Section 3: Rating Migration & Transition Matrix (inside Stress & Migration) */}
           {section === 'stress' && (
-            <div className="space-y-5">
-              <div className="grid gap-4 sm:grid-cols-4">
-                <RiskKpiCard
-                  label={`Expected Upgrades (${analysis.migration.horizon_years}Y)`}
-                  value={fmtPct(analysis.migration.expected_upgrade_share, 2)}
-                  tone="profit"
-                  badge="model"
-                />
-                <RiskKpiCard
-                  label={`Expected Stable (${analysis.migration.horizon_years}Y)`}
-                  value={fmtPct(analysis.migration.expected_stable_share, 2)}
-                  badge="model"
-                />
-                <RiskKpiCard
-                  label={`Expected Downgrades (${analysis.migration.horizon_years}Y)`}
-                  value={fmtPct(analysis.migration.expected_downgrade_share, 2)}
-                  tone="warning"
-                  badge="model"
-                />
-                <RiskKpiCard
-                  label={`Projected Migration Default (${analysis.migration.horizon_years}Y)`}
-                  value={fmtPct(analysis.migration.expected_default_share, 3)}
-                  tone="danger"
-                  badge="model"
-                />
-              </div>
-
-              <div className="grid gap-5 lg:grid-cols-2">
-                <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
-                  <h3 className="text-sm font-semibold text-ink">
-                    Current vs {analysis.migration.horizon_years}-Year Projected Rated EAD ($M)
-                  </h3>
-                  <p className="text-[11px] text-ink/55">Markov chain projection T^{analysis.migration.horizon_years}</p>
-                  <div className="mt-4 h-72 w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={migrationChartData}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                        <XAxis dataKey="rating" stroke="#94a3b8" fontSize={11} />
-                        <YAxis stroke="#94a3b8" fontSize={11} unit="M" />
-                        <Tooltip
-                          contentStyle={{ backgroundColor: '#0b0f19', borderColor: 'rgba(255,255,255,0.12)', fontSize: 12 }}
-                        />
-                        <Legend wrapperStyle={{ fontSize: 11 }} />
-                        <Bar dataKey="currentM" name="Current EAD ($M)" fill="#38bdf8" radius={[4, 4, 0, 0]} />
-                        <Bar dataKey="projectedM" name={`${analysis.migration.horizon_years}Y Projected EAD ($M)`} fill="#a855f7" radius={[4, 4, 0, 0]} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-
-                <div className="overflow-x-auto rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-semibold text-ink">
-                      <div className="flex items-center gap-1.5">
-                        <span>{analysis.migration.horizon_years}-Year Rating Transition Matrix (%)</span>
-                        <MetricTooltip metric="markov_rating_migration" />
-                      </div>
-                      <p className="mt-0.5 text-[11px] font-normal text-ink/55">
-                        Probability (%) a borrower in each row rating moves to each column rating. Diagonal = unchanged; right = downgrade/default.
-                      </p>
-                    </h3>
-                    <span className="font-mono text-[10px] text-ink/50">{analysis.migration.matrix_source}</span>
-                  </div>
-                  <table className="mt-3 w-full border-collapse text-right font-mono text-[11px]">
-                    <thead>
-                      <tr className="border-b border-ink/10 text-ink/55">
-                        <th className="py-1.5 text-left">From \ To</th>
-                        {analysis.migration.ratings.map((r) => (
-                          <th key={r} className="px-1.5 py-1.5">{r}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {analysis.migration.transition_matrix.map((row, i) => (
-                        <tr key={analysis.migration.ratings[i]} className="border-b border-ink/[0.05]">
-                          <td className="py-1.5 text-left font-semibold text-ink">
-                            {analysis.migration.ratings[i]}
-                          </td>
-                          {row.map((prob, j) => {
-                            const pct = prob * 100;
-                            const isDiag = i === j;
-                            const isDefault = j === 7 && prob > 0.01;
-                            return (
-                              <td
-                                key={j}
-                                className={cn(
-                                  'px-1.5 py-1.5',
-                                  isDiag && 'bg-accent/15 font-semibold text-ink',
-                                  isDefault && !isDiag && 'bg-rose-500/15 text-rose-700 dark:text-rose-300',
-                                  !isDiag && !isDefault && 'text-ink/65',
-                                )}
-                              >
-                                {pct.toFixed(2)}
-                              </td>
-                            );
-                          })}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
+            <CreditMigrationSection
+              migration={analysis.migration}
+              migrationChartData={migrationChartData}
+              tooltipNode={<MetricTooltip metric="markov_rating_migration" />}
+            />
           )}
 
           {/* Section 4: Stress Testing */}

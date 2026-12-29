@@ -669,6 +669,39 @@ pub(crate) async fn add_run_note(
     }
 }
 
+pub(crate) async fn list_experiment_notes(
+    State(st): State<AppState>,
+    Extension(identity): Extension<Identity>,
+    Path(id): Path<String>,
+) -> Response {
+    let registry = match registry(&st, &identity) {
+        Ok(value) => value,
+        Err(response) => return response,
+    };
+    match registry.experiment(&id).await {
+        Ok(Some(_)) => {}
+        Ok(None) => return error_response(404, "Experiment not found."),
+        Err(error) => return fail(&error),
+    }
+    match registry.experiment_notes_detail(&id).await {
+        Ok(rows) => {
+            let items: Vec<_> = rows
+                .into_iter()
+                .map(|(note_id, body, author_email, created_at)| {
+                    json!({
+                        "id": note_id,
+                        "body": body,
+                        "author_email": author_email,
+                        "created_at": created_at,
+                    })
+                })
+                .collect();
+            json_response(200, json!({ "items": items }).to_string())
+        }
+        Err(error) => fail(&error),
+    }
+}
+
 pub(crate) async fn add_experiment_note(
     State(st): State<AppState>,
     Extension(identity): Extension<Identity>,

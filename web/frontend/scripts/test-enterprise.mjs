@@ -52,6 +52,8 @@ assert.ok(suite.includes('Regulatory Reporting (Basel)'), 'EnterpriseSuite missi
 for (const rel of [
   'components/studio/EnterpriseSuite.tsx',
   'components/studio/enterprise/EnterpriseExecutionPanel.tsx',
+  'components/studio/enterprise/EnterpriseTreasuryPanel.tsx',
+  'components/studio/enterprise/EnterpriseRegulatoryPanel.tsx',
 ]) {
   const src = read(rel);
   assert.equal(src.includes('btn-primary'), false, `${rel} must not use legacy btn-primary`);

@@ -679,7 +679,7 @@ export function RiskLab() {
                   Marginal risk contribution per position (Euler allocation property: sum of component CVaR equals portfolio CVaR)
                 </p>
               </div>
-              <Badge tone="accent">{results.var.dependence_model ?? 'GBM aggregate'}</Badge>
+              <span className="rounded-full bg-emerald-900 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-white dark:bg-emerald-700">{results.var.dependence_model ?? 'GBM aggregate'}</span>
             </div>
             <div className="mt-4 overflow-x-auto">
               <table className="w-full text-left font-mono text-[11.5px]">

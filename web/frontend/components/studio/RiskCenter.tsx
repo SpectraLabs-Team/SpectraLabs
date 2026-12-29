@@ -959,8 +959,8 @@ export function RiskCenter() {
                       <tr key={p.symbol} className="hover:bg-ink/[0.02]">
                         <td className="px-3 py-2 font-bold text-ink">{p.symbol}</td>
                         <td className="px-3 py-2 text-ink">{p.qty.toFixed(4)}</td>
-                        <td className="px-3 py-2 text-ink">${p.price.toFixed(2)}</td>
-                        <td className="px-3 py-2 text-ink font-semibold">${(p.qty * p.price).toFixed(2)}</td>
+                        <td className="px-3 py-2 text-ink">${p.price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                        <td className="px-3 py-2 text-ink font-semibold">${(p.qty * p.price).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                         <td className="px-3 py-2 whitespace-nowrap text-ink/60 font-sans">{new Date(p.updated_at).toLocaleString()}</td>
                       </tr>
                     ))}
@@ -1468,7 +1468,7 @@ export function RiskCenter() {
                       <td className="px-3 py-2.5 text-ink">{log.requested_qty}</td>
                       <td className="px-3 py-2.5 text-ink">{log.approved_qty}</td>
                       <td className="px-3 py-2.5 text-ink">
-                        {log.price == null ? '—' : `$${log.price.toFixed(2)}`}
+                        {log.price == null ? '—' : `$${log.price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                       </td>
                       <td className="px-3 py-2.5">
                         <span

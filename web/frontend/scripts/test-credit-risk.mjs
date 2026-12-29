@@ -34,7 +34,7 @@ for (const term of [
   'Lifetime ECL',
   'Unexpected Loss',
   'Borrower HHI',
-  'Rating Migration Matrix',
+  'Rating Migration & Transition Matrix',
   'Stress Testing',
   'Methodology & Assumptions',
   'DataOriginBanner',

@@ -222,7 +222,10 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
   }, [confidence, horizonYears, runAnalysis]);
 
   useEffect(() => {
-    void loadSampleBook();
+    const id = window.setTimeout(() => {
+      void loadSampleBook();
+    }, 0);
+    return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -385,7 +388,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
             <button
               type="button"
               onClick={() => setShowAddForm((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-ink/[0.04] px-3 py-1.5 text-xs font-medium text-ink transition hover:border-accent/40"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-ink/[0.04] px-3 py-1.5 text-xs font-medium text-ink transition hover:border-emerald-900/40 dark:hover:border-emerald-400/40"
             >
               <Plus className="h-3.5 w-3.5" />
               Add Facility
@@ -607,7 +610,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
       {showAddForm && (
         <form
           onSubmit={handleAddFacility}
-          className="grid gap-3 rounded-2xl border border-accent/30 bg-accent/[0.04] p-4 sm:grid-cols-3 lg:grid-cols-5"
+          className="grid gap-3 rounded-2xl border border-emerald-900/25 bg-emerald-50/50 dark:border-emerald-400/25 dark:bg-emerald-950/20 p-4 sm:grid-cols-3 lg:grid-cols-5"
         >
           <input
             required
@@ -689,7 +692,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
           />
           <button
             type="submit"
-            className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-onaccent shadow-glow transition hover:opacity-90"
+            className="rounded-lg bg-emerald-900 px-3 py-1.5 text-xs font-semibold text-white dark:bg-emerald-700 transition hover:opacity-90"
           >
             Add & Recalculate
           </button>
@@ -929,7 +932,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                   <div key={panel.title} className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <Icon className="h-4 w-4 text-accent" />
+                        <Icon className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
                         <h3 className="text-sm font-semibold text-ink">{panel.title}</h3>
                       </div>
                       <span className="rounded bg-ink/[0.06] px-2 py-0.5 font-mono text-[10px] text-ink/75">
@@ -983,7 +986,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
                   <button
                     type="button"
                     onClick={handleRunCustomStress}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-onaccent shadow-glow"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-900 px-3 py-1.5 text-xs font-semibold text-white dark:bg-emerald-700"
                   >
                     <Flame className="h-3.5 w-3.5" />
                     Run Custom Shock

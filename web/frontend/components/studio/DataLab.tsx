@@ -78,7 +78,7 @@ export function DataLab() {
   }, [canEdit, loadingSamples, missingSamples, success, toastError, load]);
 
   useEffect(() => {
-    load();
+    void Promise.resolve().then(() => load());
     fetch('/api/auth/session', { credentials: 'same-origin' })
       .then((r) => r.json())
       .then((s: { workspace?: { role?: string } | null }) => setCanEdit(s.workspace?.role === 'owner' || s.workspace?.role === 'editor'))

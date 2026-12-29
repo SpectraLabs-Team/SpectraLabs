@@ -89,16 +89,21 @@ export function DatasetDetail({ datasetId, canEdit, onBacktest, onChanged, onDel
   }, [datasetId]);
 
   useEffect(() => {
-    setDetail(null);
-    setVersionId(null);
-    load();
+    void Promise.resolve().then(() => {
+      setDetail(null);
+      setVersionId(null);
+      load();
+    });
   }, [load]);
 
   useEffect(() => {
     if (!versionId) return;
     let live = true;
-    setVersion(null);
-    setRuns(null);
+    void Promise.resolve().then(() => {
+      if (!live) return;
+      setVersion(null);
+      setRuns(null);
+    });
     Promise.all([getVersion(versionId), getVersionRuns(versionId)])
       .then(([v, r]) => {
         if (!live) return;

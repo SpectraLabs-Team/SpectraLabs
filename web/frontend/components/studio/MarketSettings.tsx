@@ -48,7 +48,7 @@ function useAlpacaProbe() {
     }
   };
   useEffect(() => {
-    run();
+    void Promise.resolve().then(() => run());
   }, []);
   return { probe, run };
 }
@@ -62,8 +62,10 @@ export function MarketSettings() {
   const [limit, setLimit] = useState(String(paper.leverageLimit));
   const [paperNotice, setPaperNotice] = useState<string>('');
   useEffect(() => {
-    setCapital(String(paper.startingCapital));
-    setLimit(String(paper.leverageLimit));
+    void Promise.resolve().then(() => {
+      setCapital(String(paper.startingCapital));
+      setLimit(String(paper.leverageLimit));
+    });
   }, [paper]);
 
   const capitalN = Number(capital);

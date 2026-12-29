@@ -47,7 +47,7 @@ export function WorkspaceMembers() {
   }, [call]);
 
   useEffect(() => {
-    load();
+    void Promise.resolve().then(() => load());
   }, [load]);
 
   const run = async (key: string, fn: () => Promise<string | void>) => {

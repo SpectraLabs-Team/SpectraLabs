@@ -55,7 +55,7 @@ export function BrokerKeys() {
   }, []);
 
   useEffect(() => {
-    load();
+    void Promise.resolve().then(() => load());
   }, [load]);
 
   const close = () => {

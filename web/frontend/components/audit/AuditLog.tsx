@@ -217,7 +217,7 @@ export function AuditLog({ endpoint, admin = false }: { endpoint: string; admin?
               <tr key={e.seq} className="align-top">
                 <td className="whitespace-nowrap py-2 pr-3 font-mono text-[11px] text-ink/50">{time(e.occurredAt)}</td>
                 <td className="py-2 pr-3">
-                  <span className="font-mono text-[11.5px] text-accent">{e.action}</span>
+                  <span className="font-mono text-[11.5px] text-emerald-900 dark:text-emerald-400">{e.action}</span>
                   {e.outcome !== 'success' && <span className={cn('ml-1.5 rounded px-1.5 py-px text-[10px] font-semibold', OUTCOME_STYLE[e.outcome])}>{e.outcome}</span>}
                 </td>
                 <td className="max-w-[200px] truncate py-2 pr-3 text-ink/80" title={e.actorEmail ?? ''}>

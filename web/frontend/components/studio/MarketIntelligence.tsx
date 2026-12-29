@@ -2,20 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Activity,
-  AlertTriangle,
-  ArrowUpRight,
-  BarChart3,
   Building2,
-  Calendar,
   ExternalLink,
   Flame,
   Newspaper,
   RefreshCw,
   Search,
   Server,
-  TrendingDown,
-  TrendingUp,
 } from 'lucide-react';
 import {
   fetchCompanyIntelligence,
@@ -30,26 +23,14 @@ import {
   type SentimentLabel,
   type StockInNewsRow,
 } from '@/lib/intelligence';
-import { cn, formatCurrency } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import { CorporateEventsSection } from './data/CorporateEventsSection';
 import { ProvidersStatusSection } from './data/ProvidersStatusSection';
+import { PulseSidebar } from './data/PulseSidebar';
+import { CompanyIntelligenceSection } from './data/CompanyIntelligenceSection';
 import type { StudioTab } from './StudioShell';
 
 type IntelArea = 'pulse' | 'company' | 'providers';
-
-const CATEGORIES = [
-  'All',
-  'Equities',
-  'Earnings',
-  'Macroeconomics',
-  'Central Bank Decisions',
-  'Mergers and Acquisitions',
-  'Corporate Announcements',
-  'Regulation and Policy',
-  'Commodities and Currencies',
-];
-
-const QUICK_TICKERS = ['AAPL', 'NVDA', 'MSFT', 'GOOGL', 'RELIANCE.NS', 'TCS.NS', 'HDFCBANK.NS'];
 
 function SentimentBadge({ label, confidence }: { label: SentimentLabel; confidence?: number }) {
   const cls =
@@ -72,11 +53,10 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
 
   // Trending News state
   const [market, setMarket] = useState<'all' | 'us' | 'india' | 'global'>('all');
-  const [category, setCategory] = useState('All');
+  const [category] = useState('All');
   const [sentimentFilter, setSentimentFilter] = useState<'all' | 'positive' | 'neutral' | 'negative' | 'saved'>('all');
   const [page, setPage] = useState(1);
   const [companyPage, setCompanyPage] = useState(1);
-  const COMPANY_PAGE_SIZE = 10;
   const [autoRefresh, setAutoRefresh] = useState(false);
   const [topicFilter, setTopicFilter] = useState<'all' | 'earnings' | 'ai' | 'macro' | 'ma'>('all');
   const [briefCopied, setBriefCopied] = useState(false);
@@ -137,13 +117,11 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
     return () => window.removeEventListener('keydown', onKey);
   }, [area, articles, activeArticleIdx, page]);
   const [retrievedAt, setRetrievedAt] = useState<string | null>(null);
-  const [dedupedRemoved, setDedupedRemoved] = useState(0);
 
   // Stocks in News state
-  const [stockSort, setStockSort] = useState<'mentions' | 'positive' | 'negative'>('mentions');
+  const [stockSort] = useState<'mentions' | 'positive' | 'negative'>('mentions');
   const [showAllMovers, setShowAllMovers] = useState(false);
   const [stocks, setStocks] = useState<StockInNewsRow[]>([]);
-  const [stocksDisclaimer, setStocksDisclaimer] = useState('');
 
   // Company News & Impact state
   const [companySymbol, setCompanySymbol] = useState('AAPL');
@@ -205,7 +183,6 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
         );
       }
       setRetrievedAt(res.retrieved_at);
-      setDedupedRemoved(res.deduped_removed);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load trending financial news.');
     } finally {
@@ -219,7 +196,6 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
     try {
       const res = await fetchStocksInNews({ market, sort: stockSort });
       setStocks(res.stocks);
-      setStocksDisclaimer(res.disclaimer);
       setRetrievedAt(res.retrieved_at);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load Stocks in News.');
@@ -783,590 +759,63 @@ export function MarketIntelligence({ onNavigateTab }: { onNavigateTab?: (tab: St
           </div>
 
           {/* Right Sidebar: Sentiment Distribution + Top Mentioned Movers */}
-          <aside className="space-y-4 lg:sticky lg:top-4 lg:col-span-4 lg:self-start">
-            <div className="rounded-xl border border-[#DDE5DF] bg-white dark:bg-zinc-900 p-4 shadow-sm">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-ink/70">Market Sentiment</h3>
-                <div className="flex items-center gap-2">
-                  {sentimentStats.total > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const topMovers = stocks.slice(0, 3).map((s) => `${s.symbol} (${s.mentions})`).join(', ') || 'None';
-                        const topHeadlines = articles.slice(0, 5).map((a) => `- [${a.title}](${a.url}) (${a.source})`).join('\n');
-                        const trendPct = `${sentimentSparkline.latestScore > 0 ? '+' : ''}${Math.round(sentimentSparkline.latestScore * 100)}%`;
-                        const md = `## Market Intelligence Brief\n- **Sentiment**: +${sentimentStats.positive} Pos / ${sentimentStats.neutral} Neu / -${sentimentStats.negative} Neg (${sentimentStats.total} articles)\n- **7-Day Trend**: ${trendPct}\n- **Top Movers**: ${topMovers}\n\n### Top Headlines\n${topHeadlines}`;
-                        void navigator.clipboard?.writeText(md);
-                        setBriefCopied(true);
-                        setTimeout(() => setBriefCopied(false), 2000);
-                      }}
-                      className="rounded border border-ink/15 px-1.5 py-0.5 text-[10px] font-medium text-ink/70 transition hover:bg-ink/[0.04] hover:text-ink"
-                    >
-                      {briefCopied ? '✓ Copied' : 'Copy Brief'}
-                    </button>
-                  )}
-                  <span className="font-mono text-[11px] text-ink/65">{sentimentStats.total} articles</span>
-                </div>
-              </div>
-              {sentimentStats.total > 0 ? (
-                <>
-                  <p className="mt-2 text-xs text-ink/75">
-                    {sentimentStats.positive > sentimentStats.negative
-                      ? `Bullish tilt · ${Math.round((sentimentStats.positive / sentimentStats.total) * 100)}% positive`
-                      : sentimentStats.negative > sentimentStats.positive
-                        ? `Bearish tilt · ${Math.round((sentimentStats.negative / sentimentStats.total) * 100)}% negative`
-                        : `Balanced / Neutral · ${Math.round((sentimentStats.neutral / sentimentStats.total) * 100)}% neutral`}
-                    <span className="ml-1.5 text-[11px] text-ink/55">
-                      (
-                      {sentimentStats.total >= 30 && Math.abs(sentimentStats.positive - sentimentStats.negative) / sentimentStats.total >= 0.2
-                        ? 'Strong signal'
-                        : sentimentStats.total >= 10
-                          ? 'Moderate signal'
-                          : 'Low signal'}
-                      )
-                    </span>
-                  </p>
-                  <div className="mt-2.5 flex h-2.5 w-full overflow-hidden rounded-full bg-ink/10">
-                    <div
-                      className="bg-emerald-500 transition-all"
-                      style={{ width: `${(sentimentStats.positive / sentimentStats.total) * 100}%` }}
-                      title={`Positive: ${sentimentStats.positive}`}
-                    />
-                    <div
-                      className="bg-ink/30 transition-all"
-                      style={{ width: `${(sentimentStats.neutral / sentimentStats.total) * 100}%` }}
-                      title={`Neutral: ${sentimentStats.neutral}`}
-                    />
-                    <div
-                      className="bg-rose-500 transition-all"
-                      style={{ width: `${(sentimentStats.negative / sentimentStats.total) * 100}%` }}
-                      title={`Negative: ${sentimentStats.negative}`}
-                    />
-                  </div>
-                  <div className="mt-2.5 flex items-center justify-between font-mono text-[11px]">
-                    <span className="text-emerald-700 dark:text-emerald-400">+{sentimentStats.positive} Pos</span>
-                    <span className="text-ink/70">{sentimentStats.neutral} Neu</span>
-                    <span className="text-rose-700 dark:text-rose-400">-{sentimentStats.negative} Neg</span>
-                  </div>
-                  {sentimentSparkline.hasData && (
-                    <div className="mt-3 border-t border-ink/10 pt-2.5">
-                      <div className="flex items-center justify-between text-[11px] text-ink/60">
-                        <span>7-Day Sentiment Trend</span>
-                        <span className="font-mono">
-                          {sentimentSparkline.latestScore > 0
-                            ? `+${Math.round(sentimentSparkline.latestScore * 100)}%`
-                            : `${Math.round(sentimentSparkline.latestScore * 100)}%`}
-                        </span>
-                      </div>
-                      <svg
-                        viewBox="0 0 120 32"
-                        className="mt-1.5 h-8 w-full overflow-visible"
-                        role="img"
-                        aria-label="7-day sentiment sparkline"
-                      >
-                        <line
-                          x1="0"
-                          y1="16"
-                          x2="120"
-                          y2="16"
-                          stroke="currentColor"
-                          strokeOpacity="0.15"
-                          strokeDasharray="2 2"
-                        />
-                        <polyline
-                          fill="none"
-                          stroke={sentimentSparkline.latestScore >= 0 ? '#059669' : '#e11d48'}
-                          strokeWidth="1.75"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          points={sentimentSparkline.polyline}
-                        />
-                        {sentimentSparkline.points.map((pt) =>
-                          pt.total > 0 ? (
-                            <circle
-                              key={pt.key}
-                              cx={pt.x}
-                              cy={pt.y}
-                              r="2.2"
-                              fill={pt.score > 0 ? '#059669' : pt.score < 0 ? '#e11d48' : '#6b7280'}
-                            >
-                              <title>{`${pt.key}: ${pt.total} articles (net ${Math.round(pt.score * 100)}%)`}</title>
-                            </circle>
-                          ) : null,
-                        )}
-                      </svg>
-                    </div>
-                  )}
-                </>
-              ) : (
-                <p className="mt-2 text-xs text-ink/65">No articles loaded yet.</p>
-              )}
-            </div>
-
-            <div className="rounded-xl border border-[#DDE5DF] bg-white dark:bg-zinc-900 p-4 shadow-sm">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-ink/70">Top Mentioned Movers</h3>
-                <span className="font-mono text-[11px] text-ink/65">{stocks.length} tickers</span>
-              </div>
-              {stocks.length === 0 ? (
-                <p className="mt-2 text-xs text-ink/65">No ticker mentions yet.</p>
-              ) : (
-                <div className="mt-3 space-y-2">
-                  {(showAllMovers ? stocks : stocks.slice(0, 8)).map((row) => (
-                    <div
-                      key={row.symbol}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => drillToCompany(row.symbol)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          drillToCompany(row.symbol);
-                        }
-                      }}
-                      className="flex w-full cursor-pointer items-center justify-between rounded-lg border border-ink/10 px-2.5 py-2 text-left text-xs transition hover:border-emerald-500/40 hover:bg-ink/[0.03]"
-                    >
-                      <div className="min-w-0">
-                        <div className="font-mono font-semibold text-ink">{row.symbol}</div>
-                        <div className="truncate text-[11px] text-ink/65">{row.company_name}</div>
-                      </div>
-                      <div className="flex items-center gap-2 text-right font-mono text-[11px]">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setWatchedSymbols((prev) => {
-                              const next = prev.includes(row.symbol) ? prev.filter((s) => s !== row.symbol) : [...prev, row.symbol];
-                              try { window.localStorage.setItem('mathvest_intel_watched', JSON.stringify(next)); window.dispatchEvent(new CustomEvent('mathvest:watchlist-updated', { detail: { symbol: row.symbol } })); } catch {}
-                              return next;
-                            });
-                          }}
-                          className={cn(
-                            'rounded border px-1.5 py-0.5 text-[10px] font-medium transition',
-                            watchedSymbols.includes(row.symbol)
-                              ? 'bg-ink text-canvas'
-                              : 'border-ink/15 text-ink/65 hover:border-ink/30 hover:text-ink',
-                          )}
-                        >
-                          {watchedSymbols.includes(row.symbol) ? '✓ Watching' : '+ Watch'}
-                        </button>
-                        <div>
-                          <div className="text-ink/80">{row.mentions} {row.mentions === 1 ? 'mention' : 'mentions'}</div>
-                          {row.change_pct != null && (
-                            <div className={row.change_pct >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}>
-                              {row.change_pct >= 0 ? '+' : ''}{row.change_pct.toFixed(2)}%
-                            </div>
-                          )}
-                        </div>
-                        <span className="text-ink/35">→</span>
-                      </div>
-                    </div>
-                  ))}
-                  {stocks.length > 8 && (
-                    <button
-                      type="button"
-                      onClick={() => setShowAllMovers((prev) => !prev)}
-                      className="mt-1 w-full rounded-lg border border-ink/15 py-1.5 text-center text-[11px] font-medium text-ink/70 transition hover:bg-ink/[0.04] hover:text-ink"
-                    >
-                      {showAllMovers ? 'Show top 8' : `Show all (${stocks.length})`}
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-          </aside>
-        </div>
-      )}
-
-      {/* 2. STOCKS IN NEWS */}
-      {false && (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-zinc-900 p-3 text-xs">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(['all', 'us', 'india'] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setMarket(m)}
-                  className={cn(
-                    'whitespace-nowrap rounded-lg px-2.5 py-1 capitalize transition',
-                    market === m ? 'bg-ink font-semibold text-canvas' : 'text-ink/60 hover:text-ink',
-                  )}
-                >
-                  {m === 'all' ? 'All Markets' : m === 'us' ? 'US' : 'India (NSE/BSE)'}
-                </button>
-              ))}
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="text-ink/70">Rank by:</span>
-              {([
-                { id: 'mentions', label: 'Most Mentioned' },
-                { id: 'positive', label: 'Most Positive' },
-                { id: 'negative', label: 'Most Negative' },
-              ] as const).map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => setStockSort(s.id)}
-                  className={cn(
-                    'rounded-lg px-2.5 py-1 transition',
-                    stockSort === s.id ? 'bg-ink/10 font-semibold text-ink' : 'text-ink/60 hover:text-ink',
-                  )}
-                >
-                  {s.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {stocksDisclaimer && (
-            <div className="flex items-center gap-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.07] px-3.5 py-2 text-[11px] text-amber-900 dark:text-amber-200">
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
-              <span>{stocksDisclaimer}</span>
-            </div>
-          )}
-
-          <div className="overflow-x-auto rounded-2xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-zinc-900">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-zinc-900 font-mono text-[10.5px] uppercase tracking-wider text-ink/70">
-                <tr>
-                  <th className="px-4 py-3">Company / Ticker</th>
-                  <th className="px-4 py-3">Exchange</th>
-                  <th className="px-4 py-3 text-right">Mentions</th>
-                  <th className="px-4 py-3 text-right">Articles</th>
-                  <th className="px-4 py-3">Sentiment Split (+ / ~ / -)</th>
-                  <th className="px-4 py-3 text-right">Price</th>
-                  <th className="px-4 py-3 text-right">Day Change</th>
-                  <th className="px-4 py-3 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-ink/[0.06]">
-                {stocks.map((row) => (
-                  <tr key={row.symbol} className="hover:bg-ink/[0.02]">
-                    <td className="px-4 py-3">
-                      <div className="font-semibold text-ink">{row.company_name}</div>
-                      <div className="font-mono text-[10.5px] text-emerald-900 dark:text-emerald-400">{row.symbol}</div>
-                    </td>
-                    <td className="px-4 py-3 font-mono text-[11px] text-ink/70">{row.exchange}</td>
-                    <td className="px-4 py-3 text-right font-mono font-semibold text-ink">{row.mentions}</td>
-                    <td className="px-4 py-3 text-right font-mono text-ink/75">{row.distinct_articles}</td>
-                    <td className="px-4 py-3 font-mono text-[11px]">
-                      <span className="text-emerald-700 dark:text-emerald-400">+{row.positive_count}</span>
-                      {' / '}
-                      <span className="text-ink/60">{row.neutral_count}</span>
-                      {' / '}
-                      <span className="text-rose-700 dark:text-rose-400">-{row.negative_count}</span>
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono text-ink">
-                      {row.price !== null
-                        ? row.currency === 'INR'
-                          ? `₹${row.price.toLocaleString('en-IN')}`
-                          : formatCurrency(row.price)
-                        : '—'}
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono">
-                      {row.change_pct !== null ? (
-                        <span className={row.change_pct >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}>
-                          {row.change_pct >= 0 ? '+' : ''}{row.change_pct.toFixed(2)}%
-                        </span>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => drillToCompany(row.symbol)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-ink/15 px-2.5 py-1 text-[11px] text-ink hover:border-emerald-500/40 hover:text-emerald-900 dark:text-emerald-400"
-                      >
-                        Analyze <ArrowUpRight className="h-3 w-3" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <PulseSidebar
+            articles={articles}
+            stocks={stocks}
+            sentimentStats={sentimentStats}
+            sentimentSparkline={sentimentSparkline}
+            briefCopied={briefCopied}
+            onCopyBrief={() => {
+              const topMovers = stocks.slice(0, 3).map((s) => `${s.symbol} (${s.mentions})`).join(', ') || 'None';
+              const topHeadlines = articles.slice(0, 5).map((a) => `- [${a.title}](${a.url}) (${a.source})`).join('\n');
+              const trendPct = `${sentimentSparkline.latestScore > 0 ? '+' : ''}${Math.round(sentimentSparkline.latestScore * 100)}%`;
+              const md = `## Market Intelligence Brief\n- **Sentiment**: +${sentimentStats.positive} Pos / ${sentimentStats.neutral} Neu / -${sentimentStats.negative} Neg (${sentimentStats.total} articles)\n- **7-Day Trend**: ${trendPct}\n- **Top Movers**: ${topMovers}\n\n### Top Headlines\n${topHeadlines}`;
+              void navigator.clipboard?.writeText(md);
+              setBriefCopied(true);
+              setTimeout(() => setBriefCopied(false), 2000);
+            }}
+            showAllMovers={showAllMovers}
+            onToggleShowAllMovers={() => setShowAllMovers((prev) => !prev)}
+            watchedSymbols={watchedSymbols}
+            onToggleWatch={(symbol) => {
+              setWatchedSymbols((prev) => {
+                const next = prev.includes(symbol) ? prev.filter((s) => s !== symbol) : [...prev, symbol];
+                try {
+                  window.localStorage.setItem('mathvest_intel_watched', JSON.stringify(next));
+                  window.dispatchEvent(new CustomEvent('mathvest:watchlist-updated', { detail: { symbol } }));
+                } catch {}
+                return next;
+              });
+            }}
+            onDrillToCompany={drillToCompany}
+          />
         </div>
       )}
 
       {/* 3. COMPANY NEWS & MARKET MOVEMENT CORRELATION */}
       {area === 'company' && (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-zinc-900 p-3 text-xs">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {QUICK_TICKERS.map((sym) => (
-                <button
-                  key={sym}
-                  type="button"
-                  onClick={() => {
-                    setCompanySymbol(sym);
-                    setCompanyInput(sym);
-                    setSearchResults([]);
-                    setEvents([]);
-                  }}
-                  className={cn(
-                    'rounded-lg border px-2.5 py-1 font-mono text-[11px] transition',
-                    companySymbol === sym
-                      ? 'border-accent bg-emerald-100 dark:bg-emerald-500/20 text-emerald-950 dark:text-emerald-300'
-                      : 'border-ink/10 text-ink/65 hover:text-ink',
-                  )}
-                >
-                  {sym}
-                </button>
-              ))}
-            </div>
-            <div className="flex items-center gap-2">
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const next = companyInput.trim().toUpperCase();
-                  if (next) {
-                    setCompanySearchResults([]);
-                    drillToCompany(next);
-                  }
-                }}
-                className="relative flex items-center gap-2"
-              >
-                <div className="relative">
-                  <input
-                    value={companyInput}
-                    onChange={(e) => setCompanyInput(e.target.value.toUpperCase())}
-                    placeholder="Ticker (e.g. AAPL, TCS.NS)"
-                    className="w-52 rounded-lg border border-[#DDE5DF] bg-white px-3 py-1.5 dark:border-ink/15 dark:bg-zinc-900 font-mono text-xs text-ink"
-                  />
-                  {companySearchResults.length > 0 && (
-                    <div className="absolute left-0 top-full z-20 mt-1 w-72 rounded-xl border border-[#DDE5DF] bg-white p-1 shadow-lg dark:border-ink/15 dark:bg-zinc-900">
-                      {companySearchResults.map((m) => (
-                        <button
-                          key={m.symbol}
-                          type="button"
-                          onClick={() => {
-                            setCompanySearchResults([]);
-                            drillToCompany(m.symbol);
-                          }}
-                          className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition hover:bg-ink/[0.05]"
-                        >
-                          <span className="font-mono font-semibold text-emerald-900 dark:text-emerald-400">{m.symbol}</span>
-                          <span className="truncate text-[11px] text-ink/70">{m.name ?? m.symbol}</span>
-                          {m.exchange && <span className="shrink-0 rounded bg-ink/[0.06] px-1.5 py-0.5 font-mono text-[9px] text-ink/60">{m.exchange}</span>}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                <button type="submit" className="rounded-lg bg-ink px-3.5 py-1.5 text-xs font-medium text-canvas transition hover:opacity-90">
-                  Search
-                </button>
-              </form>
-              {onNavigateTab && (
-                <>
-                <button
-                  type="button"
-                  onClick={() => onNavigateTab('research')}
-                  className="rounded-lg border border-ink/15 px-3 py-1 text-xs text-ink hover:border-emerald-500/40"
-                >
-                  Open Company Research →
-                </button> </>
-              )}
-            </div>
-          </div>
-
-          {companyData && (
-            <div className="space-y-5">
-              <div className="grid gap-3 sm:grid-cols-4">
-                <div className="rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-zinc-900 p-4">
-                  <div className="text-[11px] text-ink/70">Company</div>
-                  <div className="mt-1 text-sm font-semibold text-ink">{companyData.company_name}</div>
-                  <div className="font-mono text-[11px] text-emerald-900 dark:text-emerald-400">{companyData.symbol} · {companyData.exchange}</div>
-                </div>
-                <div className="rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-zinc-900 p-4">
-                  <div className="flex items-center gap-1.5 text-[11px] text-ink/70"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />Market Snapshot · Yahoo Quote</div>
-                  <div className="mt-1 font-mono text-base font-semibold text-ink">
-                    {companyData.snapshot?.price !== null && companyData.snapshot?.price !== undefined
-                      ? companyData.snapshot.currency === 'INR'
-                        ? `₹${companyData.snapshot.price.toLocaleString('en-IN')}`
-                        : formatCurrency(companyData.snapshot.price)
-                      : 'Unavailable'}
-                  </div>
-                  {companyData.snapshot?.change_pct !== null && companyData.snapshot?.change_pct !== undefined && (
-                    <div className={cn('font-mono text-xs', companyData.snapshot.change_pct >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400')}>
-                      {companyData.snapshot.change_pct >= 0 ? '+' : ''}{companyData.snapshot.change_pct.toFixed(2)}%
-                    </div>
-                  )}
-                </div>
-                <div className="rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-zinc-900 p-4">
-                  <div className="text-[11px] text-ink/70">Sentiment Coverage</div>
-                  <div className="mt-1 font-mono text-sm font-semibold text-ink">
-                    <span className="text-emerald-700 dark:text-emerald-400">{companyData.sentiment_summary.positive} Pos</span>
-                    {' · '}
-                    <span className="text-ink/70">{companyData.sentiment_summary.neutral} Neu</span>
-                    {' · '}
-                    <span className="text-rose-700 dark:text-rose-400">{companyData.sentiment_summary.negative} Neg</span>
-                  </div>
-                  <div className="text-[11px] text-ink/70">{companyData.sentiment_summary.total} recent articles</div>
-                </div>
-                <div className="rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-zinc-900 p-4">
-                  <div className="text-[11px] text-ink/70">Co-Mentioned Peers</div>
-                  <div className="mt-1.5 flex flex-wrap gap-1">
-                    {companyData.related_companies.length === 0 ? (
-                      <span className="text-xs text-ink/65">None detected</span>
-                    ) : (
-                      companyData.related_companies.slice(0, 4).map((r) => {
-                        const peerArts = companyData.articles.filter((a) =>
-                          a.entities.some((e) => e.symbol === r.symbol),
-                        );
-                        const posCount = peerArts.filter((a) => a.sentiment.label === 'positive').length;
-                        const posPct = peerArts.length > 0 ? Math.round((posCount / peerArts.length) * 100) : null;
-                        return (
-                          <button
-                            key={r.symbol}
-                            type="button"
-                            onClick={() => {
-                              setCompanySymbol(r.symbol);
-                              setCompanyInput(r.symbol);
-                            }}
-                            className="rounded border border-ink/15 px-1.5 py-0.5 font-mono text-[10px] text-ink/75 hover:border-emerald-500/40"
-                          >
-                            {r.symbol} ({r.mentions})
-                            {posPct !== null && (
-                              <span className={posPct >= 50 ? 'ml-1 text-emerald-700 dark:text-emerald-400' : 'ml-1 text-ink/55'}>
-                                · {posPct}% Pos
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* News & Market Movement Correlation Window */}
-              <div className="rounded-2xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-zinc-900 p-5 space-y-3">
-                <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-                  <Activity className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
-                  Price &amp; Volume Window Around Recent News
-                </div>
-                <p className="text-[11px] text-ink/60">{companyData.correlation_disclaimer}</p>
-                {companyData.impact_windows.length === 0 ? (
-                  <div className="text-xs text-ink/70">No overlapping market window bars available for this symbol.</div>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
-                      <thead className="border-b border-ink/10 font-mono text-[10px] uppercase text-ink/70">
-                        <tr>
-                          <th className="py-2 pr-3">Headline</th>
-                          <th className="py-2 pr-3">Sentiment</th>
-                          <th className="py-2 pr-3 text-right">Prior Close</th>
-                          <th className="py-2 pr-3 text-right">Post Close</th>
-                          <th className="py-2 pr-3 text-right">Window Return</th>
-                          <th className="py-2 text-right">Volume Ratio</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-ink/[0.06]">
-                        {companyData.impact_windows.map((w) => (
-                          <tr key={w.article_id}>
-                            <td className="py-2.5 pr-3 max-w-md truncate text-ink">{w.title}</td>
-                            <td className="py-2.5 pr-3"><SentimentBadge label={w.sentiment} /></td>
-                            <td className="py-2.5 pr-3 text-right font-mono text-ink/75">{w.close_before ?? '—'}</td>
-                            <td className="py-2.5 pr-3 text-right font-mono text-ink/75">{w.close_after ?? '—'}</td>
-                            <td className="py-2.5 pr-3 text-right font-mono">
-                              {w.window_return_pct !== null ? (
-                                <span
-                                  className={cn(
-                                    'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-semibold',
-                                    w.window_return_pct >= 0
-                                      ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400'
-                                      : 'bg-rose-500/15 text-rose-700 dark:text-rose-400',
-                                  )}
-                                >
-                                  {w.window_return_pct >= 0 ? '▲ +' : '▼ '}{w.window_return_pct.toFixed(2)}%
-                                </span>
-                              ) : '—'}
-                              {w.window_return_pct !== null && w.sentiment !== 'neutral' && (
-                                <span
-                                  className={cn(
-                                    'ml-1.5 rounded px-1 py-0.5 text-[9.5px] font-medium',
-                                    (w.sentiment === 'positive' && w.window_return_pct >= 0) ||
-                                      (w.sentiment === 'negative' && w.window_return_pct < 0)
-                                      ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                                      : 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
-                                  )}
-                                >
-                                  {(w.sentiment === 'positive' && w.window_return_pct >= 0) ||
-                                  (w.sentiment === 'negative' && w.window_return_pct < 0)
-                                    ? 'Aligned'
-                                    : 'Divergent'}
-                                </span>
-                              )}
-                            </td>
-                            <td className="py-2.5 text-right font-mono text-ink/75">
-                              {w.volume_ratio !== null ? `${w.volume_ratio.toFixed(2)}x` : '—'}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
-
-              {/* Company Headlines */}
-              {companyData.articles.length === 0 && (
-                <div className="rounded-xl border border-dashed border-ink/15 p-6 text-center text-xs text-ink/70">
-                  No recent articles found for {companyData.symbol}.
-                </div>
-              )}
-              {companyData.articles.length > 0 && (
-              <div className="rounded-2xl border border-[#DDE5DF] bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-zinc-900">
-              <div className="grid gap-3 md:grid-cols-2">
-                {companyData.articles.slice((companyPage - 1) * COMPANY_PAGE_SIZE, companyPage * COMPANY_PAGE_SIZE).map((art) => (
-                  <div key={art.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200/80 bg-stone-100/90 p-4 text-xs transition hover:bg-stone-200/60 dark:border-ink/10 dark:bg-ink/[0.04]">
-                    <div className="space-y-1 flex-1 min-w-[240px]">
-                      <div className="flex items-center gap-2 text-[11px] text-ink/70">
-                        <span className="font-semibold text-emerald-900 dark:text-emerald-400">{art.source}</span>
-                        <span>· {new Date(art.published_at).toLocaleString('en-US')}</span>
-                        <SentimentBadge label={art.sentiment.label} confidence={art.sentiment.confidence} />
-                      </div>
-                      <div className="font-medium text-ink">{art.title}</div>
-                    </div>
-                    <a href={art.url} target="_blank" rel="noopener noreferrer" aria-label="Open article" className="shrink-0 rounded p-1 text-ink/50 transition hover:bg-ink/[0.06] hover:text-emerald-900 dark:hover:text-emerald-400">
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </a>
-                  </div>
-                ))}
-              </div>
-              </div>
-              )}
-              {companyData.articles.length > COMPANY_PAGE_SIZE && (
-                <div className="mt-3 flex items-center justify-between rounded-xl border border-[#DDE5DF] bg-white dark:bg-zinc-900 px-4 py-2 text-xs">
-                  <span className="font-mono text-ink/70">
-                    Page {companyPage} of {Math.ceil(companyData.articles.length / COMPANY_PAGE_SIZE)} · {companyData.articles.length} articles
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={companyPage <= 1}
-                      onClick={() => setCompanyPage((p) => Math.max(1, p - 1))}
-                      className="rounded-lg border border-ink/15 px-3 py-1 font-medium text-ink transition hover:bg-ink/[0.05] disabled:opacity-40"
-                    >
-                      Prev
-                    </button>
-                    <button
-                      type="button"
-                      disabled={companyPage >= Math.ceil(companyData.articles.length / COMPANY_PAGE_SIZE)}
-                      onClick={() => setCompanyPage((p) => Math.min(Math.ceil(companyData.articles.length / COMPANY_PAGE_SIZE), p + 1))}
-                      className="rounded-lg border border-ink/15 px-3 py-1 font-medium text-ink transition hover:bg-ink/[0.05] disabled:opacity-40"
-                    >
-                      Next
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+        <CompanyIntelligenceSection
+          companySymbol={companySymbol}
+          companyInput={companyInput}
+          companySearchResults={companySearchResults}
+          companyData={companyData}
+          companyPage={companyPage}
+          onCompanyInputChange={setCompanyInput}
+          onSelectQuickTicker={(sym) => {
+            setCompanySymbol(sym);
+            setCompanyInput(sym);
+            setSearchResults([]);
+            setEvents([]);
+          }}
+          onDrillToCompany={drillToCompany}
+          onClearSearchResults={() => setCompanySearchResults([])}
+          onCompanyPageChange={setCompanyPage}
+          onSelectPeer={(sym) => {
+            setCompanySymbol(sym);
+            setCompanyInput(sym);
+          }}
+          onNavigateTab={onNavigateTab}
+        />
       )}
 
       {/* 5. CORPORATE EVENTS */}

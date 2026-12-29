@@ -50,7 +50,7 @@ export function DividendCalendarWidget({ portfolioId, portfolioName }: DividendC
         <div>
           <div className="flex items-center gap-2">
             <h3 className="text-sm font-semibold text-ink">Dividend Calendar & TDS Projection</h3>
-            <Badge tone="accent">Corporate Actions</Badge>
+            <span className="rounded-full bg-emerald-900 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-white dark:bg-emerald-700">Corporate Actions</span>
           </div>
           <p className="mt-0.5 text-xs text-ink/60">
             Automated corporate action dividend schedule and Sec 194 TDS withholding (10%) for {portfolioName ?? 'Basket'}
@@ -58,7 +58,7 @@ export function DividendCalendarWidget({ portfolioId, portfolioName }: DividendC
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 rounded-lg border border-ink/10 bg-canvas/60 px-2.5 py-1 text-xs">
+          <div className="flex items-center gap-1.5 rounded-lg border border-ink/10 bg-zinc-50 dark:bg-zinc-800 px-2.5 py-1 text-xs">
             <span className="text-ink/60">Capital:</span>
             <input
               type="number"
@@ -68,7 +68,7 @@ export function DividendCalendarWidget({ portfolioId, portfolioName }: DividendC
             />
           </div>
 
-          <div className="flex items-center gap-1.5 rounded-lg border border-ink/10 bg-canvas/60 px-2.5 py-1 text-xs">
+          <div className="flex items-center gap-1.5 rounded-lg border border-ink/10 bg-zinc-50 dark:bg-zinc-800 px-2.5 py-1 text-xs">
             <span className="text-ink/60">TDS:</span>
             <select
               value={tdsRate}
@@ -109,10 +109,10 @@ export function DividendCalendarWidget({ portfolioId, portfolioName }: DividendC
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded-lg border border-ink/10 bg-panel/40 p-3">
               <div className="flex items-center gap-1.5 text-ink/60">
-                <Percent className="h-3.5 w-3.5 text-accent" />
+                <Percent className="h-3.5 w-3.5 text-emerald-900 dark:text-emerald-400" />
                 <span className="text-[11px] font-medium uppercase tracking-wider">Annual Yield</span>
               </div>
-              <div className="mt-1 font-mono text-lg font-semibold text-accent">
+              <div className="mt-1 font-mono text-lg font-semibold text-emerald-900 dark:text-emerald-400">
                 {calendar.estimated_annual_yield_pct.toFixed(2)}%
               </div>
             </div>

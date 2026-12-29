@@ -58,9 +58,9 @@ export function HniPortfolioPanel({ portfolioValueUsd }: { portfolioValueUsd: nu
       <GlassCard as="section" className="space-y-4 p-5">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/[0.07] pb-3">
           <div className="flex items-center gap-2">
-            <Briefcase className="h-4 w-4 text-accent" />
+            <Briefcase className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
             <h3 className="text-sm font-semibold text-ink">HNI &amp; PMS Client Mandate Suite</h3>
-            <Badge tone="accent">Institutional</Badge>
+            <span className="rounded-full bg-emerald-900 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-white dark:bg-emerald-700">Institutional</span>
           </div>
           <span className="text-[11px] text-ink/50">
             High-Water Mark Fee Engine · STCG/LTCG Tax Estimator · IPS Drift Guard
@@ -69,7 +69,7 @@ export function HniPortfolioPanel({ portfolioValueUsd }: { portfolioValueUsd: nu
 
         <div className="grid gap-4 lg:grid-cols-3">
           {/* 1. PMS Fee & HWM */}
-          <div className="space-y-2.5 rounded-xl border border-ink/[0.08] bg-canvas/50 p-3.5">
+          <div className="space-y-2.5 rounded-xl border border-ink/[0.08] bg-zinc-50 dark:bg-zinc-800/60 p-3.5">
             <h4 className="text-xs font-semibold uppercase tracking-wider text-ink/60">
               PMS Fee &amp; Hurdle (HWM)
             </h4>
@@ -142,7 +142,7 @@ export function HniPortfolioPanel({ portfolioValueUsd }: { portfolioValueUsd: nu
           </div>
 
           {/* 2. Indian STCG/LTCG Tax-Lot Estimator */}
-          <div className="space-y-2.5 rounded-xl border border-ink/[0.08] bg-canvas/50 p-3.5">
+          <div className="space-y-2.5 rounded-xl border border-ink/[0.08] bg-zinc-50 dark:bg-zinc-800/60 p-3.5">
             <h4 className="text-xs font-semibold uppercase tracking-wider text-ink/60">
               STCG / LTCG Tax-Lot Impact
             </h4>
@@ -183,7 +183,7 @@ export function HniPortfolioPanel({ portfolioValueUsd }: { portfolioValueUsd: nu
           </div>
 
           {/* 3. IPS Mandate Drift */}
-          <div className="space-y-2.5 rounded-xl border border-ink/[0.08] bg-canvas/50 p-3.5">
+          <div className="space-y-2.5 rounded-xl border border-ink/[0.08] bg-zinc-50 dark:bg-zinc-800/60 p-3.5">
             <h4 className="text-xs font-semibold uppercase tracking-wider text-ink/60">
               Client IPS Mandate Drift
             </h4>

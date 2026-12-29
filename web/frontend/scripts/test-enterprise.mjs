@@ -44,17 +44,24 @@ const suite = read('components/studio/EnterpriseSuite.tsx');
 assert.ok(shell.includes("'enterprise'"), 'StudioShell missing enterprise tab');
 assert.ok(app.includes('<EnterpriseSuite'), 'StudioApp missing EnterpriseSuite');
 assert.ok(suite.includes('Maker-Checker'), 'EnterpriseSuite missing Maker-Checker');
-assert.ok(suite.includes('FIX Protocol Version'), 'EnterpriseSuite missing FIX staging');
+const execPanel = read('components/studio/enterprise/EnterpriseExecutionPanel.tsx');
+assert.ok(execPanel.includes('FIX Protocol Version'), 'EnterpriseExecutionPanel missing FIX staging');
 assert.ok(suite.includes('Regulatory Reporting (Basel)'), 'EnterpriseSuite missing Basel Pack');
 
 // 4. Emerald brand theme, white-card surface & light-mode contrast regression guards
-assert.equal(suite.includes('btn-primary'), false, 'EnterpriseSuite must not use legacy btn-primary');
-assert.equal(suite.includes('text-accent'), false, 'EnterpriseSuite must not use legacy text-accent');
-assert.equal(suite.includes('bg-accent'), false, 'EnterpriseSuite must not use legacy bg-accent');
-assert.equal(suite.includes('border-accent'), false, 'EnterpriseSuite must not use legacy border-accent');
-assert.ok(
-  suite.includes('bg-white') && suite.includes('dark:bg-panel'),
-  'EnterpriseSuite must use standard white/dark-panel card surfaces',
-);
+for (const rel of [
+  'components/studio/EnterpriseSuite.tsx',
+  'components/studio/enterprise/EnterpriseExecutionPanel.tsx',
+]) {
+  const src = read(rel);
+  assert.equal(src.includes('btn-primary'), false, `${rel} must not use legacy btn-primary`);
+  assert.equal(src.includes('text-accent'), false, `${rel} must not use legacy text-accent`);
+  assert.equal(src.includes('bg-accent'), false, `${rel} must not use legacy bg-accent`);
+  assert.equal(src.includes('border-accent'), false, `${rel} must not use legacy border-accent`);
+  assert.ok(
+    src.includes('bg-white') && src.includes('dark:bg-panel'),
+    `${rel} must use standard white/dark-panel card surfaces`,
+  );
+}
 
 console.log('test-enterprise: all assertions passed');

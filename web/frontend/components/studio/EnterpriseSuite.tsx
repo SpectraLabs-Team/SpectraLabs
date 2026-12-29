@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { QuickTipBanner } from './risk/InstitutionalRiskShared';
+import { EnterpriseExecutionPanel } from './enterprise/EnterpriseExecutionPanel';
 import {
   Activity,
   AlertTriangle,
@@ -1112,121 +1113,33 @@ export function EnterpriseSuite() {
 
       {/* AREA 4: TRADING & EXECUTION INFRASTRUCTURE */}
       {area === 'execution' && (
-        <div className="grid gap-5 lg:grid-cols-3">
-          <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-                <Network className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
-                Order Connectivity
-              </div>
-              <StatusPill status="staging_only" label="Staging Only" />
-            </div>
-            <p className="text-xs text-ink/60">
-              Configure execution venue routing and build compliant FIX order payloads for OMS handoff. No live counterparty session is connected in this environment.
-            </p>
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <label className="text-ink/70">
-                FIX Protocol Version
-                <select value={fixVersion} onChange={(e) => setFixVersion(e.target.value as '4.2' | '4.4' | '5.0')} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 text-xs text-ink">
-                  <option value="4.2">FIX 4.2</option>
-                  <option value="4.4">FIX 4.4</option>
-                  <option value="5.0">FIX 5.0 (FIXT 1.1)</option>
-                </select>
-              </label>
-              <label className="text-ink/70">
-                Symbol
-                <input value={fixSymbol} onChange={(e) => setFixSymbol(e.target.value.toUpperCase())} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
-              </label>
-              <label className="text-ink/70">
-                SenderCompID
-                <input value={senderCompId} onChange={(e) => setSenderCompId(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
-              </label>
-              <label className="text-ink/70">
-                TargetCompID
-                <input value={targetCompId} onChange={(e) => setTargetCompId(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
-              </label>
-              <label className="text-ink/70">
-                Quantity
-                <input type="number" value={fixQty} onChange={(e) => setFixQty(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
-              </label>
-              <label className="text-ink/70">
-                Limit Price
-                <input type="number" step="0.01" value={fixLimitPrice} onChange={(e) => setFixLimitPrice(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
-              </label>
-            </div>
-            <button type="button" onClick={() => void handleStageFix()} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 w-full justify-center py-2 text-xs">
-              Stage Order Message
-            </button>
-            {fixResult && (
-              <pre className="overflow-x-auto rounded-lg border border-ink/10 bg-canvas p-2.5 font-mono text-[10px] text-ink/80">
-                {fixResult.messages[0]?.fix_message_readable}
-              </pre>
-            )}
-          </div>
-
-          <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5 space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-              <ShieldAlert className="h-4 w-4 text-amber-700 dark:text-amber-400" />
-              Pre-Trade Mandate Check
-            </div>
-            <p className="text-xs text-ink/60">
-              Verify single-name concentration, sector caps, gross leverage, liquidity participation, and restricted list before staging orders.
-            </p>
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <label className="text-ink/70">
-                Symbol
-                <input value={mandateSymbol} onChange={(e) => setMandateSymbol(e.target.value.toUpperCase())} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
-              </label>
-              <label className="text-ink/70">
-                Order Notional (USD)
-                <input type="number" value={orderNotional} onChange={(e) => setOrderNotional(Number(e.target.value) || 0)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
-              </label>
-            </div>
-            <button type="button" onClick={() => void handleMandateCheck()} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 w-full justify-center py-2 text-xs">
-              Evaluate Mandate Rules
-            </button>
-            {mandateResult && (
-              <div className={cn('rounded-xl border p-3 text-xs', mandateResult.verdict === 'APPROVED' ? 'border-emerald-500/30 bg-emerald-500/10' : 'border-rose-500/30 bg-rose-500/10')}>
-                <div className="font-semibold text-ink">{mandateResult.verdict}</div>
-                <div className="mt-1 font-mono text-[10.5px] text-ink/75">
-                  Name: {mandateResult.metrics.post_single_name_pct.toFixed(2)}% · Sector: {mandateResult.metrics.post_sector_pct.toFixed(2)}% · Lev: {mandateResult.metrics.post_gross_leverage.toFixed(2)}x
-                </div>
-                {mandateResult.breaches.length > 0 && (
-                  <ul className="mt-1 list-disc pl-4 text-[11px] text-rose-700 dark:text-rose-200">
-                    {mandateResult.breaches.map((b) => <li key={b}>{b}</li>)}
-                  </ul>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5 space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-              <Scale className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
-              Multi-Sleeve Allocation
-            </div>
-            <p className="text-xs text-ink/60">
-              Pro-rata NAV share allocation with deterministic largest-remainder rounding across fund sleeves.
-            </p>
-            <label className="block text-xs text-ink/70">
-              Total Order Shares
-              <input type="number" value={splitShares} onChange={(e) => setSplitShares(Number(e.target.value) || 0)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
-            </label>
-            <button type="button" onClick={() => void handleSplitSleeves()} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 w-full justify-center py-2 text-xs">
-              Split Pro-Rata
-            </button>
-            {splitResult && (
-              <div className="space-y-1.5 rounded-xl border border-ink/10 bg-canvas/50 p-3 text-xs">
-                {splitResult.allocations.map((a) => (
-                  <div key={a.account_id} className="flex justify-between font-mono text-[11px]">
-                    <span className="text-ink/75">{a.account_name} ({a.weight_pct.toFixed(0)}%)</span>
-                    <span className="font-semibold text-ink">{a.allocated_shares} sh</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
+        <EnterpriseExecutionPanel
+          stagingPillNode={<StatusPill status="staging_only" label="Staging Only" />}
+          fixVersion={fixVersion}
+          onFixVersionChange={setFixVersion}
+          fixSymbol={fixSymbol}
+          onFixSymbolChange={setFixSymbol}
+          senderCompId={senderCompId}
+          onSenderCompIdChange={setSenderCompId}
+          targetCompId={targetCompId}
+          onTargetCompIdChange={setTargetCompId}
+          fixQty={fixQty}
+          onFixQtyChange={setFixQty}
+          fixLimitPrice={fixLimitPrice}
+          onFixLimitPriceChange={setFixLimitPrice}
+          onStageFix={() => void handleStageFix()}
+          fixResult={fixResult}
+          mandateSymbol={mandateSymbol}
+          onMandateSymbolChange={setMandateSymbol}
+          orderNotional={orderNotional}
+          onOrderNotionalChange={setOrderNotional}
+          onMandateCheck={() => void handleMandateCheck()}
+          mandateResult={mandateResult}
+          splitShares={splitShares}
+          onSplitSharesChange={setSplitShares}
+          onSplitSleeves={() => void handleSplitSleeves()}
+          splitResult={splitResult}
+        />
       )}
 
       {/* AREA 5: TREASURY & RECONCILIATION */}

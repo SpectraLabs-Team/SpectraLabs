@@ -1,8 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
-import { QuickTipBanner } from './risk/InstitutionalRiskShared';
 import { EnterpriseExecutionPanel } from './enterprise/EnterpriseExecutionPanel';
 import {
   EnterpriseModelGovernancePanel,
@@ -111,28 +109,7 @@ function StatusPill({ status, label }: { status: 'configured' | 'not_configured'
 export function EnterpriseSuite() {
   const { user } = useAuth();
   const [area, setArea] = useState<EnterpriseArea>('security');
-  const [executiveView, setExecutiveView] = useState(true);
-  const [moduleSearch, setModuleSearch] = useState('');
-  const searchRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === '/' && executiveView && document.activeElement !== searchRef.current) {
-        e.preventDefault();
-        e.preventDefault();
-        searchRef.current?.focus();
-        return;
-      }
-      if (e.key !== 'Escape') return;
-      if (!executiveView) {
-        setExecutiveView(true);
-      } else if (moduleSearch) {
-        setModuleSearch('');
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [executiveView, moduleSearch]);
   const [error, setError] = useState<string | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
@@ -553,43 +530,6 @@ export function EnterpriseSuite() {
 
   return (
     <div className="space-y-6 pb-12">
-      <QuickTipBanner tip="Switch operational tabs below to inspect Governance, End-of-Day Risk, Order Connectivity, Reconciliation, or Regulatory Backtesting." />
-      <div className="sticky top-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 border-l-4 border-l-emerald-700 dark:border-l-emerald-500 bg-surface px-4 py-2.5 text-xs text-ink/80 shadow-sm">
-        <span>
-          <strong className="font-semibold text-ink">Bottom Line:</strong>{' '}
-          Centralized institutional controls for Risk, Compliance &amp; Operations—unconfigured external feeds are flagged honestly per module.{' '}
-          <span className="text-ink/55">(Green = Active · Amber = Needs Feed Setup)</span>{' '}
-          <Link href="/learn/metrics" className="font-medium text-emerald-700 hover:underline dark:text-emerald-400">
-            Learn more →
-          </Link>
-        </span>
-        <div className="flex items-center gap-2">
-          <span className="rounded-full border border-ink/15 bg-surface px-2.5 py-0.5 text-[11px] font-medium text-ink/70">
-            6 Operational Modules
-          </span>
-          <button
-          type="button"
-          onClick={() => setExecutiveView((v) => !v)}
-          className={cn(
-            'rounded-full border px-2.5 py-1 text-[11px] font-medium transition',
-            executiveView
-              ? 'border-emerald-900/30 bg-emerald-50 text-emerald-900 dark:border-emerald-400/40 dark:bg-emerald-950/40 dark:text-emerald-300'
-              : 'border-ink/15 text-ink/60 hover:border-ink/30 hover:text-ink',
-          )}
-        >
-          {executiveView ? (
-            'Open Active Module'
-          ) : (
-            <span className="inline-flex items-center gap-1.5">
-              ← Back to Hub
-              <kbd className="rounded border border-ink/20 bg-canvas px-1 py-0.5 font-mono text-[9px] text-ink/60">
-                Esc
-              </kbd>
-            </span>
-          )}
-        </button>
-        </div>
-      </div>
       {/* Header & Honest Readiness Strip */}
       <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -620,7 +560,11 @@ export function EnterpriseSuite() {
         </div>
 
         {/* 6 Functional Area Tabs */}
-        <div className="mt-4 grid gap-1.5 border-t border-ink/[0.07] pt-3 sm:grid-cols-2 lg:grid-cols-6" role="tablist" aria-label="Enterprise functional areas">
+        <div
+          className="mt-4 flex gap-1 overflow-x-auto border-t border-ink/[0.07] pt-2"
+          role="tablist"
+          aria-label="Enterprise functional areas"
+        >
           {areas.map((t) => (
             <button
               key={t.id}
@@ -629,14 +573,13 @@ export function EnterpriseSuite() {
               aria-selected={area === t.id}
               onClick={() => setArea(t.id)}
               className={cn(
-                'rounded-xl border px-3 py-2 text-left transition',
+                'shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-xs font-medium transition',
                 area === t.id
-                  ? 'border-emerald-900/30 bg-emerald-50 text-emerald-900 dark:border-emerald-400/40 dark:bg-emerald-950/40 dark:text-emerald-300'
-                  : 'border-ink/[0.06] bg-canvas/30 text-ink/70 hover:border-ink/20 hover:text-ink',
+                  ? 'border-emerald-900 font-semibold text-ink dark:border-emerald-400'
+                  : 'border-transparent text-ink/55 hover:border-ink/20 hover:text-ink',
               )}
             >
-              <div className="text-xs font-semibold">{t.label}</div>
-              <div className="mt-0.5 truncate text-[10.5px] text-ink/50">{t.desc}</div>
+              {t.label}
             </button>
           ))}
         </div>
@@ -653,99 +596,6 @@ export function EnterpriseSuite() {
         </div>
       )}
 
-      {executiveView ? (
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex w-full max-w-sm items-center gap-2">
-              <input
-                ref={searchRef}
-                value={moduleSearch}
-                onChange={(e) => setModuleSearch(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Escape' && moduleSearch) {
-                    setModuleSearch('');
-                  }
-                }}
-                placeholder="Filter enterprise modules (e.g. audit, risk, rbac)..."
-                className="w-full rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs text-ink placeholder:text-ink/40 focus:border-emerald-900 dark:focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:ring-emerald-400/20"
-              />
-              <kbd className="rounded border border-ink/15 bg-surface px-1.5 py-0.5 font-mono text-[10px] text-ink/50">
-                /
-              </kbd>
-            </div>
-            <span className="text-[11px] text-ink/55">
-              Showing{' '}
-              {
-                areas.filter((t) => {
-                  const q = moduleSearch.trim().toLowerCase();
-                  return !q || t.label.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q);
-                }).length
-              }{' '}
-              of {areas.length} modules
-            </span>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {areas
-              .filter((t) => {
-                const q = moduleSearch.trim().toLowerCase();
-                return !q || t.label.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q);
-              })
-              .map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => {
-                setExecutiveView(false);
-                setArea(t.id);
-              }}
-              title={`${t.label}: ${t.desc}`}
-              className="rounded-2xl border border-ink/[0.08] bg-surface/80 p-4 text-left transition hover:border-ink/25 hover:bg-surface hover:shadow-sm"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-2 text-xs font-semibold text-ink">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                  {t.label}
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-900/25 bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-900 dark:border-emerald-400/30 dark:bg-emerald-950/30 dark:text-emerald-300">
-                  ⓘ Open →
-                </span>
-              </div>
-              <p className="mt-1.5 text-[11px] leading-relaxed text-ink/60">{t.desc}</p>
-              <div className="mt-2 font-mono text-[10px] text-ink/45">{t.tag}</div>
-            </button>
-          ))}
-          {areas.filter((t) => {
-            const q = moduleSearch.trim().toLowerCase();
-            return !q || t.label.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q);
-          }).length === 0 && (
-            <div className="col-span-full flex items-center justify-between rounded-xl border border-ink/[0.08] bg-surface/60 px-4 py-3 text-xs text-ink/65">
-              <span>No enterprise modules match &ldquo;{moduleSearch}&rdquo;.</span>
-              <button
-                type="button"
-                onClick={() => setModuleSearch('')}
-                className="rounded-md border border-ink/15 px-2.5 py-1 text-[11px] font-medium text-ink hover:bg-ink/5"
-              >
-                Clear filter
-              </button>
-            </div>
-          )}
-          </div>
-        </div>
-      ) : (
-        <>
-          {(() => {
-            const activeArea = areas.find((a) => a.id === area);
-            return activeArea ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm px-4 py-2 text-xs text-ink/75">
-                <span>
-                  <strong className="font-semibold text-ink">{activeArea.label}:</strong> {activeArea.desc}
-                </span>
-                <span className="font-mono text-[10px] text-ink/50">{activeArea.tag}</span>
-              </div>
-            ) : null;
-          })()}
-
-      {/* AREA 1: SECURITY & ACCESS MANAGEMENT */}
       {area === 'security' && (
         <div className="space-y-5">
           {/* Authenticated Session + Infrastructure Configuration Status */}
@@ -1081,8 +931,6 @@ export function EnterpriseSuite() {
           onGenerateReport={() => void handleBaselPack()}
           baselRes={baselRes}
         />
-      )}
-        </>
       )}
     </div>
   );

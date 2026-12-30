@@ -89,5 +89,7 @@ assert.ok(
 );
 assert.equal(suite.includes('formatCurrency'), false, 'EnterpriseSuite should not import unused formatCurrency');
 assert.equal(suite.includes('useRef'), false, 'EnterpriseSuite should not import unused useRef');
+assert.ok(suite.includes('inline-flex h-8 shrink-0 whitespace-nowrap items-center rounded-lg border'), 'Save Draft must use h-8');
+assert.ok(suite.includes('inline-flex h-8 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900'), 'Submit for Approval must use h-8');
 
 console.log('test-enterprise: all assertions passed');

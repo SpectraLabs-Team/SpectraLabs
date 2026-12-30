@@ -760,10 +760,10 @@ export function EnterpriseSuite() {
                 <input value={reqSummary} onChange={(e) => setReqSummary(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 text-xs text-ink" />
               </label>
               <div className="flex flex-wrap items-center justify-end gap-2 border-t border-ink/[0.07] pt-3 sm:col-span-2 lg:col-span-4">
-                <button type="button" onClick={() => void handleCreateApproval(false)} className="shrink-0 whitespace-nowrap rounded-lg border border-ink/20 px-3 py-1.5 text-xs text-ink hover:bg-ink/5">
+                <button type="button" onClick={() => void handleCreateApproval(false)} className="inline-flex h-8 shrink-0 whitespace-nowrap items-center rounded-lg border border-ink/20 px-3 text-xs text-ink hover:bg-ink/5">
                   Save Draft
                 </button>
-                <button type="button" onClick={() => void handleCreateApproval(true)} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 px-3 py-1.5 text-xs">
+                <button type="button" onClick={() => void handleCreateApproval(true)} className="inline-flex h-8 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 px-3 text-xs font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600">
                   Submit for Approval
                 </button>
               </div>

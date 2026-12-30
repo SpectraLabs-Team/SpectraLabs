@@ -100,7 +100,7 @@ function StatusPill({ status, label }: { status: 'configured' | 'not_configured'
         ? 'border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300'
         : 'border-ink/20 bg-ink/[0.04] text-ink/60';
   return (
-    <span className={cn('inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[10.5px]', style)}>
+    <span className={cn('inline-flex shrink-0 whitespace-nowrap items-center rounded-full border px-2.5 py-0.5 font-mono text-[10.5px]', style)}>
       {label}
     </span>
   );
@@ -494,10 +494,12 @@ export function EnterpriseSuite() {
     setError(null);
     const losses = baselLossesCsv
       .split(/[\s,]+/)
+      .filter(Boolean)
       .map(Number)
       .filter((n) => Number.isFinite(n));
     const vars = baselVarsCsv
       .split(/[\s,]+/)
+      .filter(Boolean)
       .map(Number)
       .filter((n) => Number.isFinite(n));
     if (losses.length < 30 || losses.length !== vars.length) {
@@ -782,7 +784,7 @@ export function EnterpriseSuite() {
                           )}
                         </div>
                         <div className="flex items-center gap-2">
-                          {(req.status === 'pending_approval' || req.status === 'draft') && (
+                          {req.status === 'pending_approval' && (
                             <>
                               <button type="button" onClick={() => void handleDecideApproval(req.id, 'approve')} className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/20">
                                 Approve

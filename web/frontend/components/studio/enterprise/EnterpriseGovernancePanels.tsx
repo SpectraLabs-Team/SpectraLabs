@@ -148,6 +148,12 @@ export function EnterpriseRiskBatchPanel({
           </div>
         ) : (
           <div className="space-y-1.5">
+            <div className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 px-1 text-[10.5px] font-medium uppercase tracking-wider text-ink/50">
+              <span>Symbol</span>
+              <span>Quantity</span>
+              <span>Price (USD)</span>
+              <span className="w-7" aria-hidden="true" />
+            </div>
             {eodPositions.map((pos, idx) => (
               <div key={idx} className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 items-center">
                 <input value={pos.symbol} onChange={(e) => onUpdatePosition(idx, { symbol: e.target.value.toUpperCase() })} className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" placeholder="Symbol" />

@@ -55,5 +55,15 @@ assert.equal(lab.includes('text-sky-'), false, 'Counterparty UI must not use off
 assert.equal(lab.includes('bg-sky-'), false, 'Counterparty UI must not use off-brand bg-sky-');
 assert.equal(lab.includes('bg-white'), true, 'CounterpartyRiskLab must use solid bg-white cards');
 assert.equal(lab.includes('dark:bg-zinc-900'), true, 'CounterpartyRiskLab must use dark:bg-zinc-900 surfaces');
+assert.equal(lab.includes('rgba(255,255,255,0.06)'), false, 'Charts must not use invisible white gridlines');
+assert.ok(lab.includes('role="tablist"'), 'Tab bar must define role="tablist"');
+assert.ok(lab.includes('role="tab"'), 'Tab buttons must define role="tab"');
+assert.ok(lab.includes('role="alert"'), 'Error banner must define role="alert"');
+assert.ok(lab.includes('text-rose-700 dark:text-rose-200'), 'Error banner must have light-mode contrast');
+assert.ok(lab.includes('Loading counterparty risk analysis'), 'Must include initial loading skeleton');
+assert.ok(lab.includes('mpor_days: nextMpor'), 'mporDays selector must update trade collateral');
+assert.ok(lab.includes('Executive Summary'), 'Executive View must render Executive Summary card');
+assert.ok(lab.includes('onUpdateTrades'), 'Table mutations must update trades source of truth');
+assert.ok(lab.includes("validateCreditCsv('counterparty'"), 'CSV import must validate via validateCreditCsv');
 
 console.log('test-counterparty-risk: all assertions passed');

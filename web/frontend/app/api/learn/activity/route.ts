@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { CATEGORIES, getLessonByKey } from '@/lib/learn';
-import { getQuizForCategory } from '@/lib/learn/progress';
-import { getLessonQuiz } from '@/lib/learn/lessonQuizzes';
+import { CATEGORIES, getLessonByKey, lessonsIn } from '@/lib/learn';
+import { getQuizForCategory, type QuizQuestion } from '@/lib/learn/progress';
+import { buildQuizForLesson } from '@/lib/learn/lessonQuizzes';
 import {
   recordQualifyingLearningActivity,
   type QualifyingActivityType,
@@ -23,7 +23,7 @@ export async function POST(req: Request) {
   const userRes = await requireUser();
   if (userRes.res) return userRes.res;
 
-  const rl = await hit(`learn:activity:${userRes.user.id}`, 60, 60_000);
+  const rl = await hit(`learn:activity:${userRes.record.id}`, 60, 60_000);
   if (!rl.ok) return tooMany(rl.retryAfter);
 
   let body: ActivityBody = {};
@@ -60,10 +60,12 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: false, error: 'Unknown quiz target.' }, { status: 400 });
     }
 
-    const questions = isCat ? getQuizForCategory(topicKey) : getLessonQuiz(lesson!);
+    const questions: QuizQuestion[] = isCat
+      ? getQuizForCategory(topicKey)
+      : buildQuizForLesson(lesson!, lessonsIn(lesson!.category));
     const answers = body.answers && typeof body.answers === 'object' ? body.answers : {};
     const score = questions.reduce(
-      (sum, q) => sum + (answers[q.id] === q.correctIndex ? 1 : 0),
+      (sum: number, q: QuizQuestion) => sum + (answers[q.id] === q.correctIndex ? 1 : 0),
       0,
     );
     const passThreshold = Math.ceil(questions.length * 0.66);
@@ -82,7 +84,7 @@ export async function POST(req: Request) {
   }
 
   const result = await recordQualifyingLearningActivity({
-    userId: userRes.user.id,
+    userId: userRes.record.id,
     activityType,
     topicKey,
     timezone: body.timezone,

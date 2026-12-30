@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { getPool } from '@/lib/server/db';
+import { pool as getPool } from '@/lib/server/db';
 
 export type QualifyingActivityType = 'lesson_complete' | 'quiz_pass' | 'module_complete';
 
@@ -268,7 +268,7 @@ export async function getUserLearningOverview(userId: string): Promise<{
   const completedLessons: string[] = [];
   const passedQuizzes: string[] = [];
   const dateSet = new Set<string>();
-  for (const row of actRes.rows) {
+  for (const row of actRes.rows as Array<{ activity_type: string; topic_key: string; activity_date: string }>) {
     dateSet.add(row.activity_date);
     if (row.activity_type === 'lesson_complete') completedLessons.push(row.topic_key);
     if (row.activity_type === 'quiz_pass') passedQuizzes.push(row.topic_key);
@@ -381,10 +381,11 @@ export async function recordQualifyingLearningActivity(params: {
         `SELECT activity_type, topic_key FROM user_learning_activities WHERE user_id = $1`,
         [params.userId],
       );
-      const completedLessons = actAll.rows
+      const actRows = actAll.rows as Array<{ activity_type: string; topic_key: string }>;
+      const completedLessons = actRows
         .filter((r) => r.activity_type === 'lesson_complete')
         .map((r) => r.topic_key);
-      const passedQuizzes = actAll.rows
+      const passedQuizzes = actRows
         .filter((r) => r.activity_type === 'quiz_pass')
         .map((r) => r.topic_key);
 

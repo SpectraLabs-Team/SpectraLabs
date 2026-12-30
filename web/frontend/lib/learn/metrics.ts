@@ -805,13 +805,6 @@ export const metricDefinitions = {
     category: 'validation',
     learnPath: '/learn/metrics/strategy-survival-lab',
   },
-  pbo: {
-    name: 'Probability of Backtest Overfitting (PBO)',
-    shortDescription: 'CSCV probability that the in-sample optimal parameter set underperforms the median out-of-sample.',
-    category: 'validation',
-    formula: 'P(λ_c ≤ 0)',
-    learnPath: '/learn/metrics/probability-of-backtest-overfitting',
-  },
   deflated_sharpe: {
     name: 'Deflated Sharpe Ratio (DSR)',
     shortDescription: 'Sharpe Ratio adjusted for multiple-testing trial count, return skewness, and kurtosis.',

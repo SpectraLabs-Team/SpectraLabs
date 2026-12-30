@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { getPool } from '@/lib/server/db';
+import { pool as getPool } from '@/lib/server/db';
 import { BADGE_BY_ID } from '@/lib/server/learningEngine';
 import { requireUser } from '@/lib/server/requireUser';
 
@@ -52,7 +52,7 @@ export async function PATCH(
       WHERE user_id = $1 AND badge_id = $2
       RETURNING badge_id, share_token, is_public, show_display_name, earned_at, revoked_at`,
     [
-      userRes.user.id,
+      userRes.record.id,
       badgeId,
       typeof body.isPublic === 'boolean' ? body.isPublic : null,
       typeof body.showDisplayName === 'boolean' ? body.showDisplayName : null,

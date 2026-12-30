@@ -2186,6 +2186,8 @@ const ROUTE_RULES = {
   'auth/background-check POST': 'user',
   'auth/profile-completion GET': 'user',
   'auth/profile-completion PUT': 'user',
+  'risk/books GET': 'user',
+  'risk/books POST': 'user',
   'admin/access-review GET': 'admin',
   'admin/access-review POST': 'admin',
   'admin/alerts/failed GET': 'admin',

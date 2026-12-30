@@ -262,22 +262,27 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
 
   return (
     <div className="space-y-6 pb-12">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-xl font-semibold tracking-tight text-ink">Counterparty Credit Risk (CCR)</h2>
-            <Link
-              href="/learn/metrics/ccr-netting-collateral"
-              className="inline-flex items-center gap-1 rounded-full border border-ink/15 bg-ink/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-ink/75 transition hover:bg-ink/[0.08] hover:text-ink"
-            >
-              Learn more →
-            </Link>
+      <div className="rounded-2xl border border-[#DDE5DF] bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-zinc-900">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-900 dark:border-emerald-700/60 dark:bg-emerald-950/60 dark:text-emerald-200">
+                CCR · PFE / EPE / WWR
+              </span>
+              <Link
+                href="/learn/metrics/ccr-netting-collateral"
+                className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50/60 px-2.5 py-0.5 text-[11px] font-medium text-emerald-900 transition hover:bg-emerald-100/80 dark:border-emerald-700/60 dark:bg-emerald-950/40 dark:text-emerald-200"
+              >
+                Learn more →
+              </Link>
+            </div>
+            <h2 className="mt-1.5 text-xl font-semibold tracking-tight text-ink">Counterparty Credit Risk (CCR)</h2>
+            <p className="mt-1 text-sm text-ink/65">
+              Replacement Cost, Monte Carlo Expected Exposure (EE/EPE/ENE), Potential Future Exposure (PFE), ISDA netting &amp; CSA collateral analysis, Wrong-Way Risk, and CCR stress testing.
+            </p>
           </div>
-          <p className="mt-1 text-sm text-ink/65">
-            Replacement Cost, Monte Carlo Expected Exposure (EE/EPE/ENE), Potential Future Exposure (PFE), ISDA netting &amp; CSA collateral analysis, Wrong-Way Risk, and CCR stress testing.
-          </p>
         </div>
-        <div className="flex w-full flex-wrap items-center justify-between gap-2 pt-1">
+        <div className="mt-4 flex w-full flex-wrap items-center justify-between gap-2 border-t border-ink/[0.07] pt-3">
           <div className="flex flex-wrap items-center gap-2">
             <select
               aria-label="PFE confidence level"
@@ -534,14 +539,19 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
           </div>
 
           {/* Plain-English CCR Summary & Breach Flags */}
-          <QuickTipBanner tip="Pick an OTC book preset above, move What-If sliders in Stress Scenarios, or toggle Executive View for a 1-screen summary." />
           <div className="sticky top-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DDE5DF] border-l-4 border-l-emerald-900 bg-white px-4 py-2.5 text-xs text-ink/80 shadow-sm dark:border-ink/15 dark:border-l-emerald-500 dark:bg-zinc-900">
-            <span>
-              <strong className="font-semibold text-ink">Bottom Line:</strong>{' '}
-              Worst-case OTC exposure is{' '}
-              <strong className="font-semibold text-ink">{fmtUsd(analysis.summary.aggregate_peak_pfe, true)}</strong>{' '}
-              (Peak PFE); ISDA netting cuts gross exposure by {fmtPct(analysis.summary.netting_benefit_pct, 1)} and collateral covers{' '}
-              {fmtPct(analysis.summary.collateral_coverage_pct, 1)}.
+            <span className="flex flex-wrap items-center gap-2">
+              <span className="rounded-md bg-emerald-900 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-white dark:bg-emerald-700">
+                Bottom Line
+              </span>
+              <span>
+                Peak PFE is{' '}
+                <strong className="font-mono font-semibold tabular-nums text-ink">{fmtUsd(analysis.summary.aggregate_peak_pfe, true)}</strong>
+                ; ISDA netting cuts gross exposure by{' '}
+                <strong className="font-mono tabular-nums text-ink">{fmtPct(analysis.summary.netting_benefit_pct, 1)}</strong>
+                {' '}and collateral covers{' '}
+                <strong className="font-mono tabular-nums text-ink">{fmtPct(analysis.summary.collateral_coverage_pct, 1)}</strong>.
+              </span>
             </span>
             <div className="flex flex-wrap gap-1.5">
               {(whatIfVolPct !== 0 || whatIfHaircutPct !== 0) && (
@@ -570,8 +580,8 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
             </div>
           </div>
 
-          {/* Consolidated 3-View Underline Tabs */}
-          <div className="flex flex-wrap gap-1.5 border-b border-ink/[0.08]">
+          {/* Consolidated 3-View Pill Tabs */}
+          <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#DDE5DF] bg-white p-1.5 shadow-sm dark:border-ink/15 dark:bg-zinc-900">
             {(
               [
                 { id: 'profile', label: 'Exposure & Collateral' },
@@ -587,10 +597,10 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                   setSection(t.id);
                 }}
                 className={cn(
-                  'whitespace-nowrap border-b-2 px-3 py-2 text-xs transition',
+                  'whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition',
                   section === t.id && !executiveView
-                    ? 'border-ink font-semibold text-ink'
-                    : 'border-transparent text-ink/55 hover:border-ink/20 hover:text-ink',
+                    ? 'bg-emerald-900 font-semibold text-white shadow-xs dark:bg-emerald-700'
+                    : 'text-ink/65 hover:bg-ink/[0.05] hover:text-ink',
                 )}
               >
                 {t.label}
@@ -603,10 +613,10 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 setSection('profile');
               }}
               className={cn(
-                'ml-auto mb-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition',
+                'ml-auto rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition',
                 executiveView
                   ? 'border-emerald-600/40 bg-emerald-600/15 text-emerald-800 dark:text-emerald-300'
-                  : 'border-ink/15 text-ink/60 hover:border-ink/30 hover:text-ink',
+                  : 'border-ink/15 text-ink/65 hover:border-ink/30 hover:text-ink',
               )}
             >
               {executiveView ? 'Exit Executive View' : 'Executive View'}

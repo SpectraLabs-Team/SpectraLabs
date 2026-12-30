@@ -564,6 +564,8 @@ pub struct EodBatchRequest {
     pub simulations: u64,
     #[serde(default)]
     pub methodology: Option<String>,
+    #[serde(default)]
+    pub valuation_date: Option<String>,
 }
 
 fn default_sims() -> u64 {
@@ -618,6 +620,7 @@ pub async fn run_eod_batch(body: Result<Bytes, BytesRejection>) -> Response {
     ok_json(&json!({
         "book_name": req.book_name,
         "methodology": methodology,
+        "valuation_date": req.valuation_date.as_deref(),
         "run_at": Utc::now().to_rfc3339(),
         "nav_usd": portfolio.total_value(),
         "var_99_1d_usd": var_val,
@@ -924,6 +927,8 @@ pub struct BaselPackRequest {
     pub predicted_vars: Vec<f64>,
     #[serde(default = "default_basel_conf")]
     pub confidence: f64,
+    #[serde(default)]
+    pub reporting_period: Option<String>,
 }
 
 fn default_basel_conf() -> f64 {
@@ -939,6 +944,7 @@ pub async fn basel_regulatory_pack(body: Result<Bytes, BytesRejection>) -> Respo
     match backtest_var(&req.realized_losses, &req.predicted_vars, req.confidence) {
         Ok(res) => ok_json(&json!({
             "book_name": req.book_name,
+            "reporting_period": req.reporting_period.as_deref(),
             "generated_at": Utc::now().to_rfc3339(),
             "observations": res.total_observations,
             "exceptions": res.exceptions_count,

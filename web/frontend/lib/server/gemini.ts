@@ -42,6 +42,8 @@ export interface GeminiCallResult {
   text: string;
   model: string;
   sources: GeminiSource[];
+  /** True when live Google Search grounding was requested but skipped/unavailable (e.g. 429 quota). */
+  groundingUnavailable?: boolean;
 }
 
 export class GeminiError extends Error {
@@ -155,11 +157,20 @@ interface RawInteractionResponse {
   error?: { message?: string; status?: string };
 }
 
-const FALLBACK_MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-flash-latest'];
+const FALLBACK_MODELS = ['gemini-3.5-flash-lite', 'gemini-flash-latest'];
+const GROUNDING_COOLDOWN_MS = 10 * 60_000;
+const unavailableModels = new Set<string>();
+let groundingCooldownUntil = 0;
 
-/** Fast Gemini 2.5 Flash models support disabling thinking tokens for sub-2s chat responses. */
+/** Test helper to clear process-local circuit breaker state between unit tests. */
+export function resetGeminiCircuitBreakersForTest(): void {
+  unavailableModels.clear();
+  groundingCooldownUntil = 0;
+}
+
+/** Fast Flash models support disabling thinking tokens for sub-2s chat responses. */
 function supportsZeroThinkingBudget(model: string): boolean {
-  return model === 'gemini-2.5-flash' || model === 'gemini-2.5-flash-lite' || model === 'gemini-flash-latest';
+  return model === 'gemini-flash-latest';
 }
 
 function extractSources(chunks: RawGroundingChunk[] | undefined): GeminiSource[] {
@@ -522,10 +533,18 @@ export async function callGemini(options: GeminiCallOptions): Promise<GeminiCall
   };
 
   let lastError: GeminiError | null = null;
-  let trySearch = Boolean(options.useGoogleSearch);
+  const searchRequested = Boolean(options.useGoogleSearch);
+  const groundingInCooldown = searchRequested && Date.now() < groundingCooldownUntil;
+  let trySearch = searchRequested && !groundingInCooldown;
+  let groundingUnavailable = groundingInCooldown;
 
-  for (let idx = 0; idx < candidateModels.length; idx++) {
-    const model = candidateModels[idx];
+  const activeCandidates = candidateModels.filter((m) => !unavailableModels.has(m));
+  if (activeCandidates.length === 0) {
+    throw new GeminiError('All configured Gemini models are currently unavailable.', 'upstream_error', 503);
+  }
+
+  for (let idx = 0; idx < activeCandidates.length; idx++) {
+    const model = activeCandidates[idx];
     if (options.signal?.aborted) {
       throw new GeminiError('Client disconnected before Gemini request completed.', 'client_disconnect', 499, 'client_disconnect');
     }
@@ -533,27 +552,49 @@ export async function callGemini(options: GeminiCallOptions): Promise<GeminiCall
     const useSearchHere = trySearch;
     const call = isInteractionsModel(model) ? doInteractionsRequest : doGenerateContentRequest;
     try {
-      return await call(model, useSearchHere);
+      const result = await call(model, useSearchHere);
+      return groundingUnavailable ? { ...result, groundingUnavailable: true } : result;
     } catch (err) {
       const gErr = err instanceof GeminiError ? err : new GeminiError('Unable to reach Gemini service.', 'upstream_error', 502);
       lastError = gErr;
-      // Never retry client disconnects or permanent errors (auth / malformed / not found).
-      if (gErr.code === 'client_disconnect' || PERMANENT_STATUSES.has(gErr.status)) throw gErr;
+      if (gErr.code === 'client_disconnect' || gErr.status === 400 || gErr.status === 401 || gErr.status === 403) {
+        throw gErr;
+      }
+      // Permanent 404 NOT_FOUND: remember this model so we never waste latency calling it again.
+      if (gErr.status === 404) {
+        unavailableModels.add(model);
+        console.warn('[gemini] model marked unavailable (404)', { requestId, model });
+        continue;
+      }
       if (useSearchHere) {
         trySearch = false;
+        groundingUnavailable = true;
+        // 429 on grounded call: cool down Google Search grounding instead of hammering exhausted quota.
+        if (gErr.status === 429) {
+          groundingCooldownUntil = Date.now() + GROUNDING_COOLDOWN_MS;
+          console.warn('[gemini] grounding quota cooldown enabled', { requestId, model, cooldownMs: GROUNDING_COOLDOWN_MS });
+        }
         // On upstream 503 overload, immediately move to the next model with jittered backoff.
         if (gErr.status !== 503 && deadline - Date.now() >= 1_000) {
           try {
             console.warn(`[gemini] ${model} failed with google_search (${gErr.code}: ${gErr.message}); retrying without search.`);
-            return await call(model, false);
+            const fallbackResult = await call(model, false);
+            return { ...fallbackResult, groundingUnavailable: true };
           } catch (retryErr) {
             const rErr = retryErr instanceof GeminiError ? retryErr : new GeminiError('Unable to reach Gemini service.', 'upstream_error', 502);
             lastError = rErr;
-            if (rErr.code === 'client_disconnect' || PERMANENT_STATUSES.has(rErr.status)) throw rErr;
+            if (rErr.code === 'client_disconnect' || rErr.status === 400 || rErr.status === 401 || rErr.status === 403) {
+              throw rErr;
+            }
+            if (rErr.status === 404) {
+              unavailableModels.add(model);
+              console.warn('[gemini] model marked unavailable (404)', { requestId, model });
+              continue;
+            }
           }
         }
       }
-      if (idx + 1 < candidateModels.length && TRANSIENT_STATUSES.has(lastError.status)) {
+      if (idx + 1 < activeCandidates.length && TRANSIENT_STATUSES.has(lastError.status)) {
         const waitMs = Math.min(backoffDelayMs(idx), Math.max(0, deadline - Date.now() - 1_500));
         await sleep(waitMs, options.signal);
       }

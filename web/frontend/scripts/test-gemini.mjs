@@ -9,7 +9,7 @@ const t = transpileForTest('gemini', {
 });
 after(t.cleanup);
 
-const { callGemini } = t.load('lib/server/gemini.js');
+const { callGemini, resetGeminiCircuitBreakersForTest } = t.load('lib/server/gemini.js');
 
 describe('callGemini resilience', () => {
   const origKey = process.env.GEMINI_API_KEY;
@@ -19,6 +19,7 @@ describe('callGemini resilience', () => {
   beforeEach(() => {
     process.env.GEMINI_API_KEY = 'test-key';
     delete process.env.GEMINI_MODEL;
+    resetGeminiCircuitBreakersForTest();
   });
 
   afterEach(() => {
@@ -69,7 +70,7 @@ describe('callGemini resilience', () => {
     assert.deepEqual(calls[0].thinkingConfig, { thinkingBudget: 0 });
   });
 
-  it('falls back to gemini-2.5-flash-lite on 503 overload', async () => {
+  it('falls back to gemini-3.5-flash-lite on 503 overload', async () => {
     const seenModels = [];
     globalThis.fetch = async (url) => {
       seenModels.push(String(url));
@@ -94,7 +95,7 @@ describe('callGemini resilience', () => {
       useGoogleSearch: false,
     });
     assert.equal(res.text, 'Fallback lite reply');
-    assert.equal(res.model, 'gemini-2.5-flash-lite');
+    assert.equal(res.model, 'gemini-3.5-flash-lite');
     assert.ok(seenModels.length >= 2);
   });
 
@@ -165,5 +166,58 @@ describe('callGemini resilience', () => {
       (err) => err.code === 'client_disconnect' && err.timeoutSource === 'client_disconnect',
     );
     assert.equal(count, 0);
+  });
+
+  it('skips obsolete 404 models on subsequent calls via circuit breaker', async () => {
+    const calls = [];
+    globalThis.fetch = async (url) => {
+      const s = String(url);
+      calls.push(s);
+      if (s.includes('gemini-2.5-flash:')) {
+        return {
+          ok: false,
+          status: 404,
+          json: async () => ({ error: { status: 'NOT_FOUND', message: 'model is no longer available' } }),
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ candidates: [{ content: { parts: [{ text: 'OK' }] } }] }),
+      };
+    };
+
+    const r1 = await callGemini({ contents: [{ role: 'user', parts: [{ text: 'first' }] }], useGoogleSearch: false });
+    assert.equal(r1.model, 'gemini-3.5-flash-lite');
+    const r2 = await callGemini({ contents: [{ role: 'user', parts: [{ text: 'second' }] }], useGoogleSearch: false });
+    assert.equal(r2.model, 'gemini-3.5-flash-lite');
+    assert.equal(calls.filter((u) => u.includes('gemini-2.5-flash:')).length, 1);
+  });
+
+  it('activates grounding cooldown after 429 and marks response groundingUnavailable', async () => {
+    const searchFlags = [];
+    globalThis.fetch = async (_url, init) => {
+      const body = JSON.parse(init.body);
+      const hasSearch = Boolean(body.tools);
+      searchFlags.push(hasSearch);
+      if (hasSearch) {
+        return {
+          ok: false,
+          status: 429,
+          json: async () => ({ error: { message: 'You exceeded your current quota.' } }),
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ candidates: [{ content: { parts: [{ text: 'Non-grounded answer' }] } }] }),
+      };
+    };
+
+    const r1 = await callGemini({ contents: [{ role: 'user', parts: [{ text: 'NVDA?' }] }], useGoogleSearch: true });
+    assert.equal(r1.groundingUnavailable, true);
+    const r2 = await callGemini({ contents: [{ role: 'user', parts: [{ text: 'AAPL?' }] }], useGoogleSearch: true });
+    assert.equal(r2.groundingUnavailable, true);
+    assert.deepEqual(searchFlags, [true, false, false]);
   });
 });

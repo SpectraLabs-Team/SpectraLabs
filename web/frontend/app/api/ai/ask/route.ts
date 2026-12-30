@@ -110,6 +110,12 @@ export async function POST(req: Request) {
       text: result.text,
       model: result.model,
       sources: result.sources,
+      ...(result.groundingUnavailable
+        ? {
+            groundingUnavailable: true,
+            groundingNote: 'Live web search is temporarily unavailable due to quota limits; response is not verified live market news.',
+          }
+        : {}),
     });
   } catch (err) {
     if (err instanceof GeminiError) {

@@ -39,7 +39,7 @@ export function CounterpartyStressPanel({
 }: CounterpartyStressPanelProps) {
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl border border-[#DDE5DF] bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-zinc-900">
+      <div className="rounded-2xl border border-ink/[0.08] bg-white p-5 shadow-xs dark:border-ink/15 dark:bg-zinc-900">
         <div className="flex items-center gap-1.5">
           <h3 className="text-sm font-semibold text-ink">Live What-If Volatility &amp; Collateral Haircut</h3>
         </div>
@@ -108,7 +108,7 @@ export function CounterpartyStressPanel({
         </div>
       </div>
 
-      <div className="rounded-2xl border border-[#DDE5DF] bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-zinc-900">
+      <div className="rounded-2xl border border-ink/[0.08] bg-white p-5 shadow-xs dark:border-ink/15 dark:bg-zinc-900">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-semibold text-ink">Custom Counterparty Margin &amp; Volatility Stress</h3>
@@ -179,7 +179,7 @@ export function CounterpartyStressPanel({
 
       <div className="grid gap-4 md:grid-cols-3">
         {analysis.stress_scenarios.map((s) => (
-          <div key={s.scenario.id} className="rounded-xl border border-[#DDE5DF] bg-white p-4 shadow-sm dark:border-ink/15 dark:bg-zinc-900">
+          <div key={s.scenario.id} className="rounded-xl border border-ink/[0.08] bg-white p-4 shadow-xs dark:border-ink/15 dark:bg-zinc-900">
             <div className="flex items-start justify-between gap-2">
               <h4 className="text-xs font-semibold text-ink">{s.scenario.name}</h4>
               <span className="rounded border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 font-mono text-[10px] text-rose-700 dark:text-rose-300">

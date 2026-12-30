@@ -63,7 +63,7 @@ export function CounterpartyChartsSection({
 }: CounterpartyChartsSectionProps) {
   return (
     <>
-      <div className="rounded-2xl border border-[#DDE5DF] bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-zinc-900">
+      <div className="rounded-2xl border border-ink/[0.08] bg-white p-5 shadow-xs dark:border-ink/15 dark:bg-zinc-900">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-semibold text-ink">
@@ -87,7 +87,7 @@ export function CounterpartyChartsSection({
         <div className="mt-4 h-80 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={profileChartData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(15,23,42,0.08)" />
               <XAxis dataKey="label" stroke="#94a3b8" fontSize={11} />
               <YAxis stroke="#94a3b8" fontSize={11} unit="M" />
               <Tooltip
@@ -143,7 +143,7 @@ export function CounterpartyChartsSection({
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <div className="rounded-2xl border border-[#DDE5DF] bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-zinc-900">
+        <div className="rounded-2xl border border-ink/[0.08] bg-white p-5 shadow-xs dark:border-ink/15 dark:bg-zinc-900">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-semibold text-ink">Exposure Mitigation &amp; WWR Waterfall ($M)</h3>
@@ -156,7 +156,7 @@ export function CounterpartyChartsSection({
           <div className="mt-4 h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={waterfallData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(15,23,42,0.08)" />
                 <XAxis dataKey="stage" stroke="#94a3b8" fontSize={10} interval={0} />
                 <YAxis stroke="#94a3b8" fontSize={11} unit="M" />
                 <Tooltip contentStyle={WHITE_TOOLTIP_STYLE} labelStyle={TOOLTIP_LABEL_STYLE} />
@@ -166,7 +166,7 @@ export function CounterpartyChartsSection({
           </div>
         </div>
 
-        <div className="space-y-3 rounded-2xl border border-[#DDE5DF] bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-zinc-900">
+        <div className="space-y-3 rounded-2xl border border-ink/[0.08] bg-white p-5 shadow-xs dark:border-ink/15 dark:bg-zinc-900">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-ink">Counterparty Concentration &amp; Wrong-Way Uplift</h3>
             <span className="rounded-md bg-ink/[0.06] px-2 py-0.5 font-mono text-[10px] text-ink/70">

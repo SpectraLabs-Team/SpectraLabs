@@ -370,7 +370,7 @@ export async function fetchStructuredNews(
         retrievedAt,
         relatedTicker: symbol,
         isRecent24h,
-        sourceReliability,
+        sourceReliability: reliability,
       });
     }
 

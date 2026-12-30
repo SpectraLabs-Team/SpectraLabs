@@ -159,7 +159,7 @@ describe('marketIntelligence', () => {
     });
 
     const res = await fetchStructuredNews('NVDA', nowMs);
-    assert.equal(res.oldNewsFilteredCount, 1);
+    assert.equal(res.filteredOldCount, 1);
     assert.equal(res.items.length, 1);
     assert.equal(res.items[0].isRecent24h, true);
   });

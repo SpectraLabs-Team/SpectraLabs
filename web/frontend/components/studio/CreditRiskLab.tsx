@@ -737,30 +737,50 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
           />
           {/* KPI Strip (4 focused cards) */}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <RiskKpiCard
-              label="Total Exposure at Default (EAD)"
-              value={fmtUsd(analysis.summary.total_ead, true)}
-              subtext={`${analysis.summary.facility_count} facilities · Avg PD ${fmtPct(analysis.summary.weighted_avg_pd_12m, 2)} / LGD ${fmtPct(analysis.summary.weighted_avg_lgd, 1)}`}
-              badge={dataOrigin === 'illustrative_sample' ? 'sample' : 'user'}
-            />
-            <RiskKpiCard
-              label="12-Month ECL"
-              value={fmtUsd(analysis.summary.total_ecl_12m, true)}
-              subtext={`Loss rate: ${fmtPct(analysis.summary.expected_loss_rate, 3)} · Lifetime: ${fmtUsd(analysis.summary.total_ecl_lifetime, true)}`}
-              badge="model"
-            />
-            <RiskKpiCard
-              label={`Unexpected Loss (${(analysis.summary.confidence * 100).toFixed(2)}% IRB)`}
-              value={fmtUsd(analysis.summary.total_ul_vasicek, true)}
-              subtext={`Credit VaR: ${fmtUsd(analysis.summary.total_credit_var, true)}`}
-              badge="model"
-            />
-            <RiskKpiCard
-              label="Borrower HHI"
-              value={analysis.concentration.borrower_hhi.toFixed(3)}
-              subtext={`${hhiLabel(analysis.concentration.borrower_hhi)} · Top 1: ${fmtPct(analysis.concentration.top_1_borrower_share, 1)}`}
-              badge="observed"
-            />
+            <div className="relative">
+              <RiskKpiCard
+                label="Total Exposure at Default (EAD)"
+                value={fmtUsd(analysis.summary.total_ead, true)}
+                subtext={`${analysis.summary.facility_count} facilities · Avg PD ${fmtPct(analysis.summary.weighted_avg_pd_12m, 2)} / LGD ${fmtPct(analysis.summary.weighted_avg_lgd, 1)}`}
+                badge={dataOrigin === 'illustrative_sample' ? 'sample' : 'user'}
+              />
+              <span className="absolute bottom-4 right-3.5">
+                <MetricTooltip metric="credit_risk_analytics" />
+              </span>
+            </div>
+            <div className="relative">
+              <RiskKpiCard
+                label="12-Month ECL"
+                value={fmtUsd(analysis.summary.total_ecl_12m, true)}
+                subtext={`Loss rate: ${fmtPct(analysis.summary.expected_loss_rate, 3)} · Lifetime: ${fmtUsd(analysis.summary.total_ecl_lifetime, true)}`}
+                badge="model"
+              />
+              <span className="absolute bottom-4 right-3.5">
+                <MetricTooltip metric="ifrs9_ecl_staging" />
+              </span>
+            </div>
+            <div className="relative">
+              <RiskKpiCard
+                label={`Unexpected Loss (${(analysis.summary.confidence * 100).toFixed(2)}% IRB)`}
+                value={fmtUsd(analysis.summary.total_ul_vasicek, true)}
+                subtext={`Credit VaR: ${fmtUsd(analysis.summary.total_credit_var, true)}`}
+                badge="model"
+              />
+              <span className="absolute bottom-4 right-3.5">
+                <MetricTooltip metric="vasicek_unexpected_loss" />
+              </span>
+            </div>
+            <div className="relative">
+              <RiskKpiCard
+                label="Borrower HHI"
+                value={analysis.concentration.borrower_hhi.toFixed(3)}
+                subtext={`${hhiLabel(analysis.concentration.borrower_hhi)} · Top 1: ${fmtPct(analysis.concentration.top_1_borrower_share, 1)}`}
+                badge="observed"
+              />
+              <span className="absolute bottom-4 right-3.5">
+                <MetricTooltip metric="hhi" />
+              </span>
+            </div>
           </div>
 
           {/* Plain-English Risk Summary & Breach Flags */}

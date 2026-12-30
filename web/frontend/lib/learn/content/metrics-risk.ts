@@ -764,4 +764,60 @@ export const riskMetrics = [
     related: ['value-at-risk'],
     platformLinks: [{ label: 'Open Credit Spread Risk', href: '/studio?tab=credit-spread-risk' }],
   }),
+  metricLesson({
+    slug: 'cva-credit-valuation-adjustment',
+    title: 'Credit Valuation Adjustment (CVA)',
+    level: 'Advanced',
+    summary:
+      'CVA is the expected loss in market value of an OTC derivative portfolio due to the counterparty defaulting before maturity, combining Expected Exposure, Probability of Default, and Loss Given Default.',
+    keywords: ['cva', 'credit valuation adjustment', 'counterparty default', 'xva', 'epe', 'lgd', 'pd'],
+    what: [
+      'CVA translates counterparty credit exposure (EE/EPE profile) into a dollar adjustment against mark-to-market derivative value.',
+      'It increases when the counterparty’s credit spread widens, when exposure grows over time, or when recovery assumptions fall.',
+    ],
+    why: ['Under IFRS 13 and Basel III, derivatives desks must price and manage CVA alongside market risk so reported MtM reflects counterparty credit quality.'],
+    formulas: [
+      { tex: String.raw`\text{CVA} \approx \text{LGD} \sum_{t} \text{DF}(t)\,\text{EE}(t)\,\Delta\text{PD}(t)` },
+    ],
+    where: ['Shown in Counterparty Credit Risk (CCR) alongside EPE, Peak PFE, and Wrong-Way Risk.'],
+    engine: 'Computed in `spectra_risk::counterparty` from each counterparty netting set’s WWR-adjusted EPE, LGD, and 12-month default probability.',
+    example: {
+      intro: 'A netting set has $10M WWR-adjusted EPE, 60% LGD (40% recovery), and 2% cumulative default probability.',
+      steps: ['CVA ≈ $10M × 0.60 × 0.02 = $120,000.'],
+      result: 'The desk holds **$120,000** as a counterparty credit adjustment.',
+    },
+    high: 'High CVA indicates uncollateralized, long-dated exposure to weaker credit-rated counterparties.',
+    low: 'Low CVA reflects daily CSA margining, strong netting, or investment-grade counterparties.',
+    misconceptions: ['CVA is not the worst-case default loss (that is closer to Peak PFE × LGD); it is the probability-weighted expected cost.'],
+    related: ['ccr-pfe-epe', 'ccr-wrong-way-risk', 'ccr-netting-collateral'],
+    platformLinks: [{ label: 'Open Counterparty Credit Risk', href: '/studio?tab=counterparty-risk' }],
+  }),
+  metricLesson({
+    slug: 'strategy-survival-lab',
+    title: 'Strategy Survival Lab: Nine-Test Robustness Suite',
+    level: 'Intermediate',
+    summary:
+      'A battery of nine independent stress checks (costs, slippage, regime splits, parameter sensitivity, out-of-sample, bootstrap, and Monte Carlo) designed to expose fragile backtests before deploying capital.',
+    keywords: ['survival lab', 'robustness', 'stress test', 'slippage stress', 'regime split', 'parameter perturbation', 'bootstrap', 'fragility'],
+    what: [
+      'Instead of collapsing strategy quality into one score, the Strategy Survival Lab runs **nine independent pass/fail and diagnostic checks** on a completed backtest run.',
+      'A strategy that only survives at zero slippage or a single lucky parameter pair will fail quickly under cost/slippage shocks or perturbation.',
+    ],
+    why: ['Most backtests fail live not from coding errors, but from fragility: thin edge wiped out by execution costs, regime shifts, or overfitting.'],
+    formulas: [
+      { tex: String.raw`\text{Net Edge} = \mathbb{E}[R_{\text{gross}}] - \text{Fees} - \text{Slippage}(\text{stressed})` },
+    ],
+    where: ['Available inside any completed backtest run in the Studio (`Strategy Survival Lab`).'],
+    engine: 'Queued via `/api/v1/runs/{run_id}/survival` and executed asynchronously by `spectra-worker`, emitting per-test diagnostics with no blended composite score.',
+    example: {
+      intro: 'A mean-reversion strategy earns Sharpe 1.6 at 2 bps slippage but drops to Sharpe 0.1 at 10 bps.',
+      steps: ['Headline backtest looks strong.', 'Slippage stress exposes that transaction costs consume almost all alpha.'],
+      result: 'The strategy is flagged as **cost-fragile** before any paper or live capital is risked.',
+    },
+    high: 'Passing most independent checks indicates the edge is not reliant on a single market regime or razor-thin cost assumption.',
+    low: 'Failures across cost, regime, or perturbation checks signal overfitting or unrealistic fill assumptions.',
+    misconceptions: ['Passing all nine checks does not guarantee future profit—it only rules out common historical fragility modes.'],
+    related: ['probabilistic-sharpe-ratio', 'value-at-risk'],
+    platformLinks: [{ label: 'Open Strategy Studio', href: '/studio?tab=strategies' }],
+  }),
 ];

@@ -263,8 +263,9 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-md bg-emerald-900 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-white dark:bg-emerald-700">
-                CCR · PFE / EPE / WWR
+                CCR · PFE / EPE / WWR / CVA
               </span>
+              <MetricTooltip metric="cva_charge" />
               <Link
                 href="/learn/metrics/ccr-netting-collateral"
                 className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50/60 px-2.5 py-0.5 text-[11px] font-medium text-emerald-900 transition hover:bg-emerald-100/80 dark:border-emerald-700/60 dark:bg-emerald-950/40 dark:text-emerald-200"

@@ -119,6 +119,7 @@ export function EnterpriseSuite() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === '/' && executiveView && document.activeElement !== searchRef.current) {
         e.preventDefault();
+        e.preventDefault();
         searchRef.current?.focus();
         return;
       }
@@ -351,13 +352,20 @@ export function EnterpriseSuite() {
 
   const handleModelCard = async () => {
     setError(null);
+    setModelCardRes(null);
+    const owner = modelOwner.trim();
+    const validator = modelValidator.trim();
+    if (!owner || !validator) {
+      setError('Both Model Owner (Quant) and Independent Validator are required for SR 11-7 validation.');
+      return;
+    }
     try {
       setModelCardRes(
         await validateModelCard({
           model_name: modelName,
           version: modelVersion,
-          owner_quant: modelOwner || 'unassigned-owner',
-          validator_officer: modelValidator || 'unassigned-validator',
+          owner_quant: owner,
+          validator_officer: validator,
           assumptions: modelAssumptions.split('\n').map((s) => s.trim()).filter(Boolean),
           parameter_bounds: modelBounds.split('\n').map((s) => s.trim()).filter(Boolean),
           oos_sharpe: modelOosSharpe,
@@ -546,12 +554,12 @@ export function EnterpriseSuite() {
   return (
     <div className="space-y-6 pb-12">
       <QuickTipBanner tip="Switch operational tabs below to inspect Governance, End-of-Day Risk, Order Connectivity, Reconciliation, or Regulatory Backtesting." />
-      <div className="sticky top-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 border-l-4 border-l-sky-500 bg-surface px-4 py-2.5 text-xs text-ink/80 shadow-sm">
+      <div className="sticky top-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 border-l-4 border-l-emerald-700 dark:border-l-emerald-500 bg-surface px-4 py-2.5 text-xs text-ink/80 shadow-sm">
         <span>
           <strong className="font-semibold text-ink">Bottom Line:</strong>{' '}
           Centralized institutional controls for Risk, Compliance &amp; Operations—unconfigured external feeds are flagged honestly per module.{' '}
           <span className="text-ink/55">(Green = Active · Amber = Needs Feed Setup)</span>{' '}
-          <Link href="/learn/metrics" className="font-medium text-sky-700 hover:underline dark:text-sky-300">
+          <Link href="/learn/metrics" className="font-medium text-emerald-700 hover:underline dark:text-emerald-400">
             Learn more →
           </Link>
         </span>
@@ -565,7 +573,7 @@ export function EnterpriseSuite() {
           className={cn(
             'rounded-full border px-2.5 py-1 text-[11px] font-medium transition',
             executiveView
-              ? 'border-sky-500/40 bg-sky-500/15 text-sky-700 dark:text-sky-300'
+              ? 'border-emerald-900/30 bg-emerald-50 text-emerald-900 dark:border-emerald-400/40 dark:bg-emerald-950/40 dark:text-emerald-300'
               : 'border-ink/15 text-ink/60 hover:border-ink/30 hover:text-ink',
           )}
         >
@@ -586,11 +594,11 @@ export function EnterpriseSuite() {
       <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-sky-600 dark:text-sky-400">
+            <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-400">
               <Building2 className="h-3.5 w-3.5" />
               Institutional Controls &amp; Operations
             </div>
-            <h1 className="mt-1 text-xl font-semibold text-ink">Enterprise Suite</h1>
+            <h2 className="mt-1 text-xl font-semibold text-ink">Enterprise Suite</h2>
             <p className="mt-1 max-w-3xl text-xs leading-5 text-ink/65">
               Governance, end-of-day risk, order connectivity, statement reconciliation, and regulatory backtesting organized by operational function. Unconfigured external feeds are marked honestly below.
             </p>
@@ -623,7 +631,7 @@ export function EnterpriseSuite() {
               className={cn(
                 'rounded-xl border px-3 py-2 text-left transition',
                 area === t.id
-                  ? 'border-sky-500/40 bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                  ? 'border-emerald-900/30 bg-emerald-50 text-emerald-900 dark:border-emerald-400/40 dark:bg-emerald-950/40 dark:text-emerald-300'
                   : 'border-ink/[0.06] bg-canvas/30 text-ink/70 hover:border-ink/20 hover:text-ink',
               )}
             >
@@ -698,7 +706,7 @@ export function EnterpriseSuite() {
                   <span className="h-2 w-2 rounded-full bg-emerald-500" />
                   {t.label}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-medium text-sky-700 dark:text-sky-300">
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-900/25 bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-900 dark:border-emerald-400/30 dark:bg-emerald-950/30 dark:text-emerald-300">
                   ⓘ Open →
                 </span>
               </div>
@@ -799,7 +807,7 @@ export function EnterpriseSuite() {
                   {Object.entries(entStatus.integrations).map(([key, info]) => (
                     <div key={key} className="flex items-start justify-between gap-3 rounded-xl border border-ink/[0.07] bg-canvas/40 px-3 py-2.5 text-xs">
                       <div>
-                        <div className="font-medium capitalize text-ink">{key.replace('_', ' ')}</div>
+                        <div className="font-medium text-ink">{{ fix_gateway: 'FIX Gateway', kms: 'KMS', siem: 'SIEM', sso: 'SSO' }[key] ?? key.replace(/_/g, ' ')}</div>
                         <div className="text-[11px] text-ink/55">{info.detail}</div>
                       </div>
                       <StatusPill status={info.status} label={info.status.replace('_', ' ')} />

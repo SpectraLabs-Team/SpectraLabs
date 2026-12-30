@@ -76,7 +76,10 @@ assert.ok(routes.includes('api/v1/enterprise/approvals/{id}/submit'), 'engineRou
 const govPanel = read('components/studio/enterprise/EnterpriseGovernancePanels.tsx');
 assert.ok(govPanel.includes('h-9 w-full rounded-lg'), 'EnterpriseGovernancePanels Methodology select must use h-9');
 assert.ok(govPanel.includes('/api/paper/market/search'), 'EnterpriseGovernancePanels missing live ticker search');
+assert.ok(govPanel.includes('No matching tickers found'), 'EnterpriseGovernancePanels missing search empty state');
+assert.ok(govPanel.includes('ArrowDown'), 'EnterpriseGovernancePanels missing search keyboard nav');
 const treasuryPanel = read('components/studio/enterprise/EnterpriseTreasuryPanel.tsx');
 assert.ok(treasuryPanel.includes('Manual CSV Statement Upload'), 'EnterpriseTreasuryPanel missing CSV upload');
+assert.ok(shell.includes('hidden sm:inline-flex'), 'StudioShell missing responsive HelpMenu wrapper for 390px');
 
 console.log('test-enterprise: all assertions passed');

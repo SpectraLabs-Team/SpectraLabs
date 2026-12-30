@@ -459,6 +459,8 @@ export function EnterpriseSuite() {
     ]);
     setCustodyUsingDemo(true);
     setCustodyRes(null);
+    setError(null);
+    setStatusNotice(null);
   };
 
   const handleCustodyReconcile = async () => {

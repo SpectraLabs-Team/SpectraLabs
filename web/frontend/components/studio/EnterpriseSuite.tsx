@@ -551,13 +551,13 @@ export function EnterpriseSuite() {
     }
   };
 
-  const areas: { id: EnterpriseArea; label: string; desc: string; tag: string }[] = [
-    { id: 'security', label: 'Security & Access', desc: 'Identity, RBAC, dual-control approvals & audit', tag: 'Compliance · Role Matrix' },
-    { id: 'risk', label: 'Portfolio & Risk', desc: 'EOD VaR/CVaR batch & risk limits', tag: 'Risk Desk · Daily VaR' },
-    { id: 'governance', label: 'Model Governance', desc: 'Model cards, validation & sign-off', tag: 'Quant · Model Sign-Off' },
-    { id: 'execution', label: 'Trading & Execution', desc: 'Order connectivity, mandates & sleeves', tag: 'Desk · Order Routing' },
-    { id: 'treasury', label: 'Treasury & Reconciliation', desc: 'Statement import, breaks & resolutions', tag: 'Ops · Break Resolution' },
-    { id: 'regulatory', label: 'Regulatory Reporting', desc: 'Basel VaR backtesting & exception tests', tag: 'Regulators · Basel Backtest' },
+  const areas: { id: EnterpriseArea; label: string; desc: string; tag: string; icon: typeof ShieldCheck }[] = [
+    { id: 'security', label: 'Security & Access', desc: 'Identity, RBAC, dual-control approvals & audit', tag: 'Compliance · Role Matrix', icon: ShieldCheck },
+    { id: 'risk', label: 'Portfolio & Risk', desc: 'EOD VaR/CVaR batch & risk limits', tag: 'Risk Desk · Daily VaR', icon: Activity },
+    { id: 'governance', label: 'Model Governance', desc: 'Model cards, validation & sign-off', tag: 'Quant · Model Sign-Off', icon: FileCheck2 },
+    { id: 'execution', label: 'Trading & Execution', desc: 'Order connectivity, mandates & sleeves', tag: 'Desk · Order Routing', icon: Network },
+    { id: 'treasury', label: 'Treasury & Reconciliation', desc: 'Statement import, breaks & resolutions', tag: 'Ops · Break Resolution', icon: Landmark },
+    { id: 'regulatory', label: 'Regulatory Reporting', desc: 'Basel VaR backtesting & exception tests', tag: 'Regulators · Basel Backtest', icon: FileSpreadsheet },
   ];
 
   return (
@@ -614,12 +614,13 @@ export function EnterpriseSuite() {
               aria-selected={area === t.id}
               onClick={() => { setArea(t.id); setError(null); setStatusNotice(null); }}
               className={cn(
-                'shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-xs font-medium transition',
+                'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2 text-xs font-medium transition',
                 area === t.id
                   ? 'border-emerald-900 font-semibold text-ink dark:border-emerald-400'
                   : 'border-transparent text-ink/55 hover:border-ink/20 hover:text-ink',
               )}
             >
+              <t.icon className="h-3.5 w-3.5 shrink-0" />
               {t.label}
             </button>
           ))}

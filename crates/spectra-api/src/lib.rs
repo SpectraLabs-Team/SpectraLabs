@@ -1142,6 +1142,7 @@ fn risk_center_routes() -> Router<AppState> {
             "/api/v1/enterprise/approvals",
             only(get(enterprise_api::list_approvals).post(enterprise_api::create_approval)),
         )
+        .route("/api/v1/enterprise/approvals/{id}/submit", only(post(enterprise_api::submit_approval)))
         .route("/api/v1/enterprise/approvals/{id}/decision", only(post(enterprise_api::decide_approval)))
         .route("/api/v1/enterprise/approvals/{id}/execute", only(post(enterprise_api::execute_approval)))
         .route("/api/v1/enterprise/approvals/check", only(post(enterprise_api::maker_checker_approve)))

@@ -33,6 +33,7 @@ import {
   checkMandateCompliance,
   createEnterpriseApproval,
   decideEnterpriseApproval,
+  submitEnterpriseApproval,
   executeEnterpriseApproval,
   exportSiemCef,
   fetchEnterpriseApprovals,
@@ -270,6 +271,18 @@ export function EnterpriseSuite() {
       setStatusNotice(`Executed approved request ${id}.`);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Execution failed.');
+    }
+  };
+
+  const handleSubmitApproval = async (id: string) => {
+    setError(null);
+    setStatusNotice(null);
+    try {
+      const res = await submitEnterpriseApproval(id);
+      setApprovals((prev) => prev.map((r) => (r.id === id ? res.request : r)));
+      setStatusNotice(`Submitted ${id} for dual-control approval.`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to submit draft for approval.');
     }
   };
 
@@ -798,6 +811,11 @@ export function EnterpriseSuite() {
                           )}
                         </div>
                         <div className="flex items-center gap-2">
+                          {req.status === 'draft' && (
+                            <button type="button" onClick={() => void handleSubmitApproval(req.id)} className="shrink-0 whitespace-nowrap rounded-lg bg-emerald-900 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600">
+                              Submit for Approval
+                            </button>
+                          )}
                           {req.status === 'pending_approval' && (
                             <>
                               <button type="button" onClick={() => void handleDecideApproval(req.id, 'approve')} className="shrink-0 whitespace-nowrap rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/20">

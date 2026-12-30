@@ -61,7 +61,7 @@ export function CounterpartyExposureTable({
         <table className="w-full border-collapse text-left text-xs">
           <thead>
             <tr className="border-b border-ink/10 text-[11px] uppercase tracking-wider text-ink/50">
-              <th className="px-4 py-3">Counterparty</th>
+              <th className="sticky left-0 z-10 bg-white px-4 py-3 dark:bg-zinc-900">Counterparty</th>
               <th className="px-3 py-3">Rating</th>
               <th className="px-3 py-3 text-right">Notional</th>
               <th className="px-3 py-3 text-right">
@@ -101,10 +101,12 @@ export function CounterpartyExposureTable({
               return (
                 <Fragment key={cp.counterparty_id}>
                   <tr
+                    aria-expanded={open}
+                    aria-controls={`cp-trades-${cp.counterparty_id}`}
                     onClick={() => onToggleExpand(open ? null : cp.counterparty_id)}
                     className="cursor-pointer border-b border-ink/[0.05] even:bg-ink/[0.015] hover:bg-ink/[0.03]"
                   >
-                    <td className="px-4 py-3">
+                    <td className="sticky left-0 z-10 bg-white px-4 py-3 dark:bg-zinc-900">
                       <div className="flex items-center gap-2">
                         {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
                         <div>
@@ -132,7 +134,7 @@ export function CounterpartyExposureTable({
                     <td className="px-4 py-3 text-right font-mono text-amber-700 dark:text-amber-300">{fmtUsd(cp.wwr_adjusted_epe, true)}</td>
                   </tr>
                   {open && (
-                    <tr className="border-b border-ink/[0.06] bg-zinc-50/70 dark:bg-zinc-800/40">
+                    <tr id={`cp-trades-${cp.counterparty_id}`} className="border-b border-ink/[0.06] bg-zinc-50/70 dark:bg-zinc-800/40">
                       <td colSpan={7} className="px-6 py-3">
                         <div className="space-y-1.5 text-[11px]">
                           <div className="flex flex-wrap items-center justify-between gap-2">

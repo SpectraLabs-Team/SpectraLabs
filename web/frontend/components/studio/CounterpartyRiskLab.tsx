@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -113,6 +113,8 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
   const [mporAddon, setMporAddon] = useState<number>(10);
   const [wwrAddon, setWwrAddon] = useState<number>(0.25);
 
+  const analysisReqRef = useRef(0);
+
   const runAnalysis = useCallback(
     async (
       book: CounterpartyTradeInput[],
@@ -125,6 +127,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
         setLoading(false);
         return;
       }
+      const reqId = ++analysisReqRef.current;
       setLoading(true);
       setError(null);
       try {
@@ -133,11 +136,13 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
           { pfe_confidence: conf, horizon_years: horizon, simulations: 1500, seed: 42 },
           customScenarios,
         );
+        if (reqId !== analysisReqRef.current) return;
         setAnalysis(res);
       } catch (e) {
+        if (reqId !== analysisReqRef.current) return;
         setError(e instanceof Error ? e.message : 'Failed to compute counterparty risk.');
       } finally {
-        setLoading(false);
+        if (reqId === analysisReqRef.current) setLoading(false);
       }
     },
     [],
@@ -442,9 +447,9 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               type="button"
               onClick={() => {
                 if (!analysis) return;
-                const header = 'counterparty_id,counterparty_name,rating,sector,replacement_cost,peak_pfe,epe,wwr_adjusted_epe';
+                const header = 'counterparty_id,counterparty_name,rating,sector,replacement_cost,peak_pfe,epe,wwr_adjusted_epe,pfe_confidence,data_origin';
                 const rows = analysis.counterparties.map((c) =>
-                  [c.counterparty_id, `"${c.counterparty_name.replace(/"/g, '""')}"`, c.rating, c.sector, c.replacement_cost, c.peak_pfe, c.epe, c.wwr_adjusted_epe].join(','),
+                  [c.counterparty_id, `"${c.counterparty_name.replace(/"/g, '""')}"`, c.rating, c.sector, c.replacement_cost, c.peak_pfe, c.epe, c.wwr_adjusted_epe, analysis.summary.pfe_confidence, 'illustrative_sample'].join(','),
                 );
                 const blob = new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
                 const url = URL.createObjectURL(blob);
@@ -480,9 +485,18 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
       </div>
 
       {error && (
-        <div role="alert" className="flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-700 dark:text-rose-200">
-          <AlertTriangle className="h-4 w-4 shrink-0" />
-          <span>{error}</span>
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-700 dark:text-rose-200">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => void (trades.length > 0 ? runAnalysis(trades, pfeConf, horizonYears) : loadSample())}
+            className="rounded-lg border border-rose-400/40 bg-white px-2.5 py-1 text-[11px] font-medium text-rose-800 transition hover:bg-rose-50 dark:bg-zinc-900 dark:text-rose-200"
+          >
+            Retry
+          </button>
         </div>
       )}
 
@@ -610,6 +624,27 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
           <div
             role="tablist"
             aria-label="Counterparty Credit Risk sections"
+            onKeyDown={(e) => {
+              const order: CcrSection[] = ['profile', 'stress', 'counterparties'];
+              const idx = order.indexOf(section);
+              if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                setExecutiveView(false);
+                setSection(order[(idx + 1) % order.length]);
+              } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                setExecutiveView(false);
+                setSection(order[(idx - 1 + order.length) % order.length]);
+              } else if (e.key === 'Home') {
+                e.preventDefault();
+                setExecutiveView(false);
+                setSection(order[0]);
+              } else if (e.key === 'End') {
+                e.preventDefault();
+                setExecutiveView(false);
+                setSection(order[order.length - 1]);
+              }
+            }}
             className="flex flex-wrap items-center gap-1.5 rounded-xl border border-ink/[0.08] bg-white p-1.5 shadow-xs dark:border-ink/15 dark:bg-zinc-900"
           >
             {(

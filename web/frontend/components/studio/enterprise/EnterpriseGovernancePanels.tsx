@@ -347,6 +347,8 @@ export function EnterpriseModelGovernancePanel({
   onValidate,
   modelCardRes,
 }: EnterpriseModelGovernancePanelProps) {
+  const [inlineError, setInlineError] = useState<string | null>(null);
+
   return (
     <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5 space-y-4">
       <div>
@@ -394,9 +396,27 @@ export function EnterpriseModelGovernancePanel({
           </label>
         </div>
       </div>
-      <button type="button" onClick={onValidate} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 px-4 py-2 text-xs">
-        Validate Model Card
-      </button>
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={() => {
+            if (!modelOwner.trim() || !modelValidator.trim()) {
+              setInlineError('Both Model Owner (Quant) and Independent Validator are required for SR 11-7 validation.');
+              return;
+            }
+            setInlineError(null);
+            onValidate();
+          }}
+          className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 px-4 py-2 text-xs"
+        >
+          Validate Model Card
+        </button>
+        {inlineError && (!modelOwner.trim() || !modelValidator.trim()) && (
+          <span role="alert" className="text-xs font-medium text-rose-700 dark:text-rose-400">
+            {inlineError}
+          </span>
+        )}
+      </div>
       {modelCardRes && (
         <div role="status" className={cn('rounded-xl border p-4 text-xs', modelCardRes.compliant_sr11_7 ? 'border-emerald-500/30 bg-emerald-500/10' : 'border-rose-500/30 bg-rose-500/10')}>
           <div className="flex items-center gap-1.5 font-semibold text-ink">

@@ -104,7 +104,7 @@ export function EnterpriseRegulatoryPanel({
             <span>Generated: {new Date(baselRes.generated_at).toLocaleString()}</span>
           </div>
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Basel Traffic Light</div><div className="font-mono font-semibold text-emerald-700 dark:text-emerald-400">{baselRes.basel_zone}</div></div>
+            <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Basel Traffic Light</div><div className="font-mono font-semibold uppercase text-emerald-700 dark:text-emerald-400">{baselRes.basel_zone}</div></div>
             <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Exceptions</div><div className="font-mono font-semibold text-ink">{baselRes.exceptions} / {baselRes.observations}</div></div>
             <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Kupiec POF p-val</div><div className="font-mono font-semibold text-ink">{baselRes.kupiec_p_value.toFixed(4)}</div></div>
             <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Christoffersen p-val</div><div className="font-mono font-semibold text-ink">{baselRes.christoffersen_p_value.toFixed(4)}</div></div>

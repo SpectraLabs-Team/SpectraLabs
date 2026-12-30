@@ -66,7 +66,7 @@ export function EnterpriseExecutionPanel({
 }: EnterpriseExecutionPanelProps) {
   return (
     <div className="grid gap-5 lg:grid-cols-3">
-      <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5 space-y-3">
+      <div className="flex flex-col rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-sm font-semibold text-ink">
             <Network className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
@@ -107,17 +107,17 @@ export function EnterpriseExecutionPanel({
             <input type="number" step="0.01" value={fixLimitPrice} onChange={(e) => onFixLimitPriceChange(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
           </label>
         </div>
-        <button type="button" onClick={onStageFix} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 w-full justify-center py-2 text-xs">
+        <button type="button" onClick={onStageFix} className="mt-auto inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 w-full justify-center py-2 text-xs">
           Stage Order Message
         </button>
         {fixResult && (
-          <pre className="overflow-x-auto rounded-lg border border-ink/10 bg-canvas p-2.5 font-mono text-[10px] text-ink/80">
+          <pre className="overflow-x-auto whitespace-pre-wrap break-all rounded-lg border border-ink/10 bg-canvas p-2.5 font-mono text-[10px] text-ink/80">
             {fixResult.messages[0]?.fix_message_readable}
           </pre>
         )}
       </div>
 
-      <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5 space-y-3">
+      <div className="flex flex-col rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5 space-y-3">
         <div className="flex items-center gap-2 text-sm font-semibold text-ink">
           <ShieldAlert className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
           Pre-Trade Mandate Check
@@ -135,7 +135,7 @@ export function EnterpriseExecutionPanel({
             <input type="number" value={orderNotional} onChange={(e) => onOrderNotionalChange(Number(e.target.value) || 0)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
           </label>
         </div>
-        <button type="button" onClick={onMandateCheck} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 w-full justify-center py-2 text-xs">
+        <button type="button" onClick={onMandateCheck} className="mt-auto inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 w-full justify-center py-2 text-xs">
           Evaluate Mandate Rules
         </button>
         {mandateResult && (
@@ -153,7 +153,7 @@ export function EnterpriseExecutionPanel({
         )}
       </div>
 
-      <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5 space-y-3">
+      <div className="flex flex-col rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5 space-y-3">
         <div className="flex items-center gap-2 text-sm font-semibold text-ink">
           <Scale className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
           Multi-Sleeve Allocation
@@ -165,7 +165,7 @@ export function EnterpriseExecutionPanel({
           Total Order Shares
           <input type="number" value={splitShares} onChange={(e) => onSplitSharesChange(Number(e.target.value) || 0)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
         </label>
-        <button type="button" onClick={onSplitSleeves} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 w-full justify-center py-2 text-xs">
+        <button type="button" onClick={onSplitSleeves} className="mt-auto inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 w-full justify-center py-2 text-xs">
           Split Pro-Rata
         </button>
         {splitResult && (

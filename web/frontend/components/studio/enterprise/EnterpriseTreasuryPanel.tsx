@@ -32,8 +32,8 @@ export function EnterpriseTreasuryPanel({
 }: EnterpriseTreasuryPanelProps) {
   return (
     <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5 space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 text-sm font-semibold text-ink">
             <Landmark className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
             Statement Import &amp; Reconciliation
@@ -73,9 +73,21 @@ export function EnterpriseTreasuryPanel({
         </label>
       </div>
 
-      <button type="button" onClick={onRunReconcile} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 px-4 py-2 text-xs">
-        Run Read-Only Reconciliation
-      </button>
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={onRunReconcile}
+          disabled={!custodyUsingDemo}
+          className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 px-4 py-2 text-xs disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Run Read-Only Reconciliation
+        </button>
+        {!custodyUsingDemo && (
+          <span className="text-[11px] text-ink/55">
+            Load the illustrative demo statement above to run reconciliation.
+          </span>
+        )}
+      </div>
 
       {custodyRes && (
         <div role="status" className="space-y-3 rounded-xl border border-ink/10 bg-canvas/50 p-4 text-xs">

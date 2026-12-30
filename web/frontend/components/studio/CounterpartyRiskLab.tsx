@@ -656,7 +656,15 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                     <XAxis dataKey="label" stroke="#94a3b8" fontSize={11} />
                     <YAxis stroke="#94a3b8" fontSize={11} unit="M" />
                     <Tooltip
-                      contentStyle={{ backgroundColor: '#0b0f19', borderColor: 'rgba(255,255,255,0.12)', fontSize: 12 }}
+                      contentStyle={{
+                        backgroundColor: '#ffffff',
+                        borderColor: '#DDE5DF',
+                        borderRadius: '10px',
+                        color: '#111827',
+                        fontSize: 12,
+                        boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+                      }}
+                      labelStyle={{ color: '#064e3b', fontWeight: 600, marginBottom: 4 }}
                       formatter={(value: unknown, name: unknown) => [`$${Number(value).toFixed(2)}M`, String(name)]}
                     />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
@@ -668,6 +676,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                       fill="#f43f5e"
                       fillOpacity={0.14}
                       strokeWidth={2}
+                      isAnimationActive={false}
                     />
                     <Line
                       type="monotone"
@@ -676,9 +685,10 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                       stroke="#fbbf24"
                       strokeDasharray="4 4"
                       dot={false}
+                      isAnimationActive={false}
                     />
-                    <Line type="monotone" dataKey="eeM" name="Expected Exposure EE(t)" stroke="#38bdf8" strokeWidth={2.2} />
-                    <Line type="monotone" dataKey="effEeM" name="Effective EE(t)" stroke="#a855f7" strokeWidth={1.6} dot={false} />
+                    <Line type="monotone" dataKey="eeM" name="Expected Exposure EE(t)" stroke="#059669" strokeWidth={2.2} isAnimationActive={false} />
+                    <Line type="monotone" dataKey="effEeM" name="Effective EE(t)" stroke="#a855f7" strokeWidth={1.6} dot={false} isAnimationActive={false} />
                     {showGrossOverlay && (
                       <Line
                         type="monotone"
@@ -687,6 +697,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                         stroke="#94a3b8"
                         strokeDasharray="2 3"
                         dot={false}
+                        isAnimationActive={false}
                       />
                     )}
                     <Area
@@ -696,6 +707,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                       stroke="#10b981"
                       fill="#10b981"
                       fillOpacity={0.12}
+                      isAnimationActive={false}
                     />
                   </ComposedChart>
                 </ResponsiveContainer>
@@ -727,9 +739,17 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                       <XAxis dataKey="stage" stroke="#94a3b8" fontSize={10} />
                       <YAxis stroke="#94a3b8" fontSize={11} unit="M" />
                       <Tooltip
-                        contentStyle={{ backgroundColor: '#0b0f19', borderColor: 'rgba(255,255,255,0.12)', fontSize: 12 }}
+                        contentStyle={{
+                          backgroundColor: '#ffffff',
+                          borderColor: '#DDE5DF',
+                          borderRadius: '10px',
+                          color: '#111827',
+                          fontSize: 12,
+                          boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+                        }}
+                        labelStyle={{ color: '#064e3b', fontWeight: 600, marginBottom: 4 }}
                       />
-                      <Bar dataKey="valueM" name="Exposure ($M)" fill="#38bdf8" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="valueM" name="Exposure ($M)" fill="#059669" radius={[4, 4, 0, 0]} isAnimationActive={false} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

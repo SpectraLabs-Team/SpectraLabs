@@ -38,7 +38,7 @@ export default function LearnHome() {
     <LearnFrame>
       <WithLearnNav>
       <section className="mx-auto max-w-3xl pt-6 text-center">
-        <p className="eyebrow">Learning Center</p>
+        <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-emerald-900 dark:text-emerald-400">Learning Center</p>
         <h1 className="mt-3 text-balance text-3xl font-bold tracking-tight text-ink sm:text-[40px] sm:leading-[1.15]">Learn Trading &amp; Understand Your Results</h1>
         <p className="mx-auto mt-4 max-w-2xl text-[15px] leading-7 text-ink/65">
           {LESSONS.length} lessons on trading mechanics, the Spectra engine, simulations and strategies, plus an explanation of every metric in your backtest, risk and paper-trading results.
@@ -71,13 +71,13 @@ export default function LearnHome() {
         </h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {CATEGORIES.map((c) => (
-            <Link key={c.id} href={`/learn/${c.id}`} className="group glass flex flex-col p-5 transition hover:border-accent/35">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-accent/25 bg-accent/10 text-accent">
+            <Link key={c.id} href={`/learn/${c.id}`} className="group flex flex-col rounded-2xl border border-[#DDE5DF] bg-white p-5 shadow-sm transition hover:border-emerald-500/40 hover:bg-emerald-100/20 dark:border-ink/15 dark:bg-zinc-900 dark:hover:bg-emerald-500/[0.06]">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-900 dark:text-emerald-400">
                 <CategoryIcon category={c} className="h-4 w-4" />
               </span>
-              <h3 className="mt-3 text-[15px] font-semibold text-ink group-hover:text-accent">{c.title}</h3>
+              <h3 className="mt-3 text-[15px] font-semibold text-ink group-hover:text-emerald-900 dark:group-hover:text-emerald-400">{c.title}</h3>
               <p className="mt-1 text-[13px] leading-5 text-ink/60">{c.description}</p>
-              <p className="mt-auto flex items-center gap-1 pt-4 text-[12px] font-medium text-ink/50 group-hover:text-accent">
+              <p className="mt-auto flex items-center gap-1 pt-4 text-[12px] font-medium text-ink/50 group-hover:text-emerald-900 dark:group-hover:text-emerald-400">
                 {lessonsIn(c.id).length} lessons <ArrowRight className="h-3 w-3" />
               </p>
             </Link>
@@ -110,12 +110,12 @@ export default function LearnHome() {
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {metricLibrary().map(([cat, items]) => (
-            <div key={cat} className="glass-subtle p-4">
-              <h3 className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-ink/45">{METRIC_CATEGORY_LABELS[cat]}</h3>
+            <div key={cat} className="rounded-2xl border border-[#DDE5DF] bg-white p-4 shadow-sm dark:border-ink/15 dark:bg-zinc-900">
+              <h3 className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-emerald-900/80 dark:text-emerald-400/80">{METRIC_CATEGORY_LABELS[cat]}</h3>
               <ul className="mt-2.5 flex flex-wrap gap-1.5">
                 {items.map((m) => (
                   <li key={m.id}>
-                    <Link href={m.href} className="inline-flex rounded-md border border-ink/[0.08] bg-panel/60 px-2 py-1 text-[12px] text-ink/75 transition hover:border-accent/40 hover:text-accent">
+                    <Link href={m.href} className="inline-flex rounded-md border border-[#DDE5DF] bg-white px-2 py-1 text-[12px] text-ink/75 transition hover:border-emerald-500/40 hover:bg-emerald-500/10 hover:text-emerald-900 dark:border-ink/15 dark:bg-zinc-900 dark:hover:text-emerald-300">
                       {m.name}
                     </Link>
                   </li>

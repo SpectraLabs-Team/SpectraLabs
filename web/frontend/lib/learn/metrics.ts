@@ -792,6 +792,19 @@ export const metricDefinitions = {
     category: 'risk',
     learnPath: '/learn/metrics/spread-var-cvar',
   },
+  cva_charge: {
+    name: 'Credit Valuation Adjustment (CVA)',
+    shortDescription: 'Expected mark-to-market loss on OTC derivatives from counterparty default before maturity, combining EPE, LGD, and PD.',
+    category: 'risk',
+    formula: 'LGD × EPE_WWR × PD',
+    learnPath: '/learn/metrics/cva-credit-valuation-adjustment',
+  },
+  strategy_survival_lab: {
+    name: 'Strategy Survival Lab',
+    shortDescription: 'Nine independent stress checks (costs, slippage, regimes, perturbation, bootstrap, OOS) to test whether a backtest edge is fragile.',
+    category: 'validation',
+    learnPath: '/learn/metrics/strategy-survival-lab',
+  },
 } satisfies Record<string, MetricDefinition>;
 
 export type MetricId = keyof typeof metricDefinitions;

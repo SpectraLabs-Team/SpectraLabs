@@ -16,9 +16,9 @@ export function CategoryIcon({ category, className }: { category: Category; clas
 }
 
 const LEVEL_TONE: Record<Level, string> = {
-  Beginner: 'border-profit/30 bg-profit/10 text-profit',
-  Intermediate: 'border-accent/30 bg-accent/10 text-accent',
-  Advanced: 'border-violet/30 bg-violet/10 text-violet',
+  Beginner: 'border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300',
+  Intermediate: 'border-emerald-900/25 bg-emerald-100/60 text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300',
+  Advanced: 'border-rose-500/35 bg-rose-500/10 text-rose-800 dark:text-rose-300',
 };
 
 export function LevelBadge({ level, className }: { level: Level; className?: string }) {
@@ -81,13 +81,13 @@ export function LessonCard({ lesson, showCategory = false }: { lesson: Lesson; s
   return (
     <Link
       href={lessonPath(lesson)}
-      className="group flex h-full flex-col rounded-xl border border-ink/[0.08] bg-panel/60 p-4 transition hover:border-accent/35 hover:bg-accent/[0.03] focus-visible:border-accent/50"
+      className="group flex h-full flex-col rounded-2xl border border-[#DDE5DF] bg-white p-4 shadow-sm transition hover:border-emerald-500/40 hover:bg-emerald-100/25 focus-visible:border-emerald-500/60 dark:border-ink/15 dark:bg-zinc-900 dark:hover:bg-emerald-500/[0.06]"
     >
       <div className="flex flex-wrap items-center gap-2">
         <LevelBadge level={lesson.level} />
         <ReadingTime minutes={readingMinutes(lesson)} />
       </div>
-      <h3 className="mt-2.5 text-[14.5px] font-semibold leading-snug text-ink group-hover:text-accent">{lesson.title}</h3>
+      <h3 className="mt-2.5 text-[14.5px] font-semibold leading-snug text-ink group-hover:text-emerald-900 dark:group-hover:text-emerald-400">{lesson.title}</h3>
       <p className="mt-1.5 line-clamp-3 text-[12.5px] leading-5 text-ink/60">{lesson.summary}</p>
       {showCategory && cat && <p className="mt-auto pt-3 font-mono text-[10px] uppercase tracking-[0.14em] text-ink/40">{cat.title}</p>}
     </Link>

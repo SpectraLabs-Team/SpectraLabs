@@ -822,11 +822,11 @@ export const riskMetrics = [
   }),
   metricLesson({
     slug: 'effective-n',
-    title: 'Effective N (Inverse HHI Diversification)',
+    title: 'Effective N (Inverse HHI Concentration)',
     level: 'Intermediate',
     summary:
       'Effective N measures how many equal-weighted positions would produce the same weight concentration as your portfolio, computed as the reciprocal of the Herfindahl-Hirschman Index.',
-    keywords: ['effective n', 'hhi', 'diversification', 'concentration', 'weights'],
+    keywords: ['effective n', 'inverse hhi'],
     what: [
       'Effective N (`1 / Σ w_i²`) summarizes portfolio weight concentration into a single intuitive count of equal-sized bets.',
       'An equal-weight portfolio of 10 stocks has Effective N = 10.0; if one stock is 70% of gross exposure, Effective N drops sharply toward 1–2.',

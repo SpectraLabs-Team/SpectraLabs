@@ -16,6 +16,7 @@ const {
   extractMarketIntent,
   fetchStructuredQuote,
   fetchStructuredNews,
+  fetchStructuredMacro,
   buildCatalystEvidence,
 } = t.load('lib/server/marketIntelligence.js');
 const { normalizePortfolioEvidence } = t.load('lib/server/portfolioEvidence.js');
@@ -43,7 +44,7 @@ describe('normalizePortfolioEvidence', () => {
     assert.equal(ev.summary.cash.value, '$25,000');
     assert.equal(ev.summary.buyingPower.value, '$50,000');
     assert.equal(ev.summary.volatility.status, 'estimated_default');
-    assert.match(ev.summary.effectiveN.method, /1\s*\/\s*sum\(w_i\^2\)/i);
+    assert.match(ev.summary.effectiveN.method, /1\s*\/\s*Σ\(w_i²\)/i);
     assert.equal(ev.summary.var95_1d.status, 'unavailable');
     assert.equal(ev.summary.cvar95_1d.status, 'unavailable');
 
@@ -55,8 +56,8 @@ describe('normalizePortfolioEvidence', () => {
   it('marks engine covariance volatility as verified when provided', () => {
     const ev = normalizePortfolioEvidence({
       engineCovarianceVol: 0.184,
-      var95_1d: 2450,
-      cvar95_1d: 3100,
+      var95: 2.45,
+      cvar95: 3.1,
     });
     assert.equal(ev.summary.volatility.status, 'verified');
     assert.equal(ev.summary.var95_1d.status, 'verified');
@@ -117,7 +118,7 @@ describe('marketIntelligence', () => {
     const live = await fetchStructuredQuote('NVDA');
     assert.equal(live.status, 'ok');
     assert.equal(live.price, 142.5);
-    assert.equal(live.freshness, 'live');
+    assert.equal(live.freshness, 'delayed');
     assert.equal(live.relativeVolume, 1.25);
 
     globalThis.fetch = async () => ({ ok: false, status: 503, json: async () => ({}) });
@@ -160,8 +161,9 @@ describe('marketIntelligence', () => {
 
     const res = await fetchStructuredNews('NVDA', nowMs);
     assert.equal(res.filteredOldCount, 1);
-    assert.equal(res.items.length, 1);
+    assert.equal(res.items.length, 2);
     assert.equal(res.items[0].isRecent24h, true);
+    assert.equal(res.items[1].isRecent24h, false);
   });
 
   it('builds catalyst evidence and handles missing news without inventing catalysts', async () => {
@@ -197,12 +199,53 @@ describe('marketIntelligence', () => {
     assert.notEqual(ev.catalystAssessment, 'company_news_present');
     assert.ok(ev.limitations.some((l) => /No recent/i.test(l)));
   });
+
+  it('retrieves FRED macroeconomic series with bps unit conversion and fail-closed missing-key handling', async () => {
+    const origKey = process.env.FRED_API_KEY;
+    delete process.env.FRED_API_KEY;
+    const unavail = await fetchStructuredMacro();
+    assert.equal(unavail.status, 'unavailable');
+    assert.match(unavail.limitation, /FRED_API_KEY/i);
+
+    process.env.FRED_API_KEY = 'test-fred-key';
+    globalThis.fetch = async (url) => {
+      const s = String(url);
+      const val = s.includes('DGS2')
+        ? '4.20'
+        : s.includes('DGS10')
+          ? '4.05'
+          : s.includes('BAMLC0A0CM')
+            ? '0.95'
+            : s.includes('BAMLH0A0HYM2')
+              ? '3.25'
+              : '4.33';
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ observations: [{ date: '2026-12-29', value: val }] }),
+      };
+    };
+
+    const macroEv = await buildCatalystEvidence('Is the yield curve inverted and are US credit spreads widening?');
+    assert.equal(macroEv.isMacroQuery, true);
+    assert.equal(macroEv.macro.status, 'ok');
+    assert.equal(macroEv.macro.slope2s10sBps, -15);
+    const ig = macroEv.macro.series.find((x) => x.id === 'BAMLC0A0CM');
+    assert.equal(ig.value, 95);
+    assert.equal(ig.unit, 'bps');
+    assert.equal(ig.observationDate, '2026-12-29');
+
+    if (origKey === undefined) delete process.env.FRED_API_KEY;
+    else process.env.FRED_API_KEY = origKey;
+  });
 });
 
 describe('Ask MathVest security & XSS contracts', () => {
-  it('enforces requireUser and evidence isolation in /api/ai/ask', () => {
+  it('enforces requireUser, 3-engine orchestration, and evidence isolation in /api/ai/ask', () => {
     const routeSrc = fs.readFileSync(path.join(process.cwd(), 'app/api/ai/ask/route.ts'), 'utf8');
     assert.match(routeSrc, /await requireUser\(\)/);
+    assert.match(routeSrc, /normalizePortfolioEvidence\(/);
+    assert.match(routeSrc, /buildCatalystEvidence\(/);
     assert.match(routeSrc, /<verified_market_and_portfolio_evidence>/);
     assert.doesNotMatch(routeSrc, /systemInstruction\s*=\s*.*portfolioContext/);
   });

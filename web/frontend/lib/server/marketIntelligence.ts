@@ -38,14 +38,38 @@ export interface StructuredNewsItem {
   sourceReliability: 'established_financial' | 'aggregator_or_wire' | 'unknown';
 }
 
+export interface StructuredMacroSeries {
+  id: 'DGS2' | 'DGS10' | 'FEDFUNDS' | 'BAMLC0A0CM' | 'BAMLH0A0HYM2';
+  label: string;
+  value: number | null;
+  unit: '%' | 'bps';
+  observationDate: string | null;
+  retrievedAt: string;
+  source: string;
+  status: 'ok' | 'unavailable';
+}
+
+export interface StructuredMacroSnapshot {
+  provider: string;
+  attribution: string;
+  termsUrl: string;
+  series: StructuredMacroSeries[];
+  slope2s10sBps: number | null;
+  retrievedAt: string;
+  status: 'ok' | 'unavailable';
+  limitation?: string;
+}
+
 export interface CatalystEvidence {
   isMarketQuery: boolean;
+  isMacroQuery: boolean;
   targetSymbols: string[];
   quotes: StructuredQuote[];
   peerQuotes: StructuredQuote[];
   benchmarkQuote: StructuredQuote | null;
   news: StructuredNewsItem[];
   oldNewsFilteredCount: number;
+  macro: StructuredMacroSnapshot | null;
   catalystAssessment:
     | 'company_news_present'
     | 'sector_or_market_aligned'
@@ -115,6 +139,7 @@ export function sanitizeTicker(raw: string): string | null {
 
 export function extractMarketIntent(query: string): {
   isMarketQuery: boolean;
+  isMacroQuery: boolean;
   targetSymbols: string[];
   peerSymbols: string[];
   benchmarkSymbol: string;
@@ -159,12 +184,18 @@ export function extractMarketIntent(query: string): {
     }
   }
 
+  const isMacroQuery =
+    /\b(macro|fred|yield curve|2s10s|treasury|treasuries|10y|2y|credit spread|oas|high yield|investment grade|fed funds|interest rate|inflation|cpi|recession)\b/i.test(
+      lower,
+    );
+
   const isMarketQuery =
     targets.length > 0 ||
     /\b(moving today|price today|stock|market today|catalyst|news|happened to)\b/i.test(lower);
 
   return {
     isMarketQuery,
+    isMacroQuery,
     targetSymbols: targets,
     peerSymbols: [...peers].slice(0, 3),
     benchmarkSymbol: isIndianTheme ? '^NSEI' : '^GSPC',
@@ -382,28 +413,166 @@ export async function fetchStructuredNews(
   }
 }
 
+const FRED_SERIES_DEFS: Array<{
+  id: StructuredMacroSeries['id'];
+  label: string;
+  unit: '%' | 'bps';
+  source: string;
+}> = [
+  { id: 'DGS2', label: '2Y US Treasury', unit: '%', source: 'FRED / Federal Reserve H.15' },
+  { id: 'DGS10', label: '10Y US Treasury', unit: '%', source: 'FRED / Federal Reserve H.15' },
+  { id: 'FEDFUNDS', label: 'Effective Federal Funds Rate', unit: '%', source: 'FRED / Federal Reserve H.15' },
+  { id: 'BAMLC0A0CM', label: 'US IG Corporate OAS', unit: 'bps', source: 'FRED / ICE Data Indices' },
+  { id: 'BAMLH0A0HYM2', label: 'US High Yield OAS', unit: 'bps', source: 'FRED / ICE Data Indices' },
+];
+
+export async function fetchStructuredMacro(): Promise<StructuredMacroSnapshot> {
+  const retrievedAt = new Date().toISOString();
+  const attribution =
+    'This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.';
+  const termsUrl = 'https://fred.stlouisfed.org/docs/api/terms_of_use.html';
+  const apiKey = process.env.FRED_API_KEY?.trim();
+
+  if (!apiKey) {
+    return {
+      provider: 'FRED',
+      attribution,
+      termsUrl,
+      series: [],
+      slope2s10sBps: null,
+      retrievedAt,
+      status: 'unavailable',
+      limitation: 'Macroeconomic data unavailable: FRED_API_KEY is not configured.',
+    };
+  }
+
+  const series = await Promise.all(
+    FRED_SERIES_DEFS.map(async (def): Promise<StructuredMacroSeries> => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+      try {
+        const url = `https://api.stlouisfed.org/fred/series/observations?series_id=${def.id}&api_key=${encodeURIComponent(
+          apiKey,
+        )}&file_type=json&sort_order=desc&limit=5`;
+        const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
+        if (!res.ok) {
+          return {
+            id: def.id,
+            label: def.label,
+            value: null,
+            unit: def.unit,
+            observationDate: null,
+            retrievedAt,
+            source: def.source,
+            status: 'unavailable',
+          };
+        }
+        const json = (await res.json()) as {
+          observations?: Array<{ date?: string; value?: string }>;
+        };
+        const validObs = (json.observations ?? []).find(
+          (o) => o.value && o.value !== '.' && Number.isFinite(Number(o.value)),
+        );
+        if (!validObs) {
+          return {
+            id: def.id,
+            label: def.label,
+            value: null,
+            unit: def.unit,
+            observationDate: null,
+            retrievedAt,
+            source: def.source,
+            status: 'unavailable',
+          };
+        }
+        const rawNum = Number(validObs.value);
+        const normalized = def.unit === 'bps' ? Math.round(rawNum * 100) : Number(rawNum.toFixed(2));
+        return {
+          id: def.id,
+          label: def.label,
+          value: normalized,
+          unit: def.unit,
+          observationDate: validObs.date ?? null,
+          retrievedAt,
+          source: def.source,
+          status: 'ok',
+        };
+      } catch {
+        return {
+          id: def.id,
+          label: def.label,
+          value: null,
+          unit: def.unit,
+          observationDate: null,
+          retrievedAt,
+          source: def.source,
+          status: 'unavailable',
+        };
+      } finally {
+        clearTimeout(timer);
+      }
+    }),
+  );
+
+  const dgs2 = series.find((s) => s.id === 'DGS2' && s.status === 'ok')?.value ?? null;
+  const dgs10 = series.find((s) => s.id === 'DGS10' && s.status === 'ok')?.value ?? null;
+  const slope2s10sBps = dgs2 != null && dgs10 != null ? Math.round((dgs10 - dgs2) * 100) : null;
+  const anyOk = series.some((s) => s.status === 'ok');
+
+  return {
+    provider: 'FRED',
+    attribution,
+    termsUrl,
+    series,
+    slope2s10sBps,
+    retrievedAt,
+    status: anyOk ? 'ok' : 'unavailable',
+    ...(anyOk ? {} : { limitation: 'Macroeconomic series unavailable: FRED upstream returned no observations.' }),
+  };
+}
+
 export async function buildCatalystEvidence(query: string): Promise<CatalystEvidence> {
   const intent = extractMarketIntent(query);
-  if (!intent.isMarketQuery || intent.targetSymbols.length === 0) {
+  if ((!intent.isMarketQuery || intent.targetSymbols.length === 0) && !intent.isMacroQuery) {
     return {
       isMarketQuery: intent.isMarketQuery,
+      isMacroQuery: false,
       targetSymbols: [],
       quotes: [],
       peerQuotes: [],
       benchmarkQuote: null,
       news: [],
       oldNewsFilteredCount: 0,
+      macro: null,
       catalystAssessment: 'no_identifiable_catalyst',
       limitations: [],
     };
   }
 
+  if (intent.targetSymbols.length === 0 && intent.isMacroQuery) {
+    const macro = await fetchStructuredMacro();
+    return {
+      isMarketQuery: false,
+      isMacroQuery: true,
+      targetSymbols: [],
+      quotes: [],
+      peerQuotes: [],
+      benchmarkQuote: null,
+      news: [],
+      oldNewsFilteredCount: 0,
+      macro,
+      catalystAssessment: 'no_identifiable_catalyst',
+      limitations: macro.limitation ? [macro.limitation] : [],
+    };
+  }
+
   const primarySym = intent.targetSymbols[0];
-  const [quotes, peerQuotes, benchmarkQuote, newsRes] = await Promise.all([
+  const [quotes, peerQuotes, benchmarkQuote, newsRes, macro] = await Promise.all([
     Promise.all(intent.targetSymbols.map((s) => fetchStructuredQuote(s))),
     Promise.all(intent.peerSymbols.map((s) => fetchStructuredQuote(s))),
     fetchStructuredQuote(intent.benchmarkSymbol),
     fetchStructuredNews(primarySym),
+    intent.isMacroQuery ? fetchStructuredMacro() : Promise.resolve(null),
   ]);
 
   const limitations: string[] = [];
@@ -424,8 +593,14 @@ export async function buildCatalystEvidence(query: string): Promise<CatalystEvid
       `${newsRes.filteredOldCount} older article(s) (>24h) flagged as non-current so they are not presented as today's news.`,
     );
   }
-
   const recentNews = newsRes.items.filter((n) => n.isRecent24h);
+  if (recentNews.length === 0 && !newsRes.unavailableReason) {
+    limitations.push(`No recent (<24h) company news headlines were found for ${primarySym}.`);
+  }
+  if (macro?.limitation) {
+    limitations.push(macro.limitation);
+  }
+
   const anyOkQuote = quotes.some((q) => q.status === 'ok');
   const catalystAssessment: CatalystEvidence['catalystAssessment'] = !anyOkQuote
     ? 'market_data_unavailable'
@@ -438,12 +613,14 @@ export async function buildCatalystEvidence(query: string): Promise<CatalystEvid
 
   return {
     isMarketQuery: true,
+    isMacroQuery: intent.isMacroQuery,
     targetSymbols: intent.targetSymbols,
     quotes,
     peerQuotes,
     benchmarkQuote,
     news: newsRes.items.slice(0, 6),
     oldNewsFilteredCount: newsRes.filteredOldCount,
+    macro,
     catalystAssessment,
     limitations,
   };

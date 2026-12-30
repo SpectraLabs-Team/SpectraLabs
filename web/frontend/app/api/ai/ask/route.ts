@@ -34,7 +34,7 @@ STRICT QUANTITATIVE & FACTUAL ACCURACY RULES:
      ## Sector & Market Context
      ## Impact on My Portfolio
      ## Data Limitations
-   - Always cite exact quote timestamp, market state, freshness, and article publisher/publication date from the evidence.
+   - Always cite exact quote timestamp, market state, freshness, article publisher/publication date, and FRED macroeconomic observation dates/attribution when macro series are present.
    - Separate confirmed company-specific catalysts from sector/macro alignment or unconfirmed reports. Correlation in timing is not proof of causation. If no identifiable catalyst exists in the verified evidence, explicitly state that no identifiable catalyst was found.
    - NEVER present stale (>24h) or missing news as today's live catalyst.
    - If market data or Google Search grounding is unavailable, state that clearly under Data Limitations.
@@ -126,6 +126,7 @@ export async function POST(req: Request) {
       sources: result.sources,
       marketData: {
         isMarketQuestion: marketEvidence.isMarketQuery,
+        isMacroQuestion: marketEvidence.isMacroQuery,
         catalystAssessment: marketEvidence.catalystAssessment,
         quotes: marketEvidence.quotes,
         peers: marketEvidence.peerQuotes,
@@ -138,6 +139,7 @@ export async function POST(req: Request) {
           publishedAt: n.publishedAt,
           isRecent24h: n.isRecent24h,
         })),
+        macro: marketEvidence.macro,
         limitations: marketEvidence.limitations,
       },
       portfolioEvidence,

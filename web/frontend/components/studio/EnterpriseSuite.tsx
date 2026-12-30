@@ -557,7 +557,7 @@ export function EnterpriseSuite() {
   return (
     <div className="space-y-6 pb-12">
       {/* Header & Honest Readiness Strip */}
-      <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5">
+      <div data-tour="enterprise-header" className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-400">
@@ -587,6 +587,7 @@ export function EnterpriseSuite() {
 
         {/* 6 Functional Area Tabs */}
         <div
+          data-tour="enterprise-tabs"
           className="mt-4 flex gap-0.5 overflow-x-auto border-t border-ink/[0.07] pt-2"
           role="tablist"
           aria-label="Enterprise functional areas"

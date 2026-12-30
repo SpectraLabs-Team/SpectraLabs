@@ -162,7 +162,7 @@ export const MAIN_TOUR: TourStep[] = [
     requiresTab: 'enterprise',
     title: 'Enterprise Institutional Suite',
     body: 'Manage SSO (SAML/OIDC), granular RBAC, maker-checker governance approvals, FIX gateway routing, pre-trade compliance mandates, and Basel/FRTB regulatory packs.',
-    targets: ['nav-enterprise', 'studio-main'],
+    targets: ['enterprise-tabs', 'enterprise-header', 'nav-enterprise', 'studio-main'],
     side: 'right',
   },
   {

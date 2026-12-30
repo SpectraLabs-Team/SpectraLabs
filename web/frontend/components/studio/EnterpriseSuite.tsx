@@ -118,6 +118,7 @@ export function EnterpriseSuite() {
   const [entStatus, setEntStatus] = useState<EnterpriseStatusResponse | null>(null);
   const [rbac, setRbac] = useState<RbacRolesResponse | null>(null);
   const [approvals, setApprovals] = useState<ApprovalRequestRecord[]>([]);
+  const [loadingApprovals, setLoadingApprovals] = useState(true);
   const [approvalsPage, setApprovalsPage] = useState(1);
   const [approvalsPageSize, setApprovalsPageSize] = useState<10 | 20>(10);
 
@@ -199,6 +200,8 @@ export function EnterpriseSuite() {
       setApprovals(approvalsRes.requests);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load Enterprise metadata.');
+    } finally {
+      setLoadingApprovals(false);
     }
   }, []);
 
@@ -793,7 +796,13 @@ export function EnterpriseSuite() {
               </label>
             </div>
 
-            {approvals.length === 0 ? (
+            {loadingApprovals ? (
+              <div role="status" aria-label="Loading approval requests" className="space-y-2.5">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="h-20 animate-pulse rounded-xl border border-neutral-200/80 bg-ink/[0.04] dark:border-ink/15 dark:bg-canvas/50" />
+                ))}
+              </div>
+            ) : approvals.length === 0 ? (
               <div className="rounded-xl border border-dashed border-ink/15 p-6 text-center text-xs text-ink/55">
                 No approval requests yet. Create a Draft or submit a request above to start a dual-control workflow.
               </div>

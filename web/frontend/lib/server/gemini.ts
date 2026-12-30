@@ -32,23 +32,36 @@ export interface GeminiCallOptions {
   timeoutMs?: number;
   useGoogleSearch?: boolean;
   responseMimeType?: 'text/plain' | 'application/json';
+  /** Caller abort signal (e.g. req.signal) so client disconnects cancel upstream requests. */
+  signal?: AbortSignal;
+  /** Optional correlation ID for structured logs. */
+  requestId?: string;
 }
 
 export interface GeminiCallResult {
   text: string;
   model: string;
   sources: GeminiSource[];
+  /** True when live Google Search grounding was requested but skipped/unavailable (e.g. 429 quota). */
+  groundingUnavailable?: boolean;
 }
 
 export class GeminiError extends Error {
   status: number;
-  code: 'not_configured' | 'timeout' | 'upstream_error' | 'empty_response';
+  code: 'not_configured' | 'timeout' | 'client_disconnect' | 'upstream_error' | 'empty_response';
+  timeoutSource?: 'attempt' | 'deadline' | 'client_disconnect';
 
-  constructor(message: string, code: GeminiError['code'], status = 502) {
+  constructor(
+    message: string,
+    code: GeminiError['code'],
+    status = 502,
+    timeoutSource?: 'attempt' | 'deadline' | 'client_disconnect',
+  ) {
     super(message);
     this.name = 'GeminiError';
     this.code = code;
     this.status = status;
+    this.timeoutSource = timeoutSource;
   }
 }
 
@@ -69,10 +82,40 @@ function normalizeModelId(model: string): string {
   return model.replace(/^models\//, '').trim();
 }
 
+const TRANSIENT_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
+const PERMANENT_STATUSES = new Set([400, 401, 403, 404]);
+
 function mapUpstreamStatus(status: number): number {
   if (status === 401 || status === 403) return 401;
-  if (status === 429 || status === 503 || status === 400 || status === 404) return status;
+  if (TRANSIENT_STATUSES.has(status) || PERMANENT_STATUSES.has(status)) return status;
   return 502;
+}
+
+function readEnvMs(name: string, fallback: number, min: number, max: number): number {
+  const raw = Number(process.env[name]);
+  if (!Number.isFinite(raw) || raw <= 0) return fallback;
+  return Math.min(Math.max(Math.round(raw), min), max);
+}
+
+function backoffDelayMs(attempt: number): number {
+  const base = 300 * Math.pow(2, attempt);
+  const jitter = Math.floor(Math.random() * 200);
+  return Math.min(base + jitter, 2_500);
+}
+
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  if (ms <= 0 || signal?.aborted) return Promise.resolve();
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
 }
 
 interface RawGroundingChunk {
@@ -114,11 +157,20 @@ interface RawInteractionResponse {
   error?: { message?: string; status?: string };
 }
 
-const FALLBACK_MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-flash-latest'];
+const FALLBACK_MODELS = ['gemini-3.5-flash-lite', 'gemini-flash-latest'];
+const GROUNDING_COOLDOWN_MS = 10 * 60_000;
+const unavailableModels = new Set<string>();
+let groundingCooldownUntil = 0;
 
-/** Fast Gemini 2.5 Flash models support disabling thinking tokens for sub-2s chat responses. */
+/** Test helper to clear process-local circuit breaker state between unit tests. */
+export function resetGeminiCircuitBreakersForTest(): void {
+  unavailableModels.clear();
+  groundingCooldownUntil = 0;
+}
+
+/** Fast Flash models support disabling thinking tokens for sub-2s chat responses. */
 function supportsZeroThinkingBudget(model: string): boolean {
-  return model === 'gemini-2.5-flash' || model === 'gemini-2.5-flash-lite' || model === 'gemini-flash-latest';
+  return model === 'gemini-flash-latest';
 }
 
 function extractSources(chunks: RawGroundingChunk[] | undefined): GeminiSource[] {
@@ -201,8 +253,13 @@ export async function callGemini(options: GeminiCallOptions): Promise<GeminiCall
   }
 
   const primaryModel = normalizeModelId(getGeminiModel());
-  const totalBudgetMs = Math.max(options.timeoutMs ?? 30_000, 12_000);
+  const requestId = options.requestId || `gem-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const defaultBudgetMs = readEnvMs('GEMINI_TIMEOUT_MS', 90_000, 12_000, 120_000);
+  const totalBudgetMs = Math.min(Math.max(options.timeoutMs ?? defaultBudgetMs, 12_000), 120_000);
+  const searchAttemptCapMs = readEnvMs('GEMINI_SEARCH_TIMEOUT_MS', 60_000, 5_000, 120_000);
+  const plainAttemptCapMs = readEnvMs('GEMINI_ATTEMPT_TIMEOUT_MS', 45_000, 5_000, 120_000);
   const deadline = Date.now() + totalBudgetMs;
+  let attemptCount = 0;
 
   const candidateModels = [
     primaryModel,
@@ -216,17 +273,28 @@ export async function callGemini(options: GeminiCallOptions): Promise<GeminiCall
   };
 
   const doInteractionsRequest = async (model: string, includeSearch: boolean): Promise<GeminiCallResult> => {
+    if (options.signal?.aborted) {
+      throw new GeminiError('Client disconnected before Gemini request completed.', 'client_disconnect', 499, 'client_disconnect');
+    }
     const remaining = deadline - Date.now();
     if (remaining < 1_000) {
-      throw new GeminiError('Gemini request timed out. Please try again.', 'timeout', 504);
+      throw new GeminiError('Gemini request timed out. Please try again.', 'timeout', 504, 'deadline');
     }
-    // Give grounded calls (especially reasoning models like gemini-helium) enough time to finish.
+    // Configurable per-attempt timeouts so grounded gemini-helium calls don't abort at 22s.
     const attemptTimeoutMs = includeSearch
-      ? Math.min(22_000, remaining)
-      : Math.min(20_000, remaining);
+      ? Math.min(searchAttemptCapMs, remaining)
+      : Math.min(plainAttemptCapMs, remaining);
 
+    const retried = attemptCount > 0;
+    attemptCount++;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), attemptTimeoutMs);
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, attemptTimeoutMs);
+    const onCallerAbort = () => controller.abort();
+    options.signal?.addEventListener('abort', onCallerAbort, { once: true });
     const body: Record<string, unknown> = {
       model: `models/${model}`,
       input: contentsToInteractionInput(options.systemInstruction, options.contents),
@@ -251,6 +319,9 @@ export async function callGemini(options: GeminiCallOptions): Promise<GeminiCall
         signal: controller.signal,
       });
 
+      const googleRequestId = res.headers?.get?.('x-goog-request-id') || null;
+      const elapsedMs = Date.now() - startedAt;
+
       if (!res.ok) {
         let detail = `Gemini Interactions API error (${res.status})`;
         let upstreamCode: string | undefined;
@@ -261,8 +332,17 @@ export async function callGemini(options: GeminiCallOptions): Promise<GeminiCall
         } catch {
           // ignore non-JSON upstream error body
         }
-        const elapsedMs = Date.now() - startedAt;
-        console.warn('[gemini] upstream error', { model, includeSearch, upstreamStatus: res.status, upstreamCode, elapsedMs });
+        console.warn('[gemini] upstream error', {
+          requestId,
+          api: 'interactions',
+          model,
+          groundingEnabled: includeSearch,
+          upstreamStatus: res.status,
+          upstreamCode,
+          googleRequestId,
+          totalDurationMs: elapsedMs,
+          retried,
+        });
         throw new GeminiError(detail, 'upstream_error', mapUpstreamStatus(res.status));
       }
 
@@ -271,29 +351,69 @@ export async function callGemini(options: GeminiCallOptions): Promise<GeminiCall
       if (!text) {
         throw new GeminiError(`Gemini (${model}) returned an empty response.`, 'empty_response', 502);
       }
+      console.info('[gemini] request ok', {
+        requestId,
+        api: 'interactions',
+        model,
+        groundingEnabled: includeSearch,
+        upstreamStatus: res.status,
+        googleRequestId,
+        totalDurationMs: elapsedMs,
+        retried,
+      });
       return { text, model, sources };
     } catch (err) {
       if (err instanceof GeminiError) throw err;
+      const elapsedMs = Date.now() - startedAt;
       if (err instanceof Error && err.name === 'AbortError') {
-        throw new GeminiError('Gemini request timed out. Please try again.', 'timeout', 504);
+        const timeoutSource = options.signal?.aborted
+          ? 'client_disconnect'
+          : timedOut
+            ? 'attempt'
+            : 'deadline';
+        console.warn('[gemini] aborted', {
+          requestId,
+          api: 'interactions',
+          model,
+          groundingEnabled: includeSearch,
+          timeoutSource,
+          totalDurationMs: elapsedMs,
+          retried,
+        });
+        if (timeoutSource === 'client_disconnect') {
+          throw new GeminiError('Client disconnected before Gemini request completed.', 'client_disconnect', 499, timeoutSource);
+        }
+        throw new GeminiError('Gemini request timed out. Please try again.', 'timeout', 504, timeoutSource);
       }
       throw new GeminiError('Unable to reach Gemini service.', 'upstream_error', 502);
     } finally {
       clearTimeout(timer);
+      options.signal?.removeEventListener('abort', onCallerAbort);
     }
   };
 
   const doGenerateContentRequest = async (model: string, includeSearch: boolean): Promise<GeminiCallResult> => {
+    if (options.signal?.aborted) {
+      throw new GeminiError('Client disconnected before Gemini request completed.', 'client_disconnect', 499, 'client_disconnect');
+    }
     const remaining = deadline - Date.now();
     if (remaining < 1_000) {
-      throw new GeminiError('Gemini request timed out. Please try again.', 'timeout', 504);
+      throw new GeminiError('Gemini request timed out. Please try again.', 'timeout', 504, 'deadline');
     }
     const attemptTimeoutMs = includeSearch
-      ? Math.min(22_000, remaining)
-      : Math.min(20_000, remaining);
+      ? Math.min(searchAttemptCapMs, remaining)
+      : Math.min(plainAttemptCapMs, remaining);
 
+    const retried = attemptCount > 0;
+    attemptCount++;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), attemptTimeoutMs);
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, attemptTimeoutMs);
+    const onCallerAbort = () => controller.abort();
+    options.signal?.addEventListener('abort', onCallerAbort, { once: true });
     const generationConfig: Record<string, unknown> = {
       ...baseGenerationConfig,
       ...(supportsZeroThinkingBudget(model) && !options.responseMimeType
@@ -327,6 +447,9 @@ export async function callGemini(options: GeminiCallOptions): Promise<GeminiCall
         signal: controller.signal,
       });
 
+      const googleRequestId = res.headers?.get?.('x-goog-request-id') || null;
+      const elapsedMs = Date.now() - startedAt;
+
       if (!res.ok) {
         let detail = `Gemini API error (${res.status})`;
         let upstreamCode: string | undefined;
@@ -341,8 +464,17 @@ export async function callGemini(options: GeminiCallOptions): Promise<GeminiCall
         } catch {
           // ignore non-JSON upstream error body
         }
-        const elapsedMs = Date.now() - startedAt;
-        console.warn('[gemini] upstream error', { model, includeSearch, upstreamStatus: res.status, upstreamCode, elapsedMs });
+        console.warn('[gemini] upstream error', {
+          requestId,
+          api: 'generateContent',
+          model,
+          groundingEnabled: includeSearch,
+          upstreamStatus: res.status,
+          upstreamCode,
+          googleRequestId,
+          totalDurationMs: elapsedMs,
+          retried,
+        });
         throw new GeminiError(detail, 'upstream_error', mapUpstreamStatus(res.status));
       }
 
@@ -359,44 +491,112 @@ export async function callGemini(options: GeminiCallOptions): Promise<GeminiCall
       }
 
       const sources = extractSources(candidate?.groundingMetadata?.groundingChunks);
+      console.info('[gemini] request ok', {
+        requestId,
+        api: 'generateContent',
+        model,
+        groundingEnabled: includeSearch,
+        upstreamStatus: res.status,
+        googleRequestId,
+        totalDurationMs: elapsedMs,
+        retried,
+      });
       return { text, model, sources };
     } catch (err) {
       if (err instanceof GeminiError) throw err;
+      const elapsedMs = Date.now() - startedAt;
       if (err instanceof Error && err.name === 'AbortError') {
-        throw new GeminiError('Gemini request timed out. Please try again.', 'timeout', 504);
+        const timeoutSource = options.signal?.aborted
+          ? 'client_disconnect'
+          : timedOut
+            ? 'attempt'
+            : 'deadline';
+        console.warn('[gemini] aborted', {
+          requestId,
+          api: 'generateContent',
+          model,
+          groundingEnabled: includeSearch,
+          timeoutSource,
+          totalDurationMs: elapsedMs,
+          retried,
+        });
+        if (timeoutSource === 'client_disconnect') {
+          throw new GeminiError('Client disconnected before Gemini request completed.', 'client_disconnect', 499, timeoutSource);
+        }
+        throw new GeminiError('Gemini request timed out. Please try again.', 'timeout', 504, timeoutSource);
       }
       throw new GeminiError('Unable to reach Gemini service.', 'upstream_error', 502);
     } finally {
       clearTimeout(timer);
+      options.signal?.removeEventListener('abort', onCallerAbort);
     }
   };
 
   let lastError: GeminiError | null = null;
-  let trySearch = Boolean(options.useGoogleSearch);
+  const searchRequested = Boolean(options.useGoogleSearch);
+  const groundingInCooldown = searchRequested && Date.now() < groundingCooldownUntil;
+  let trySearch = searchRequested && !groundingInCooldown;
+  let groundingUnavailable = groundingInCooldown;
 
-  for (const model of candidateModels) {
+  const activeCandidates = candidateModels.filter((m) => !unavailableModels.has(m));
+  if (activeCandidates.length === 0) {
+    throw new GeminiError('All configured Gemini models are currently unavailable.', 'upstream_error', 503);
+  }
+
+  for (let idx = 0; idx < activeCandidates.length; idx++) {
+    const model = activeCandidates[idx];
+    if (options.signal?.aborted) {
+      throw new GeminiError('Client disconnected before Gemini request completed.', 'client_disconnect', 499, 'client_disconnect');
+    }
     if (deadline - Date.now() < 1_000) break;
     const useSearchHere = trySearch;
     const call = isInteractionsModel(model) ? doInteractionsRequest : doGenerateContentRequest;
     try {
-      return await call(model, useSearchHere);
+      const result = await call(model, useSearchHere);
+      return groundingUnavailable ? { ...result, groundingUnavailable: true } : result;
     } catch (err) {
       const gErr = err instanceof GeminiError ? err : new GeminiError('Unable to reach Gemini service.', 'upstream_error', 502);
       lastError = gErr;
-      if (gErr.status === 401) throw gErr;
+      if (gErr.code === 'client_disconnect' || gErr.status === 400 || gErr.status === 401 || gErr.status === 403) {
+        throw gErr;
+      }
+      // Permanent 404 NOT_FOUND: remember this model so we never waste latency calling it again.
+      if (gErr.status === 404) {
+        unavailableModels.add(model);
+        console.warn('[gemini] model marked unavailable (404)', { requestId, model });
+        continue;
+      }
       if (useSearchHere) {
         trySearch = false;
-        // On upstream 503 overload, immediately try the next model instead of retrying the same overloaded model.
+        groundingUnavailable = true;
+        // 429 on grounded call: cool down Google Search grounding instead of hammering exhausted quota.
+        if (gErr.status === 429) {
+          groundingCooldownUntil = Date.now() + GROUNDING_COOLDOWN_MS;
+          console.warn('[gemini] grounding quota cooldown enabled', { requestId, model, cooldownMs: GROUNDING_COOLDOWN_MS });
+        }
+        // On upstream 503 overload, immediately move to the next model with jittered backoff.
         if (gErr.status !== 503 && deadline - Date.now() >= 1_000) {
           try {
             console.warn(`[gemini] ${model} failed with google_search (${gErr.code}: ${gErr.message}); retrying without search.`);
-            return await call(model, false);
+            const fallbackResult = await call(model, false);
+            return { ...fallbackResult, groundingUnavailable: true };
           } catch (retryErr) {
             const rErr = retryErr instanceof GeminiError ? retryErr : new GeminiError('Unable to reach Gemini service.', 'upstream_error', 502);
             lastError = rErr;
-            if (rErr.status === 401) throw rErr;
+            if (rErr.code === 'client_disconnect' || rErr.status === 400 || rErr.status === 401 || rErr.status === 403) {
+              throw rErr;
+            }
+            if (rErr.status === 404) {
+              unavailableModels.add(model);
+              console.warn('[gemini] model marked unavailable (404)', { requestId, model });
+              continue;
+            }
           }
         }
+      }
+      if (idx + 1 < activeCandidates.length && TRANSIENT_STATUSES.has(lastError.status)) {
+        const waitMs = Math.min(backoffDelayMs(idx), Math.max(0, deadline - Date.now() - 1_500));
+        await sleep(waitMs, options.signal);
       }
       console.warn(`[gemini] Falling back from ${model}: ${lastError.message}`);
     }

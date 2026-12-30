@@ -51,7 +51,7 @@ export function EnterpriseRegulatoryPanel({
         <button
           type="button"
           onClick={onLoadDemo}
-          className="shrink-0 whitespace-nowrap rounded-lg border border-amber-300 bg-amber-100 px-3 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-200/70 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200"
+          className="shrink-0 whitespace-nowrap rounded-lg border border-emerald-900/20 bg-emerald-50/70 px-3 py-1.5 text-xs font-medium text-emerald-900 hover:bg-emerald-100/80 dark:border-emerald-400/30 dark:bg-emerald-950/30 dark:text-emerald-300"
         >
           Load Illustrative 252-Day Series
         </button>
@@ -104,7 +104,7 @@ export function EnterpriseRegulatoryPanel({
             <span>Generated: {new Date(baselRes.generated_at).toLocaleString()}</span>
           </div>
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Basel Traffic Light</div><div className="font-mono font-semibold text-emerald-700 dark:text-emerald-400">{baselRes.basel_zone}</div></div>
+            <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Basel Traffic Light</div><div className="font-mono font-semibold uppercase text-emerald-700 dark:text-emerald-400">{baselRes.basel_zone}</div></div>
             <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Exceptions</div><div className="font-mono font-semibold text-ink">{baselRes.exceptions} / {baselRes.observations}</div></div>
             <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Kupiec POF p-val</div><div className="font-mono font-semibold text-ink">{baselRes.kupiec_p_value.toFixed(4)}</div></div>
             <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Christoffersen p-val</div><div className="font-mono font-semibold text-ink">{baselRes.christoffersen_p_value.toFixed(4)}</div></div>

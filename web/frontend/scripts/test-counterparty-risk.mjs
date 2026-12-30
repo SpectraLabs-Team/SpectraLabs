@@ -46,4 +46,10 @@ for (const term of [
   assert.ok(lab.includes(term), `CounterpartyRiskLab missing UI element: ${term}`);
 }
 
+assert.equal(lab.includes('bg-canvas'), false, 'CounterpartyRiskLab must not use legacy bg-canvas');
+assert.equal(lab.includes('accent-sky'), false, 'CounterpartyRiskLab must not use off-brand accent-sky');
+assert.equal(lab.includes('border-sky-500'), false, 'CounterpartyRiskLab must not use off-brand border-sky-500');
+assert.equal(lab.includes('bg-white'), true, 'CounterpartyRiskLab must use solid bg-white cards');
+assert.equal(lab.includes('dark:bg-zinc-900'), true, 'CounterpartyRiskLab must use dark:bg-zinc-900 surfaces');
+
 console.log('test-counterparty-risk: all assertions passed');

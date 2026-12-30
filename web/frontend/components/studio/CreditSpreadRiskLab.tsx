@@ -205,7 +205,26 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
   }, [confidence, horizonDays, runAnalysis]);
 
   useEffect(() => {
-    void loadSample();
+    let active = true;
+    (async () => {
+      try {
+        const [sample, uni] = await Promise.all([
+          fetchSampleSpreadPortfolio(),
+          fetchUnifiedRiskOverview(),
+        ]);
+        if (!active) return;
+        setPositions(sample.positions);
+        setUnified(uni);
+        await runAnalysis(sample.positions, confidence, horizonDays);
+      } catch (e) {
+        if (!active) return;
+        setError(e instanceof Error ? e.message : 'Failed to load illustrative spread book.');
+        setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -327,84 +346,6 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
             <button
               type="button"
               onClick={() => {
-                const tpl = [
-                  'instrument_id,issuer,rating,sector,market_value,oas_bps,spread_duration,cs01',
-                  'BOND-1,Apple Inc 2030,AA,Technology,12000000,55,5.2,6240',
-                  'BOND-2,Ford Motor 2029,BB,Consumer,8000000,310,4.1,3280',
-                ].join('\n');
-                const blob = new Blob([tpl], { type: 'text/csv;charset=utf-8;' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = 'credit-spread-template.csv';
-                a.click();
-                URL.revokeObjectURL(url);
-              }}
-              title="Download 8-column Spread Risk CSV template"
-              className="inline-flex items-center gap-1 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-xs font-medium text-ink/70 transition hover:bg-ink/5 hover:text-ink dark:bg-zinc-900"
-            >
-              Template
-            </button>
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-ink/15 bg-white px-3 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/5 hover:text-ink dark:bg-zinc-900">
-              Import CSV
-              <input
-                type="file"
-                accept=".csv,text/csv"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (!file || !analysis) return;
-                  const reader = new FileReader();
-                  reader.onload = () => {
-                    const text = String(reader.result ?? '');
-                    const validation = validateCreditCsv('spread', text);
-                    if (validation.missingColumns.length > 0) {
-                      setError(`CSV missing required columns: ${validation.missingColumns.join(', ')}`);
-                      return;
-                    }
-                    if (validation.validRows.length === 0) {
-                      const firstErr = validation.errors[0];
-                      setError(
-                        firstErr
-                          ? `CSV import failed (row ${firstErr.row}, ${firstErr.column}): ${firstErr.message}`
-                          : 'CSV contained no valid rows to import.',
-                      );
-                      return;
-                    }
-                    setError(
-                      validation.errors.length > 0
-                        ? `Imported ${validation.validRows.length} rows (${validation.errors.length} invalid row value(s) skipped).`
-                        : null,
-                    );
-                    const base = positions[0];
-                    const nextPositions: SpreadPositionInput[] = validation.validRows.map((row, idx) => ({
-                      ...(base ?? {
-                        sector: 'Corporate',
-                        maturity_years: 5,
-                        spread_convexity: 0,
-                        currency: 'USD',
-                        data_origin: 'user_input',
-                      }),
-                      instrument_id: String(row.instrument_id || `BOND-${idx + 1}`),
-                      issuer: String(row.issuer || `Issuer ${idx + 1}`),
-                      rating: String(row.rating || 'BBB'),
-                      sector: String(row.sector || base?.sector || 'Corporate'),
-                      market_value: Number(row.market_value) || 0,
-                      current_oas_bps: Number(row.current_oas_bps) || 0,
-                      spread_duration_years: Number(row.spread_duration_years) || 0,
-                      data_origin: 'user_input',
-                    }));
-                    setPositions(nextPositions);
-                    void runAnalysis(nextPositions, confidence, horizonDays);
-                  };
-                  reader.readAsText(file);
-                  e.target.value = '';
-                }}
-              />
-            </label>
-            <button
-              type="button"
-              onClick={() => {
                 if (!analysis) return;
                 const summary = [
                   `Credit Spread Risk Summary (${analysis.summary.instrument_count} instruments)`,
@@ -416,45 +357,130 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 setCopiedSummary(true);
                 setTimeout(() => setCopiedSummary(false), 1800);
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/5 hover:text-ink"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/[0.04] hover:text-ink dark:bg-zinc-900"
             >
               {copiedSummary ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
               {copiedSummary ? 'Copied' : 'Copy Summary'}
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (!analysis) return;
-                const header = 'instrument_id,issuer,rating,sector,market_value,oas_bps,spread_duration,cs01';
-                const rows = analysis.positions.map((p) =>
-                  [p.instrument_id, `"${p.issuer.replace(/"/g, '""')}"`, p.rating, p.sector, p.market_value, p.current_oas_bps, p.spread_duration, p.cs01].join(','),
-                );
-                const blob = new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = 'credit-spread-positions.csv';
-                a.click();
-                URL.revokeObjectURL(url);
-              }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/5 hover:text-ink"
-            >
-              Export CSV
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setConfidence(0.99);
-                setHorizonDays(10);
-                setActivePreset('');
-                setWhatIfSpreadBps(0);
-                void loadSample();
-              }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-2.5 py-1.5 text-xs font-medium text-ink/75 transition hover:bg-ink/5 hover:text-ink"
-            >
-              <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
-              Reset
-            </button>
+            <details className="relative">
+              <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-lg border border-ink/15 bg-white px-3 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/[0.04] hover:text-ink dark:bg-zinc-900 [&::-webkit-details-marker]:hidden">
+                Actions ▾
+              </summary>
+              <div className="absolute right-0 z-30 mt-1.5 flex w-44 flex-col gap-0.5 rounded-xl border border-ink/[0.08] bg-white p-1.5 shadow-lg dark:border-ink/15 dark:bg-zinc-900">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const tpl = [
+                      'instrument_id,issuer,rating,sector,market_value,oas_bps,spread_duration,cs01',
+                      'BOND-1,Apple Inc 2030,AA,Technology,12000000,55,5.2,6240',
+                      'BOND-2,Ford Motor 2029,BB,Consumer,8000000,310,4.1,3280',
+                    ].join('\n');
+                    const blob = new Blob([tpl], { type: 'text/csv;charset=utf-8;' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'credit-spread-template.csv';
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                  title="Download 8-column Spread Risk CSV template"
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-ink/80 transition hover:bg-ink/[0.05] hover:text-ink"
+                >
+                  Template
+                </button>
+                <label className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-ink/80 transition hover:bg-ink/[0.05] hover:text-ink">
+                  Import CSV
+                  <input
+                    type="file"
+                    accept=".csv,text/csv"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file || !analysis) return;
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        const text = String(reader.result ?? '');
+                        const validation = validateCreditCsv('spread', text);
+                        if (validation.missingColumns.length > 0) {
+                          setError(`CSV missing required columns: ${validation.missingColumns.join(', ')}`);
+                          return;
+                        }
+                        if (validation.validRows.length === 0) {
+                          const firstErr = validation.errors[0];
+                          setError(
+                            firstErr
+                              ? `CSV import failed (row ${firstErr.row}, ${firstErr.column}): ${firstErr.message}`
+                              : 'CSV contained no valid rows to import.',
+                          );
+                          return;
+                        }
+                        setError(
+                          validation.errors.length > 0
+                            ? `Imported ${validation.validRows.length} rows (${validation.errors.length} invalid row value(s) skipped).`
+                            : null,
+                        );
+                        const base = positions[0];
+                        const nextPositions: SpreadPositionInput[] = validation.validRows.map((row, idx) => ({
+                          ...(base ?? {
+                            sector: 'Corporate',
+                            maturity_years: 5,
+                            spread_convexity: 0,
+                            currency: 'USD',
+                            data_origin: 'user_input',
+                          }),
+                          instrument_id: String(row.instrument_id || `BOND-${idx + 1}`),
+                          issuer: String(row.issuer || `Issuer ${idx + 1}`),
+                          rating: String(row.rating || 'BBB'),
+                          sector: String(row.sector || base?.sector || 'Corporate'),
+                          market_value: Number(row.market_value) || 0,
+                          current_oas_bps: Number(row.current_oas_bps) || 0,
+                          spread_duration_years: Number(row.spread_duration_years) || 0,
+                          data_origin: 'user_input',
+                        }));
+                        setPositions(nextPositions);
+                        void runAnalysis(nextPositions, confidence, horizonDays);
+                      };
+                      reader.readAsText(file);
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!analysis) return;
+                    const header = 'instrument_id,issuer,rating,sector,market_value,oas_bps,spread_duration,cs01';
+                    const rows = analysis.positions.map((p) =>
+                      [p.instrument_id, `"${p.issuer.replace(/"/g, '""')}"`, p.rating, p.sector, p.market_value, p.current_oas_bps, p.spread_duration, p.cs01].join(','),
+                    );
+                    const blob = new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'credit-spread-positions.csv';
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-ink/80 transition hover:bg-ink/[0.05] hover:text-ink"
+                >
+                  Export CSV
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfidence(0.99);
+                    setHorizonDays(10);
+                    setActivePreset('');
+                    setWhatIfSpreadBps(0);
+                    void loadSample();
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-ink/80 transition hover:bg-ink/[0.05] hover:text-ink"
+                >
+                  <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
+                  Reset
+                </button>
+              </div>
+            </details>
           </div>
         </div>
       </div>

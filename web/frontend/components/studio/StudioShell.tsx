@@ -550,7 +550,9 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
               <span className="hidden sm:inline">Ask MathVest</span>
             </button>
             <ThemeToggle className="hidden md:flex" />
-            <HelpMenu tab={tab} />
+            <span className="hidden sm:inline-flex">
+              <HelpMenu tab={tab} />
+            </span>
             <div className="relative">
               <button
                 type="button"
@@ -679,7 +681,7 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
         >
           Skip to main content
         </a>
-        <main id="studio-main" data-tour="studio-main" className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 sm:py-8">
+        <main id="studio-main" data-tour="studio-main" className={cn('mx-auto w-full px-4 py-6 sm:px-6 sm:py-8', collapsed ? 'max-w-[1600px]' : 'max-w-[1400px]')}>
           <WorkspaceGuide tab={tab} />
           {children}
         </main>

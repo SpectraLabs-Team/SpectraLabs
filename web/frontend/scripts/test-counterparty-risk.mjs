@@ -49,6 +49,8 @@ for (const term of [
 assert.equal(lab.includes('bg-canvas'), false, 'CounterpartyRiskLab must not use legacy bg-canvas');
 assert.equal(lab.includes('accent-sky'), false, 'CounterpartyRiskLab must not use off-brand accent-sky');
 assert.equal(lab.includes('border-sky-500'), false, 'CounterpartyRiskLab must not use off-brand border-sky-500');
+assert.equal(lab.includes('text-sky-'), false, 'Counterparty UI must not use off-brand text-sky-');
+assert.equal(lab.includes('bg-sky-'), false, 'Counterparty UI must not use off-brand bg-sky-');
 assert.equal(lab.includes('bg-white'), true, 'CounterpartyRiskLab must use solid bg-white cards');
 assert.equal(lab.includes('dark:bg-zinc-900'), true, 'CounterpartyRiskLab must use dark:bg-zinc-900 surfaces');
 

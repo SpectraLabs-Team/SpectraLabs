@@ -58,7 +58,7 @@ function MetricTooltip({ metric }: { metric: MetricId }) {
           <span className="mt-1 block text-[11px] leading-relaxed text-ink/75">{def.shortDescription}</span>
           <Link
             href={def.learnPath}
-            className="mt-2 inline-block text-[11px] font-medium text-sky-700 hover:underline"
+            className="mt-2 inline-block text-[11px] font-medium text-emerald-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/50 dark:text-emerald-300"
           >
             Learn more →
           </Link>
@@ -535,7 +535,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
 
           {/* Plain-English CCR Summary & Breach Flags */}
           <QuickTipBanner tip="Pick an OTC book preset above, move What-If sliders in Stress Scenarios, or toggle Executive View for a 1-screen summary." />
-          <div className="sticky top-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 border-l-4 border-l-sky-500 bg-sky-500/[0.06] px-4 py-2.5 text-xs text-ink/80 backdrop-blur-md">
+          <div className="sticky top-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DDE5DF] border-l-4 border-l-emerald-900 bg-white px-4 py-2.5 text-xs text-ink/80 shadow-sm dark:border-ink/15 dark:border-l-emerald-500 dark:bg-zinc-900">
             <span>
               <strong className="font-semibold text-ink">Bottom Line:</strong>{' '}
               Worst-case OTC exposure is{' '}
@@ -545,7 +545,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
             </span>
             <div className="flex flex-wrap gap-1.5">
               {(whatIfVolPct !== 0 || whatIfHaircutPct !== 0) && (
-                <span className="rounded-full border border-sky-300 bg-sky-100 px-2.5 py-0.5 font-mono text-[11px] font-medium text-sky-900 dark:border-sky-700/60 dark:bg-sky-950/60 dark:text-sky-200">
+                <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 font-mono text-[11px] font-medium text-emerald-900 dark:border-emerald-700/60 dark:bg-emerald-950/60 dark:text-emerald-200">
                   What-If: Vol +{whatIfVolPct}% · Haircut +{whatIfHaircutPct}%
                 </span>
               )}
@@ -605,7 +605,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               className={cn(
                 'ml-auto mb-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition',
                 executiveView
-                  ? 'border-emerald-600/40 bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                  ? 'border-emerald-600/40 bg-emerald-600/15 text-emerald-800 dark:text-emerald-300'
                   : 'border-ink/15 text-ink/60 hover:border-ink/30 hover:text-ink',
               )}
             >
@@ -746,7 +746,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                       </div>
                       <div className="h-1.5 w-full overflow-hidden rounded-full bg-ink/[0.08]">
                         <div
-                          className="h-full rounded-full bg-sky-600/75"
+                          className="h-full rounded-full bg-emerald-700/80 dark:bg-emerald-500/80"
                           style={{ width: `${Math.min(100, cp.epe_share * 100)}%` }}
                         />
                       </div>

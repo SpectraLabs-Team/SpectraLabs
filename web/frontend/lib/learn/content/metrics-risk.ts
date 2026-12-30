@@ -798,7 +798,7 @@ export const riskMetrics = [
     level: 'Intermediate',
     summary:
       'A battery of nine independent stress checks (costs, slippage, regime splits, parameter sensitivity, out-of-sample, bootstrap, and Monte Carlo) designed to expose fragile backtests before deploying capital.',
-    keywords: ['survival lab', 'robustness', 'stress test', 'slippage stress', 'regime split', 'parameter perturbation', 'bootstrap', 'fragility'],
+    keywords: ['survival lab', 'strategy survival', 'nine-test robustness', 'slippage stress', 'regime split', 'parameter perturbation', 'fragility'],
     what: [
       'Instead of collapsing strategy quality into one score, the Strategy Survival Lab runs **nine independent pass/fail and diagnostic checks** on a completed backtest run.',
       'A strategy that only survives at zero slippage or a single lucky parameter pair will fail quickly under cost/slippage shocks or perturbation.',

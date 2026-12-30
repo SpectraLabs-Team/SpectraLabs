@@ -156,9 +156,9 @@ export function EnterpriseRiskBatchPanel({
             </div>
             {eodPositions.map((pos, idx) => (
               <div key={idx} className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 items-center">
-                <input value={pos.symbol} onChange={(e) => onUpdatePosition(idx, { symbol: e.target.value.toUpperCase() })} className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" placeholder="Symbol" />
-                <input type="number" value={pos.quantity} onChange={(e) => onUpdatePosition(idx, { quantity: Number(e.target.value) })} className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" placeholder="Quantity" />
-                <input type="number" value={pos.price} onChange={(e) => onUpdatePosition(idx, { price: Number(e.target.value) })} className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" placeholder="Price" />
+                <input value={pos.symbol} onChange={(e) => onUpdatePosition(idx, { symbol: e.target.value.toUpperCase() })} className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20" placeholder="Symbol" />
+                <input type="number" value={pos.quantity} onChange={(e) => onUpdatePosition(idx, { quantity: Number(e.target.value) })} className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20" placeholder="Quantity" />
+                <input type="number" value={pos.price} onChange={(e) => onUpdatePosition(idx, { price: Number(e.target.value) })} className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20" placeholder="Price" />
                 <button type="button" onClick={() => onRemovePosition(idx)} aria-label="Remove position" className="rounded p-1.5 text-ink/45 hover:text-rose-700 dark:text-rose-400">
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>

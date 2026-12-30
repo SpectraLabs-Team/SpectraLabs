@@ -111,9 +111,24 @@ export function EnterpriseExecutionPanel({
           Stage Order Message
         </button>
         {fixResult && (
-          <pre className="overflow-x-auto whitespace-pre-wrap break-all rounded-lg border border-ink/10 bg-canvas p-2.5 font-mono text-[10px] text-ink/80">
-            {fixResult.messages[0]?.fix_message_readable}
-          </pre>
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-[10.5px] text-ink/55">
+              <span>Staged FIX Payload</span>
+              <button
+                type="button"
+                onClick={() => {
+                  const msg = fixResult.messages[0]?.fix_message_readable ?? '';
+                  if (msg) void navigator.clipboard?.writeText(msg);
+                }}
+                className="shrink-0 whitespace-nowrap rounded border border-ink/15 bg-white px-2 py-0.5 text-[10px] font-medium text-ink/75 transition hover:border-emerald-900/40 hover:text-ink dark:bg-panel dark:hover:border-emerald-400/40"
+              >
+                Copy FIX
+              </button>
+            </div>
+            <pre className="overflow-x-auto whitespace-pre-wrap rounded-lg border border-neutral-200/80 bg-neutral-50 p-2.5 font-mono text-[10px] text-ink/85 dark:border-ink/15 dark:bg-canvas">
+              {fixResult.messages[0]?.fix_message_readable}
+            </pre>
+          </div>
         )}
       </div>
 

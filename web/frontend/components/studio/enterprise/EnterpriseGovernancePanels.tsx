@@ -31,7 +31,7 @@ interface EnterpriseRiskBatchPanelProps {
   varLimitUsd: number;
   onVarLimitUsdChange: (value: number) => void;
   eodPositions: EodPosition[];
-  onAddPosition: () => void;
+  onAddPosition: (symbol?: string) => void;
   onUpdatePosition: (idx: number, patch: Partial<EodPosition>) => void;
   onRemovePosition: (idx: number) => void;
   onRunBatch: () => void;
@@ -98,7 +98,7 @@ export function EnterpriseRiskBatchPanel({
           <select
             value={eodMethodology}
             onChange={(e) => onEodMethodologyChange(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas px-2.5 py-1.5 text-xs text-ink"
+            className="mt-1 h-9 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas px-2.5 py-1.5 text-xs text-ink focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20"
           >
             <option value="Historical Simulation (99% 1D)">Historical Simulation (99% 1D)</option>
             <option value="Monte Carlo (99% 1D)">Monte Carlo (99% 1D)</option>
@@ -124,7 +124,7 @@ export function EnterpriseRiskBatchPanel({
                   if (emptyIdx >= 0) {
                     onUpdatePosition(emptyIdx, { symbol: sym });
                   } else {
-                    onAddPosition();
+                    onAddPosition(sym);
                   }
                 }}
                 className="shrink-0 whitespace-nowrap rounded border border-ink/15 bg-surface px-2 py-0.5 font-mono text-[10.5px] text-ink/75 transition hover:border-emerald-900/40 hover:text-ink dark:hover:border-emerald-400/40"
@@ -134,7 +134,7 @@ export function EnterpriseRiskBatchPanel({
             ))}
             <button
               type="button"
-              onClick={onAddPosition}
+              onClick={() => onAddPosition()}
               className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-lg border border-ink/15 px-2.5 py-1 text-[11px] text-ink hover:border-emerald-900/40 dark:hover:border-emerald-400/40"
             >
               <Plus className="h-3 w-3" /> Add Position

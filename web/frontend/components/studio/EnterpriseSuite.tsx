@@ -840,8 +840,8 @@ export function EnterpriseSuite() {
           varLimitUsd={varLimitUsd}
           onVarLimitUsdChange={setVarLimitUsd}
           eodPositions={eodPositions}
-          onAddPosition={() => {
-            setEodPositions((p) => [...p, { symbol: 'SPY', quantity: 100, price: 500 }]);
+          onAddPosition={(sym) => {
+            setEodPositions((p) => [...p, { symbol: sym ?? 'SPY', quantity: 100, price: 500 }]);
             setEodUsingDemo(false);
           }}
           onUpdatePosition={(idx, patch) =>

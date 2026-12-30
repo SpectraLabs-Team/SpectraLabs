@@ -517,6 +517,8 @@ pub struct EodBatchRequest {
     pub var_limit_usd: f64,
     #[serde(default = "default_sims")]
     pub simulations: u64,
+    #[serde(default)]
+    pub methodology: Option<String>,
 }
 
 fn default_sims() -> u64 {
@@ -552,8 +554,10 @@ pub async fn run_eod_batch(body: Result<Bytes, BytesRejection>) -> Response {
         Err(e) => return error_response(422, format!("EOD CVaR failed: {e}")),
     };
     let breached = var_res.value > req.var_limit_usd;
+    let methodology = req.methodology.as_deref().unwrap_or("Historical Simulation (99% 1D)");
     ok_json(&json!({
         "book_name": req.book_name,
+        "methodology": methodology,
         "run_at": Utc::now().to_rfc3339(),
         "nav_usd": portfolio.total_value(),
         "var_99_1d_usd": var_res.value,

@@ -622,7 +622,7 @@ export function EnterpriseSuite() {
       </div>
 
       {error && (
-        <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-800 dark:text-rose-300">
+        <div role="alert" className="sticky top-4 z-30 rounded-xl border border-rose-500/30 bg-rose-50 px-4 py-3 text-xs text-rose-800 shadow-sm dark:bg-rose-950/90 dark:text-rose-200">
           {error}
         </div>
       )}

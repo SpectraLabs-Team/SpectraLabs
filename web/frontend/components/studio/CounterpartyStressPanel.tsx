@@ -44,7 +44,7 @@ export function CounterpartyStressPanel({
           <h3 className="text-sm font-semibold text-ink">Live What-If Volatility &amp; Collateral Haircut</h3>
         </div>
         <p className="mt-0.5 text-[11px] text-ink/55">
-          Preview how market volatility spikes and CSA collateral haircuts impact Peak PFE and EPE in real time.
+          Quick client-side sensitivity preview (illustrative linear proxy). Use &ldquo;Run Custom CCR Stress&rdquo; below for full backend Monte Carlo simulation.
         </p>
         <div className="mt-3 grid gap-3 rounded-xl border border-ink/10 bg-zinc-50 p-3 sm:grid-cols-2 dark:bg-zinc-800/50">
           <label className="block text-[11px] text-ink/75">
@@ -88,7 +88,7 @@ export function CounterpartyStressPanel({
                   <span className="text-ink/70">Live What-If Impact:</span>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono font-semibold text-amber-800 dark:text-amber-300">
-                      Est. Peak PFE: {fmtUsd(estPfe, true)} · Est. EPE: {fmtUsd(estEpe, true)} · Est. CVA:{' '}
+                      Est. Peak PFE: {fmtUsd(estPfe, true)} · Est. EPE: {fmtUsd(estEpe, true)} · CVA Proxy (2.5% EPE):{' '}
                       {fmtUsd(estEpe * 0.025, true)}
                     </span>
                     <button

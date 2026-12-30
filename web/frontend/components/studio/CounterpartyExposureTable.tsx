@@ -24,6 +24,7 @@ interface CounterpartyExposureTableProps {
   analysis: CounterpartyRiskAnalysis;
   onAddTrade: () => void;
   onUpdateAnalysis: (next: CounterpartyRiskAnalysis) => void;
+  onUpdateTrades?: (next: CounterpartyTradeInput[]) => void;
 }
 
 export function CounterpartyExposureTable({
@@ -37,6 +38,7 @@ export function CounterpartyExposureTable({
   analysis,
   onAddTrade,
   onUpdateAnalysis,
+  onUpdateTrades,
 }: CounterpartyExposureTableProps) {
   return (
     <div className="space-y-4">
@@ -146,6 +148,17 @@ export function CounterpartyExposureTable({
                                   onBlur={(e) => {
                                     const val = Number(e.target.value) * 1_000_000;
                                     if (!Number.isFinite(val) || val < 0) return;
+                                    if (onUpdateTrades) {
+                                      const perTrade = cpTrades.length > 0 ? val / cpTrades.length : val;
+                                      onUpdateTrades(
+                                        trades.map((t) =>
+                                          t.counterparty_id === cp.counterparty_id
+                                            ? { ...t, collateral: { ...t.collateral, posted_collateral: perTrade } }
+                                            : t,
+                                        ),
+                                      );
+                                      return;
+                                    }
                                     onUpdateAnalysis({
                                       ...analysis,
                                       counterparties: analysis.counterparties.map((c) =>
@@ -161,6 +174,14 @@ export function CounterpartyExposureTable({
                                 value={cp.rating}
                                 onChange={(e) => {
                                   const nextRating = e.target.value;
+                                  if (onUpdateTrades) {
+                                    onUpdateTrades(
+                                      trades.map((t) =>
+                                        t.counterparty_id === cp.counterparty_id ? { ...t, rating: nextRating } : t,
+                                      ),
+                                    );
+                                    return;
+                                  }
                                   onUpdateAnalysis({
                                     ...analysis,
                                     counterparties: analysis.counterparties.map((c) =>
@@ -181,6 +202,10 @@ export function CounterpartyExposureTable({
                                 disabled={analysis.counterparties.length <= 1}
                                 onClick={() => {
                                   if (analysis.counterparties.length <= 1) return;
+                                  if (onUpdateTrades) {
+                                    onUpdateTrades(trades.filter((t) => t.counterparty_id !== cp.counterparty_id));
+                                    return;
+                                  }
                                   onUpdateAnalysis({
                                     ...analysis,
                                     counterparties: analysis.counterparties.filter(

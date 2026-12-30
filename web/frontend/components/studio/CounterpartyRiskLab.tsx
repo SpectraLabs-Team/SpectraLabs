@@ -725,18 +725,28 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               onToggleExpand={setExpandedCp}
               trades={trades}
               analysis={analysis}
-              onAddTrade={() =>
-                setTrades((prev) => [
-                  ...prev,
+              onAddTrade={() => {
+                if (trades.length === 0) return;
+                const nextTrades = [
+                  ...trades,
                   {
-                    ...(prev[0] ?? {}),
-                    trade_id: `TRD-${prev.length + 1}`,
-                    counterparty_id: `CP-${prev.length + 1}`,
-                    counterparty_name: `New Counterparty ${prev.length + 1}`,
+                    ...trades[0],
+                    trade_id: `TRD-${trades.length + 1}`,
+                    counterparty_id: `CP-${trades.length + 1}`,
+                    counterparty_name: `New Counterparty ${trades.length + 1}`,
+                    netting_set_id: `NS-${trades.length + 1}`,
                   },
-                ])
-              }
+                ];
+                setTrades(nextTrades);
+                void runAnalysis(nextTrades, pfeConf, horizonYears);
+              }}
               onUpdateAnalysis={setAnalysis}
+              onUpdateTrades={(nextTrades) => {
+                setTrades(nextTrades);
+                if (nextTrades.length > 0) {
+                  void runAnalysis(nextTrades, pfeConf, horizonYears);
+                }
+              }}
             />
           )}
 

@@ -53,7 +53,6 @@ import {
 } from './risk/InstitutionalRiskShared';
 import { LiveFredSpreadsStrip } from './risk/LiveFredSpreadsStrip';
 import { SavedCreditBooksControl } from './risk/SavedCreditBooksControl';
-import { CreditSpreadChartsSection, SpreadChartTooltip } from './CreditSpreadChartsSection';
 import { validateCreditCsv } from '@/lib/creditCsvValidation';
 
 type SpreadSection = 'overview' | 'stress' | 'positions';
@@ -85,6 +84,42 @@ const SPREAD_GLOSSARY = [
       'Historical simulation (or parametric OAS vol fallback) tail mark-to-market loss over the chosen holding horizon.',
   },
 ];
+
+interface SpreadTooltipPayloadEntry {
+  name?: string | number;
+  value?: string | number;
+  color?: string;
+}
+
+function SpreadChartTooltip({
+  active,
+  payload,
+  label,
+}: {
+  active?: boolean;
+  payload?: SpreadTooltipPayloadEntry[];
+  label?: string | number;
+}) {
+  if (!active || !payload || payload.length === 0) return null;
+  return (
+    <div className="rounded-xl border border-ink/[0.08] bg-white px-3 py-2 text-xs text-ink shadow-md dark:border-ink/15 dark:bg-zinc-900 dark:text-zinc-100">
+      <div className="mb-1 font-semibold text-emerald-900 dark:text-emerald-300">{String(label ?? '')}</div>
+      <div className="space-y-0.5 font-mono">
+        {payload.map((entry, idx) => (
+          <div key={`${String(entry.name)}-${idx}`} className="flex items-center justify-between gap-4">
+            <span className="inline-flex items-center gap-1.5 text-ink/75 dark:text-zinc-300">
+              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: entry.color ?? '#059669' }} />
+              {String(entry.name ?? '')}
+            </span>
+            <span className="font-semibold tabular-nums text-ink dark:text-zinc-100">
+              {typeof entry.value === 'number' ? entry.value.toFixed(2) : String(entry.value ?? '')}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioTab) => void }) {
   const [section, setSection] = useState<SpreadSection>('overview');
@@ -225,29 +260,34 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
   }, [analysis]);
 
   return (
-    <div className="space-y-6 pb-12">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-xl font-semibold tracking-tight text-ink">Credit Spread Risk Analytics</h2>
-            <Link
-              href="/learn/metrics/spread-cs01-duration"
-              className="inline-flex items-center gap-1 rounded-full border border-ink/15 bg-ink/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-ink/75 transition hover:bg-ink/[0.08] hover:text-ink"
-            >
-              Learn more →
-            </Link>
+    <div className="space-y-4 pb-12">
+      <div className="rounded-2xl border border-ink/[0.08] bg-white p-5 shadow-xs dark:border-ink/15 dark:bg-zinc-900">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-md bg-emerald-900 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-white dark:bg-emerald-700">
+                SPREAD RISK · OAS / CS01
+              </span>
+              <Link
+                href="/learn/metrics/spread-cs01-duration"
+                className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50/60 px-2.5 py-0.5 text-[11px] font-medium text-emerald-900 transition hover:bg-emerald-100/80 dark:border-emerald-700/60 dark:bg-emerald-950/40 dark:text-emerald-200"
+              >
+                Learn more →
+              </Link>
+            </div>
+            <h2 className="mt-1.5 text-xl font-semibold tracking-tight text-ink">Credit Spread Risk Analytics</h2>
+            <p className="mt-1 text-sm text-ink/65">
+              OAS monitoring, Spread Duration, CS01 sensitivity, historical spread movement &amp; VaR/CVaR, rating/sector spread comparisons, and convexity-adjusted MtM stress testing.
+            </p>
           </div>
-          <p className="mt-1 text-sm text-ink/65">
-            OAS monitoring, Spread Duration, CS01 sensitivity, historical spread movement &amp; VaR/CVaR, rating/sector spread comparisons, and convexity-adjusted MtM stress testing.
-          </p>
         </div>
-        <div className="flex w-full flex-wrap items-center justify-between gap-2 pt-1">
+        <div className="mt-4 flex w-full flex-wrap items-center justify-between gap-2 border-t border-ink/[0.07] pt-3">
           <div className="flex flex-wrap items-center gap-2">
             <select
               aria-label="Spread VaR confidence"
               value={confidence}
               onChange={(e) => handleParamChange(Number(e.target.value), horizonDays)}
-              className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink"
+              className="rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 font-mono text-xs text-ink dark:bg-zinc-900"
             >
               <option value={0.95}>95% Spread VaR</option>
               <option value={0.99}>99% Spread VaR</option>
@@ -256,7 +296,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               aria-label="Spread VaR horizon"
               value={horizonDays}
               onChange={(e) => handleParamChange(confidence, Number(e.target.value))}
-              className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink"
+              className="rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 font-mono text-xs text-ink dark:bg-zinc-900"
             >
               <option value={1}>1D Horizon</option>
               <option value={10}>10D Horizon</option>
@@ -274,7 +314,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 else if (p === 'daily') void handleParamChange(0.95, 1);
                 else if (p === 'base') void handleParamChange(0.99, 10);
               }}
-              className="rounded-lg border border-ink/15 bg-surface px-2.5 py-1.5 text-xs text-ink"
+              className="rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-xs text-ink dark:bg-zinc-900"
             >
               <option value="">Load Preset…</option>
               <option value="base">Standard 10D (99% VaR)</option>
@@ -298,11 +338,11 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 URL.revokeObjectURL(url);
               }}
               title="Download 8-column Spread Risk CSV template"
-              className="inline-flex items-center gap-1 rounded-lg border border-ink/15 bg-surface px-2.5 py-1.5 text-xs font-medium text-ink/70 transition hover:bg-ink/5 hover:text-ink"
+              className="inline-flex items-center gap-1 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-xs font-medium text-ink/70 transition hover:bg-ink/5 hover:text-ink dark:bg-zinc-900"
             >
               Template
             </button>
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/5 hover:text-ink">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-ink/15 bg-white px-3 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/5 hover:text-ink dark:bg-zinc-900">
               Import CSV
               <input
                 type="file"
@@ -602,13 +642,143 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
 
           {/* Section 1: Rating & Sector Spread Comparisons */}
           {section === 'overview' && (
-            <CreditSpreadChartsSection
-              analysis={analysis}
-              onSelectSector={(sector) => {
-                setSearch(sector);
-                setSection('positions');
-              }}
-            />
+            <div className="grid gap-5 lg:grid-cols-2">
+              <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-sm font-semibold text-ink">Rating-Based OAS & CS01 Comparison</h3>
+                    <p className="text-[11px] text-ink/55">Weighted OAS (bps) vs CS01 ($/bp) across credit tiers</p>
+                  </div>
+                  <ObservedVsModelBadge kind="sample" />
+                </div>
+                <div className="mt-4 h-72 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={analysis.by_rating}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.28)" />
+                      <XAxis dataKey="key" stroke="#94a3b8" fontSize={11} />
+                      <YAxis yAxisId="left" stroke="#94a3b8" fontSize={11} unit=" bps" />
+                      <YAxis yAxisId="right" orientation="right" stroke="#38bdf8" fontSize={11} />
+                      <Tooltip content={<SpreadChartTooltip />} />
+                      <Legend wrapperStyle={{ fontSize: 11 }} />
+                      <Bar yAxisId="left" dataKey="weighted_oas_bps" name="Weighted OAS (bps)" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                      <Bar yAxisId="right" dataKey="total_cs01" name="CS01 ($/bp)" fill="#38bdf8" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="flex items-center gap-1.5">
+                      <h3 className="text-sm font-semibold text-ink">Sector-Level Spread Risk Contribution</h3>
+                      <InfoTip metric="spread_oas_ratings" />
+                    </div>
+                    <p className="text-[11px] text-ink/55">CS01 share (%) and Spread VaR ($)</p>
+                  </div>
+                  <ObservedVsModelBadge kind="model" />
+                </div>
+                <div className="mt-4 space-y-3">
+                  {analysis.by_sector.map((s) => (
+                    <button
+                      key={s.key}
+                      type="button"
+                      onClick={() => {
+                        setSearch(s.key);
+                        setSection('positions');
+                      }}
+                      title={`Filter positions by ${s.key}`}
+                      className="block w-full space-y-1 rounded-lg p-1 text-left transition hover:bg-ink/[0.03]"
+                    >
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-medium text-ink">{s.key}</span>
+                        <span className="font-mono text-ink/75">
+                          CS01 {fmtUsd(s.total_cs01)} ({fmtPct(s.cs01_share, 1)})
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-ink/[0.08]">
+                        <div
+                          className="h-full rounded-full bg-sky-500"
+                          style={{ width: `${Math.min(100, s.cs01_share * 100)}%` }}
+                        />
+                      </div>
+                      <div className="flex justify-between text-[10px] text-ink/50">
+                        <span>Avg OAS: {fmtBps(s.weighted_oas_bps)} · Dur: {s.weighted_spread_duration.toFixed(2)}y</span>
+                        <span>Spread VaR: {fmtUsd(s.spread_var, true)}</span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Section 2: Historical Spread Movement */}
+          {section === 'overview' && analysis.historical && (
+            <div className="space-y-5">
+              <div className="grid gap-3 sm:grid-cols-4">
+                <RiskKpiCard
+                  label="Observation Window"
+                  value={`${analysis.historical.observation_days} Days`}
+                  subtext={`Widening days: ${fmtPct(analysis.historical.widening_days_share, 1)}`}
+                  badge="sample"
+                />
+                <RiskKpiCard
+                  label="Daily Spread Volatility"
+                  value={fmtBps(analysis.historical.std_daily_change_bps, 2)}
+                  subtext={`Mean Δs: ${fmtBps(analysis.historical.mean_daily_change_bps, 2)}`}
+                  badge="observed"
+                />
+                <RiskKpiCard
+                  label="95th / 99th Daily Widening"
+                  value={`${fmtBps(analysis.historical.p95_widening_bps, 1)} / ${fmtBps(analysis.historical.p99_widening_bps, 1)}`}
+                  tone="warning"
+                  badge="observed"
+                />
+                <RiskKpiCard
+                  label="5th Pct Daily Tightening"
+                  value={fmtBps(analysis.historical.p05_tightening_bps, 1)}
+                  tone="profit"
+                  badge="observed"
+                />
+              </div>
+
+              <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
+                <h3 className="text-sm font-semibold text-ink">
+                  Portfolio Weighted OAS History & Daily Change (bps)
+                </h3>
+                <p className="text-[11px] text-ink/55">Units: Basis points (bps) over {analysis.historical.observation_days} trading days</p>
+                <div className="mt-4 h-72 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <ComposedChart data={analysis.historical.series}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.28)" />
+                      <XAxis dataKey="day_index" stroke="#94a3b8" fontSize={11} />
+                      <YAxis yAxisId="left" stroke="#38bdf8" fontSize={11} unit=" bps" />
+                      <YAxis yAxisId="right" orientation="right" stroke="#f59e0b" fontSize={11} unit=" bps" />
+                      <Tooltip content={<SpreadChartTooltip />} />
+                      <Legend wrapperStyle={{ fontSize: 11 }} />
+                      <Area
+                        yAxisId="left"
+                        type="monotone"
+                        dataKey="portfolio_weighted_oas_bps"
+                        name="Weighted OAS (bps)"
+                        stroke="#38bdf8"
+                        fill="#38bdf8"
+                        fillOpacity={0.14}
+                      />
+                      <Line
+                        yAxisId="right"
+                        type="monotone"
+                        dataKey="daily_change_bps"
+                        name="Daily ΔOAS (bps)"
+                        stroke="#f59e0b"
+                        dot={false}
+                      />
+                    </ComposedChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            </div>
           )}
 
           {/* Section 3: Shock Ladder & Stress Tests */}

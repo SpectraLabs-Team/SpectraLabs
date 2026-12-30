@@ -48,6 +48,7 @@ pub static WEB_MIGRATIONS: &[(&str, &str)] = &[
         "019_default_two_factor_off.sql",
         include_str!("../../../web/frontend/db/migrations/019_default_two_factor_off.sql"),
     ),
+    ("020_credit_books.sql", include_str!("../../../web/frontend/db/migrations/020_credit_books.sql")),
 ];
 
 fn sha256_hex(text: &str) -> String {

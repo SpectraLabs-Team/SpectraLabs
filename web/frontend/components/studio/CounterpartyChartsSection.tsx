@@ -218,6 +218,46 @@ export function CounterpartyChartsSection({
           </div>
         </div>
       </div>
+
+      {analysis.wwr_sensitivity_curve && analysis.wwr_sensitivity_curve.length > 0 && (
+        <div className="rounded-2xl border border-ink/[0.08] bg-white p-5 shadow-xs dark:border-ink/15 dark:bg-zinc-900">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-ink">Wrong-Way Risk Sensitivity Curve (EPE vs ρ ∈ [0, 0.7])</h3>
+              <p className="text-[11px] text-ink/55">
+                Analytical WWR-adjusted EPE ($M) across exposure–default correlation ρ using 1 + ρ × 0.45 × Φ⁻¹(0.95).
+              </p>
+            </div>
+            <ObservedVsModelBadge kind="model" />
+          </div>
+          <div className="mt-4 h-56 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart
+                data={analysis.wwr_sensitivity_curve.map((p) => ({
+                  label: `ρ = ${p.rho.toFixed(1)}`,
+                  wwrEpeM: Number((p.wwr_epe / 1e6).toFixed(3)),
+                  upliftPct: Number((p.uplift_pct * 100).toFixed(1)),
+                }))}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.28)" />
+                <XAxis dataKey="label" stroke="#94a3b8" fontSize={11} />
+                <YAxis stroke="#94a3b8" fontSize={11} unit="M" />
+                <Tooltip content={<CcrChartTooltip />} />
+                <Area
+                  type="monotone"
+                  dataKey="wwrEpeM"
+                  name="WWR-Adjusted EPE"
+                  stroke="#e11d48"
+                  fill="#e11d48"
+                  fillOpacity={0.14}
+                  strokeWidth={2}
+                  isAnimationActive={false}
+                />
+              </ComposedChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      )}
     </>
   );
 }

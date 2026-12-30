@@ -129,12 +129,19 @@ export interface CounterpartyPortfolioSummary {
   pfe_confidence: number;
 }
 
+export interface WwrSensitivityPoint {
+  rho: number;
+  wwr_epe: number;
+  uplift_pct: number;
+}
+
 export interface CounterpartyRiskAnalysis {
   summary: CounterpartyPortfolioSummary;
   exposure_profile: ExposureProfilePoint[];
   counterparties: CounterpartySummaryRow[];
   incomplete_trades: IncompleteTrade[];
   stress_scenarios: CcrStressResult[];
+  wwr_sensitivity_curve?: WwrSensitivityPoint[];
   warnings: string[];
   model_assumptions: string[];
 }

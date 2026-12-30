@@ -202,12 +202,20 @@ pub struct CounterpartyPortfolioSummary {
 }
 
 #[derive(Debug, Clone)]
+pub struct WwrSensitivityPoint {
+    pub rho: f64,
+    pub wwr_epe: f64,
+    pub uplift_pct: f64,
+}
+
+#[derive(Debug, Clone)]
 pub struct CounterpartyRiskAnalysis {
     pub summary: CounterpartyPortfolioSummary,
     pub exposure_profile: Vec<ExposureProfilePoint>,
     pub counterparties: Vec<CounterpartySummaryRow>,
     pub incomplete_trades: Vec<IncompleteTrade>,
     pub stress_scenarios: Vec<CcrStressResult>,
+    pub wwr_sensitivity_curve: Vec<WwrSensitivityPoint>,
     pub warnings: Vec<String>,
     pub model_assumptions: Vec<String>,
 }
@@ -689,6 +697,15 @@ fn run_ccr_kernel(
     // Touch norm_cdf so it remains linked cleanly if needed
     let _ = norm_cdf(0.0);
 
+    let z_wwr = inv_norm_cdf(0.95).expect("0.95 is strictly within (0, 1)");
+    let wwr_sensitivity_curve = [0.0_f64, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7]
+        .iter()
+        .map(|&rho| {
+            let factor = 1.0 + rho * 0.45 * z_wwr;
+            WwrSensitivityPoint { rho, wwr_epe: total_epe * factor, uplift_pct: factor - 1.0 }
+        })
+        .collect();
+
     CounterpartyRiskAnalysis {
         summary: CounterpartyPortfolioSummary {
             trade_count: valid_trades.len(),
@@ -717,6 +734,7 @@ fn run_ccr_kernel(
         counterparties: cp_rows,
         incomplete_trades: Vec::new(),
         stress_scenarios: Vec::new(),
+        wwr_sensitivity_curve,
         warnings: Vec::new(),
         model_assumptions: vec![
             "Future OTC MtM uncertainty follows a mean-reverting Brownian-bridge diffusion scaled by notional × annualized_volatility × √(t(1 - 0.5t/M)).".to_string(),

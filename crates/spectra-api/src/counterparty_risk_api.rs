@@ -352,6 +352,11 @@ pub(crate) fn ccr_analysis_json(a: &CounterpartyRiskAnalysis) -> serde_json::Val
         "counterparties": a.counterparties.iter().map(cp_row_json).collect::<Vec<_>>(),
         "incomplete_trades": a.incomplete_trades.iter().map(incomplete_json).collect::<Vec<_>>(),
         "stress_scenarios": a.stress_scenarios.iter().map(stress_json).collect::<Vec<_>>(),
+        "wwr_sensitivity_curve": a.wwr_sensitivity_curve.iter().map(|p| json!({
+            "rho": p.rho,
+            "wwr_epe": p.wwr_epe,
+            "uplift_pct": p.uplift_pct,
+        })).collect::<Vec<_>>(),
         "warnings": a.warnings,
         "model_assumptions": a.model_assumptions,
     })

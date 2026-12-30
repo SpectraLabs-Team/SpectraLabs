@@ -157,7 +157,7 @@ export function CounterpartyChartsSection({
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={waterfallData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                <XAxis dataKey="stage" stroke="#94a3b8" fontSize={10} />
+                <XAxis dataKey="stage" stroke="#94a3b8" fontSize={10} interval={0} />
                 <YAxis stroke="#94a3b8" fontSize={11} unit="M" />
                 <Tooltip contentStyle={WHITE_TOOLTIP_STYLE} labelStyle={TOOLTIP_LABEL_STYLE} />
                 <Bar dataKey="valueM" name="Exposure ($M)" fill="#059669" radius={[4, 4, 0, 0]} isAnimationActive={false} />

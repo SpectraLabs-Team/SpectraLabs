@@ -136,7 +136,7 @@ export function EnterpriseSuite() {
   // Area 2: Portfolio & EOD Risk
   const [eodBook, setEodBook] = useState('Flagship Multi-Strategy Book');
   const [eodDate, setEodDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [eodMethodology, setEodMethodology] = useState('Historical Simulation & Monte Carlo (99% 1D)');
+  const [eodMethodology, setEodMethodology] = useState('Historical Simulation (99% 1D)');
   const [eodPositions, setEodPositions] = useState<EodPosInput[]>([]);
   const [eodUsingDemo, setEodUsingDemo] = useState(false);
   const [varLimitUsd, setVarLimitUsd] = useState(12_000);
@@ -344,6 +344,8 @@ export function EnterpriseSuite() {
           positions: eodPositions,
           var_limit_usd: varLimitUsd,
           simulations: 20_000,
+          methodology: eodMethodology,
+          valuation_date: eodDate,
         }),
       );
     } catch (e) {
@@ -541,6 +543,7 @@ export function EnterpriseSuite() {
           realized_losses: losses,
           predicted_vars: vars,
           confidence: baselConfidence,
+          reporting_period: baselPeriod,
         }),
       );
     } catch (e) {

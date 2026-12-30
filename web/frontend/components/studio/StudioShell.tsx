@@ -519,11 +519,10 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
             <current.icon className="hidden h-4 w-4 shrink-0 text-emerald-900 dark:text-emerald-400 sm:block" />
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="hidden font-mono text-[10px] uppercase tracking-wider text-ink/45 xl:inline">
+                <span className="hidden whitespace-nowrap font-mono text-[10px] uppercase tracking-wider text-ink/45 2xl:inline">
                   {current.group} /
                 </span>
-                <h1 className="hidden truncate text-sm font-semibold text-ink sm:block xl:hidden">{current.short}</h1>
-                <h1 className="hidden truncate text-sm font-semibold text-ink xl:block">{current.label}</h1>
+                <h1 className="hidden truncate text-sm font-semibold text-ink sm:block">{current.short}</h1>
               </div>
               <p className="hidden truncate text-[11px] text-ink/45 2xl:block">{current.summary}</p>
             </div>
@@ -556,13 +555,13 @@ export function StudioShell({ tab, onTab, children }: { tab: StudioTab; onTab: (
               <button
                 type="button"
                 onClick={() => setAccountMenuOpen((o) => !o)}
-                className="inline-flex h-8 shrink-0 items-center gap-2 rounded-full border border-[#DDE5DF] bg-white pl-3 pr-2 text-xs transition hover:border-emerald-900/30 dark:border-ink/15 dark:bg-ink/[0.03]"
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-[#DDE5DF] bg-white px-2 text-xs transition hover:border-emerald-900/30 dark:border-ink/15 dark:bg-ink/[0.03] sm:gap-2 sm:pl-3 sm:pr-2"
                 aria-expanded={accountMenuOpen}
                 aria-haspopup="menu"
               >
-                <span className="font-semibold text-ink">{user?.name || user?.email || 'Account'}</span>
+                <span className="hidden font-semibold text-ink sm:inline">{user?.name || user?.email || 'Account'}</span>
                 {user?.role === 'admin' && (
-                  <span className="rounded-full bg-emerald-900/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-900 dark:text-emerald-400">
+                  <span className="rounded-full bg-emerald-900/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-900 dark:text-emerald-400 sm:px-2">
                     Admin
                   </span>
                 )}

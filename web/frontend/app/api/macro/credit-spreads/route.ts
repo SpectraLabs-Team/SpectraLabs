@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { clientIp, hit, tooMany } from '@/lib/server/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,7 +29,9 @@ async function fetchFredSeries(id: FredSpreadSeries['id'], apiKey: string): Prom
   return Number.isFinite(parsed) ? { value: parsed, date: latest.date ?? null } : { value: null, date: null };
 }
 
-export async function GET() {
+export async function GET(req: Request) {
+  const rl = await hit(`macro-credit-spreads:${clientIp(req)}`, 30, 60_000);
+  if (!rl.ok) return tooMany(rl.retryAfter);
   const apiKey = process.env.FRED_API_KEY?.trim();
   const retrieved_at = new Date().toISOString();
 

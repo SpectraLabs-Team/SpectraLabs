@@ -826,7 +826,7 @@ export const riskMetrics = [
     level: 'Intermediate',
     summary:
       'Effective N measures how many equal-weighted positions would produce the same weight concentration as your portfolio, computed as the reciprocal of the Herfindahl-Hirschman Index.',
-    keywords: ['effective n', 'inverse hhi'],
+    keywords: ['inverse hhi concentration'],
     what: [
       'Effective N (`1 / Σ w_i²`) summarizes portfolio weight concentration into a single intuitive count of equal-sized bets.',
       'An equal-weight portfolio of 10 stocks has Effective N = 10.0; if one stock is 70% of gross exposure, Effective N drops sharply toward 1–2.',
@@ -863,7 +863,7 @@ export const riskMetrics = [
     level: 'Intermediate',
     summary:
       'The 2s10s slope measures the spread between 10-Year and 2-Year US Treasury yields in basis points, serving as a key macroeconomic indicator of monetary policy and recession risk.',
-    keywords: ['yield curve', '2s10s', 'dgs2', 'dgs10', 'treasury', 'inversion', 'fred'],
+    keywords: ['2s10s slope', 'dgs2 dgs10'],
     what: [
       'In normal expansions, long-term 10Y Treasury yields exceed short-term 2Y yields to compensate investors for duration and inflation risk (positive slope).',
       'When central bank tightening pushes 2Y yields above 10Y yields, the curve inverts (negative 2s10s slope).',

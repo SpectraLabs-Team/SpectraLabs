@@ -222,7 +222,7 @@ export const engine: Lesson[] = [
     title: 'Macroeconomic Indicators & HMM Market Regimes',
     level: 'Advanced',
     summary: 'How MathVest combines FRED macroeconomic series (credit spreads, Treasury yields) with Hidden Markov Models (HMM) to classify low- and high-volatility market regimes.',
-    keywords: ['macro regime', 'fred macro', 'volatility regime'],
+    keywords: ['hmm market regimes'],
     blocks: [
       { type: 'p', text: 'Financial markets shift between calm expansion regimes and stressed high-volatility regimes. Rather than assuming stationary returns, quantitative risk systems detect latent regimes using Hidden Markov Models (HMM) and macroeconomic credit conditions.' },
       { type: 'h', text: 'Mathematical formulation' },
@@ -244,7 +244,7 @@ export const engine: Lesson[] = [
     title: 'Ask MathVest AI & Quantitative Evidence Grounding',
     level: 'Intermediate',
     summary: 'How Ask MathVest separates quantitative calculations, market intelligence retrieval, and Gemini AI interpretation so metrics and market catalysts are never fabricated.',
-    keywords: ['ask mathvest', 'ai', 'gemini', 'grounding', 'provenance', 'market intelligence'],
+    keywords: ['ask mathvest grounding'],
     blocks: [
       { type: 'p', text: 'General-purpose LLMs can hallucinate stock prices, invent portfolio VaR numbers, or confuse correlated headlines with confirmed catalysts. Ask MathVest enforces a strict three-engine separation.' },
       { type: 'list', ordered: true, items: [

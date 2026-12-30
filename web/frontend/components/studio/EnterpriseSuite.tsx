@@ -706,11 +706,11 @@ export function EnterpriseSuite() {
             <div className="grid gap-3 rounded-xl border border-ink/[0.07] bg-canvas/40 p-4 sm:grid-cols-2 lg:grid-cols-4 text-xs">
               <label className="text-ink/75">
                 Request Title
-                <input value={reqTitle} onChange={(e) => setReqTitle(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 text-xs text-ink" />
+                <input value={reqTitle} onChange={(e) => setReqTitle(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 text-xs text-ink" />
               </label>
               <label className="text-ink/75">
                 Category
-                <select value={reqCategory} onChange={(e) => setReqCategory(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 text-xs text-ink">
+                <select value={reqCategory} onChange={(e) => setReqCategory(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 text-xs text-ink">
                   <option value="strategy_promotion">Strategy Promotion</option>
                   <option value="model_sign_off">Model Validation Sign-Off</option>
                   <option value="risk_limit_change">Risk Limit Change</option>
@@ -719,11 +719,11 @@ export function EnterpriseSuite() {
               </label>
               <label className="text-ink/75">
                 Requester Email (Maker)
-                <input value={makerEmail} onChange={(e) => setMakerEmail(e.target.value)} placeholder="you@company.com" className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
+                <input value={makerEmail} onChange={(e) => setMakerEmail(e.target.value)} placeholder="you@company.com" className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 font-mono text-xs text-ink" />
               </label>
               <label className="text-ink/75">
                 Requester Role
-                <select value={makerRole} onChange={(e) => setMakerRole(e.target.value as EnterpriseRole)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 text-xs text-ink">
+                <select value={makerRole} onChange={(e) => setMakerRole(e.target.value as EnterpriseRole)} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 text-xs text-ink">
                   <option value="quant_researcher">Quant Researcher</option>
                   <option value="portfolio_manager">Portfolio Manager</option>
                   <option value="risk_officer">Risk Officer</option>
@@ -732,7 +732,7 @@ export function EnterpriseSuite() {
               </label>
               <label className="sm:col-span-2 lg:col-span-3 text-ink/75">
                 Supporting Summary / Evidence
-                <input value={reqSummary} onChange={(e) => setReqSummary(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 text-xs text-ink" />
+                <input value={reqSummary} onChange={(e) => setReqSummary(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 text-xs text-ink" />
               </label>
               <div className="flex items-end gap-2">
                 <button type="button" onClick={() => void handleCreateApproval(false)} className="rounded-lg border border-ink/20 px-3 py-1.5 text-xs text-ink hover:bg-ink/5">
@@ -748,11 +748,11 @@ export function EnterpriseSuite() {
             <div className="grid gap-3 rounded-xl border border-ink/[0.07] bg-canvas/30 p-3 sm:grid-cols-3 text-xs">
               <label className="text-ink/70">
                 Reviewer Email (Checker — must differ from Maker)
-                <input value={checkerEmail} onChange={(e) => setCheckerEmail(e.target.value)} placeholder="reviewer@company.com" className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
+                <input value={checkerEmail} onChange={(e) => setCheckerEmail(e.target.value)} placeholder="reviewer@company.com" className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 font-mono text-xs text-ink" />
               </label>
               <label className="text-ink/70">
                 Reviewer Role
-                <select value={checkerRole} onChange={(e) => setCheckerRole(e.target.value as EnterpriseRole)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 text-xs text-ink">
+                <select value={checkerRole} onChange={(e) => setCheckerRole(e.target.value as EnterpriseRole)} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 text-xs text-ink">
                   <option value="portfolio_manager">Portfolio Manager</option>
                   <option value="risk_officer">Risk Officer</option>
                   <option value="quant_researcher">Quant Researcher (Blocked)</option>
@@ -760,7 +760,7 @@ export function EnterpriseSuite() {
               </label>
               <label className="text-ink/70">
                 Review Note (optional)
-                <input value={decisionNote} onChange={(e) => setDecisionNote(e.target.value)} placeholder="Decision rationale..." className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 text-xs text-ink" />
+                <input value={decisionNote} onChange={(e) => setDecisionNote(e.target.value)} placeholder="Decision rationale..." className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 text-xs text-ink" />
               </label>
             </div>
 

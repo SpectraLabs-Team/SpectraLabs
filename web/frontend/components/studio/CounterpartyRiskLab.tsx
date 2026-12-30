@@ -339,6 +339,11 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               <option value="tail">Severe Tail 10Y (99.5% PFE)</option>
               <option value="short">Short-Dated 2Y (95% PFE)</option>
             </select>
+            <details className="relative">
+              <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-lg border border-ink/15 bg-white px-3 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/[0.04] hover:text-ink dark:bg-zinc-900 [&::-webkit-details-marker]:hidden">
+                Actions ▾
+              </summary>
+              <div className="absolute right-0 z-30 mt-1.5 flex w-44 flex-col gap-0.5 rounded-xl border border-[#DDE5DF] bg-white p-1.5 shadow-lg dark:border-ink/15 dark:bg-zinc-900">
             <button
               type="button"
               onClick={() => {
@@ -362,7 +367,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 setCopiedSummary(true);
                 setTimeout(() => setCopiedSummary(false), 1800);
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/5 hover:text-ink"
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-ink/80 transition hover:bg-ink/[0.05] hover:text-ink"
             >
               {copiedSummary ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
               {copiedSummary ? 'Copied' : 'Copy Summary'}
@@ -384,11 +389,11 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 URL.revokeObjectURL(url);
               }}
               title="Download 8-column CCR CSV template"
-              className="inline-flex items-center gap-1 rounded-lg border border-ink/15 bg-surface px-2.5 py-1.5 text-xs font-medium text-ink/70 transition hover:bg-ink/5 hover:text-ink"
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-ink/80 transition hover:bg-ink/[0.05] hover:text-ink"
             >
               Template
             </button>
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/5 hover:text-ink">
+            <label className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-ink/80 transition hover:bg-ink/[0.05] hover:text-ink">
               Import CSV
               <input
                 type="file"
@@ -455,7 +460,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 a.click();
                 URL.revokeObjectURL(url);
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-3 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/5 hover:text-ink"
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-ink/80 transition hover:bg-ink/[0.05] hover:text-ink"
             >
               Export CSV
             </button>
@@ -469,11 +474,13 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 setWhatIfHaircutPct(0);
                 void loadSample();
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-surface px-2.5 py-1.5 text-xs font-medium text-ink/75 transition hover:bg-ink/5 hover:text-ink"
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-ink/75 transition hover:bg-ink/[0.05] hover:text-ink"
             >
               <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
               Reset
             </button>
+              </div>
+            </details>
           </div>
         </div>
       </div>
@@ -522,9 +529,9 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
             </div>
             <div className="relative">
               <RiskKpiCard
-                label="Aggregate EPE / Eff. EPE"
-                value={`${fmtUsd(analysis.summary.aggregate_epe, true)} / ${fmtUsd(analysis.summary.aggregate_effective_epe, true)}`}
-                subtext={`WWR-Adjusted: ${fmtUsd(analysis.summary.wwr_adjusted_epe, true)} (+${fmtPct(analysis.summary.wwr_uplift_pct, 1)})`}
+                label="Aggregate EPE"
+                value={fmtUsd(analysis.summary.aggregate_epe, true)}
+                subtext={`Eff. EPE: ${fmtUsd(analysis.summary.aggregate_effective_epe, true)} · WWR: +${fmtPct(analysis.summary.wwr_uplift_pct, 1)}`}
                 badge="model"
               />
               <span className="absolute bottom-4 right-3.5">

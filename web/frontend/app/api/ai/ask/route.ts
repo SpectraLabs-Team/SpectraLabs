@@ -99,8 +99,10 @@ export async function POST(req: Request) {
       contents,
       temperature: 0.35,
       maxOutputTokens: 1200,
-      timeoutMs: 45_000,
+      timeoutMs: 90_000,
       useGoogleSearch: true,
+      signal: req.signal,
+      requestId: req.headers.get('x-request-id') || undefined,
     });
 
     return NextResponse.json({

@@ -132,4 +132,38 @@ describe('callGemini resilience', () => {
     assert.equal(res.text, 'Helium OK');
     assert.equal(capturedBody.generationConfig.thinkingConfig, undefined);
   });
+
+  it('does not retry permanent 400 malformed request errors', async () => {
+    let count = 0;
+    globalThis.fetch = async () => {
+      count++;
+      return {
+        ok: false,
+        status: 400,
+        json: async () => ({ error: { message: 'Invalid argument.' } }),
+      };
+    };
+
+    await assert.rejects(
+      () => callGemini({ contents: [{ role: 'user', parts: [{ text: 'hi' }] }], useGoogleSearch: true }),
+      (err) => err.status === 400,
+    );
+    assert.equal(count, 1);
+  });
+
+  it('aborts immediately without retrying when caller disconnects', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    let count = 0;
+    globalThis.fetch = async () => {
+      count++;
+      return { ok: true, status: 200, json: async () => ({}) };
+    };
+
+    await assert.rejects(
+      () => callGemini({ contents: [{ role: 'user', parts: [{ text: 'hi' }] }], signal: controller.signal }),
+      (err) => err.code === 'client_disconnect' && err.timeoutSource === 'client_disconnect',
+    );
+    assert.equal(count, 0);
+  });
 });

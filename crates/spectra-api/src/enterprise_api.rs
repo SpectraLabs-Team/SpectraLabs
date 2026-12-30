@@ -583,14 +583,19 @@ pub async fn run_eod_batch(body: Result<Bytes, BytesRejection>) -> Response {
     for p in &req.positions {
         portfolio.add_asset(&p.symbol, p.quantity, p.price);
     }
+    let methodology = req.methodology.as_deref().unwrap_or("Historical Simulation (99% 1D)");
+    let method_lower = methodology.to_lowercase();
     let cfg = RiskConfig {
-        simulations: req.simulations.clamp(1_000, 100_000),
+        simulations: if method_lower.contains("monte carlo") {
+            50_000
+        } else {
+            req.simulations.clamp(1_000, 100_000)
+        },
         horizon_years: 1.0 / 252.0,
         confidence: 0.99,
         ..RiskConfig::default()
     };
-    let methodology = req.methodology.as_deref().unwrap_or("Historical Simulation (99% 1D)");
-    let (var_val, cvar_val) = if methodology.to_lowercase().contains("parametric") {
+    let (var_val, cvar_val) = if method_lower.contains("parametric") {
         // Analytic Gaussian Variance-Covariance 1-day 99% VaR / CVaR (z=2.326348, ES factor=2.665214)
         let nav = portfolio.total_value().abs();
         let sigma_1d = 0.015;

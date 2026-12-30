@@ -30,4 +30,13 @@ describe('Phase 1: Live FRED macro credit spreads', () => {
     const lab = fs.readFileSync(path.join(root, 'components/studio/CreditSpreadRiskLab.tsx'), 'utf8');
     assert.ok(lab.includes('<LiveFredSpreadsStrip />'), 'CreditSpreadRiskLab must render LiveFredSpreadsStrip');
   });
+
+  it('provides an allowlisted ALFRED-capable history endpoint with license gating', () => {
+    const hist = fs.readFileSync(path.join(root, 'app/api/macro/history/[seriesId]/route.ts'), 'utf8');
+    assert.ok(hist.includes('SERIES_REGISTRY'), 'must enforce strict series allowlist against SSRF');
+    assert.ok(hist.includes('realtime_start') && hist.includes('realtime_end'), 'must support ALFRED as_of vintages');
+    assert.ok(hist.includes('FRED_ALLOW_THIRD_PARTY_REDISTRIBUTION'), 'must gate third-party series');
+    assert.ok(hist.includes('not endorsed or certified by the Federal Reserve Bank of St. Louis'), 'must include FRED attribution');
+    assert.ok(hist.includes('Math.round(raw * 100)'), 'must convert percentage-point spreads to bps');
+  });
 });

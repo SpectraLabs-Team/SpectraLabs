@@ -39,12 +39,7 @@ import {
 } from '@/lib/creditSpreadRisk';
 import { cn } from '@/lib/utils';
 import { InfoTip } from '@/components/ui/MetricInfo';
-import type { MetricId } from '@/lib/learn/metrics';
 import type { StudioTab } from './StudioShell';
-
-function MetricTooltip({ metric }: { metric: MetricId }) {
-  return <InfoTip metric={metric} />;
-}
 import {
   DataOriginBanner,
   EmptyUnavailableState,
@@ -407,9 +402,32 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
-          <AlertTriangle className="h-4 w-4 shrink-0" />
-          <span>{error}</span>
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-700 dark:text-rose-200"
+        >
+          <span className="inline-flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <span>{error}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => void loadSample()}
+            className="rounded-lg border border-rose-500/40 bg-white/80 px-2.5 py-1 text-[11px] font-medium text-rose-700 transition hover:bg-rose-50 dark:bg-zinc-900 dark:text-rose-200 dark:hover:bg-rose-950/60"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {loading && !analysis && (
+        <div className="space-y-4 animate-pulse" aria-label="Loading credit spread risk analysis">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {[0, 1, 2, 3].map((k) => (
+              <div key={k} className="h-24 rounded-2xl border border-ink/[0.08] bg-white p-4 dark:border-ink/15 dark:bg-zinc-900" />
+            ))}
+          </div>
+          <div className="h-72 rounded-2xl border border-ink/[0.08] bg-white p-5 dark:border-ink/15 dark:bg-zinc-900" />
         </div>
       )}
 
@@ -442,7 +460,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 badge="sample"
               />
               <span className="absolute bottom-4 right-3.5">
-                <MetricTooltip metric="spread_oas_ratings" />
+                <InfoTip metric="spread_oas_ratings" />
               </span>
             </div>
             <div className="relative">
@@ -453,7 +471,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 badge="model"
               />
               <span className="absolute bottom-4 right-3.5">
-                <MetricTooltip metric="spread_cs01_duration" />
+                <InfoTip metric="spread_cs01_duration" />
               </span>
             </div>
             <div className="relative">
@@ -464,7 +482,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 badge="model"
               />
               <span className="absolute bottom-4 right-3.5">
-                <MetricTooltip metric="spread_var_cvar" />
+                <InfoTip metric="spread_var_cvar" />
               </span>
             </div>
             <div className="relative">
@@ -475,7 +493,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 badge="model"
               />
               <span className="absolute bottom-4 right-3.5">
-                <MetricTooltip metric="spread_cs01_duration" />
+                <InfoTip metric="spread_cs01_duration" />
               </span>
             </div>
           </div>
@@ -498,7 +516,32 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
           </div>
 
           {/* Consolidated 3-View Underline Tabs */}
-          <div className="flex flex-wrap gap-1.5 border-b border-ink/[0.08]">
+          <div
+            role="tablist"
+            aria-label="Credit Spread Risk sections"
+            onKeyDown={(e) => {
+              const order: SpreadSection[] = ['overview', 'stress', 'positions'];
+              const idx = order.indexOf(section);
+              if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                setExecutiveView(false);
+                setSection(order[(idx + 1) % order.length]);
+              } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                setExecutiveView(false);
+                setSection(order[(idx - 1 + order.length) % order.length]);
+              } else if (e.key === 'Home') {
+                e.preventDefault();
+                setExecutiveView(false);
+                setSection(order[0]);
+              } else if (e.key === 'End') {
+                e.preventDefault();
+                setExecutiveView(false);
+                setSection(order[order.length - 1]);
+              }
+            }}
+            className="flex flex-wrap gap-1.5 border-b border-ink/[0.08]"
+          >
             {(
               [
                 { id: 'overview', label: 'Overview & Trends' },
@@ -509,6 +552,8 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               <button
                 key={t.id}
                 type="button"
+                role="tab"
+                aria-selected={section === t.id && !executiveView}
                 onClick={() => {
                   setExecutiveView(false);
                   setSection(t.id);
@@ -574,7 +619,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                   <div>
                     <div className="flex items-center gap-1.5">
                       <h3 className="text-sm font-semibold text-ink">Sector-Level Spread Risk Contribution</h3>
-                      <MetricTooltip metric="spread_oas_ratings" />
+                      <InfoTip metric="spread_oas_ratings" />
                     </div>
                     <p className="text-[11px] text-ink/55">CS01 share (%) and Spread VaR ($)</p>
                   </div>
@@ -782,7 +827,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 </div>
                   <div className="flex items-center gap-1.5">
                     <h3 className="text-sm font-semibold text-ink">Parallel Spread Shock Ladder ($M MtM Impact)</h3>
-                    <MetricTooltip metric="spread_cs01_duration" />
+                    <InfoTip metric="spread_cs01_duration" />
                   </div>
                   <p className="text-[11px] text-ink/55">Linear CS01 vs Convexity-Adjusted Valuation Change (Green = Gain, Red = Loss)</p>
                   <div className="mt-4 h-72 w-full">

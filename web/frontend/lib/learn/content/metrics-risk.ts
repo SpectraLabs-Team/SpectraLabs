@@ -770,7 +770,7 @@ export const riskMetrics = [
     level: 'Advanced',
     summary:
       'CVA is the expected loss in market value of an OTC derivative portfolio due to the counterparty defaulting before maturity, combining Expected Exposure, Probability of Default, and Loss Given Default.',
-    keywords: ['cva', 'credit valuation adjustment', 'counterparty default', 'xva', 'epe', 'lgd', 'pd'],
+    keywords: ['cva', 'credit valuation adjustment', 'counterparty default', 'xva'],
     what: [
       'CVA translates counterparty credit exposure (EE/EPE profile) into a dollar adjustment against mark-to-market derivative value.',
       'It increases when the counterparty’s credit spread widens, when exposure grows over time, or when recovery assumptions fall.',

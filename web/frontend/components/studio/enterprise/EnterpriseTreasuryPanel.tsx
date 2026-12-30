@@ -79,7 +79,14 @@ export function EnterpriseTreasuryPanel({
 
       <div className="space-y-2 rounded-xl border border-ink/10 bg-canvas/40 p-3 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-medium text-ink">Manual CSV Statement Upload or Paste</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-medium text-ink">Manual CSV Statement Upload or Paste</span>
+            {custodyFeed !== 'CSV_CUSTODY' && (
+              <span className="shrink-0 whitespace-nowrap rounded-full border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-medium text-amber-800 dark:text-amber-300">
+                CSV fallback for {custodyFeed.replace(/_/g, ' ')}
+              </span>
+            )}
+          </div>
           <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-ink/15 bg-white px-2.5 py-1 text-[11px] font-medium text-ink hover:border-emerald-900/40 dark:bg-canvas dark:hover:border-emerald-400/40">
             <Upload className="h-3 w-3" />
             Upload CSV
@@ -105,6 +112,7 @@ export function EnterpriseTreasuryPanel({
         />
         <p className="text-[11px] text-ink/55">
           Format: <code className="font-mono">symbol_or_ccy,internal_value,custody_value</code> (header row optional).
+          {custodyFeed !== 'CSV_CUSTODY' && ' Direct XML/MT940 parsing is not active in this environment; upload/paste normalized CSV rows.'}
         </p>
       </div>
 

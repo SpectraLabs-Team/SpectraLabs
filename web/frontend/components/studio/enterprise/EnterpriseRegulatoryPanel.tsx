@@ -98,16 +98,16 @@ export function EnterpriseRegulatoryPanel({
       </button>
 
       {baselRes && (
-        <div role="status" className="space-y-3 rounded-xl border border-ink/10 bg-canvas/50 p-4 text-xs">
+        <div role="status" className="space-y-3 rounded-xl border border-ink/10 bg-canvas/40 p-4 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink/55">
             <span>Book: <strong className="text-ink">{baselRes.book_name}</strong> · Period: {baselPeriod}</span>
             <span>Generated: {new Date(baselRes.generated_at).toLocaleString()}</span>
           </div>
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Basel Traffic Light</div><div className="font-mono font-semibold uppercase text-emerald-700 dark:text-emerald-400">{baselRes.basel_zone}</div></div>
-            <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Exceptions</div><div className="font-mono font-semibold text-ink">{baselRes.exceptions} / {baselRes.observations}</div></div>
-            <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Kupiec POF p-val</div><div className="font-mono font-semibold text-ink">{baselRes.kupiec_p_value.toFixed(4)}</div></div>
-            <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Christoffersen p-val</div><div className="font-mono font-semibold text-ink">{baselRes.christoffersen_p_value.toFixed(4)}</div></div>
+            <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Exceptions</div><div className="font-mono tabular-nums font-semibold text-ink">{baselRes.exceptions} / {baselRes.observations}</div></div>
+            <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Kupiec POF p-val</div><div className="font-mono tabular-nums font-semibold text-ink">{baselRes.kupiec_p_value.toFixed(4)}</div></div>
+            <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Christoffersen p-val</div><div className="font-mono tabular-nums font-semibold text-ink">{baselRes.christoffersen_p_value.toFixed(4)}</div></div>
           </div>
           <div className="flex items-start gap-2 rounded-lg border border-ink/10 bg-ink/[0.03] px-3 py-2 text-[11px] text-ink/60">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700 dark:text-amber-400" />

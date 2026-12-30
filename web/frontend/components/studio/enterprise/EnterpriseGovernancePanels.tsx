@@ -289,15 +289,15 @@ export function EnterpriseRiskBatchPanel({
       </button>
 
       {eodResult && (
-        <div role="status" className="space-y-3 rounded-xl border border-ink/10 bg-canvas/60 p-4 text-xs">
+        <div role="status" className="space-y-3 rounded-xl border border-ink/10 bg-canvas/40 p-4 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink/55">
             <span>Book: <strong className="text-ink">{eodResult.book_name}</strong> · Valuation Date: {eodDate} · {eodMethodology}</span>
             <span>Calculated at: {new Date(eodResult.run_at).toLocaleString()}</span>
           </div>
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Portfolio NAV</div><div className="font-mono font-semibold text-ink">{formatCurrency(eodResult.nav_usd)}</div></div>
-            <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">1D 99% VaR</div><div className="font-mono font-semibold text-ink">{formatCurrency(eodResult.var_99_1d_usd)}</div></div>
-            <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">1D 99% CVaR</div><div className="font-mono font-semibold text-ink">{formatCurrency(eodResult.cvar_99_1d_usd)}</div></div>
+            <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Portfolio NAV</div><div className="font-mono tabular-nums font-semibold text-ink">{formatCurrency(eodResult.nav_usd)}</div></div>
+            <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">1D 99% VaR</div><div className="font-mono tabular-nums font-semibold text-ink">{formatCurrency(eodResult.var_99_1d_usd)}</div></div>
+            <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">1D 99% CVaR</div><div className="font-mono tabular-nums font-semibold text-ink">{formatCurrency(eodResult.cvar_99_1d_usd)}</div></div>
             <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Limit Check</div><div className={cn('font-mono font-semibold', eodResult.breached ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400')}>{eodResult.breached ? 'LIMIT BREACHED' : 'WITHIN LIMIT'}</div></div>
           </div>
         </div>

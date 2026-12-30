@@ -587,7 +587,7 @@ export function EnterpriseSuite() {
 
         {/* 6 Functional Area Tabs */}
         <div
-          className="mt-4 flex gap-1 overflow-x-auto border-t border-ink/[0.07] pt-2"
+          className="mt-4 flex gap-0.5 overflow-x-auto border-t border-ink/[0.07] pt-2"
           role="tablist"
           aria-label="Enterprise functional areas"
           onKeyDown={(e) => {
@@ -608,7 +608,7 @@ export function EnterpriseSuite() {
               aria-selected={area === t.id}
               onClick={() => { setArea(t.id); setError(null); setStatusNotice(null); }}
               className={cn(
-                'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2 text-xs font-medium transition',
+                'inline-flex shrink-0 items-center gap-1 whitespace-nowrap border-b-2 px-2 py-2 text-[11.5px] font-medium transition',
                 area === t.id
                   ? 'border-emerald-900 font-semibold text-ink dark:border-emerald-400'
                   : 'border-transparent text-ink/55 hover:border-ink/20 hover:text-ink',
@@ -635,7 +635,7 @@ export function EnterpriseSuite() {
       {area === 'security' && (
         <div className="space-y-5">
           {/* Authenticated Session + Infrastructure Configuration Status */}
-          <div className="grid gap-5 lg:grid-cols-2">
+          <div className="grid items-start gap-5 lg:grid-cols-2">
             <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-sm font-semibold text-ink">
@@ -708,10 +708,10 @@ export function EnterpriseSuite() {
 
           {/* Genuine Stateful Maker-Checker Workflow */}
           <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-                  <ClipboardCheck className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+                  <ClipboardCheck className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
                   Maker-Checker Dual-Control Approvals
                 </div>
                 <p className="mt-0.5 text-xs text-ink/60">
@@ -728,7 +728,7 @@ export function EnterpriseSuite() {
             </div>
 
             <div className="grid gap-3 rounded-xl border border-ink/[0.07] bg-canvas/40 p-4 sm:grid-cols-2 lg:grid-cols-4 text-xs">
-              <label className="text-ink/75">
+              <label className="sm:col-span-2 text-ink/75">
                 Request Title
                 <input value={reqTitle} onChange={(e) => setReqTitle(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 text-xs text-ink" />
               </label>
@@ -758,7 +758,7 @@ export function EnterpriseSuite() {
                 Supporting Summary / Evidence
                 <input value={reqSummary} onChange={(e) => setReqSummary(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 text-xs text-ink" />
               </label>
-              <div className="flex items-end gap-2">
+              <div className="flex flex-wrap items-end justify-end gap-2 sm:col-span-2 lg:col-span-1">
                 <button type="button" onClick={() => void handleCreateApproval(false)} className="shrink-0 whitespace-nowrap rounded-lg border border-ink/20 px-3 py-1.5 text-xs text-ink hover:bg-ink/5">
                   Save Draft
                 </button>

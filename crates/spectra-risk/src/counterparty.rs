@@ -80,7 +80,7 @@ pub struct CounterpartyTrade {
     pub counterparty_pd_12m: Option<f64>,
     /// Counterparty LGD in [0, 1] (optional, default 0.60 when PD is present or reported).
     pub counterparty_lgd: Option<f64>,
-    /// Wrong-Way Risk correlation Ï âˆˆ [-0.95, 0.95] between counterparty default & exposure.
+    /// Wrong-Way Risk correlation ρ ∈ [-0.95, 0.95] between counterparty default & exposure.
     pub wrong_way_correlation: f64,
     pub collateral: CollateralAgreement,
     pub data_origin: String,
@@ -568,13 +568,13 @@ fn run_ccr_kernel(
                 cp_ene[ti] += neg_sum / config.simulations as f64;
             }
 
-            // Wrong-Way Risk multiplier using average Ï across netting set trades
+            // Wrong-Way Risk multiplier using average ρ across netting set trades
             let avg_rho = (ns_trades.iter().map(|t| t.trade.wrong_way_correlation).sum::<f64>()
                 / ns_trades.len() as f64
                 + wwr_addon)
                 .clamp(-0.95, 0.95);
             let ns_epe = time_weighted_avg(grid, &ns_ee_vec);
-            // Analytical WWR adjustment factor: 1 + 0.55 * max(Ï, 0) * (Î¦â»Â¹(0.99)/2.326) + penalty for negative RWR relief
+            // Analytical WWR adjustment factor: 1 + 0.55 * max(ρ, 0) * (Î¦â»Â¹(0.99)/2.326) + penalty for negative RWR relief
             let wwr_factor = if avg_rho >= 0.0 {
                 let z = inv_norm_cdf(0.95).unwrap_or(1.645);
                 1.0 + avg_rho * 0.45 * z
@@ -719,10 +719,10 @@ fn run_ccr_kernel(
         stress_scenarios: Vec::new(),
         warnings: Vec::new(),
         model_assumptions: vec![
-            "Future OTC MtM uncertainty follows a mean-reverting Brownian-bridge diffusion scaled by notional Ã— annualized_volatility Ã— âˆš(t(1 - 0.5t/M)).".to_string(),
+            "Future OTC MtM uncertainty follows a mean-reverting Brownian-bridge diffusion scaled by notional × annualized_volatility × √(t(1 - 0.5t/M)).".to_string(),
             "ISDA close-out netting aggregates positive and negative MtMs within each netting set; without netting, exposure sums max(V_i, 0).".to_string(),
             "CSA collateral reduces exposure above Threshold + MTA subject to Margin Period of Risk (MPOR) call delay.".to_string(),
-            "Wrong-Way Risk adjusts EPE using counterparty-specific correlation Ï between exposure and credit quality.".to_string(),
+            "Wrong-Way Risk adjusts EPE using counterparty-specific correlation ρ between exposure and credit quality.".to_string(),
         ],
     }
 }

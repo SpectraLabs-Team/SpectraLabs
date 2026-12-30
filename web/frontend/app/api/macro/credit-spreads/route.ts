@@ -3,9 +3,9 @@ import { clientIp, hit, tooMany } from '@/lib/server/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
-export const FRED_ATTRIBUTION =
+const FRED_ATTRIBUTION =
   'This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.';
-export const FRED_TERMS_URL = 'https://fred.stlouisfed.org/docs/api/terms_of_use.html';
+const FRED_TERMS_URL = 'https://fred.stlouisfed.org/docs/api/terms_of_use.html';
 
 export type AllowedFredSeriesId =
   | 'BAMLC0A0CM'

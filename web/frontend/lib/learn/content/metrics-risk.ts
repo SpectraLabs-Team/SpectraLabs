@@ -822,10 +822,10 @@ export const riskMetrics = [
   }),
   metricLesson({
     slug: 'effective-n',
-    title: 'Effective N (Inverse HHI Concentration)',
+    title: 'Inverse HHI & Weight-Based Effective Bets',
     level: 'Intermediate',
     summary:
-      'Effective N measures how many equal-weighted positions would produce the same weight concentration as your portfolio, computed as the reciprocal of the Herfindahl-Hirschman Index.',
+      'Measures how many equal-weighted positions would produce the same weight concentration as your portfolio, computed as the reciprocal of the Herfindahl-Hirschman Index.',
     keywords: ['inverse hhi concentration'],
     what: [
       'Effective N (`1 / Σ w_i²`) summarizes portfolio weight concentration into a single intuitive count of equal-sized bets.',

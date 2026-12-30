@@ -27,7 +27,12 @@ assert.ok(app.includes('<CounterpartyRiskLab'), 'StudioApp missing CounterpartyR
 assert.ok(persona.includes("'counterparty-risk'"), 'workspacePersona missing counterparty-risk');
 assert.ok(shared.includes("'counterparty-risk'"), 'InstitutionalRiskShared missing counterparty-risk');
 
-const lab = read('components/studio/CounterpartyRiskLab.tsx');
+const lab =
+  read('components/studio/CounterpartyRiskLab.tsx') +
+  '\n' +
+  read('components/studio/CounterpartyExposureTable.tsx') +
+  '\n' +
+  read('components/studio/CounterpartyStressPanel.tsx');
 for (const term of [
   'Net Replacement Cost (RC)',
   'Peak PFE',

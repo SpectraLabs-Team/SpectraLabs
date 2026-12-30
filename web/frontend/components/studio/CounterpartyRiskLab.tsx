@@ -1,15 +1,11 @@
 'use client';
 
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
-  ArrowDownUp,
   Check,
-  ChevronDown,
-  ChevronRight,
   Copy,
-  Flame,
   Info,
   RefreshCw,
   ShieldAlert,
@@ -38,6 +34,8 @@ import {
 } from '@/lib/counterpartyRisk';
 import { cn } from '@/lib/utils';
 import { metricDefinitions, type MetricId } from '@/lib/learn/metrics';
+import { CounterpartyExposureTable } from './CounterpartyExposureTable';
+import { CounterpartyStressPanel } from './CounterpartyStressPanel';
 import type { StudioTab } from './StudioShell';
 
 function MetricTooltip({ metric }: { metric: MetricId }) {
@@ -761,376 +759,52 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
 
           {/* Section 3: Counterparty Drill-Down */}
           {section === 'counterparties' && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Filter counterparty name, ID, or sector..."
-                  className="w-full max-w-md rounded-lg border border-ink/15 bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs text-ink focus:border-emerald-600 focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() =>
-                    setTrades((prev) => [
-                      ...prev,
-                      {
-                        ...(prev[0] ?? {}),
-                        trade_id: `TRD-${prev.length + 1}`,
-                        counterparty_id: `CP-${prev.length + 1}`,
-                        counterparty_name: `New Counterparty ${prev.length + 1}`,
-                      },
-                    ])
-                  }
-                  className="rounded-lg border border-emerald-600/30 bg-sky-500/10 px-3 py-1.5 text-xs font-medium text-sky-700 transition hover:bg-sky-500/20 dark:text-sky-300"
-                >
-                  + Add Trade
-                </button>
-              </div>
-              <div className="overflow-x-auto rounded-2xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-zinc-900">
-                <table className="w-full border-collapse text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-ink/10 text-[11px] uppercase tracking-wider text-ink/50">
-                      <th className="px-4 py-3">Counterparty</th>
-                      <th className="px-3 py-3">Rating</th>
-                      <th className="px-3 py-3 text-right">Notional</th>
-                      <th className="px-3 py-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSortKey('replacement_cost');
-                            setSortDesc((d) => (sortKey === 'replacement_cost' ? !d : true));
-                          }}
-                          className="inline-flex items-center gap-1 hover:text-ink"
-                        >
-                          Net RC <ArrowDownUp className="h-3 w-3" />
-                        </button>
-                      </th>
-                      <th className="px-3 py-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSortKey('epe');
-                            setSortDesc((d) => (sortKey === 'epe' ? !d : true));
-                          }}
-                          className="inline-flex items-center gap-1 hover:text-ink"
-                        >
-                          EPE <ArrowDownUp className="h-3 w-3" />
-                        </button>
-                      </th>
-                      <th className="px-3 py-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSortKey('peak_pfe');
-                            setSortDesc((d) => (sortKey === 'peak_pfe' ? !d : true));
-                          }}
-                          className="inline-flex items-center gap-1 hover:text-ink"
-                        >
-                          Peak PFE <ArrowDownUp className="h-3 w-3" />
-                        </button>
-                      </th>
-                      <th className="px-4 py-3 text-right">WWR EPE</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredCounterparties.map((cp) => {
-                      const open = expandedCp === cp.counterparty_id;
-                      const cpTrades = trades.filter((t) => t.counterparty_id === cp.counterparty_id);
-                      return (
-                        <Fragment key={cp.counterparty_id}>
-                          <tr
-                            onClick={() => setExpandedCp(open ? null : cp.counterparty_id)}
-                            className="cursor-pointer border-b border-ink/[0.05] even:bg-ink/[0.015] hover:bg-ink/[0.03]"
-                          >
-                            <td className="px-4 py-3">
-                              <div className="flex items-center gap-2">
-                                {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-                                <div>
-                                  <div className="font-medium text-ink">{cp.counterparty_name}</div>
-                                  <div className="text-[10px] text-ink/50">
-                                    {cp.counterparty_id} · {cp.sector} · {cp.trade_count} trades / {cp.netting_set_count} NS
-                                  </div>
-                                </div>
-                              </div>
-                            </td>
-                            <td className="px-3 py-3 font-mono">
-                              <span
-                                className={cn(
-                                  'inline-flex rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold',
-                                  ratingPillClass(cp.rating),
-                                )}
-                              >
-                                {cp.rating}
-                              </span>
-                            </td>
-                            <td className="px-3 py-3 text-right font-mono">{fmtUsd(cp.total_notional, true)}</td>
-                            <td className="px-3 py-3 text-right font-mono">{fmtUsd(cp.replacement_cost, true)}</td>
-                            <td className="px-3 py-3 text-right font-mono text-sky-700 dark:text-sky-300">{fmtUsd(cp.epe, true)}</td>
-                            <td className="px-3 py-3 text-right font-mono text-rose-700 dark:text-rose-300">{fmtUsd(cp.peak_pfe, true)}</td>
-                            <td className="px-4 py-3 text-right font-mono text-amber-700 dark:text-amber-300">{fmtUsd(cp.wwr_adjusted_epe, true)}</td>
-                          </tr>
-                          {open && (
-                            <tr className="border-b border-ink/[0.06] bg-ink/[0.025]">
-                              <td colSpan={7} className="px-6 py-3">
-                                <div className="space-y-1.5 text-[11px]">
-                                  <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <div className="font-semibold text-ink/75">Underlying OTC Trades &amp; Netting Sets</div>
-                                    <div className="flex flex-wrap items-center gap-2">
-                                      <label className="inline-flex items-center gap-1 text-[11px] text-ink/60">
-                                        CSA($M)
-                                        <input
-                                          type="number"
-                                          step="0.5"
-                                          min="0"
-                                          defaultValue={(cp.posted_collateral / 1_000_000).toFixed(2)}
-                                          onBlur={(e) => {
-                                            const val = Number(e.target.value) * 1_000_000;
-                                            if (!Number.isFinite(val) || val < 0 || !analysis) return;
-                                            setAnalysis({
-                                              ...analysis,
-                                              counterparties: analysis.counterparties.map((c) =>
-                                                c.counterparty_id === cp.counterparty_id
-                                                  ? { ...c, posted_collateral: val }
-                                                  : c,
-                                              ),
-                                            });
-                                          }}
-                                          className="w-16 rounded-md border border-ink/15 bg-surface px-1.5 py-0.5 font-mono text-[11px] text-ink"
-                                        />
-                                      </label>
-                                      <select
-                                        aria-label={`Edit rating for ${cp.counterparty_name}`}
-                                        value={cp.rating}
-                                        onChange={(e) => {
-                                          if (!analysis) return;
-                                          const nextRating = e.target.value;
-                                          setAnalysis({
-                                            ...analysis,
-                                            counterparties: analysis.counterparties.map((c) =>
-                                              c.counterparty_id === cp.counterparty_id ? { ...c, rating: nextRating } : c,
-                                            ),
-                                          });
-                                        }}
-                                        className="rounded-md border border-ink/15 bg-surface px-2 py-0.5 text-[11px] text-ink"
-                                      >
-                                        {['AAA', 'AA', 'A', 'BBB', 'BB', 'B'].map((r) => (
-                                          <option key={r} value={r}>
-                                            {r}
-                                          </option>
-                                        ))}
-                                      </select>
-                                      <button
-                                        type="button"
-                                        disabled={!analysis || analysis.counterparties.length <= 1}
-                                        onClick={() => {
-                                          if (!analysis || analysis.counterparties.length <= 1) return;
-                                          setAnalysis({
-                                            ...analysis,
-                                            counterparties: analysis.counterparties.filter(
-                                              (c) => c.counterparty_id !== cp.counterparty_id,
-                                            ),
-                                          });
-                                        }}
-                                        className="inline-flex items-center gap-1 rounded-md border border-rose-300 bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-800 transition hover:bg-rose-100 disabled:opacity-40"
-                                      >
-                                        Remove
-                                      </button>
-                                    </div>
-                                  </div>
-                                  {cpTrades.map((t) => (
-                                    <div key={t.trade_id} className="flex flex-wrap justify-between gap-2 rounded bg-zinc-50 dark:bg-zinc-800/60 px-3 py-1.5 font-mono">
-                                      <span>{t.trade_id} · {t.instrument_type} · {t.netting_set_id}</span>
-                                      <span>Notional: {fmtUsd(t.notional, true)}</span>
-                                      <span>MtM: {fmtUsd(t.mtm, true)}</span>
-                                      <span>Vol: {fmtPct(t.annualized_volatility, 1)}</span>
-                                      <span>ISDA Netting: {t.collateral.netting_enabled ? 'Yes' : 'No'}</span>
-                                    </div>
-                                  ))}
-                                </div>
-                              </td>
-                            </tr>
-                          )}
-                        </Fragment>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <CounterpartyExposureTable
+              search={search}
+              onSearchChange={setSearch}
+              sortKey={sortKey}
+              onSortChange={(key) => {
+                setSortKey(key);
+                setSortDesc((d) => (sortKey === key ? !d : true));
+              }}
+              filteredCounterparties={filteredCounterparties}
+              expandedCp={expandedCp}
+              onToggleExpand={setExpandedCp}
+              trades={trades}
+              analysis={analysis}
+              onAddTrade={() =>
+                setTrades((prev) => [
+                  ...prev,
+                  {
+                    ...(prev[0] ?? {}),
+                    trade_id: `TRD-${prev.length + 1}`,
+                    counterparty_id: `CP-${prev.length + 1}`,
+                    counterparty_name: `New Counterparty ${prev.length + 1}`,
+                  },
+                ])
+              }
+              onUpdateAnalysis={setAnalysis}
+            />
           )}
 
           {/* Section 4: CCR Stress Testing */}
           {section === 'stress' && (
-            <div className="space-y-5">
-              <div className="rounded-2xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-zinc-900 p-5">
-                <div className="flex items-center gap-1.5">
-                  <h3 className="text-sm font-semibold text-ink">Live What-If Volatility &amp; Collateral Haircut</h3>
-                  <MetricTooltip metric="ccr_pfe_epe" />
-                </div>
-                <p className="mt-0.5 text-[11px] text-ink/55">
-                  Preview how market volatility spikes and CSA collateral haircuts impact Peak PFE and EPE in real time.
-                </p>
-                <div className="mt-3 grid gap-3 rounded-xl border border-ink/10 bg-surface/60 p-3 sm:grid-cols-2">
-                  <label className="block text-[11px] text-ink/75">
-                    <span className="flex justify-between font-medium">
-                      <span>Volatility Shock</span>
-                      <span className="font-mono text-ink">+{whatIfVolPct}%</span>
-                    </span>
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      step={10}
-                      value={whatIfVolPct}
-                      onChange={(e) => setWhatIfVolPct(Number(e.target.value))}
-                      className="mt-1 w-full accent-emerald-700"
-                    />
-                  </label>
-                  <label className="block text-[11px] text-ink/75">
-                    <span className="flex justify-between font-medium">
-                      <span>CSA Collateral Haircut</span>
-                      <span className="font-mono text-ink">+{whatIfHaircutPct}%</span>
-                    </span>
-                    <input
-                      type="range"
-                      min={0}
-                      max={50}
-                      step={5}
-                      value={whatIfHaircutPct}
-                      onChange={(e) => setWhatIfHaircutPct(Number(e.target.value))}
-                      className="mt-1 w-full accent-emerald-700"
-                    />
-                  </label>
-                  {(whatIfVolPct > 0 || whatIfHaircutPct > 0) && (() => {
-                    const volFactor = 1 + whatIfVolPct / 100;
-                    const haircutAdd = analysis.summary.total_posted_collateral * (whatIfHaircutPct / 100);
-                    const estPfe = analysis.summary.aggregate_peak_pfe * volFactor + haircutAdd;
-                    const estEpe = analysis.summary.aggregate_epe * (1 + whatIfVolPct / 200) + haircutAdd * 0.5;
-                    return (
-                      <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 border-t border-ink/10 pt-2 text-xs">
-                        <span className="text-ink/70">Live What-If Impact:</span>
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono font-semibold text-amber-800 dark:text-amber-300">
-                            Est. Peak PFE: {fmtUsd(estPfe, true)} · Est. EPE: {fmtUsd(estEpe, true)} · Est. CVA: {fmtUsd(estEpe * 0.025, true)}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setWhatIfVolPct(0);
-                              setWhatIfHaircutPct(0);
-                            }}
-                            className="rounded border border-ink/15 bg-surface px-2 py-0.5 text-[11px] text-ink/70 hover:bg-ink/5 hover:text-ink"
-                          >
-                            Reset Sliders
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })()}
-                </div>
-              </div>
-              <div className="rounded-2xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-zinc-900 p-5">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h3 className="text-sm font-semibold text-ink">Custom Counterparty Margin & Volatility Stress</h3>
-                    <p className="text-[11px] text-ink/55">
-                      Simulate OTC volatility spikes, collateral haircuts, MPOR margin call delays, and Wrong-Way Risk contagion.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleCustomStress}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-sky-700"
-                  >
-                    <Flame className="h-3.5 w-3.5" />
-                    Run Custom CCR Stress
-                  </button>
-                </div>
-                <div className="mt-4 grid gap-3 sm:grid-cols-4">
-                  <label className="text-xs text-ink/70">
-                    Volatility Multiplier
-                    <input
-                      type="number"
-                      min="0.5"
-                      max="5"
-                      step="0.1"
-                      value={volMult}
-                      onChange={(e) => setVolMult(Number(e.target.value))}
-                      className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-zinc-900 px-2.5 py-1.5 font-mono text-xs text-ink"
-                    />
-                  </label>
-                  <label className="text-xs text-ink/70">
-                    Collateral Haircut (%)
-                    <input
-                      type="number"
-                      min="0"
-                      max="90"
-                      step="5"
-                      value={collHaircutPct}
-                      onChange={(e) => setCollHaircutPct(Number(e.target.value))}
-                      className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-zinc-900 px-2.5 py-1.5 font-mono text-xs text-ink"
-                    />
-                  </label>
-                  <label className="text-xs text-ink/70">
-                    MPOR Add-on (Days)
-                    <input
-                      type="number"
-                      min="0"
-                      max="30"
-                      step="1"
-                      value={mporAddon}
-                      onChange={(e) => setMporAddon(Number(e.target.value))}
-                      className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-zinc-900 px-2.5 py-1.5 font-mono text-xs text-ink"
-                    />
-                  </label>
-                  <label className="text-xs text-ink/70">
-                    WWR ρ Add-on
-                    <input
-                      type="number"
-                      min="0"
-                      max="0.8"
-                      step="0.05"
-                      value={wwrAddon}
-                      onChange={(e) => setWwrAddon(Number(e.target.value))}
-                      className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-zinc-900 px-2.5 py-1.5 font-mono text-xs text-ink"
-                    />
-                  </label>
-                </div>
-              </div>
-
-              <div className="grid gap-4 md:grid-cols-3">
-                {analysis.stress_scenarios.map((s) => (
-                  <div key={s.scenario.id} className="rounded-xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-zinc-900 p-4">
-                    <div className="flex items-start justify-between gap-2">
-                      <h4 className="text-xs font-semibold text-ink">{s.scenario.name}</h4>
-                      <span className="rounded border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 font-mono text-[10px] text-rose-700 dark:text-rose-300">
-                        +{fmtPct(s.epe_pct_change, 1)} EPE
-                      </span>
-                    </div>
-                    <p className="mt-1 text-[11px] text-ink/55">{s.scenario.description}</p>
-                    <div className="mt-3 grid grid-cols-2 gap-2 font-mono text-[11px]">
-                      <div>
-                        <span className="block text-[10px] text-ink/45">Stressed RC</span>
-                        <span className="font-semibold text-ink">{fmtUsd(s.stressed_rc, true)}</span>
-                      </div>
-                      <div>
-                        <span className="block text-[10px] text-ink/45">Stressed Peak PFE</span>
-                        <span className="font-semibold text-rose-700 dark:text-rose-300">{fmtUsd(s.stressed_peak_pfe, true)}</span>
-                      </div>
-                      <div>
-                        <span className="block text-[10px] text-ink/45">Stressed EPE</span>
-                        <span className="font-semibold text-sky-700 dark:text-sky-300">{fmtUsd(s.stressed_epe, true)}</span>
-                      </div>
-                      <div>
-                        <span className="block text-[10px] text-ink/45">WWR-Adj. EPE</span>
-                        <span className="font-semibold text-amber-700 dark:text-amber-300">{fmtUsd(s.stressed_wwr_epe, true)}</span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <CounterpartyStressPanel
+              analysis={analysis}
+              whatIfVolPct={whatIfVolPct}
+              onWhatIfVolPctChange={setWhatIfVolPct}
+              whatIfHaircutPct={whatIfHaircutPct}
+              onWhatIfHaircutPctChange={setWhatIfHaircutPct}
+              volMult={volMult}
+              onVolMultChange={setVolMult}
+              collHaircutPct={collHaircutPct}
+              onCollHaircutPctChange={setCollHaircutPct}
+              mporAddon={mporAddon}
+              onMporAddonChange={setMporAddon}
+              wwrAddon={wwrAddon}
+              onWwrAddonChange={setWwrAddon}
+              onRunCustomStress={handleCustomStress}
+            />
           )}
 
           {/* Section 5: Methodology */}

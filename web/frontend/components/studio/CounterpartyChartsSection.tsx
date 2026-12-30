@@ -41,16 +41,45 @@ interface CounterpartyChartsSectionProps {
   waterfallData: WaterfallChartPoint[];
 }
 
-const WHITE_TOOLTIP_STYLE = {
-  backgroundColor: '#ffffff',
-  borderColor: '#DDE5DF',
-  borderRadius: '10px',
-  color: '#111827',
-  fontSize: 12,
-  boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
-};
+interface TooltipPayloadEntry {
+  name?: string | number;
+  value?: string | number;
+  color?: string;
+}
 
-const TOOLTIP_LABEL_STYLE = { color: '#064e3b', fontWeight: 600, marginBottom: 4 };
+function CcrChartTooltip({
+  active,
+  payload,
+  label,
+  isCurrency = true,
+}: {
+  active?: boolean;
+  payload?: TooltipPayloadEntry[];
+  label?: string | number;
+  isCurrency?: boolean;
+}) {
+  if (!active || !payload || payload.length === 0) return null;
+  return (
+    <div className="rounded-xl border border-ink/[0.08] bg-white px-3 py-2 text-xs text-ink shadow-md dark:border-ink/15 dark:bg-zinc-900 dark:text-zinc-100">
+      <div className="mb-1 font-semibold text-emerald-900 dark:text-emerald-300">{String(label ?? '')}</div>
+      <div className="space-y-0.5 font-mono">
+        {payload.map((entry, idx) => {
+          const n = Number(entry.value ?? 0);
+          const formatted = isCurrency ? `${n < 0 ? '-' : ''}$${Math.abs(n).toFixed(2)}M` : `${n.toFixed(2)}M`;
+          return (
+            <div key={`${String(entry.name)}-${idx}`} className="flex items-center justify-between gap-4">
+              <span className="inline-flex items-center gap-1.5 text-ink/75 dark:text-zinc-300">
+                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: entry.color ?? '#059669' }} />
+                {String(entry.name ?? '')}
+              </span>
+              <span className="font-semibold tabular-nums text-ink dark:text-zinc-100">{formatted}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 export function CounterpartyChartsSection({
   analysis,
@@ -90,14 +119,7 @@ export function CounterpartyChartsSection({
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.22)" />
               <XAxis dataKey="label" stroke="#94a3b8" fontSize={11} />
               <YAxis stroke="#94a3b8" fontSize={11} unit="M" />
-              <Tooltip
-                contentStyle={WHITE_TOOLTIP_STYLE}
-                labelStyle={TOOLTIP_LABEL_STYLE}
-                formatter={(value: unknown, name: unknown) => {
-                  const n = Number(value);
-                  return [`${n < 0 ? '-' : ''}$${Math.abs(n).toFixed(2)}M`, String(name)];
-                }}
-              />
+              <Tooltip content={<CcrChartTooltip />} />
               <Legend wrapperStyle={{ fontSize: 11 }} />
               <Area
                 type="monotone"
@@ -162,7 +184,7 @@ export function CounterpartyChartsSection({
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.22)" />
                 <XAxis dataKey="stage" stroke="#94a3b8" fontSize={10} interval={0} angle={-18} textAnchor="end" height={48} />
                 <YAxis stroke="#94a3b8" fontSize={11} unit="M" />
-                <Tooltip contentStyle={WHITE_TOOLTIP_STYLE} labelStyle={TOOLTIP_LABEL_STYLE} />
+                <Tooltip content={<CcrChartTooltip />} />
                 <Bar dataKey="valueM" name="Exposure ($M)" fill="#059669" radius={[4, 4, 0, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>

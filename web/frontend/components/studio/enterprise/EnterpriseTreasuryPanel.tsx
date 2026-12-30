@@ -61,11 +61,11 @@ export function EnterpriseTreasuryPanel({
       <div className="grid gap-3 sm:grid-cols-2 text-xs">
         <label className="text-ink/75">
           Custody Book / Account
-          <input value={custodyBook} onChange={(e) => onCustodyBookChange(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
+          <input value={custodyBook} onChange={(e) => onCustodyBookChange(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 font-mono text-xs text-ink" />
         </label>
         <label className="text-ink/75">
           Statement Format
-          <select value={custodyFeed} onChange={(e) => onCustodyFeedChange(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 text-xs text-ink">
+          <select value={custodyFeed} onChange={(e) => onCustodyFeedChange(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 text-xs text-ink">
             <option value="ISO_20022_camt053">ISO 20022 camt.053 (XML Cash Statement)</option>
             <option value="SWIFT_MT940">SWIFT MT940 (EOD Cash Statement)</option>
             <option value="CSV_CUSTODY">CSV Position &amp; Cash Statement</option>
@@ -116,7 +116,7 @@ export function EnterpriseTreasuryPanel({
                       value={breakNotes[rowKey] || ''}
                       onChange={(e) => onBreakNoteChange(rowKey, e.target.value)}
                       placeholder="Investigate & record break explanation (e.g., pending wire / fee accrual)..."
-                      className="min-w-[260px] flex-1 rounded-lg border border-ink/15 bg-canvas px-2.5 py-1 text-xs text-ink"
+                      className="min-w-[260px] flex-1 rounded-lg border border-ink/15 bg-white dark:bg-canvas px-2.5 py-1 text-xs text-ink"
                     />
                     <button
                       type="button"

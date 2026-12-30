@@ -87,18 +87,18 @@ export function EnterpriseRiskBatchPanel({
       <div className="grid gap-3 sm:grid-cols-4 text-xs">
         <label className="text-ink/75">
           Book / Portfolio
-          <input value={eodBook} onChange={(e) => onEodBookChange(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 text-xs text-ink" />
+          <input value={eodBook} onChange={(e) => onEodBookChange(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 text-xs text-ink" />
         </label>
         <label className="text-ink/75">
           Valuation Date
-          <input type="date" value={eodDate} onChange={(e) => onEodDateChange(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 text-xs text-ink" />
+          <input type="date" value={eodDate} onChange={(e) => onEodDateChange(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 text-xs text-ink" />
         </label>
         <label className="text-ink/75">
           Methodology
           <select
             value={eodMethodology}
             onChange={(e) => onEodMethodologyChange(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 text-xs text-ink"
+            className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas px-2.5 py-1.5 text-xs text-ink"
           >
             <option value="Historical Simulation (99% 1D)">Historical Simulation (99% 1D)</option>
             <option value="Monte Carlo (99% 1D)">Monte Carlo (99% 1D)</option>
@@ -107,7 +107,7 @@ export function EnterpriseRiskBatchPanel({
         </label>
         <label className="text-ink/75">
           Daily VaR Limit (USD)
-          <input type="number" value={varLimitUsd} onChange={(e) => onVarLimitUsdChange(Number(e.target.value) || 0)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
+          <input type="number" value={varLimitUsd} onChange={(e) => onVarLimitUsdChange(Number(e.target.value) || 0)} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 font-mono text-xs text-ink" />
         </label>
       </div>
 
@@ -155,9 +155,9 @@ export function EnterpriseRiskBatchPanel({
             </div>
             {eodPositions.map((pos, idx) => (
               <div key={idx} className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 items-center">
-                <input value={pos.symbol} onChange={(e) => onUpdatePosition(idx, { symbol: e.target.value.toUpperCase() })} className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20" placeholder="Symbol" />
-                <input type="number" value={pos.quantity} onChange={(e) => onUpdatePosition(idx, { quantity: Number(e.target.value) })} className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20" placeholder="Quantity" />
-                <input type="number" value={pos.price} onChange={(e) => onUpdatePosition(idx, { price: Number(e.target.value) })} className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20" placeholder="Price" />
+                <input value={pos.symbol} onChange={(e) => onUpdatePosition(idx, { symbol: e.target.value.toUpperCase() })} className="rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 font-mono text-xs text-ink focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20" placeholder="Symbol" />
+                <input type="number" value={pos.quantity} onChange={(e) => onUpdatePosition(idx, { quantity: Number(e.target.value) })} className="rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 font-mono text-xs text-ink focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20" placeholder="Quantity" />
+                <input type="number" value={pos.price} onChange={(e) => onUpdatePosition(idx, { price: Number(e.target.value) })} className="rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 font-mono text-xs text-ink focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20" placeholder="Price" />
                 <button type="button" onClick={() => onRemovePosition(idx)} aria-label="Remove position" className="rounded p-1.5 text-ink/45 hover:text-rose-700 dark:text-rose-400">
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -244,32 +244,32 @@ export function EnterpriseModelGovernancePanel({
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-xs">
         <label className="text-ink/75">
           Model Name
-          <input value={modelName} onChange={(e) => onModelNameChange(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 text-xs text-ink" />
+          <input value={modelName} onChange={(e) => onModelNameChange(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 text-xs text-ink" />
         </label>
         <label className="text-ink/75">
           Version
-          <input value={modelVersion} onChange={(e) => onModelVersionChange(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
+          <input value={modelVersion} onChange={(e) => onModelVersionChange(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 font-mono text-xs text-ink" />
         </label>
         <label className="text-ink/75">
-          Model Owner (Quant)
-          <input value={modelOwner} onChange={(e) => onModelOwnerChange(e.target.value)} placeholder="owner@company.com" className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
+          Model Owner (Quant) <span className="text-rose-600">*</span>
+          <input value={modelOwner} onChange={(e) => onModelOwnerChange(e.target.value)} placeholder="owner@company.com" className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 font-mono text-xs text-ink" />
         </label>
         <label className="text-ink/75">
-          Independent Validator
-          <input value={modelValidator} onChange={(e) => onModelValidatorChange(e.target.value)} placeholder="validator@company.com" className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
+          Independent Validator <span className="text-rose-600">*</span>
+          <input value={modelValidator} onChange={(e) => onModelValidatorChange(e.target.value)} placeholder="validator@company.com" className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 font-mono text-xs text-ink" />
         </label>
         <label className="sm:col-span-2 text-ink/75">
           Documented Assumptions (one per line)
-          <textarea rows={3} value={modelAssumptions} onChange={(e) => onModelAssumptionsChange(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 text-xs text-ink" />
+          <textarea rows={3} value={modelAssumptions} onChange={(e) => onModelAssumptionsChange(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 text-xs text-ink" />
         </label>
         <label className="text-ink/75">
           Parameter Bounds (one per line)
-          <textarea rows={3} value={modelBounds} onChange={(e) => onModelBoundsChange(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
+          <textarea rows={3} value={modelBounds} onChange={(e) => onModelBoundsChange(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 font-mono text-xs text-ink" />
         </label>
         <div className="space-y-2 text-ink/75">
           <label className="block">
             OOS Sharpe Ratio
-            <input type="number" step="0.01" value={modelOosSharpe} onChange={(e) => onModelOosSharpeChange(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
+            <input type="number" step="0.01" value={modelOosSharpe} onChange={(e) => onModelOosSharpeChange(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 font-mono text-xs text-ink" />
           </label>
           <label className="flex items-center gap-2 pt-1">
             <input type="checkbox" checked={modelOosPassed} onChange={(e) => onModelOosPassedChange(e.target.checked)} className="accent-emerald-900 dark:accent-emerald-500" />

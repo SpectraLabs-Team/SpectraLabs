@@ -67,15 +67,15 @@ export function EnterpriseRegulatoryPanel({
       <div className="grid gap-3 sm:grid-cols-3 text-xs">
         <label className="text-ink/75">
           Book / Portfolio
-          <input value={baselBook} onChange={(e) => onBaselBookChange(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 text-xs text-ink" />
+          <input value={baselBook} onChange={(e) => onBaselBookChange(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 text-xs text-ink" />
         </label>
         <label className="text-ink/75">
           Reporting Period
-          <input value={baselPeriod} onChange={(e) => onBaselPeriodChange(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 text-xs text-ink" />
+          <input value={baselPeriod} onChange={(e) => onBaselPeriodChange(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 text-xs text-ink" />
         </label>
         <label className="text-ink/75">
           VaR Confidence Level
-          <select value={baselConfidence} onChange={(e) => onBaselConfidenceChange(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 text-xs text-ink">
+          <select value={baselConfidence} onChange={(e) => onBaselConfidenceChange(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 text-xs text-ink">
             <option value={0.99}>99% (Basel Standard)</option>
             <option value={0.95}>95%</option>
           </select>
@@ -85,11 +85,11 @@ export function EnterpriseRegulatoryPanel({
       <div className="grid gap-3 sm:grid-cols-2 text-xs">
         <label className="text-ink/75">
           Realized Daily Losses (comma-separated)
-          <textarea rows={3} value={baselLossesCsv} onChange={(e) => onBaselLossesCsvChange(e.target.value)} placeholder="45000, 51000, 185000, ..." className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-[11px] text-ink" />
+          <textarea rows={3} value={baselLossesCsv} onChange={(e) => onBaselLossesCsvChange(e.target.value)} placeholder="45000, 51000, 185000, ..." className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 font-mono text-[11px] text-ink" />
         </label>
         <label className="text-ink/75">
           Predicted Daily VaR Thresholds (comma-separated)
-          <textarea rows={3} value={baselVarsCsv} onChange={(e) => onBaselVarsCsvChange(e.target.value)} placeholder="150000, 150000, 150000, ..." className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-[11px] text-ink" />
+          <textarea rows={3} value={baselVarsCsv} onChange={(e) => onBaselVarsCsvChange(e.target.value)} placeholder="150000, 150000, 150000, ..." className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 font-mono text-[11px] text-ink" />
         </label>
       </div>
 

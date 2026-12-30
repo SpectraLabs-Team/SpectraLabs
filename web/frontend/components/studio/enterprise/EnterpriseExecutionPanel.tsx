@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Network, Scale, ShieldAlert } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -64,6 +65,8 @@ export function EnterpriseExecutionPanel({
   onSplitSleeves,
   splitResult,
 }: EnterpriseExecutionPanelProps) {
+  const [copiedFix, setCopiedFix] = useState(false);
+
   return (
     <div className="grid gap-5 lg:grid-cols-3">
       <div className="flex flex-col rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5 space-y-3">
@@ -80,7 +83,7 @@ export function EnterpriseExecutionPanel({
         <div className="grid grid-cols-2 gap-2 text-xs">
           <label className="text-ink/70">
             FIX Protocol Version
-            <select value={fixVersion} onChange={(e) => onFixVersionChange(e.target.value as '4.2' | '4.4' | '5.0')} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 text-xs text-ink">
+            <select value={fixVersion} onChange={(e) => onFixVersionChange(e.target.value as '4.2' | '4.4' | '5.0')} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 text-xs text-ink">
               <option value="4.2">FIX 4.2</option>
               <option value="4.4">FIX 4.4</option>
               <option value="5.0">FIX 5.0 (FIXT 1.1)</option>
@@ -88,23 +91,23 @@ export function EnterpriseExecutionPanel({
           </label>
           <label className="text-ink/70">
             Symbol
-            <input value={fixSymbol} onChange={(e) => onFixSymbolChange(e.target.value.toUpperCase())} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
+            <input value={fixSymbol} onChange={(e) => onFixSymbolChange(e.target.value.toUpperCase())} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 font-mono text-xs text-ink" />
           </label>
           <label className="text-ink/70">
             SenderCompID
-            <input value={senderCompId} onChange={(e) => onSenderCompIdChange(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
+            <input value={senderCompId} onChange={(e) => onSenderCompIdChange(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 font-mono text-xs text-ink" />
           </label>
           <label className="text-ink/70">
             TargetCompID
-            <input value={targetCompId} onChange={(e) => onTargetCompIdChange(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
+            <input value={targetCompId} onChange={(e) => onTargetCompIdChange(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 font-mono text-xs text-ink" />
           </label>
           <label className="text-ink/70">
             Quantity
-            <input type="number" value={fixQty} onChange={(e) => onFixQtyChange(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
+            <input type="number" value={fixQty} onChange={(e) => onFixQtyChange(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 font-mono text-xs text-ink" />
           </label>
           <label className="text-ink/70">
             Limit Price
-            <input type="number" step="0.01" value={fixLimitPrice} onChange={(e) => onFixLimitPriceChange(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
+            <input type="number" step="0.01" value={fixLimitPrice} onChange={(e) => onFixLimitPriceChange(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 font-mono text-xs text-ink" />
           </label>
         </div>
         <button type="button" onClick={onStageFix} className="mt-auto inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 w-full justify-center py-2 text-xs">
@@ -118,15 +121,19 @@ export function EnterpriseExecutionPanel({
                 type="button"
                 onClick={() => {
                   const msg = fixResult.messages[0]?.fix_message_readable ?? '';
-                  if (msg) void navigator.clipboard?.writeText(msg);
+                  if (msg) {
+                    void navigator.clipboard?.writeText(msg);
+                    setCopiedFix(true);
+                    window.setTimeout(() => setCopiedFix(false), 1800);
+                  }
                 }}
                 className="shrink-0 whitespace-nowrap rounded border border-ink/15 bg-white px-2 py-0.5 text-[10px] font-medium text-ink/75 transition hover:border-emerald-900/40 hover:text-ink dark:bg-panel dark:hover:border-emerald-400/40"
               >
-                Copy FIX
+                {copiedFix ? 'Copied!' : 'Copy FIX'}
               </button>
             </div>
             <pre className="overflow-x-auto whitespace-pre-wrap rounded-lg border border-neutral-200/80 bg-neutral-50 p-2.5 font-mono text-[10px] text-ink/85 dark:border-ink/15 dark:bg-canvas">
-              {fixResult.messages[0]?.fix_message_readable}
+              {(fixResult.messages[0]?.fix_message_readable ?? '').split('|').filter(Boolean).join(' | ')}
             </pre>
           </div>
         )}
@@ -143,11 +150,11 @@ export function EnterpriseExecutionPanel({
         <div className="grid grid-cols-2 gap-2 text-xs">
           <label className="text-ink/70">
             Symbol
-            <input value={mandateSymbol} onChange={(e) => onMandateSymbolChange(e.target.value.toUpperCase())} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
+            <input value={mandateSymbol} onChange={(e) => onMandateSymbolChange(e.target.value.toUpperCase())} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 font-mono text-xs text-ink" />
           </label>
           <label className="text-ink/70">
             Order Notional (USD)
-            <input type="number" value={orderNotional} onChange={(e) => onOrderNotionalChange(Number(e.target.value) || 0)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
+            <input type="number" value={orderNotional} onChange={(e) => onOrderNotionalChange(Number(e.target.value) || 0)} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 font-mono text-xs text-ink" />
           </label>
         </div>
         <button type="button" onClick={onMandateCheck} className="mt-auto inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 w-full justify-center py-2 text-xs">
@@ -178,7 +185,7 @@ export function EnterpriseExecutionPanel({
         </p>
         <label className="block text-xs text-ink/70">
           Total Order Shares
-          <input type="number" value={splitShares} onChange={(e) => onSplitSharesChange(Number(e.target.value) || 0)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" />
+          <input type="number" value={splitShares} onChange={(e) => onSplitSharesChange(Number(e.target.value) || 0)} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 font-mono text-xs text-ink" />
         </label>
         <button type="button" onClick={onSplitSleeves} className="mt-auto inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 w-full justify-center py-2 text-xs">
           Split Pro-Rata

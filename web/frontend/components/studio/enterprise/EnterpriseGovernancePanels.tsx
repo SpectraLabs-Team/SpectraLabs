@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import {
   Activity,
   CheckCircle2,
+  Download,
   FileCheck2,
   Info,
   Loader2,
@@ -293,6 +294,21 @@ export function EnterpriseRiskBatchPanel({
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink/55">
             <span>Book: <strong className="text-ink">{eodResult.book_name}</strong> · Valuation Date: {eodDate} · {eodMethodology}</span>
             <span>Calculated at: {new Date(eodResult.run_at).toLocaleString()}</span>
+            <button
+              type="button"
+              onClick={() => {
+                const blob = new Blob([JSON.stringify(eodResult, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'eod-risk-report.json';
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+              className="inline-flex shrink-0 items-center gap-1 rounded-md border border-ink/15 bg-white px-2 py-1 text-[11px] font-medium text-ink hover:border-emerald-900/40 dark:bg-canvas dark:hover:border-emerald-400/40"
+            >
+              <Download className="h-3 w-3" /> Export JSON
+            </button>
           </div>
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Portfolio NAV</div><div className="font-mono font-semibold text-ink">{formatCurrency(eodResult.nav_usd)}</div></div>

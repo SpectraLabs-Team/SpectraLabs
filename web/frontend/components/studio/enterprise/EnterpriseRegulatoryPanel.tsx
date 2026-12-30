@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertTriangle, FileSpreadsheet, Info } from 'lucide-react';
+import { AlertTriangle, Download, FileSpreadsheet, Info } from 'lucide-react';
 import type { BaselPackResult } from '@/lib/enterprise';
 
 interface EnterpriseRegulatoryPanelProps {
@@ -102,6 +102,21 @@ export function EnterpriseRegulatoryPanel({
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink/55">
             <span>Book: <strong className="text-ink">{baselRes.book_name}</strong> · Period: {baselPeriod}</span>
             <span>Generated: {new Date(baselRes.generated_at).toLocaleString()}</span>
+            <button
+              type="button"
+              onClick={() => {
+                const blob = new Blob([JSON.stringify(baselRes, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'basel-backtest-report.json';
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+              className="inline-flex shrink-0 items-center gap-1 rounded-md border border-ink/15 bg-white px-2 py-1 text-[11px] font-medium text-ink hover:border-emerald-900/40 dark:bg-canvas dark:hover:border-emerald-400/40"
+            >
+              <Download className="h-3 w-3" /> Export JSON
+            </button>
           </div>
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <div className="rounded-lg border border-ink/10 p-2.5"><div className="text-ink/55">Basel Traffic Light</div><div className="font-mono font-semibold uppercase text-emerald-700 dark:text-emerald-400">{baselRes.basel_zone}</div></div>

@@ -805,12 +805,6 @@ export const metricDefinitions = {
     category: 'validation',
     learnPath: '/learn/metrics/strategy-survival-lab',
   },
-  deflated_sharpe: {
-    name: 'Deflated Sharpe Ratio (DSR)',
-    shortDescription: 'Sharpe Ratio adjusted for multiple-testing trial count, return skewness, and kurtosis.',
-    category: 'validation',
-    learnPath: '/learn/metrics/probability-of-backtest-overfitting',
-  },
   effective_n: {
     name: 'Effective N (1 / Σw²)',
     shortDescription: 'Weight-based inverse HHI measuring how many equal-sized positions match your concentration (not correlation-adjusted).',

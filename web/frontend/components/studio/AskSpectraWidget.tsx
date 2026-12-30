@@ -5,6 +5,7 @@ import { ArrowRight, Bot, ExternalLink, GripHorizontal, Loader2, Send, Sparkles,
 import { usePortfolio } from './PortfolioContext';
 import type { StudioTab } from './StudioShell';
 import { formatCurrency } from '@/lib/utils';
+import { InfoTip } from '@/components/ui/MetricInfo';
 
 interface ChatSource {
   title: string;
@@ -342,6 +343,7 @@ export function AskSpectraWidget({
           <div>
             <div className="flex items-center gap-1.5">
               <h3 className="text-sm font-semibold text-ink">Ask MathVest</h3>
+              <InfoTip metric="ask_mathvest_ai" />
               {aiStatus === 'live' && (
                 <span className="inline-flex items-center gap-0.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-emerald-500">
                   <Sparkles className="h-2.5 w-2.5" /> Live AI

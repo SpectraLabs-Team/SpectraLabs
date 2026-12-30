@@ -222,7 +222,7 @@ export const engine: Lesson[] = [
     title: 'Macroeconomic Indicators & HMM Market Regimes',
     level: 'Advanced',
     summary: 'How MathVest combines FRED macroeconomic series (credit spreads, Treasury yields) with Hidden Markov Models (HMM) to classify low- and high-volatility market regimes.',
-    keywords: ['hmm', 'hidden markov', 'regime', 'macro', 'fred', 'oas', 'volatility regime'],
+    keywords: ['macro regime', 'fred macro', 'volatility regime'],
     blocks: [
       { type: 'p', text: 'Financial markets shift between calm expansion regimes and stressed high-volatility regimes. Rather than assuming stationary returns, quantitative risk systems detect latent regimes using Hidden Markov Models (HMM) and macroeconomic credit conditions.' },
       { type: 'h', text: 'Mathematical formulation' },

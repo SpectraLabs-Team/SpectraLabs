@@ -821,44 +821,6 @@ export const riskMetrics = [
     platformLinks: [{ label: 'Open Strategy Studio', href: '/studio?tab=strategies' }],
   }),
   metricLesson({
-    slug: 'probability-of-backtest-overfitting',
-    title: 'Probability of Backtest Overfitting (PBO) & Deflated Sharpe',
-    level: 'Advanced',
-    summary:
-      'PBO measures the probability that the best-performing strategy in-sample underperforms the median strategy out-of-sample across Combinatorially Symmetric Cross-Validation (CSCV) splits.',
-    keywords: ['pbo', 'overfitting', 'cscv', 'deflated sharpe', 'dsr', 'multiple testing', 'holdout'],
-    what: [
-      'When you test dozens or hundreds of parameter combinations, the highest in-sample Sharpe ratio is biased upward by pure luck (multiple-testing bias).',
-      'CSCV partitions return series into S even blocks, tests all combinations of S/2 training vs S/2 testing blocks, and records the out-of-sample rank of the in-sample winner.',
-    ],
-    why: [
-      'A high headline Sharpe ratio from a parameter sweep is meaningless if PBO > 50% — it signals you selected noise rather than signal.',
-      'Deflated Sharpe Ratio (DSR) adjusts the observed Sharpe for trial count, return skewness, and kurtosis.',
-    ],
-    formulas: [
-      { tex: String.raw`\text{PBO} = \mathbb{P}(\lambda_c \le 0), \quad \lambda_c = \ln\left(\frac{\omega_c}{1 - \omega_c}\right)` },
-      { tex: String.raw`\text{DSR} = \Phi\left(\frac{(\widehat{\text{SR}} - \text{SR}_0)\sqrt{T-1}}{\sqrt{1 - \hat{\gamma}_3 \widehat{\text{SR}} + \frac{\hat{\gamma}_4 - 1}{4}\widehat{\text{SR}}^2}}\right)` },
-    ],
-    where: [
-      '`ω_c` is the out-of-sample relative rank (in `(0, 1)`) of the in-sample optimal configuration on split `c`.',
-      '`SR_0` is the expected maximum Sharpe under `N` independent trials; `γ_3` and `γ_4` are sample skewness and kurtosis.',
-    ],
-    engine:
-      'Computed in Optimization Lab (`spectra-research` CSCV + DSR) using all trial return streams from a parameter sweep and verified against the sealed Holdout Vault.',
-    example: {
-      intro: 'Across 16 CSCV splits of a 24-trial SMA grid, the in-sample winner ranks below the out-of-sample median in 10 splits.',
-      steps: ['10 of 16 splits yield logit λ ≤ 0.', 'PBO = 10 / 16 = 62.5%.'],
-      result: 'With **PBO = 62.5%**, the sweep is likely overfit and should not be promoted to paper or live trading.',
-    },
-    high: 'PBO > 50% warns that in-sample optimization is fitting noise and tends to degrade out-of-sample.',
-    low: 'PBO < 20% with high DSR indicates the top configuration generalizes consistently across unseen splits.',
-    misconceptions: [
-      'A high Walk-Forward Efficiency on 2 folds does not guarantee low PBO if 100+ parameter combinations were searched.',
-    ],
-    related: ['probabilistic-sharpe-ratio', 'strategy-survival-lab'],
-    platformLinks: [{ label: 'Open Optimization Lab', href: '/studio?tab=optimization' }],
-  }),
-  metricLesson({
     slug: 'effective-n',
     title: 'Effective N (Inverse HHI Diversification)',
     level: 'Intermediate',

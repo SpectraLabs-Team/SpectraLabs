@@ -11,14 +11,122 @@ interface ChatSource {
   url: string;
 }
 
+interface MarketQuotePill {
+  symbol: string;
+  price: number | null;
+  changePct: number | null;
+  currency?: string | null;
+  marketState?: string;
+  quoteTimestamp?: string | null;
+  freshness?: string;
+}
+
+interface MarketNewsItem {
+  headline?: string;
+  title?: string;
+  publisher: string;
+  url: string;
+  publishedAt: string | null;
+  isRecent24h?: boolean;
+}
+
+interface MarketDataPayload {
+  isMarketQuestion?: boolean;
+  catalystAssessment?: string;
+  quotes?: MarketQuotePill[];
+  news?: MarketNewsItem[];
+  limitations?: string[];
+}
+
 interface ChatMessage {
   id: string;
   role: 'assistant' | 'user';
   text: string;
   action?: { label: string; tab?: StudioTab; href?: string };
   sources?: ChatSource[];
+  marketData?: MarketDataPayload;
+  groundingUnavailable?: boolean;
+  groundingNote?: string;
   poweredBy?: string;
   errorNote?: string;
+}
+
+function renderInlineMarkdown(line: string): React.ReactNode[] {
+  const tokens = line.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return tokens.map((tok, i) => {
+    if (tok.startsWith('**') && tok.endsWith('**') && tok.length > 4) {
+      return (
+        <strong key={i} className="font-semibold text-ink">
+          {tok.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (tok.startsWith('`') && tok.endsWith('`') && tok.length > 2) {
+      return (
+        <code key={i} className="rounded bg-ink/10 px-1 py-0.5 font-mono text-[11px] text-ink">
+          {tok.slice(1, -1)}
+        </code>
+      );
+    }
+    return <React.Fragment key={i}>{tok}</React.Fragment>;
+  });
+}
+
+function renderSafeMarkdown(text: string): React.ReactNode {
+  const lines = text.split(/\r?\n/);
+  const blocks: React.ReactNode[] = [];
+  let listItems: string[] = [];
+
+  const flushList = (keyPrefix: string) => {
+    if (listItems.length === 0) return;
+    blocks.push(
+      <ul key={`${keyPrefix}-ul`} className="my-1 ml-4 list-disc space-y-0.5">
+        {listItems.map((item, idx) => (
+          <li key={idx}>{renderInlineMarkdown(item)}</li>
+        ))}
+      </ul>
+    );
+    listItems = [];
+  };
+
+  lines.forEach((rawLine, idx) => {
+    const trimmed = rawLine.trim();
+    if (!trimmed) {
+      flushList(`l-${idx}`);
+      return;
+    }
+    if (trimmed.startsWith('### ')) {
+      flushList(`l-${idx}`);
+      blocks.push(
+        <h4 key={`h4-${idx}`} className="mt-2 mb-0.5 text-[11px] font-bold uppercase tracking-wider text-ink/70">
+          {renderInlineMarkdown(trimmed.slice(4))}
+        </h4>
+      );
+      return;
+    }
+    if (trimmed.startsWith('## ')) {
+      flushList(`l-${idx}`);
+      blocks.push(
+        <h3 key={`h3-${idx}`} className="mt-2 mb-0.5 text-xs font-bold text-ink">
+          {renderInlineMarkdown(trimmed.slice(3))}
+        </h3>
+      );
+      return;
+    }
+    if (/^[-•*]\s+/.test(trimmed)) {
+      listItems.push(trimmed.replace(/^[-•*]\s+/, ''));
+      return;
+    }
+    flushList(`l-${idx}`);
+    blocks.push(
+      <p key={`p-${idx}`} className="my-1">
+        {renderInlineMarkdown(trimmed)}
+      </p>
+    );
+  });
+  flushList('end');
+
+  return <div className="space-y-0.5">{blocks}</div>;
 }
 
 const QUICK_PROMPTS = [
@@ -65,14 +173,19 @@ export function AskSpectraWidget({
       cash: formatCurrency(account.cash),
       buyingPower: formatCurrency(account.buyingPower),
       grossLeverage: `${account.grossLeverage.toFixed(2)}x`,
+      grossExposure: formatCurrency(stats.grossExposure),
       posCount,
       topSymbols: topSymbols || 'No open positions',
+      positions: positions.map((p) => ({
+        symbol: p.symbol,
+        marketValue: Number((p.quantity * p.price).toFixed(2)),
+      })),
       netValue: formatCurrency(stats.netValue),
       modelVol: `${(stats.modelVolatility * 100).toFixed(1)}%`,
       effectiveN: stats.effectiveN.toFixed(1),
       engineStatus: engine.status,
     };
-  }, [account, engine.status, positions, stats.effectiveN, stats.modelVolatility, stats.netValue]);
+  }, [account, engine.status, positions, stats.effectiveN, stats.grossExposure, stats.modelVolatility, stats.netValue]);
 
   const buildReply = (query: string): Omit<ChatMessage, 'id' | 'role'> => {
     const q = query.toLowerCase();
@@ -244,6 +357,9 @@ export function AskSpectraWidget({
           text?: string;
           model?: string;
           sources?: ChatSource[];
+          marketData?: MarketDataPayload;
+          groundingUnavailable?: boolean;
+          groundingNote?: string;
         };
         if (data.ok && data.text) {
           setAiStatus('live');
@@ -252,6 +368,9 @@ export function AskSpectraWidget({
             role: 'assistant',
             text: data.text,
             sources: data.sources,
+            marketData: data.marketData,
+            groundingUnavailable: data.groundingUnavailable,
+            groundingNote: data.groundingNote,
             poweredBy: data.model || 'Gemini',
             action: suggestActionForQuery(trimmed),
           };
@@ -387,14 +506,63 @@ export function AskSpectraWidget({
                 }`}
               >
                 <div
-                  className={`max-w-[88%] whitespace-pre-line rounded-xl px-3 py-2 leading-relaxed ${
+                  className={`max-w-[88%] rounded-xl px-3 py-2 leading-relaxed ${
                     msg.role === 'user'
-                      ? 'bg-accent text-white'
+                      ? 'whitespace-pre-line bg-accent text-white'
                       : 'border border-ink/10 bg-canvas/80 text-ink'
                   }`}
                 >
-                  {msg.text}
+                  {msg.role === 'assistant' ? renderSafeMarkdown(msg.text) : msg.text}
                 </div>
+                {msg.marketData?.quotes && msg.marketData.quotes.length > 0 && (
+                  <div className="mt-1 flex max-w-[88%] flex-wrap gap-1.5">
+                    {msg.marketData.quotes.map((q) => (
+                      <div
+                        key={q.symbol}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-ink/10 bg-panel/80 px-2 py-1 text-[10px] text-ink/80"
+                      >
+                        <span className="font-semibold text-ink">{q.symbol}</span>
+                        <span>{q.price !== null ? q.price.toFixed(2) : 'Unavailable'}</span>
+                        {q.changePct !== null && (
+                          <span className={q.changePct >= 0 ? 'text-emerald-600' : 'text-rose-600'}>
+                            {q.changePct >= 0 ? '+' : ''}
+                            {q.changePct.toFixed(2)}%
+                          </span>
+                        )}
+                        {q.freshness && (
+                          <span className="rounded bg-ink/5 px-1 py-0.5 text-[9px] uppercase text-ink/60">
+                            {q.marketState || q.freshness}
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {msg.marketData?.news && msg.marketData.news.length > 0 && (
+                  <div className="mt-1 flex max-w-[88%] flex-wrap gap-1">
+                    {msg.marketData.news.slice(0, 3).map((item) => (
+                      <a
+                        key={item.url}
+                        href={item.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded border border-ink/10 bg-panel/70 px-1.5 py-0.5 text-[10px] text-ink/70 hover:border-accent/40 hover:text-accent transition"
+                      >
+                        <ExternalLink className="h-2.5 w-2.5 shrink-0" />
+                        <span className="max-w-[160px] truncate">{item.headline || item.title || 'Source'}</span>
+                        <span className="text-[9px] text-ink/50">({item.publisher})</span>
+                      </a>
+                    ))}
+                  </div>
+                )}
+                {(msg.groundingNote || (msg.marketData?.limitations && msg.marketData.limitations.length > 0)) && (
+                  <div className="mt-1 max-w-[88%] rounded-lg border border-amber-500/25 bg-amber-500/10 px-2 py-1 text-[10px] text-amber-700 dark:text-amber-300">
+                    {msg.groundingNote && <p>{msg.groundingNote}</p>}
+                    {msg.marketData?.limitations?.slice(0, 2).map((lim, idx) => (
+                      <p key={idx}>{lim}</p>
+                    ))}
+                  </div>
+                )}
                 {msg.errorNote && (
                   <p className="mt-1 max-w-[88%] text-[10px] text-amber-500/90">
                     {msg.errorNote}

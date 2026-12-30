@@ -109,6 +109,9 @@ describe('marketIntelligence', () => {
                 marketState: 'REGULAR',
                 regularMarketTime: nowSec,
               },
+              indicators: {
+                quote: [{ volume: [40_000_000, 40_000_000] }],
+              },
             },
           ],
         },

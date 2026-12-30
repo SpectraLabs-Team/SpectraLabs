@@ -275,7 +275,10 @@ export function PortfolioStudio() {
                 </div>
                 <p className="num mt-2 text-2xl font-semibold text-ink">{formatNumber(compositeScore, 4)}</p>
                 <p className="num mt-1 flex items-center gap-1.5 text-[11.5px] text-ink/50">
-                  <span className="whitespace-nowrap">raw {formatNumber(stats.hhi, 4)} · effective N {formatNumber(stats.effectiveN, 2)}</span>
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                    raw {formatNumber(stats.hhi, 4)} · effective N {formatNumber(stats.effectiveN, 2)}
+                    <InfoTip metric="effective_n" />
+                  </span>
                   {hhiMatch && (
                     <span className="flex items-center gap-1 text-profit" title={`Engine HHI ${engineHhi}`}>
                       <CheckCircle2 className="h-3 w-3" /> engine

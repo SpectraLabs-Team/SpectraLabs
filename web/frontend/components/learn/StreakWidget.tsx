@@ -1,178 +1,213 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { CheckCircle2, Copy, Flame, PartyPopper, Share2, TrendingUp } from 'lucide-react';
+import { Award, CheckCircle2, Flame, Globe2, TrendingUp } from 'lucide-react';
 import {
-  buildStreakShareLinks,
   EMPTY_STREAK_STATE,
   getLast7DaysActivity,
   getStreakMotivation,
-  loadStreakState,
-  recordStreakActivity,
-  STREAK_UPDATED_EVENT,
   type StreakState,
 } from '@/lib/learn/streaks';
 import { cn } from '@/lib/utils';
 
+export const LEARN_SERVER_SYNC_EVENT = 'spectra-learn-server-sync';
+
+const COMMON_TIMEZONES = [
+  'UTC',
+  'Asia/Kolkata',
+  'America/New_York',
+  'America/Chicago',
+  'America/Los_Angeles',
+  'Europe/London',
+  'Europe/Frankfurt',
+  'Asia/Singapore',
+  'Asia/Tokyo',
+];
+
 export function StreakWidget({ compact = false }: { compact?: boolean }) {
-  const [state, setState] = useState<StreakState>(EMPTY_STREAK_STATE);
-  const [celebrating, setCelebrating] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [state, setState] = useState<StreakState & { timezone?: string }>(EMPTY_STREAK_STATE);
+  const [authed, setAuthed] = useState<boolean | null>(null);
+  const [timezone, setTimezone] = useState<string>('UTC');
+  const [savingTz, setSavingTz] = useState(false);
 
   useEffect(() => {
-    setState(loadStreakState());
-    const onUpdated = (e: Event) => {
-      const detail = (e as CustomEvent<StreakState>).detail;
-      if (detail) {
-        setState(detail);
-        setCelebrating(true);
-      } else {
-        setState(loadStreakState());
+    let active = true;
+    const detectedTz =
+      typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' : 'UTC';
+
+    fetch('/api/learn/progress', { credentials: 'same-origin', cache: 'no-store' })
+      .then(async (res) => {
+        if (!active) return;
+        if (res.status === 401) {
+          setAuthed(false);
+          setTimezone(detectedTz);
+          return;
+        }
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          ok?: boolean;
+          streak?: StreakState & { timezone?: string; totalQualifyingActivities?: number };
+        };
+        if (data.ok && data.streak) {
+          setAuthed(true);
+          setTimezone(data.streak.timezone || detectedTz);
+          setState({
+            currentStreak: data.streak.currentStreak ?? 0,
+            longestStreak: data.streak.longestStreak ?? 0,
+            lastActiveDate: data.streak.lastActiveDate ?? null,
+            activeDates: data.streak.activeDates ?? [],
+            totalCheckIns: data.streak.totalQualifyingActivities ?? 0,
+            timezone: data.streak.timezone || detectedTz,
+          });
+        }
+      })
+      .catch(() => {});
+
+    const onSync = (e: Event) => {
+      const detail = (
+        e as CustomEvent<{
+          streak?: StreakState & { timezone?: string; totalQualifyingActivities?: number };
+        }>
+      ).detail;
+      if (detail?.streak) {
+        setAuthed(true);
+        setState({
+          currentStreak: detail.streak.currentStreak ?? 0,
+          longestStreak: detail.streak.longestStreak ?? 0,
+          lastActiveDate: detail.streak.lastActiveDate ?? null,
+          activeDates: detail.streak.activeDates ?? [],
+          totalCheckIns: detail.streak.totalQualifyingActivities ?? 0,
+          timezone: detail.streak.timezone || timezone,
+        });
       }
     };
-    window.addEventListener(STREAK_UPDATED_EVENT, onUpdated);
-    return () => window.removeEventListener(STREAK_UPDATED_EVENT, onUpdated);
-  }, []);
 
-  const today = new Date().toISOString().slice(0, 10);
-  const checkedInToday = state.lastActiveDate === today;
-  const info = getStreakMotivation(state.currentStreak);
-  const weekDays = getLast7DaysActivity(state.activeDates);
-  const links = buildStreakShareLinks(state.currentStreak, state.longestStreak);
+    window.addEventListener(LEARN_SERVER_SYNC_EVENT, onSync);
+    return () => {
+      active = false;
+      window.removeEventListener(LEARN_SERVER_SYNC_EVENT, onSync);
+    };
+  }, [timezone]);
 
-  const handleCheckIn = () => {
-    const { state: next, justCheckedIn } = recordStreakActivity();
-    setState(next);
-    if (justCheckedIn) setCelebrating(true);
-  };
-
-  const handleCopy = async () => {
+  const handleTimezoneChange = async (nextTz: string) => {
+    setTimezone(nextTz);
+    if (!authed) return;
+    setSavingTz(true);
     try {
-      await navigator.clipboard.writeText(`${links.shareText} https://spectralabs.in/learn`);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    } catch {
-      // ignore clipboard errors
+      const res = await fetch('/api/learn/progress', {
+        method: 'PATCH',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ timezone: nextTz }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as {
+          streak?: StreakState & { timezone?: string; totalQualifyingActivities?: number };
+        };
+        if (data.streak) {
+          setState({
+            currentStreak: data.streak.currentStreak ?? 0,
+            longestStreak: data.streak.longestStreak ?? 0,
+            lastActiveDate: data.streak.lastActiveDate ?? null,
+            activeDates: data.streak.activeDates ?? [],
+            totalCheckIns: data.streak.totalQualifyingActivities ?? 0,
+            timezone: data.streak.timezone || nextTz,
+          });
+        }
+      }
+    } finally {
+      setSavingTz(false);
     }
   };
 
+  const info = getStreakMotivation(state.currentStreak);
+  const weekDays = getLast7DaysActivity(state.activeDates);
+  const tzOptions = Array.from(new Set([timezone, ...COMMON_TIMEZONES]));
+
   return (
     <section
-      aria-label="Learning streak and motivation"
+      aria-label="Verified learning streak"
       className={cn(
-        'rounded-2xl border border-amber-500/25 bg-gradient-to-br from-amber-500/[0.08] via-panel/80 to-accent/[0.06] shadow-sm backdrop-blur',
-        compact ? 'p-4' : 'mt-6 p-5'
+        'rounded-2xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-zinc-900',
+        compact ? 'p-4' : 'mt-6 p-5',
       )}
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-amber-500/35 bg-amber-500/15 text-amber-800 dark:text-amber-400">
-            {celebrating || state.currentStreak >= 2 ? (
-              <TrendingUp className="h-5 w-5" />
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-900 dark:text-emerald-400">
+            {state.currentStreak >= 2 ? (
+              <TrendingUp className="h-5 w-5" aria-hidden />
             ) : (
-              <Flame className="h-5 w-5" />
+              <Flame className="h-5 w-5" aria-hidden />
             )}
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-sm font-semibold text-ink">{info.headline}</h2>
-              <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-amber-800 dark:text-amber-400">
-                <Flame className="h-3 w-3" /> {state.currentStreak}d · {info.tier}
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-emerald-900 tabular-nums dark:text-emerald-300">
+                <Flame className="h-3 w-3" aria-hidden /> {state.currentStreak}d · {info.tier}
               </span>
-              {celebrating && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-profit/15 px-2 py-0.5 text-[10px] font-semibold text-profit">
-                  <PartyPopper className="h-3 w-3" /> Streak Spiked Up!
-                </span>
-              )}
             </div>
-            <p className="mt-1 text-xs text-ink/70">{info.motivation}</p>
-            <p className="mt-1 font-mono text-[11px] text-ink/50">
-              Current Streak: {state.currentStreak} days · Best Streak: {state.longestStreak} days · Total Check-ins: {state.totalCheckIns}
+            <p className="mt-1 text-xs text-ink/65">
+              {authed === false
+                ? 'Sign in to record server-verified learning streaks and earn shareable badges.'
+                : 'Streaks advance automatically when you complete a lesson or pass a quiz.'}
+            </p>
+            <p className="mt-1 font-mono text-[11px] text-ink/50 tabular-nums">
+              Current Streak: {state.currentStreak}d · Best Streak: {state.longestStreak}d · Qualifying Activities: {state.totalCheckIns}
             </p>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={handleCheckIn}
-          disabled={checkedInToday}
-          className={cn(
-            'inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition',
-            checkedInToday
-              ? 'border border-profit/30 bg-profit/15 text-profit'
-              : 'bg-amber-500 text-zinc-950 hover:bg-amber-400'
-          )}
-        >
-          {checkedInToday ? (
-            <>
-              <CheckCircle2 className="h-3.5 w-3.5" /> Checked In Today
-            </>
-          ) : (
-            <>
-              <Flame className="h-3.5 w-3.5" /> Check In &amp; Boost Streak
-            </>
-          )}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDE5DF] bg-canvas/60 px-2.5 py-1.5 text-[11px] text-ink/70 dark:border-ink/15">
+            <Globe2 className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" aria-hidden />
+            <span className="sr-only">Learning streak timezone</span>
+            <select
+              aria-label="Learning streak timezone"
+              value={timezone}
+              disabled={savingTz || authed === false}
+              onChange={(e) => handleTimezoneChange(e.target.value)}
+              className="bg-transparent font-mono text-[11px] text-ink outline-none"
+            >
+              {tzOptions.map((tz) => (
+                <option key={tz} value={tz}>
+                  {tz}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Link
+            href="/account#achievements"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-900/20 bg-emerald-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600"
+          >
+            <Award className="h-3.5 w-3.5" aria-hidden /> Profile Badges
+          </Link>
+        </div>
       </div>
 
-      {/* 7-Day Activity Spike Meter + Share Prompt */}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-ink/10 pt-3.5">
         <div className="flex items-end gap-2">
-          <span className="mr-1 text-[11px] font-medium text-ink/55">7-Day Spike:</span>
-          {weekDays.map((day, idx) => {
-            const barHeight = day.active ? `${16 + idx * 3}px` : '8px';
-            return (
-              <div key={day.date} className="flex flex-col items-center gap-1" title={day.date}>
-                <div
-                  style={{ height: barHeight }}
-                  className={cn(
-                    'w-3.5 rounded-t transition-all',
-                    day.active
-                      ? 'bg-gradient-to-t from-amber-500 to-profit'
-                      : 'bg-ink/10'
-                  )}
-                />
-                <span className="font-mono text-[9.5px] text-ink/45">{day.label}</span>
-              </div>
-            );
-          })}
+          {weekDays.map((day) => (
+            <div key={day.date} className="flex flex-col items-center gap-1">
+              <div
+                title={`${day.date}: ${day.active ? 'Qualifying activity recorded' : 'No activity'}`}
+                className={cn(
+                  'w-6 rounded-md transition-all',
+                  day.active
+                    ? 'h-7 bg-emerald-700 dark:bg-emerald-500'
+                    : 'h-3 bg-ink/10',
+                )}
+              />
+              <span className="font-mono text-[9.5px] text-ink/50">{day.label}</span>
+            </div>
+          ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-[11px] font-medium text-ink/65">
-            {state.currentStreak > 0 ? 'Post your streak:' : 'Share your progress:'}
-          </span>
-          <a
-            href={links.linkedinUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded-md border border-ink/15 bg-ink/[0.04] px-2 py-1 text-[10.5px] font-medium text-ink/80 hover:border-accent/40 hover:text-accent"
-          >
-            <Share2 className="h-3 w-3" /> LinkedIn
-          </a>
-          <a
-            href={links.xUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded-md border border-ink/15 bg-ink/[0.04] px-2 py-1 text-[10.5px] font-medium text-ink/80 hover:border-accent/40 hover:text-accent"
-          >
-            <Share2 className="h-3 w-3" /> X / Twitter
-          </a>
-          <a
-            href={links.whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded-md border border-ink/15 bg-ink/[0.04] px-2 py-1 text-[10.5px] font-medium text-ink/80 hover:border-accent/40 hover:text-accent"
-          >
-            <Share2 className="h-3 w-3" /> WhatsApp
-          </a>
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="inline-flex items-center gap-1 rounded-md border border-ink/15 bg-ink/[0.04] px-2 py-1 text-[10.5px] font-medium text-ink/80 hover:border-accent/40 hover:text-accent"
-          >
-            <Copy className="h-3 w-3" /> {copied ? 'Copied!' : 'Copy'}
-          </button>
+        <div className="flex items-center gap-1.5 text-[11px] text-ink/55">
+          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" aria-hidden />
+          <span>Server-verified daily calendar tracking ({timezone})</span>
         </div>
       </div>
     </section>

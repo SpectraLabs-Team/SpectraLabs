@@ -216,4 +216,44 @@ export const engine: Lesson[] = [
     related: ['engine/what-is-a-trading-engine', 'simulations/simulation-assumptions', 'paper-trading/reading-candlestick-charts'],
     platformLinks: [{ label: 'Open Data', href: '/studio?tab=data' }],
   }),
+
+  L({
+    slug: 'macro-regime-hmm',
+    title: 'Macroeconomic Indicators & HMM Market Regimes',
+    level: 'Advanced',
+    summary: 'How MathVest combines FRED macroeconomic series (credit spreads, Treasury yields) with Hidden Markov Models (HMM) to classify low- and high-volatility market regimes.',
+    keywords: ['hmm', 'hidden markov', 'regime', 'macro', 'fred', 'oas', 'volatility regime'],
+    blocks: [
+      { type: 'p', text: 'Financial markets shift between calm expansion regimes and stressed high-volatility regimes. Rather than assuming stationary returns, quantitative risk systems detect latent regimes using Hidden Markov Models (HMM) and macroeconomic credit conditions.' },
+      { type: 'h', text: 'Mathematical formulation' },
+      { type: 'formula', tex: String.raw`P(S_t = j \mid O_{1:t}) \propto P(O_t \mid S_t = j) \sum_i P(S_{t-1} = i \mid O_{1:t-1})\, A_{ij}`, caption: 'Forward-pass filtered regime probability with transition matrix A_ij.' },
+      { type: 'h', text: 'Macroeconomic context via FRED' },
+      { type: 'list', items: [
+        '**US IG & HY OAS** (`BAMLC0A0CM`, `BAMLH0A0HYM2`): credit spreads measured in percentage points on FRED and converted to basis points (`× 100`).',
+        '**2s10s Treasury Slope** (`DGS10 − DGS2`): tracks curve inversion vs steepening.',
+        '**Point-in-time discipline**: observation dates are stored separately from retrieval timestamps so backtests avoid look-ahead bias.',
+      ] },
+      { type: 'callout', tone: 'info', title: 'How Spectra calculates it', text: '2-state and 3-state Gaussian HMMs in `spectra-risk/src/regime.rs` permute states by ascending volatility and compute filtered regime probabilities via the forward pass.' },
+    ],
+    related: ['metrics/yield-curve-2s10s', 'metrics/spread-oas-ratings', 'metrics/volatility'],
+    platformLinks: [{ label: 'Open Risk & Stress Lab', href: '/studio?tab=risk' }, { label: 'Open Credit Spread Risk', href: '/studio?tab=credit-spread-risk' }],
+  }),
+
+  L({
+    slug: 'ask-mathvest-ai',
+    title: 'Ask MathVest AI & Quantitative Evidence Grounding',
+    level: 'Intermediate',
+    summary: 'How Ask MathVest separates quantitative calculations, market intelligence retrieval, and Gemini AI interpretation so metrics and market catalysts are never fabricated.',
+    keywords: ['ask mathvest', 'ai', 'gemini', 'grounding', 'provenance', 'market intelligence'],
+    blocks: [
+      { type: 'p', text: 'General-purpose LLMs can hallucinate stock prices, invent portfolio VaR numbers, or confuse correlated headlines with confirmed catalysts. Ask MathVest enforces a strict three-engine separation.' },
+      { type: 'list', ordered: true, items: [
+        '**MathVest Quantitative Engine**: owns all portfolio, return, concentration (`Effective N = 1 / Σ w_i²`), and risk (`VaR/CVaR`, `σ_p`) calculations with explicit provenance.',
+        '**Market Intelligence Engine**: retrieves structured delayed quotes, 5-day volume context, deduplicated 24-hour news headlines, peer/index comparisons, and FRED macro series with timestamps.',
+        '**Gemini AI Orchestrator**: interprets and communicates only the verified evidence—explicitly reporting `Unavailable` or `Data Limitations` when upstream data or grounding is missing.',
+      ] },
+    ],
+    related: ['metrics/effective-n', 'metrics/value-at-risk', 'engine/macro-regime-hmm'],
+    platformLinks: [{ label: 'Open Market Intelligence', href: '/studio?tab=intelligence' }, { label: 'Open Portfolio Studio', href: '/studio?tab=portfolio' }],
+  }),
 ];

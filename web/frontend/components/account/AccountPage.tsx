@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Activity, ArrowRight, Check, KeyRound, LogOut, MonitorSmartphone, Pencil, Trash2, User, X } from 'lucide-react';
 import { ACTIVITY_RETENTION_DAYS_CLIENT } from '@/lib/activityClient';
 import { AccountSecurity } from '@/components/studio/AccountSecurity';
+import { AchievementsSection } from './AchievementsSection';
 import { AuthenticatorApp } from './AuthenticatorApp';
 import { GlassCard, Spinner } from '@/components/ui/primitives';
 import { checkPasswordRules, cleanName, displayName, initials, isPasswordValid, MAX_NAME, MIN_NAME, useAuth, type Role } from '@/lib/auth';
@@ -469,6 +470,7 @@ export function AccountPage() {
               login({ email: p.email, role: p.role, name: p.name });
             }}
           />
+          <AchievementsSection />
           <ChangePassword onChanged={load} />
           <AccountSecurity />
           <AuthenticatorApp />

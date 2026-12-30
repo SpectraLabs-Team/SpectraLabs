@@ -820,4 +820,115 @@ export const riskMetrics = [
     related: ['probabilistic-sharpe-ratio', 'value-at-risk'],
     platformLinks: [{ label: 'Open Strategy Studio', href: '/studio?tab=strategies' }],
   }),
+  metricLesson({
+    slug: 'probability-of-backtest-overfitting',
+    title: 'Probability of Backtest Overfitting (PBO) & Deflated Sharpe',
+    level: 'Advanced',
+    summary:
+      'PBO measures the probability that the best-performing strategy in-sample underperforms the median strategy out-of-sample across Combinatorially Symmetric Cross-Validation (CSCV) splits.',
+    keywords: ['pbo', 'overfitting', 'cscv', 'deflated sharpe', 'dsr', 'multiple testing', 'holdout'],
+    what: [
+      'When you test dozens or hundreds of parameter combinations, the highest in-sample Sharpe ratio is biased upward by pure luck (multiple-testing bias).',
+      'CSCV partitions return series into S even blocks, tests all combinations of S/2 training vs S/2 testing blocks, and records the out-of-sample rank of the in-sample winner.',
+    ],
+    why: [
+      'A high headline Sharpe ratio from a parameter sweep is meaningless if PBO > 50% — it signals you selected noise rather than signal.',
+      'Deflated Sharpe Ratio (DSR) adjusts the observed Sharpe for trial count, return skewness, and kurtosis.',
+    ],
+    formulas: [
+      { tex: String.raw`\text{PBO} = \mathbb{P}(\lambda_c \le 0), \quad \lambda_c = \ln\left(\frac{\omega_c}{1 - \omega_c}\right)` },
+      { tex: String.raw`\text{DSR} = \Phi\left(\frac{(\widehat{\text{SR}} - \text{SR}_0)\sqrt{T-1}}{\sqrt{1 - \hat{\gamma}_3 \widehat{\text{SR}} + \frac{\hat{\gamma}_4 - 1}{4}\widehat{\text{SR}}^2}}\right)` },
+    ],
+    where: [
+      '`ω_c` is the out-of-sample relative rank (in `(0, 1)`) of the in-sample optimal configuration on split `c`.',
+      '`SR_0` is the expected maximum Sharpe under `N` independent trials; `γ_3` and `γ_4` are sample skewness and kurtosis.',
+    ],
+    engine:
+      'Computed in Optimization Lab (`spectra-research` CSCV + DSR) using all trial return streams from a parameter sweep and verified against the sealed Holdout Vault.',
+    example: {
+      intro: 'Across 16 CSCV splits of a 24-trial SMA grid, the in-sample winner ranks below the out-of-sample median in 10 splits.',
+      steps: ['10 of 16 splits yield logit λ ≤ 0.', 'PBO = 10 / 16 = 62.5%.'],
+      result: 'With **PBO = 62.5%**, the sweep is likely overfit and should not be promoted to paper or live trading.',
+    },
+    high: 'PBO > 50% warns that in-sample optimization is fitting noise and tends to degrade out-of-sample.',
+    low: 'PBO < 20% with high DSR indicates the top configuration generalizes consistently across unseen splits.',
+    misconceptions: [
+      'A high Walk-Forward Efficiency on 2 folds does not guarantee low PBO if 100+ parameter combinations were searched.',
+    ],
+    related: ['probabilistic-sharpe-ratio', 'strategy-survival-lab'],
+    platformLinks: [{ label: 'Open Optimization Lab', href: '/studio?tab=optimization' }],
+  }),
+  metricLesson({
+    slug: 'effective-n',
+    title: 'Effective N (Inverse HHI Diversification)',
+    level: 'Intermediate',
+    summary:
+      'Effective N measures how many equal-weighted positions would produce the same weight concentration as your portfolio, computed as the reciprocal of the Herfindahl-Hirschman Index.',
+    keywords: ['effective n', 'hhi', 'diversification', 'concentration', 'weights'],
+    what: [
+      'Effective N (`1 / Σ w_i²`) summarizes portfolio weight concentration into a single intuitive count of equal-sized bets.',
+      'An equal-weight portfolio of 10 stocks has Effective N = 10.0; if one stock is 70% of gross exposure, Effective N drops sharply toward 1–2.',
+    ],
+    why: [
+      'Counting total holdings can be misleading when 2 positions dominate 80% of capital.',
+      'Explicitly distinguishing weight-based Effective N from correlation-adjusted independent bets prevents false confidence when holdings are highly correlated (e.g., 5 semiconductor stocks).',
+    ],
+    formulas: [
+      { tex: String.raw`N_{\text{eff}} = \frac{1}{\sum_{i=1}^{K} w_i^2}, \quad w_i = \frac{|\text{MV}_i|}{\sum_j |\text{MV}_j|}` },
+    ],
+    where: [
+      '`w_i` is each position’s share of total gross market value.',
+      'Note: `N_eff` reflects **weight concentration only** — if all holdings move together (`ρ ≈ 0.9`), true independent bets are fewer than `N_eff`.',
+    ],
+    engine:
+      'Computed in `lib/portfolio.ts` (`portfolioStats`) and labeled explicitly with weight-concentration provenance in Ask MathVest and Portfolio Studio.',
+    example: {
+      intro: 'A 3-stock portfolio with weights 60%, 30%, and 10%.',
+      steps: ['HHI = 0.60² + 0.30² + 0.10² = 0.36 + 0.09 + 0.01 = 0.46.', 'Effective N = 1 / 0.46 = 2.17.'],
+      result: 'Although you hold 3 names, weight concentration is equivalent to **2.17** equal-sized positions.',
+    },
+    high: 'Effective N close to total holdings count means weights are balanced without single-name dominance.',
+    low: 'Effective N near 1–2 signals severe single-name concentration.',
+    misconceptions: [
+      'Weight-based Effective N does NOT measure statistical correlation — holding 10 correlated tech stocks still carries high factor concentration.',
+    ],
+    related: ['concentration-hhi', 'correlation'],
+    platformLinks: [{ label: 'Open Portfolio Studio', href: '/studio?tab=portfolio' }],
+  }),
+  metricLesson({
+    slug: 'yield-curve-2s10s',
+    title: 'US Treasury Yield Curve & 2s10s Slope',
+    level: 'Intermediate',
+    summary:
+      'The 2s10s slope measures the spread between 10-Year and 2-Year US Treasury yields in basis points, serving as a key macroeconomic indicator of monetary policy and recession risk.',
+    keywords: ['yield curve', '2s10s', 'dgs2', 'dgs10', 'treasury', 'inversion', 'fred'],
+    what: [
+      'In normal expansions, long-term 10Y Treasury yields exceed short-term 2Y yields to compensate investors for duration and inflation risk (positive slope).',
+      'When central bank tightening pushes 2Y yields above 10Y yields, the curve inverts (negative 2s10s slope).',
+    ],
+    why: [
+      'Yield curve shifts directly affect fixed-income duration, credit spread valuation, equity discount rates, and macro regime classification.',
+    ],
+    formulas: [
+      { tex: String.raw`\text{Slope}_{2\text{s}10\text{s}}\;(\text{bps}) = (y_{10\text{Y}} - y_{2\text{Y}}) \times 100` },
+    ],
+    where: [
+      '`y_10Y` and `y_2Y` are FRED constant-maturity yields (`DGS10`, `DGS2`) reported in percentage points (`%`).',
+      'Multiplying percentage difference by 100 converts to basis points (`1% = 100 bps`).',
+    ],
+    engine:
+      'Retrieved server-side from the Federal Reserve Economic Data (FRED) API (`DGS2`, `DGS10`) with observation dates preserved and displayed in Credit Spread Risk and Ask MathVest.',
+    example: {
+      intro: 'DGS10 = 4.05% and DGS2 = 4.20%.',
+      steps: ['Difference = 4.05 − 4.20 = −0.15 percentage points.', 'In basis points: −0.15 × 100 = −15 bps.'],
+      result: 'A **−15 bps** 2s10s slope indicates an inverted Treasury curve.',
+    },
+    high: 'Positive (> +50 bps) reflects a steep upward-sloping curve typical of early-cycle recovery.',
+    low: 'Negative (< 0 bps) indicates an inverted curve associated with tight monetary policy.',
+    misconceptions: [
+      'Curve inversion does not specify exact recession timing; un-inversion (bull steepening) often occurs right as growth slows.',
+    ],
+    related: ['spread-oas-ratings', 'spread-cs01-duration'],
+    platformLinks: [{ label: 'Open Credit Spread Risk', href: '/studio?tab=credit-spread-risk' }],
+  }),
 ];

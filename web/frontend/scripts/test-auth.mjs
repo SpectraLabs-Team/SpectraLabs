@@ -2272,6 +2272,12 @@ const ROUTE_RULES = {
   'auth/google/pending DELETE': 'public', // clears short-lived HttpOnly 2FA pointer cookie
   'ai/ask POST': 'user',
   'ai/sensitivity POST': 'user',
+  'learn/progress GET': 'user',
+  'learn/progress PATCH': 'user',
+  'learn/activity POST': 'user',
+  'learn/badges/[badgeId] PATCH': 'user',
+  'badges/[token] GET': 'public',
+  'badges/[token]/image GET': 'public',
 };
 // Workspace routes that change something yet only need viewer: switching your own active
 // workspace, and leaving one. Everything else that changes workspace data needs editor or more.

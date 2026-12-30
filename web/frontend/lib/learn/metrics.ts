@@ -805,6 +805,45 @@ export const metricDefinitions = {
     category: 'validation',
     learnPath: '/learn/metrics/strategy-survival-lab',
   },
+  pbo: {
+    name: 'Probability of Backtest Overfitting (PBO)',
+    shortDescription: 'CSCV probability that the in-sample optimal parameter set underperforms the median out-of-sample.',
+    category: 'validation',
+    formula: 'P(λ_c ≤ 0)',
+    learnPath: '/learn/metrics/probability-of-backtest-overfitting',
+  },
+  deflated_sharpe: {
+    name: 'Deflated Sharpe Ratio (DSR)',
+    shortDescription: 'Sharpe Ratio adjusted for multiple-testing trial count, return skewness, and kurtosis.',
+    category: 'validation',
+    learnPath: '/learn/metrics/probability-of-backtest-overfitting',
+  },
+  effective_n: {
+    name: 'Effective N (1 / Σw²)',
+    shortDescription: 'Weight-based inverse HHI measuring how many equal-sized positions match your concentration (not correlation-adjusted).',
+    category: 'exposure',
+    formula: '1 / Σ(w_i²)',
+    learnPath: '/learn/metrics/effective-n',
+  },
+  yield_curve_2s10s: {
+    name: 'US 2s10s Yield Curve Slope',
+    shortDescription: '10Y minus 2Y US Treasury constant-maturity yield in basis points; negative values indicate curve inversion.',
+    category: 'risk',
+    formula: '(DGS10 − DGS2) × 100 bps',
+    learnPath: '/learn/metrics/yield-curve-2s10s',
+  },
+  macro_regime_hmm: {
+    name: 'HMM Market Regimes & FRED Macro',
+    shortDescription: 'Hidden Markov Model volatility regime detection paired with FRED credit spreads and Treasury yields.',
+    category: 'risk',
+    learnPath: '/learn/engine/macro-regime-hmm',
+  },
+  ask_mathvest_ai: {
+    name: 'Ask MathVest Evidence Grounding',
+    shortDescription: 'Separates Quantitative Engine math, Market Intelligence quotes/news/FRED, and Gemini interpretation.',
+    category: 'engine',
+    learnPath: '/learn/engine/ask-mathvest-ai',
+  },
 } satisfies Record<string, MetricDefinition>;
 
 export type MetricId = keyof typeof metricDefinitions;

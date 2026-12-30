@@ -26,6 +26,7 @@ pub mod billing;
 pub mod chart_drawings;
 pub mod corporate_actions;
 pub mod datasets;
+pub mod enterprise_approvals;
 pub mod fundamentals;
 pub mod gap;
 pub mod identity;

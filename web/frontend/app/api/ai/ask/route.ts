@@ -98,7 +98,7 @@ export async function POST(req: Request) {
       systemInstruction,
       contents,
       temperature: 0.35,
-      maxOutputTokens: 2048,
+      maxOutputTokens: 1200,
       timeoutMs: 45_000,
       useGoogleSearch: true,
     });

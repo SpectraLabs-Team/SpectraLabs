@@ -203,7 +203,8 @@ pub struct CreateApprovalPayload {
 }
 
 /// `POST /api/v1/enterprise/approvals`
-pub async fn create_approval(
+pub(crate) async fn create_approval(
+    axum::extract::State(st): axum::extract::State<crate::AppState>,
     axum::Extension(identity): axum::Extension<crate::auth::Identity>,
     body: Result<Bytes, BytesRejection>,
 ) -> Response {
@@ -214,34 +215,78 @@ pub async fn create_approval(
     if req.title.trim().is_empty() || req.maker_email.trim().is_empty() || !req.maker_email.contains('@') {
         return error_response(422, "Valid title and authenticated maker_email are required.");
     }
-    let now = Utc::now().to_rfc3339();
-    let Ok(mut all) = approval_store().write() else {
-        return error_response(500, "Approval store lock poisoned.");
+    let now_dt = Utc::now();
+    let now = now_dt.to_rfc3339();
+    let rec = {
+        let Ok(mut all) = approval_store().write() else {
+            return error_response(500, "Approval store lock poisoned.");
+        };
+        let guard = all.entry(workspace_key(&identity)).or_default();
+        let seq = 1001 + guard.len();
+        let id = format!("REQ-{seq}");
+        let status =
+            if req.submit_immediately { ApprovalStatus::PendingApproval } else { ApprovalStatus::Draft };
+        let hash_input = format!(
+            "{id}|{}|{}|{}|{now}",
+            req.category,
+            req.resource_id,
+            req.maker_email.trim().to_lowercase()
+        );
+        let rec = ApprovalRequestRecord {
+            id,
+            category: req.category,
+            title: req.title.trim().to_string(),
+            resource_id: req.resource_id.trim().to_string(),
+            summary: req.summary.trim().to_string(),
+            maker_email: req.maker_email.trim().to_lowercase(),
+            maker_role: req.maker_role,
+            status,
+            created_at: now,
+            checker_email: None,
+            checker_role: None,
+            decision_note: None,
+            decided_at: None,
+            executed_at: None,
+            attestation_sha256: sha256_hex(hash_input.as_bytes()),
+        };
+        guard.insert(0, rec.clone());
+        rec
     };
-    let guard = all.entry(workspace_key(&identity)).or_default();
-    let seq = 1001 + guard.len();
-    let id = format!("REQ-{seq}");
-    let status = if req.submit_immediately { ApprovalStatus::PendingApproval } else { ApprovalStatus::Draft };
-    let hash_input =
-        format!("{id}|{}|{}|{}|{now}", req.category, req.resource_id, req.maker_email.trim().to_lowercase());
-    let rec = ApprovalRequestRecord {
-        id,
-        category: req.category,
-        title: req.title.trim().to_string(),
-        resource_id: req.resource_id.trim().to_string(),
-        summary: req.summary.trim().to_string(),
-        maker_email: req.maker_email.trim().to_lowercase(),
-        maker_role: req.maker_role,
-        status,
-        created_at: now,
-        checker_email: None,
-        checker_role: None,
-        decision_note: None,
-        decided_at: None,
-        executed_at: None,
-        attestation_sha256: sha256_hex(hash_input.as_bytes()),
-    };
-    guard.insert(0, rec.clone());
+    if let (Some(pool), Some(ws)) = (st.db.as_ref(), identity.workspace) {
+        let role_str = match rec.maker_role {
+            EnterpriseRole::QuantResearcher => "quant_researcher",
+            EnterpriseRole::PortfolioManager => "portfolio_manager",
+            EnterpriseRole::RiskOfficer => "risk_officer",
+            EnterpriseRole::ComplianceAuditor => "compliance_auditor",
+        };
+        let status_str = match rec.status {
+            ApprovalStatus::Draft => "draft",
+            ApprovalStatus::PendingApproval => "pending_approval",
+            ApprovalStatus::Approved => "approved",
+            ApprovalStatus::Rejected => "rejected",
+            ApprovalStatus::Executed => "executed",
+            ApprovalStatus::Failed => "failed",
+        };
+        let row = spectra_db::enterprise_approvals::EnterpriseApprovalRow {
+            id: rec.id.clone(),
+            workspace_id: ws,
+            category: rec.category.clone(),
+            title: rec.title.clone(),
+            resource_id: rec.resource_id.clone(),
+            summary: rec.summary.clone(),
+            maker_email: rec.maker_email.clone(),
+            maker_role: role_str.to_string(),
+            status: status_str.to_string(),
+            checker_email: None,
+            checker_role: None,
+            decision_note: None,
+            attestation_sha256: rec.attestation_sha256.clone(),
+            created_at: now_dt,
+            decided_at: None,
+            executed_at: None,
+        };
+        let _ = spectra_db::enterprise_approvals::insert(pool, &row).await;
+    }
     ok_json(&json!({ "request": rec }))
 }
 

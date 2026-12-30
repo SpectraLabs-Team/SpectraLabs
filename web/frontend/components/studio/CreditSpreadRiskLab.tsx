@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertTriangle,
@@ -53,6 +53,7 @@ import {
 } from './risk/InstitutionalRiskShared';
 import { LiveFredSpreadsStrip } from './risk/LiveFredSpreadsStrip';
 import { SavedCreditBooksControl } from './risk/SavedCreditBooksControl';
+import { validateCreditCsv } from '@/lib/creditCsvValidation';
 
 type SpreadSection = 'overview' | 'stress' | 'positions';
 type SortKey = 'cs01' | 'market_value' | 'current_oas_bps' | 'spread_var';
@@ -108,6 +109,8 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
   const [hyShock, setHyShock] = useState<number>(220);
   const [shockSector, setShockSector] = useState<string>('ALL');
 
+  const requestIdRef = useRef(0);
+
   const runAnalysis = useCallback(
     async (
       book: SpreadPositionInput[],
@@ -120,6 +123,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
         setLoading(false);
         return;
       }
+      const reqId = ++requestIdRef.current;
       setLoading(true);
       setError(null);
       try {
@@ -128,11 +132,17 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
           { confidence: conf, horizon_days: hDays },
           customScenarios,
         );
-        setAnalysis(res);
+        if (reqId === requestIdRef.current) {
+          setAnalysis(res);
+        }
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Failed to compute credit spread risk.');
+        if (reqId === requestIdRef.current) {
+          setError(e instanceof Error ? e.message : 'Failed to compute credit spread risk.');
+        }
       } finally {
-        setLoading(false);
+        if (reqId === requestIdRef.current) {
+          setLoading(false);
+        }
       }
     },
     [],
@@ -303,41 +313,45 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                   const reader = new FileReader();
                   reader.onload = () => {
                     const text = String(reader.result ?? '');
-                    const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-                    if (lines.length < 2) return;
-                    const parsed = lines.slice(1).map((line, idx) => {
-                      const cols = line.split(',').map((c) => c.replace(/^"|"$/g, '').trim());
-                      const mv = Number(cols[4]) || 0;
-                      const oas = Number(cols[5]) || 0;
-                      const dur = Number(cols[6]) || 0;
-                      const cs01 = Number(cols[7]) || mv * dur * 0.0001;
-                      return {
-                        instrument_id: cols[0] || `BOND-${idx + 1}`,
-                        issuer: cols[1] || `Issuer ${idx + 1}`,
-                        rating: cols[2] || 'BBB',
-                        sector: cols[3] || 'Corporate',
-                        market_value: mv,
-                        current_oas_bps: oas,
-                        spread_duration: dur,
-                        cs01,
-                        convexity: 0,
-                        spread_var: cs01 * 25,
-                        spread_cvar: cs01 * 32,
-                        weight: 1 / Math.max(1, lines.length - 1),
-                        spread_duration_source: 'user_input',
-                        spread_convexity: 0,
-                        daily_spread_vol_bps: 4.5,
-                        historical_percentile: 50,
+                    const validation = validateCreditCsv('spread', text);
+                    if (validation.missingColumns.length > 0) {
+                      setError(`CSV missing required columns: ${validation.missingColumns.join(', ')}`);
+                      return;
+                    }
+                    if (validation.validRows.length === 0) {
+                      const firstErr = validation.errors[0];
+                      setError(
+                        firstErr
+                          ? `CSV import failed (row ${firstErr.row}, ${firstErr.column}): ${firstErr.message}`
+                          : 'CSV contained no valid rows to import.',
+                      );
+                      return;
+                    }
+                    setError(
+                      validation.errors.length > 0
+                        ? `Imported ${validation.validRows.length} rows (${validation.errors.length} invalid row value(s) skipped).`
+                        : null,
+                    );
+                    const base = positions[0];
+                    const nextPositions: SpreadPositionInput[] = validation.validRows.map((row, idx) => ({
+                      ...(base ?? {
+                        sector: 'Corporate',
                         maturity_years: 5,
+                        spread_convexity: 0,
                         currency: 'USD',
                         data_origin: 'user_input',
-                        var_method: 'parametric',
-                        cs01_share: 1 / Math.max(1, lines.length - 1),
-                      };
-                    });
-                    if (parsed.length > 0) {
-                      setAnalysis({ ...analysis, positions: parsed });
-                    }
+                      }),
+                      instrument_id: String(row.instrument_id || `BOND-${idx + 1}`),
+                      issuer: String(row.issuer || `Issuer ${idx + 1}`),
+                      rating: String(row.rating || 'BBB'),
+                      sector: String(row.sector || base?.sector || 'Corporate'),
+                      market_value: Number(row.market_value) || 0,
+                      current_oas_bps: Number(row.current_oas_bps) || 0,
+                      spread_duration_years: Number(row.spread_duration_years) || 0,
+                      data_origin: 'user_input',
+                    }));
+                    setPositions(nextPositions);
+                    void runAnalysis(nextPositions, confidence, horizonDays);
                   };
                   reader.readAsText(file);
                   e.target.value = '';

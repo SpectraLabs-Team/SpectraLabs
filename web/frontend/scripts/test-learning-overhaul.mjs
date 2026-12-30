@@ -8,7 +8,7 @@ import path from 'node:path';
 import { transpileForTest } from './transpile-for-test.mjs';
 
 const t = transpileForTest('learning-overhaul', {
-  files: ['lib/server/learningEngine.ts'],
+  files: ['lib/server/learningEngine.ts', 'lib/server/db.ts'],
 });
 after(t.cleanup);
 

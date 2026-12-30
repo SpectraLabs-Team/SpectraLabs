@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { pool as getPool } from '@/lib/server/db';
+import { pool as getPool } from './db';
 
 export type QualifyingActivityType = 'lesson_complete' | 'quiz_pass' | 'module_complete';
 

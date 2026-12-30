@@ -95,11 +95,11 @@ export function EnterpriseExecutionPanel({
           </label>
           <label className="text-ink/70">
             SenderCompID
-            <input value={senderCompId} onChange={(e) => onSenderCompIdChange(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 font-mono text-xs text-ink" />
+            <input value={senderCompId} onChange={(e) => onSenderCompIdChange(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 font-mono text-[11px] text-ink" />
           </label>
           <label className="text-ink/70">
             TargetCompID
-            <input value={targetCompId} onChange={(e) => onTargetCompIdChange(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 font-mono text-xs text-ink" />
+            <input value={targetCompId} onChange={(e) => onTargetCompIdChange(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 font-mono text-[11px] text-ink" />
           </label>
           <label className="text-ink/70">
             Quantity

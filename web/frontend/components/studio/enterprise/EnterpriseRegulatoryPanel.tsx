@@ -38,8 +38,8 @@ export function EnterpriseRegulatoryPanel({
 }: EnterpriseRegulatoryPanelProps) {
   return (
     <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5 space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 text-sm font-semibold text-ink">
             <FileSpreadsheet className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
             Market Risk VaR Backtesting &amp; Regulatory Reporting
@@ -51,7 +51,7 @@ export function EnterpriseRegulatoryPanel({
         <button
           type="button"
           onClick={onLoadDemo}
-          className="shrink-0 whitespace-nowrap rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-800 dark:text-amber-300 hover:bg-amber-500/20"
+          className="shrink-0 whitespace-nowrap rounded-lg border border-amber-300 bg-amber-100 px-3 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-200/70 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200"
         >
           Load Illustrative 252-Day Series
         </button>

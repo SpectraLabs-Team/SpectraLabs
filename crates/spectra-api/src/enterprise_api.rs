@@ -248,8 +248,14 @@ pub async fn decide_approval(
             "Separation of duties violation: requester cannot approve or reject their own request.",
         );
     }
-    if !matches!(rec.status, ApprovalStatus::PendingApproval | ApprovalStatus::Draft) {
-        return error_response(422, format!("Request {id} is already in {:?} state.", rec.status));
+    if !matches!(rec.status, ApprovalStatus::PendingApproval) {
+        return error_response(
+            422,
+            format!(
+                "Only PendingApproval requests can be approved or rejected (current state: {:?}).",
+                rec.status
+            ),
+        );
     }
 
     let now = Utc::now().to_rfc3339();

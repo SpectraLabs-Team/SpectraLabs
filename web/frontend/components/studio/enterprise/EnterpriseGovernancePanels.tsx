@@ -71,7 +71,7 @@ export function EnterpriseRiskBatchPanel({
         <button
           type="button"
           onClick={onLoadDemo}
-          className="shrink-0 whitespace-nowrap rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-800 dark:text-amber-300 hover:bg-amber-500/20"
+          className="shrink-0 whitespace-nowrap rounded-lg border border-amber-300 bg-amber-100 px-3 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-200/70 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200"
         >
           Load Illustrative Demo Book
         </button>
@@ -102,7 +102,6 @@ export function EnterpriseRiskBatchPanel({
           >
             <option value="Historical Simulation (99% 1D)">Historical Simulation (99% 1D)</option>
             <option value="Monte Carlo (99% 1D)">Monte Carlo (99% 1D)</option>
-            <option value="Historical Simulation & Monte Carlo (99% 1D)">Historical &amp; Monte Carlo (99% 1D)</option>
             <option value="Parametric VaR (99% 1D)">Parametric VaR (99% 1D)</option>
           </select>
         </label>
@@ -156,9 +155,9 @@ export function EnterpriseRiskBatchPanel({
             </div>
             {eodPositions.map((pos, idx) => (
               <div key={idx} className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 items-center">
-                <input value={pos.symbol} onChange={(e) => onUpdatePosition(idx, { symbol: e.target.value.toUpperCase() })} className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" placeholder="Symbol" />
-                <input type="number" value={pos.quantity} onChange={(e) => onUpdatePosition(idx, { quantity: Number(e.target.value) })} className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" placeholder="Quantity" />
-                <input type="number" value={pos.price} onChange={(e) => onUpdatePosition(idx, { price: Number(e.target.value) })} className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink" placeholder="Price" />
+                <input value={pos.symbol} onChange={(e) => onUpdatePosition(idx, { symbol: e.target.value.toUpperCase() })} className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20" placeholder="Symbol" />
+                <input type="number" value={pos.quantity} onChange={(e) => onUpdatePosition(idx, { quantity: Number(e.target.value) })} className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20" placeholder="Quantity" />
+                <input type="number" value={pos.price} onChange={(e) => onUpdatePosition(idx, { price: Number(e.target.value) })} className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20" placeholder="Price" />
                 <button type="button" onClick={() => onRemovePosition(idx)} aria-label="Remove position" className="rounded p-1.5 text-ink/45 hover:text-rose-700 dark:text-rose-400">
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>

@@ -105,7 +105,7 @@ export function EnterpriseRiskBatchPanel({
         <button
           type="button"
           onClick={onLoadDemo}
-          className="shrink-0 whitespace-nowrap rounded-lg border border-amber-300 bg-amber-100 px-3 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-200/70 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200"
+          className="shrink-0 whitespace-nowrap rounded-lg border border-emerald-900/20 bg-emerald-50/70 px-3 py-1.5 text-xs font-medium text-emerald-900 hover:bg-emerald-100/80 dark:border-emerald-400/30 dark:bg-emerald-950/30 dark:text-emerald-300"
         >
           Load Illustrative Demo Book
         </button>

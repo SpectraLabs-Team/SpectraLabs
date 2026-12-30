@@ -591,6 +591,15 @@ export function EnterpriseSuite() {
           className="mt-4 flex gap-1 overflow-x-auto border-t border-ink/[0.07] pt-2"
           role="tablist"
           aria-label="Enterprise functional areas"
+          onKeyDown={(e) => {
+            if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+            e.preventDefault();
+            const idx = areas.findIndex((a) => a.id === area);
+            const nextIdx = (idx + (e.key === 'ArrowRight' ? 1 : -1) + areas.length) % areas.length;
+            setArea(areas[nextIdx].id);
+            setError(null);
+            setStatusNotice(null);
+          }}
         >
           {areas.map((t) => (
             <button

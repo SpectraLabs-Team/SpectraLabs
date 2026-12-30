@@ -92,6 +92,7 @@ import {
   hhiLabel,
   ratingPillClass,
 } from './risk/InstitutionalRiskShared';
+import { SavedCreditBooksControl } from './risk/SavedCreditBooksControl';
 
 type CreditSection = 'overview' | 'stress' | 'facilities';
 type SortField = 'ead' | 'pd_12m' | 'lgd' | 'ecl_12m' | 'ecl_lifetime' | 'ul_vasicek';
@@ -727,6 +728,13 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
 
       {analysis && (
         <>
+          <SavedCreditBooksControl
+            kind="credit"
+            getPayload={() => analysis}
+            onLoadPayload={(payload) => {
+              if (payload && typeof payload === 'object') setAnalysis(payload as CreditRiskAnalysis);
+            }}
+          />
           {/* KPI Strip (4 focused cards) */}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <RiskKpiCard

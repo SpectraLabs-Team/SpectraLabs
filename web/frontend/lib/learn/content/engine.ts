@@ -219,10 +219,10 @@ export const engine: Lesson[] = [
 
   L({
     slug: 'macro-regime-hmm',
-    title: 'Macroeconomic Indicators & HMM Market Regimes',
+    title: 'Macroeconomic Indicators & Markov Regime Filtering',
     level: 'Advanced',
-    summary: 'How MathVest combines FRED macroeconomic series (credit spreads, Treasury yields) with Hidden Markov Models (HMM) to classify low- and high-volatility market regimes.',
-    keywords: ['hmm market regimes'],
+    summary: 'How MathVest combines FRED macroeconomic series (credit spreads, Treasury yields) with Markov regime filtering to classify low- and high-volatility market states.',
+    keywords: ['markov regime filtering'],
     blocks: [
       { type: 'p', text: 'Financial markets shift between calm expansion regimes and stressed high-volatility regimes. Rather than assuming stationary returns, quantitative risk systems detect latent regimes using Hidden Markov Models (HMM) and macroeconomic credit conditions.' },
       { type: 'h', text: 'Mathematical formulation' },

@@ -177,7 +177,7 @@ export function InfoTip({ metric, className, label }: { metric: MetricId; classN
             onPointerEnter={() => window.clearTimeout(closeTimer.current)}
             onPointerLeave={(e) => e.pointerType === 'mouse' && hideSoon()}
             style={{ top: pos?.top ?? -9999, left: pos?.left ?? -9999, width: `min(${WIDTH}px, calc(100vw - ${2 * MARGIN}px))`, visibility: pos ? 'visible' : 'hidden' }}
-            className="fixed z-[80] rounded-xl border border-ink/10 bg-panel p-3.5 text-left shadow-2xl"
+            className="fixed z-[80] rounded-xl border border-[#DDE5DF] bg-white p-3.5 text-left shadow-2xl dark:border-ink/15 dark:bg-zinc-900"
           >
             <p id={titleId} className="text-[13px] font-semibold text-ink">
               {def.name}
@@ -190,7 +190,7 @@ export function InfoTip({ metric, className, label }: { metric: MetricId; classN
               href={def.learnPath}
               onKeyDown={onLinkKeyDown}
               onClick={hide}
-              className="mt-2.5 inline-flex items-center gap-1 text-[12.5px] font-semibold normal-case tracking-normal text-accent hover:underline"
+              className="mt-2.5 inline-flex items-center gap-1 text-[12.5px] font-semibold normal-case tracking-normal text-emerald-800 hover:underline dark:text-emerald-400"
             >
               Learn More <ArrowRight className="h-3.5 w-3.5" aria-hidden />
             </Link>

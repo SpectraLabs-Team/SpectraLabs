@@ -934,4 +934,49 @@ mod tests {
         assert_eq!(res.summary.incomplete_count, 1);
         assert_eq!(res.incomplete_trades[0].trade_id, "OTC-BAD");
     }
+
+    #[test]
+    fn zero_collateral_book_matches_netted_current_exposure() {
+        let mut book = illustrative_counterparty_book();
+        for t in &mut book {
+            t.collateral.posted_collateral = 0.0;
+            t.collateral.independent_amount = 0.0;
+        }
+        let res = analyze_counterparty_risk(&book, &CounterpartyRiskConfig::default(), None).unwrap();
+        assert!((res.summary.total_posted_collateral - 0.0).abs() < 1e-6);
+        assert!((res.summary.total_replacement_cost - res.summary.netted_current_exposure).abs() < 1e-6);
+    }
+
+    #[test]
+    fn pure_negative_mtm_book_has_zero_rc_and_negative_ene() {
+        let mut trade = illustrative_counterparty_book().into_iter().next().unwrap();
+        trade.mtm = Some(-5_000_000.0);
+        trade.collateral.posted_collateral = 0.0;
+        let res = analyze_counterparty_risk(&[trade], &CounterpartyRiskConfig::default(), None).unwrap();
+        assert!((res.summary.total_replacement_cost - 0.0).abs() < 1e-6);
+        assert!(res.summary.aggregate_ene < 0.0);
+    }
+
+    #[test]
+    fn single_trade_netting_set_has_unit_hhi_and_zero_netting_benefit() {
+        let trade = illustrative_counterparty_book().into_iter().next().unwrap();
+        let res = analyze_counterparty_risk(&[trade], &CounterpartyRiskConfig::default(), None).unwrap();
+        assert!((res.summary.counterparty_hhi - 1.0).abs() < 1e-6);
+        assert!((res.summary.netting_benefit_pct - 0.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn boundary_mpor_zero_vs_twenty_days_is_monotonic() {
+        let mut book_0d = illustrative_counterparty_book();
+        let mut book_20d = book_0d.clone();
+        for t in &mut book_0d {
+            t.collateral.mpor_days = 0;
+        }
+        for t in &mut book_20d {
+            t.collateral.mpor_days = 20;
+        }
+        let res_0d = analyze_counterparty_risk(&book_0d, &CounterpartyRiskConfig::default(), None).unwrap();
+        let res_20d = analyze_counterparty_risk(&book_20d, &CounterpartyRiskConfig::default(), None).unwrap();
+        assert!(res_20d.summary.aggregate_peak_pfe >= res_0d.summary.aggregate_peak_pfe);
+    }
 }

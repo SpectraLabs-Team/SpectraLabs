@@ -2180,6 +2180,7 @@ const ROUTE_RULES = {
   'market/ticker GET': 'public',
   'market/landing-quotes GET': 'public',
   'macro/credit-spreads GET': 'public',
+  'macro/history/[seriesId] GET': 'public', // allowlisted FRED series history with rate limiting
   'admin/background-checks GET': 'admin',
   'admin/background-checks PATCH': 'admin',
   'auth/background-check GET': 'user',

@@ -102,7 +102,6 @@ export function EnterpriseRiskBatchPanel({
           >
             <option value="Historical Simulation (99% 1D)">Historical Simulation (99% 1D)</option>
             <option value="Monte Carlo (99% 1D)">Monte Carlo (99% 1D)</option>
-            <option value="Historical Simulation & Monte Carlo (99% 1D)">Historical &amp; Monte Carlo (99% 1D)</option>
             <option value="Parametric VaR (99% 1D)">Parametric VaR (99% 1D)</option>
           </select>
         </label>

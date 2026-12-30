@@ -83,13 +83,21 @@ export function CounterpartyStressPanel({
               const haircutAdd = analysis.summary.total_posted_collateral * (whatIfHaircutPct / 100);
               const estPfe = analysis.summary.aggregate_peak_pfe * volFactor + haircutAdd;
               const estEpe = analysis.summary.aggregate_epe * (1 + whatIfVolPct / 200) + haircutAdd * 0.5;
+              const baseCvaValues = analysis.counterparties
+                .map((cp) => cp.estimated_cva)
+                .filter((v): v is number => v !== null && Number.isFinite(v));
+              const baseCvaTotal = baseCvaValues.length > 0 ? baseCvaValues.reduce((a, b) => a + b, 0) : null;
+              const estCva =
+                baseCvaTotal !== null && analysis.summary.aggregate_epe > 0
+                  ? baseCvaTotal * (estEpe / analysis.summary.aggregate_epe)
+                  : null;
               return (
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ink/10 pt-2 text-xs sm:col-span-2">
                   <span className="text-ink/70">Live What-If Impact:</span>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono font-semibold text-amber-800 dark:text-amber-300">
-                      Est. Peak PFE: {fmtUsd(estPfe, true)} · Est. EPE: {fmtUsd(estEpe, true)} · CVA Proxy (2.5% EPE):{' '}
-                      {fmtUsd(estEpe * 0.025, true)}
+                      Est. Peak PFE: {fmtUsd(estPfe, true)} · Est. EPE: {fmtUsd(estEpe, true)} · Est. CVA (PD/LGD):{' '}
+                      {estCva !== null ? fmtUsd(estCva, true) : 'N/A'}
                     </span>
                     <button
                       type="button"

@@ -344,7 +344,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-lg border border-ink/15 bg-white px-3 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/[0.04] hover:text-ink dark:bg-zinc-900 [&::-webkit-details-marker]:hidden">
                 Actions ▾
               </summary>
-              <div className="absolute right-0 z-30 mt-1.5 flex w-44 flex-col gap-0.5 rounded-xl border border-[#DDE5DF] bg-white p-1.5 shadow-lg dark:border-ink/15 dark:bg-zinc-900">
+              <div className="absolute right-0 z-30 mt-1.5 flex w-44 flex-col gap-0.5 rounded-xl border border-ink/[0.08] bg-white p-1.5 shadow-lg dark:border-ink/15 dark:bg-zinc-900">
             <button
               type="button"
               onClick={() => {
@@ -612,7 +612,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               {analysis.summary.top_1_counterparty_share > 0.25 && (
                 <span
                   title={`Top-1 Counterparty > 25% (${fmtPct(analysis.summary.top_1_counterparty_share, 1)}) — diversify OTC trades or post CSA collateral`}
-                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 font-mono text-[11px] font-medium text-amber-900"
+                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 font-mono text-[11px] font-medium text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/60 dark:text-amber-200"
                 >
                   <AlertTriangle className="h-3 w-3" />
                   Top-1: {fmtPct(analysis.summary.top_1_counterparty_share, 1)}
@@ -621,7 +621,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               {analysis.summary.wwr_uplift_pct > 0.2 && (
                 <span
                   title={`Wrong-Way Risk (WWR) Uplift > 20% (+${fmtPct(analysis.summary.wwr_uplift_pct, 1)}) — tighten CSA haircuts`}
-                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-rose-300 bg-rose-100 px-2.5 py-0.5 font-mono text-[11px] font-medium text-rose-900"
+                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-rose-300 bg-rose-100 px-2.5 py-0.5 font-mono text-[11px] font-medium text-rose-900 dark:border-rose-700/60 dark:bg-rose-950/60 dark:text-rose-200"
                 >
                   <ShieldAlert className="h-3 w-3" />
                   WWR: +{fmtPct(analysis.summary.wwr_uplift_pct, 1)}

@@ -182,7 +182,7 @@ export function CounterpartyStressPanel({
           <div key={s.scenario.id} className="rounded-xl border border-ink/[0.08] bg-white p-4 shadow-xs dark:border-ink/15 dark:bg-zinc-900">
             <div className="flex items-start justify-between gap-2">
               <h4 className="text-xs font-semibold text-ink">{s.scenario.name}</h4>
-              <span className="rounded border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 font-mono text-[10px] text-rose-700 dark:text-rose-300">
+              <span className="shrink-0 whitespace-nowrap rounded border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 font-mono text-[10px] text-rose-700 dark:text-rose-300">
                 +{fmtPct(s.epe_pct_change, 1)} EPE
               </span>
             </div>

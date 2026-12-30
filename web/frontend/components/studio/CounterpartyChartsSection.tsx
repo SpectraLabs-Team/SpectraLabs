@@ -87,13 +87,16 @@ export function CounterpartyChartsSection({
         <div className="mt-4 h-80 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={profileChartData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(15,23,42,0.08)" />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.22)" />
               <XAxis dataKey="label" stroke="#94a3b8" fontSize={11} />
               <YAxis stroke="#94a3b8" fontSize={11} unit="M" />
               <Tooltip
                 contentStyle={WHITE_TOOLTIP_STYLE}
                 labelStyle={TOOLTIP_LABEL_STYLE}
-                formatter={(value: unknown, name: unknown) => [`$${Number(value).toFixed(2)}M`, String(name)]}
+                formatter={(value: unknown, name: unknown) => {
+                  const n = Number(value);
+                  return [`${n < 0 ? '-' : ''}$${Math.abs(n).toFixed(2)}M`, String(name)];
+                }}
               />
               <Legend wrapperStyle={{ fontSize: 11 }} />
               <Area
@@ -156,8 +159,8 @@ export function CounterpartyChartsSection({
           <div className="mt-4 h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={waterfallData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(15,23,42,0.08)" />
-                <XAxis dataKey="stage" stroke="#94a3b8" fontSize={10} interval={0} />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.22)" />
+                <XAxis dataKey="stage" stroke="#94a3b8" fontSize={10} interval={0} angle={-18} textAnchor="end" height={48} />
                 <YAxis stroke="#94a3b8" fontSize={11} unit="M" />
                 <Tooltip contentStyle={WHITE_TOOLTIP_STYLE} labelStyle={TOOLTIP_LABEL_STYLE} />
                 <Bar dataKey="valueM" name="Exposure ($M)" fill="#059669" radius={[4, 4, 0, 0]} isAnimationActive={false} />

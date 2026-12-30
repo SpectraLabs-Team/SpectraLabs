@@ -116,7 +116,7 @@ export function CounterpartyChartsSection({
         <div className="mt-4 h-80 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={profileChartData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.22)" />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.28)" />
               <XAxis dataKey="label" stroke="#94a3b8" fontSize={11} />
               <YAxis stroke="#94a3b8" fontSize={11} unit="M" />
               <Tooltip content={<CcrChartTooltip />} />
@@ -181,7 +181,7 @@ export function CounterpartyChartsSection({
           <div className="mt-4 h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={waterfallData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.22)" />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.28)" />
                 <XAxis dataKey="stage" stroke="#94a3b8" fontSize={10} interval={0} angle={-18} textAnchor="end" height={48} />
                 <YAxis stroke="#94a3b8" fontSize={11} unit="M" />
                 <Tooltip content={<CcrChartTooltip />} />

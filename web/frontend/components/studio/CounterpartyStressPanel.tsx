@@ -40,8 +40,11 @@ export function CounterpartyStressPanel({
   return (
     <div className="space-y-5">
       <div className="rounded-2xl border border-ink/[0.08] bg-white p-5 shadow-xs dark:border-ink/15 dark:bg-zinc-900">
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-sm font-semibold text-ink">Live What-If Volatility &amp; Collateral Haircut</h3>
+          <span className="rounded border border-amber-300 bg-amber-50 px-2 py-0.5 font-mono text-[10px] font-medium text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/60 dark:text-amber-200">
+            Approx. Linear Sensitivity
+          </span>
         </div>
         <p className="mt-0.5 text-[11px] text-ink/55">
           Quick client-side sensitivity preview (illustrative linear proxy). Use &ldquo;Run Custom CCR Stress&rdquo; below for full backend Monte Carlo simulation.
@@ -197,19 +200,19 @@ export function CounterpartyStressPanel({
             <p className="mt-1 text-[11px] text-ink/55">{s.scenario.description}</p>
             <div className="mt-3 grid grid-cols-2 gap-2 font-mono text-[11px]">
               <div>
-                <span className="block text-[10px] text-ink/45">Stressed RC</span>
+                <span className="block text-[10px] text-ink/55">Stressed RC</span>
                 <span className="font-semibold text-ink">{fmtUsd(s.stressed_rc, true)}</span>
               </div>
               <div>
-                <span className="block text-[10px] text-ink/45">Stressed Peak PFE</span>
+                <span className="block text-[10px] text-ink/55">Stressed Peak PFE</span>
                 <span className="font-semibold text-rose-700 dark:text-rose-300">{fmtUsd(s.stressed_peak_pfe, true)}</span>
               </div>
               <div>
-                <span className="block text-[10px] text-ink/45">Stressed EPE</span>
+                <span className="block text-[10px] text-ink/55">Stressed EPE</span>
                 <span className="font-semibold text-emerald-700 dark:text-emerald-300">{fmtUsd(s.stressed_epe, true)}</span>
               </div>
               <div>
-                <span className="block text-[10px] text-ink/45">WWR-Adj. EPE</span>
+                <span className="block text-[10px] text-ink/55">WWR-Adj. EPE</span>
                 <span className="font-semibold text-amber-700 dark:text-amber-300">{fmtUsd(s.stressed_wwr_epe, true)}</span>
               </div>
             </div>

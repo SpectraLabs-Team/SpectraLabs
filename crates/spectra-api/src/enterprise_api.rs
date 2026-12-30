@@ -300,32 +300,50 @@ pub struct ApprovalDecisionPayload {
 }
 
 /// `POST /api/v1/enterprise/approvals/{id}/submit`
-pub async fn submit_approval(
+pub(crate) async fn submit_approval(
+    axum::extract::State(st): axum::extract::State<crate::AppState>,
     axum::Extension(identity): axum::Extension<crate::auth::Identity>,
     Path(id): Path<String>,
 ) -> Response {
-    let Ok(mut all) = approval_store().write() else {
-        return error_response(500, "Approval store lock poisoned.");
+    let rec = {
+        let Ok(mut all) = approval_store().write() else {
+            return error_response(500, "Approval store lock poisoned.");
+        };
+        let guard = all.entry(workspace_key(&identity)).or_default();
+        let Some(rec) = guard.iter_mut().find(|r| r.id == id) else {
+            return error_response(404, format!("Approval request {id} not found."));
+        };
+        if rec.status != ApprovalStatus::Draft {
+            return error_response(
+                422,
+                format!(
+                    "Only Draft requests can be submitted for approval (current state: {:?}).",
+                    rec.status
+                ),
+            );
+        }
+        let now = Utc::now().to_rfc3339();
+        rec.status = ApprovalStatus::PendingApproval;
+        let chain = format!("{}|SUBMITTED|{now}", rec.attestation_sha256);
+        rec.attestation_sha256 = sha256_hex(chain.as_bytes());
+        rec.clone()
     };
-    let guard = all.entry(workspace_key(&identity)).or_default();
-    let Some(rec) = guard.iter_mut().find(|r| r.id == id) else {
-        return error_response(404, format!("Approval request {id} not found."));
-    };
-    if rec.status != ApprovalStatus::Draft {
-        return error_response(
-            422,
-            format!("Only Draft requests can be submitted for approval (current state: {:?}).", rec.status),
-        );
+    if let (Some(pool), Some(ws)) = (st.db.as_ref(), identity.workspace) {
+        let _ = spectra_db::enterprise_approvals::update_status_and_hash(
+            pool,
+            ws,
+            &rec.id,
+            "pending_approval",
+            &rec.attestation_sha256,
+        )
+        .await;
     }
-    let now = Utc::now().to_rfc3339();
-    rec.status = ApprovalStatus::PendingApproval;
-    let chain = format!("{}|SUBMITTED|{now}", rec.attestation_sha256);
-    rec.attestation_sha256 = sha256_hex(chain.as_bytes());
-    ok_json(&json!({ "request": rec.clone() }))
+    ok_json(&json!({ "request": rec }))
 }
 
 /// `POST /api/v1/enterprise/approvals/{id}/decision`
-pub async fn decide_approval(
+pub(crate) async fn decide_approval(
+    axum::extract::State(st): axum::extract::State<crate::AppState>,
     axum::Extension(identity): axum::Extension<crate::auth::Identity>,
     Path(id): Path<String>,
     body: Result<Bytes, BytesRejection>,
@@ -350,64 +368,104 @@ pub async fn decide_approval(
         _ => return error_response(422, "decision must be 'approve' or 'reject'."),
     };
 
-    let Ok(mut all) = approval_store().write() else {
-        return error_response(500, "Approval store lock poisoned.");
-    };
-    let guard = all.entry(workspace_key(&identity)).or_default();
-    let Some(rec) = guard.iter_mut().find(|r| r.id == id) else {
-        return error_response(404, format!("Approval request {id} not found."));
-    };
-    if rec.maker_email.eq_ignore_ascii_case(&checker) {
-        return error_response(
-            403,
-            "Separation of duties violation: requester cannot approve or reject their own request.",
-        );
-    }
-    if !matches!(rec.status, ApprovalStatus::PendingApproval) {
-        return error_response(
-            422,
-            format!(
-                "Only PendingApproval requests can be approved or rejected (current state: {:?}).",
-                rec.status
-            ),
-        );
-    }
+    let now_dt = Utc::now();
+    let now = now_dt.to_rfc3339();
+    let rec = {
+        let Ok(mut all) = approval_store().write() else {
+            return error_response(500, "Approval store lock poisoned.");
+        };
+        let guard = all.entry(workspace_key(&identity)).or_default();
+        let Some(rec) = guard.iter_mut().find(|r| r.id == id) else {
+            return error_response(404, format!("Approval request {id} not found."));
+        };
+        if rec.maker_email.eq_ignore_ascii_case(&checker) {
+            return error_response(
+                403,
+                "Separation of duties violation: requester cannot approve or reject their own request.",
+            );
+        }
+        if !matches!(rec.status, ApprovalStatus::PendingApproval) {
+            return error_response(
+                422,
+                format!(
+                    "Only PendingApproval requests can be approved or rejected (current state: {:?}).",
+                    rec.status
+                ),
+            );
+        }
 
-    let now = Utc::now().to_rfc3339();
-    rec.status = if approve { ApprovalStatus::Approved } else { ApprovalStatus::Rejected };
-    rec.checker_email = Some(checker.clone());
-    rec.checker_role = Some(req.checker_role);
-    rec.decision_note = if req.note.trim().is_empty() { None } else { Some(req.note.trim().to_string()) };
-    rec.decided_at = Some(now.clone());
-    let chain = format!("{}|{}|{}|{:?}|{now}", rec.attestation_sha256, rec.id, checker, rec.status);
-    rec.attestation_sha256 = sha256_hex(chain.as_bytes());
-    ok_json(&json!({ "request": rec.clone() }))
+        rec.status = if approve { ApprovalStatus::Approved } else { ApprovalStatus::Rejected };
+        rec.checker_email = Some(checker.clone());
+        rec.checker_role = Some(req.checker_role);
+        rec.decision_note = if req.note.trim().is_empty() { None } else { Some(req.note.trim().to_string()) };
+        rec.decided_at = Some(now.clone());
+        let chain = format!("{}|{}|{}|{:?}|{now}", rec.attestation_sha256, rec.id, checker, rec.status);
+        rec.attestation_sha256 = sha256_hex(chain.as_bytes());
+        rec.clone()
+    };
+    if let (Some(pool), Some(ws)) = (st.db.as_ref(), identity.workspace) {
+        let status_str = if approve { "approved" } else { "rejected" };
+        let role_str = match req.checker_role {
+            EnterpriseRole::QuantResearcher => "quant_researcher",
+            EnterpriseRole::PortfolioManager => "portfolio_manager",
+            EnterpriseRole::RiskOfficer => "risk_officer",
+            EnterpriseRole::ComplianceAuditor => "compliance_auditor",
+        };
+        let _ = spectra_db::enterprise_approvals::record_decision(
+            pool,
+            ws,
+            &rec.id,
+            status_str,
+            &checker,
+            role_str,
+            rec.decision_note.as_deref(),
+            now_dt,
+            &rec.attestation_sha256,
+        )
+        .await;
+    }
+    ok_json(&json!({ "request": rec }))
 }
 
 /// `POST /api/v1/enterprise/approvals/{id}/execute`
-pub async fn execute_approval(
+pub(crate) async fn execute_approval(
+    axum::extract::State(st): axum::extract::State<crate::AppState>,
     axum::Extension(identity): axum::Extension<crate::auth::Identity>,
     Path(id): Path<String>,
 ) -> Response {
-    let Ok(mut all) = approval_store().write() else {
-        return error_response(500, "Approval store lock poisoned.");
+    let now_dt = Utc::now();
+    let now = now_dt.to_rfc3339();
+    let rec = {
+        let Ok(mut all) = approval_store().write() else {
+            return error_response(500, "Approval store lock poisoned.");
+        };
+        let guard = all.entry(workspace_key(&identity)).or_default();
+        let Some(rec) = guard.iter_mut().find(|r| r.id == id) else {
+            return error_response(404, format!("Approval request {id} not found."));
+        };
+        if rec.status != ApprovalStatus::Approved {
+            return error_response(
+                422,
+                format!("Cannot execute {id}: status must be Approved (currently {:?}).", rec.status),
+            );
+        }
+        rec.status = ApprovalStatus::Executed;
+        rec.executed_at = Some(now.clone());
+        let chain = format!("{}|EXECUTED|{now}", rec.attestation_sha256);
+        rec.attestation_sha256 = sha256_hex(chain.as_bytes());
+        rec.clone()
     };
-    let guard = all.entry(workspace_key(&identity)).or_default();
-    let Some(rec) = guard.iter_mut().find(|r| r.id == id) else {
-        return error_response(404, format!("Approval request {id} not found."));
-    };
-    if rec.status != ApprovalStatus::Approved {
-        return error_response(
-            422,
-            format!("Cannot execute {id}: status must be Approved (currently {:?}).", rec.status),
-        );
+    if let (Some(pool), Some(ws)) = (st.db.as_ref(), identity.workspace) {
+        let _ = spectra_db::enterprise_approvals::mark_executed(
+            pool,
+            ws,
+            &rec.id,
+            now_dt,
+            &rec.attestation_sha256,
+        )
+        .await;
     }
-    let now = Utc::now().to_rfc3339();
-    rec.status = ApprovalStatus::Executed;
-    rec.executed_at = Some(now.clone());
-    let chain = format!("{}|EXECUTED|{now}", rec.attestation_sha256);
-    rec.attestation_sha256 = sha256_hex(chain.as_bytes());
-    ok_json(&json!({ "request": rec.clone() }))
+    ok_json(&json!({ "request": rec }))
 }
 
 /// `GET /api/v1/enterprise/rbac/roles`

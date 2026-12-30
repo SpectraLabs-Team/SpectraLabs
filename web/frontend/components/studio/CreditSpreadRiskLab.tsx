@@ -82,6 +82,7 @@ import {
   fmtUsd,
 } from './risk/InstitutionalRiskShared';
 import { LiveFredSpreadsStrip } from './risk/LiveFredSpreadsStrip';
+import { SavedCreditBooksControl } from './risk/SavedCreditBooksControl';
 
 type SpreadSection = 'overview' | 'stress' | 'positions';
 type SortKey = 'cs01' | 'market_value' | 'current_oas_bps' | 'spread_var';
@@ -449,6 +450,13 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
       {analysis && (
         <>
           <LiveFredSpreadsStrip />
+          <SavedCreditBooksControl
+            kind="spread"
+            getPayload={() => analysis}
+            onLoadPayload={(payload) => {
+              if (payload && typeof payload === 'object') setAnalysis(payload as CreditSpreadAnalysis);
+            }}
+          />
           {/* KPI Strip (4 focused cards) */}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="relative">

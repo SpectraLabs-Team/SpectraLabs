@@ -25,4 +25,16 @@ describe('Phase 2: Credit books Postgres persistence', () => {
     assert.ok(authTest.includes("'risk/books GET': 'user'"));
     assert.ok(authTest.includes("'risk/books POST': 'user'"));
   });
+
+  it('mounts SavedCreditBooksControl in all 3 credit labs', () => {
+    for (const [file, kind] of [
+      ['components/studio/CreditRiskLab.tsx', 'kind="credit"'],
+      ['components/studio/CounterpartyRiskLab.tsx', 'kind="counterparty"'],
+      ['components/studio/CreditSpreadRiskLab.tsx', 'kind="spread"'],
+    ]) {
+      const src = fs.readFileSync(path.join(root, file), 'utf8');
+      assert.ok(src.includes('<SavedCreditBooksControl'), `${file} must mount SavedCreditBooksControl`);
+      assert.ok(src.includes(kind), `${file} must pass ${kind}`);
+    }
+  });
 });

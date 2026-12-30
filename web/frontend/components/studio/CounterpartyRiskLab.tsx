@@ -36,6 +36,7 @@ import { cn } from '@/lib/utils';
 import { metricDefinitions, type MetricId } from '@/lib/learn/metrics';
 import { CounterpartyExposureTable } from './CounterpartyExposureTable';
 import { CounterpartyStressPanel } from './CounterpartyStressPanel';
+import { SavedCreditBooksControl } from './risk/SavedCreditBooksControl';
 import type { StudioTab } from './StudioShell';
 
 function MetricTooltip({ metric }: { metric: MetricId }) {
@@ -503,6 +504,13 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
 
       {analysis && (
         <>
+          <SavedCreditBooksControl
+            kind="counterparty"
+            getPayload={() => analysis}
+            onLoadPayload={(payload) => {
+              if (payload && typeof payload === 'object') setAnalysis(payload as CounterpartyRiskAnalysis);
+            }}
+          />
           {/* KPI Strip (4 focused cards) */}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="relative">

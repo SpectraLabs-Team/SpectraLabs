@@ -1,11 +1,13 @@
 'use client';
 
-import { Info, Landmark } from 'lucide-react';
+import { Info, Landmark, Upload } from 'lucide-react';
 import type { CustodyReconcileResult } from '@/lib/enterprise';
 
 interface EnterpriseTreasuryPanelProps {
   custodyUsingDemo: boolean;
+  hasCustomEntries: boolean;
   onLoadDemo: () => void;
+  onLoadCsv: (csvText: string) => void;
   custodyBook: string;
   onCustodyBookChange: (value: string) => void;
   custodyFeed: string;
@@ -19,7 +21,9 @@ interface EnterpriseTreasuryPanelProps {
 
 export function EnterpriseTreasuryPanel({
   custodyUsingDemo,
+  hasCustomEntries,
   onLoadDemo,
+  onLoadCsv,
   custodyBook,
   onCustodyBookChange,
   custodyFeed,
@@ -73,18 +77,49 @@ export function EnterpriseTreasuryPanel({
         </label>
       </div>
 
+      <div className="space-y-2 rounded-xl border border-ink/10 bg-canvas/40 p-3 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-medium text-ink">Manual CSV Statement Upload or Paste</span>
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-ink/15 bg-white px-2.5 py-1 text-[11px] font-medium text-ink hover:border-emerald-900/40 dark:bg-canvas dark:hover:border-emerald-400/40">
+            <Upload className="h-3 w-3" />
+            Upload CSV
+            <input
+              type="file"
+              accept=".csv,.txt"
+              className="sr-only"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                void file.text().then((txt) => onLoadCsv(txt));
+                e.target.value = '';
+              }}
+            />
+          </label>
+        </div>
+        <textarea
+          rows={3}
+          onChange={(e) => onLoadCsv(e.target.value)}
+          placeholder={'symbol_or_ccy,internal_value,custody_value\nAAPL,2500,2500\nUSD,150000,135000'}
+          aria-label="Paste CSV statement rows"
+          className="w-full rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 font-mono text-[11px] text-ink placeholder:text-ink/40 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:bg-canvas dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20"
+        />
+        <p className="text-[11px] text-ink/55">
+          Format: <code className="font-mono">symbol_or_ccy,internal_value,custody_value</code> (header row optional).
+        </p>
+      </div>
+
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
           onClick={onRunReconcile}
-          disabled={!custodyUsingDemo}
+          disabled={!custodyUsingDemo && !hasCustomEntries}
           className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 px-4 py-2 text-xs disabled:cursor-not-allowed disabled:opacity-50"
         >
           Run Read-Only Reconciliation
         </button>
-        {!custodyUsingDemo && (
+        {!custodyUsingDemo && !hasCustomEntries && (
           <span className="text-[11px] text-ink/55">
-            Load the illustrative demo statement above to run reconciliation.
+            Upload/paste CSV rows or load the illustrative demo statement above to run reconciliation.
           </span>
         )}
       </div>

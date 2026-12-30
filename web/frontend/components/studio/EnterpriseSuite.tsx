@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { EnterpriseExecutionPanel } from './enterprise/EnterpriseExecutionPanel';
 import {
   EnterpriseModelGovernancePanel,
@@ -10,23 +10,14 @@ import { EnterpriseTreasuryPanel } from './enterprise/EnterpriseTreasuryPanel';
 import { EnterpriseRegulatoryPanel } from './enterprise/EnterpriseRegulatoryPanel';
 import {
   Activity,
-  AlertTriangle,
   Building2,
-  CheckCircle2,
   ClipboardCheck,
   FileCheck2,
   FileSpreadsheet,
-  Info,
   KeyRound,
   Landmark,
   Network,
-  Play,
-  Plus,
-  Scale,
-  ShieldAlert,
   ShieldCheck,
-  Trash2,
-  XCircle,
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import {
@@ -59,7 +50,7 @@ import {
   type RbacRolesResponse,
   type SiemExportResult,
 } from '@/lib/enterprise';
-import { cn, formatCurrency } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 
 type EnterpriseArea =
   | 'security'

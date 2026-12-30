@@ -65,6 +65,18 @@ for (const rel of [
     src.includes('bg-white') && src.includes('dark:bg-panel'),
     `${rel} must use standard white/dark-panel card surfaces`,
   );
+  assert.ok(
+    src.includes('dark:bg-canvas'),
+    `${rel} must use dark:bg-canvas for inputs/sub-panels`,
+  );
 }
+
+// 5. Closeout UX & parity guards (PR 1-4)
+assert.ok(routes.includes('api/v1/enterprise/approvals/{id}/submit'), 'engineRoutes.ts missing approval submit route');
+const govPanel = read('components/studio/enterprise/EnterpriseGovernancePanels.tsx');
+assert.ok(govPanel.includes('h-9 w-full rounded-lg'), 'EnterpriseGovernancePanels Methodology select must use h-9');
+assert.ok(govPanel.includes('/api/paper/market/search'), 'EnterpriseGovernancePanels missing live ticker search');
+const treasuryPanel = read('components/studio/enterprise/EnterpriseTreasuryPanel.tsx');
+assert.ok(treasuryPanel.includes('Manual CSV Statement Upload'), 'EnterpriseTreasuryPanel missing CSV upload');
 
 console.log('test-enterprise: all assertions passed');

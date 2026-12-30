@@ -647,7 +647,7 @@ export function EnterpriseSuite() {
                 </span>
               </div>
 
-              <div className="rounded-xl border border-ink/[0.07] bg-canvas/50 p-3 text-xs space-y-1.5">
+              <div className="rounded-xl border border-ink/[0.07] bg-canvas/40 p-3 text-xs space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className="text-ink/60">Email Ownership Verification</span>
                   <span className={cn('font-mono text-[11px]', user ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-800 dark:text-amber-300')}>
@@ -754,11 +754,11 @@ export function EnterpriseSuite() {
                   <option value="compliance_auditor">Compliance Auditor</option>
                 </select>
               </label>
-              <label className="sm:col-span-2 lg:col-span-3 text-ink/75">
+              <label className="sm:col-span-2 lg:col-span-4 text-ink/75">
                 Supporting Summary / Evidence
                 <input value={reqSummary} onChange={(e) => setReqSummary(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-white dark:bg-canvas h-9 px-2.5 py-1.5 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20 text-xs text-ink" />
               </label>
-              <div className="flex flex-wrap items-end justify-end gap-2 sm:col-span-2 lg:col-span-1">
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-ink/[0.07] pt-3 sm:col-span-2 lg:col-span-4">
                 <button type="button" onClick={() => void handleCreateApproval(false)} className="shrink-0 whitespace-nowrap rounded-lg border border-ink/20 px-3 py-1.5 text-xs text-ink hover:bg-ink/5">
                   Save Draft
                 </button>
@@ -900,7 +900,7 @@ export function EnterpriseSuite() {
             )}
 
             {siemResult && (
-              <div className="rounded-xl border border-ink/10 bg-canvas/70 p-3 text-xs">
+              <div className="rounded-xl border border-ink/10 bg-canvas/40 p-3 text-xs">
                 <div className="font-semibold text-ink">CEF Export ({siemResult.event_count} events) · Head Hash: <span className="font-mono text-emerald-700 dark:text-emerald-400">{siemResult.head_chain_sha256.slice(0, 16)}…</span></div>
                 <pre className="mt-1.5 overflow-x-auto font-mono text-[10px] text-ink/70">{siemResult.cef_records.join('\n')}</pre>
               </div>

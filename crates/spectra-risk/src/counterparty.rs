@@ -697,7 +697,7 @@ fn run_ccr_kernel(
     // Touch norm_cdf so it remains linked cleanly if needed
     let _ = norm_cdf(0.0);
 
-    let z_wwr = inv_norm_cdf(0.95).unwrap_or(1.645);
+    let z_wwr = inv_norm_cdf(0.95).expect("0.95 is strictly within (0, 1)");
     let wwr_sensitivity_curve = [0.0_f64, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7]
         .iter()
         .map(|&rho| {

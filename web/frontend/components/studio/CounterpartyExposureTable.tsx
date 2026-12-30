@@ -55,7 +55,7 @@ export function CounterpartyExposureTable({
           + Add Trade
         </button>
       </div>
-      <div className="overflow-x-auto rounded-2xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-zinc-900">
+      <div className="overflow-x-auto rounded-2xl border border-ink/[0.08] bg-white shadow-xs dark:border-ink/15 dark:bg-zinc-900">
         <table className="w-full border-collapse text-left text-xs">
           <thead>
             <tr className="border-b border-ink/10 text-[11px] uppercase tracking-wider text-ink/50">

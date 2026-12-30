@@ -2179,6 +2179,7 @@ const ROUTE_RULES = {
   'auth/google/start GET': 'public',
   'market/ticker GET': 'public',
   'market/landing-quotes GET': 'public',
+  'macro/credit-spreads GET': 'public',
   'admin/background-checks GET': 'admin',
   'admin/background-checks PATCH': 'admin',
   'auth/background-check GET': 'user',

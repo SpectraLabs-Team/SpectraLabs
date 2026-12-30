@@ -53,7 +53,7 @@ import {
 } from './risk/InstitutionalRiskShared';
 import { LiveFredSpreadsStrip } from './risk/LiveFredSpreadsStrip';
 import { SavedCreditBooksControl } from './risk/SavedCreditBooksControl';
-import { CreditSpreadChartsSection } from './CreditSpreadChartsSection';
+import { CreditSpreadChartsSection, SpreadChartTooltip } from './CreditSpreadChartsSection';
 import { validateCreditCsv } from '@/lib/creditCsvValidation';
 
 type SpreadSection = 'overview' | 'stress' | 'positions';
@@ -714,14 +714,10 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                   <div className="mt-4 h-72 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={shockChartData}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.28)" />
                         <XAxis dataKey="label" stroke="#94a3b8" fontSize={10} />
                         <YAxis stroke="#94a3b8" fontSize={11} unit="M" />
-                        <Tooltip
-                          contentStyle={{ backgroundColor: '#0b0f19', borderColor: 'rgba(255,255,255,0.12)', borderRadius: 8, fontSize: 12 }}
-                          labelStyle={{ color: '#f8fafc', fontWeight: 600, marginBottom: 4 }}
-                          itemStyle={{ color: '#e2e8f0' }}
-                        />
+                        <Tooltip content={<SpreadChartTooltip />} />
                         <Legend
                           wrapperStyle={{ fontSize: 11 }}
                           formatter={(value) => <span className="text-ink/75">{value}</span>}

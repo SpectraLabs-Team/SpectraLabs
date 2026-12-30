@@ -15,10 +15,24 @@ interface MarketQuotePill {
   symbol: string;
   price: number | null;
   changePct: number | null;
+  relativeVolume?: number | null;
+  relativeVolumeType?: 'preliminary_intraday' | 'full_session' | 'unavailable';
   currency?: string | null;
+  exchange?: string | null;
   marketState?: string;
   quoteTimestamp?: string | null;
+  dataDelayClassification?: string;
   freshness?: string;
+}
+
+interface CatalystAssessmentItem {
+  eventId: string;
+  headline: string;
+  classification: 'CONFIRMED' | 'LIKELY' | 'POSSIBLE' | 'UNCONFIRMED';
+  direction: 'bullish' | 'bearish' | 'mixed' | 'neutral';
+  firstReportedAt: string | null;
+  sourceCount: number;
+  sources: Array<{ publisher: string; url: string; publishedAt: string | null }>;
 }
 
 interface MarketNewsItem {
@@ -33,7 +47,9 @@ interface MarketNewsItem {
 interface MarketDataPayload {
   isMarketQuestion?: boolean;
   catalystAssessment?: string;
+  catalystClassification?: 'CONFIRMED' | 'LIKELY' | 'POSSIBLE' | 'UNCONFIRMED';
   quotes?: MarketQuotePill[];
+  catalystAssessments?: CatalystAssessmentItem[];
   news?: MarketNewsItem[];
   limitations?: string[];
 }
@@ -519,7 +535,7 @@ export function AskSpectraWidget({
                     {msg.marketData.quotes.map((q) => (
                       <div
                         key={q.symbol}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-ink/10 bg-panel/80 px-2 py-1 text-[10px] text-ink/80"
+                        className="inline-flex flex-wrap items-center gap-1.5 rounded-lg border border-ink/10 bg-panel/80 px-2 py-1 text-[10px] text-ink/80"
                       >
                         <span className="font-semibold text-ink">{q.symbol}</span>
                         <span>{q.price !== null ? q.price.toFixed(2) : 'Unavailable'}</span>
@@ -529,31 +545,69 @@ export function AskSpectraWidget({
                             {q.changePct.toFixed(2)}%
                           </span>
                         )}
-                        {q.freshness && (
-                          <span className="rounded bg-ink/5 px-1 py-0.5 text-[9px] uppercase text-ink/60">
-                            {q.marketState || q.freshness}
+                        {q.relativeVolume != null && (
+                          <span className="rounded bg-ink/5 px-1 py-0.5 text-[9px] text-ink/65">
+                            {q.relativeVolume}x{q.relativeVolumeType === 'preliminary_intraday' ? ' prelim' : ''}
                           </span>
+                        )}
+                        {(q.dataDelayClassification || q.freshness) && (
+                          <span className="rounded bg-ink/5 px-1 py-0.5 text-[9px] uppercase text-ink/60">
+                            {q.dataDelayClassification || q.marketState || q.freshness}
+                          </span>
+                        )}
+                        {q.quoteTimestamp && (
+                          <span className="text-[9px] text-ink/45">{q.quoteTimestamp.slice(0, 16).replace('T', ' ')}Z</span>
                         )}
                       </div>
                     ))}
+                    {msg.marketData.catalystClassification && (
+                      <span className="inline-flex items-center rounded-lg border border-ink/15 bg-panel/80 px-2 py-1 font-mono text-[9.5px] font-semibold uppercase text-ink/75">
+                        Catalyst: {msg.marketData.catalystClassification}
+                      </span>
+                    )}
                   </div>
                 )}
-                {msg.marketData?.news && msg.marketData.news.length > 0 && (
+                {msg.marketData?.catalystAssessments && msg.marketData.catalystAssessments.length > 0 ? (
                   <div className="mt-1 flex max-w-[88%] flex-wrap gap-1">
-                    {msg.marketData.news.slice(0, 3).map((item) => (
-                      <a
-                        key={item.url}
-                        href={item.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded border border-ink/10 bg-panel/70 px-1.5 py-0.5 text-[10px] text-ink/70 hover:border-accent/40 hover:text-accent transition"
-                      >
-                        <ExternalLink className="h-2.5 w-2.5 shrink-0" />
-                        <span className="max-w-[160px] truncate">{item.headline || item.title || 'Source'}</span>
-                        <span className="text-[9px] text-ink/50">({item.publisher})</span>
-                      </a>
-                    ))}
+                    {msg.marketData.catalystAssessments.slice(0, 3).map((ca) => {
+                      const primarySrc = ca.sources[0];
+                      return primarySrc ? (
+                        <a
+                          key={ca.eventId}
+                          href={primarySrc.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded border border-ink/10 bg-panel/70 px-1.5 py-0.5 text-[10px] text-ink/70 hover:border-accent/40 hover:text-accent transition"
+                        >
+                          <ExternalLink className="h-2.5 w-2.5 shrink-0" />
+                          <span className="rounded bg-ink/5 px-1 text-[8.5px] font-mono uppercase">{ca.classification}</span>
+                          <span className="max-w-[140px] truncate">{ca.headline}</span>
+                          <span className="text-[9px] text-ink/50">
+                            ({primarySrc.publisher}{ca.sourceCount > 1 ? ` +${ca.sourceCount - 1}` : ''})
+                          </span>
+                        </a>
+                      ) : null;
+                    })}
                   </div>
+                ) : (
+                  msg.marketData?.news &&
+                  msg.marketData.news.length > 0 && (
+                    <div className="mt-1 flex max-w-[88%] flex-wrap gap-1">
+                      {msg.marketData.news.slice(0, 3).map((item) => (
+                        <a
+                          key={item.url}
+                          href={item.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded border border-ink/10 bg-panel/70 px-1.5 py-0.5 text-[10px] text-ink/70 hover:border-accent/40 hover:text-accent transition"
+                        >
+                          <ExternalLink className="h-2.5 w-2.5 shrink-0" />
+                          <span className="max-w-[160px] truncate">{item.headline || item.title || 'Source'}</span>
+                          <span className="text-[9px] text-ink/50">({item.publisher})</span>
+                        </a>
+                      ))}
+                    </div>
+                  )
                 )}
                 {(msg.groundingNote || (msg.marketData?.limitations && msg.marketData.limitations.length > 0)) && (
                   <div className="mt-1 max-w-[88%] rounded-lg border border-amber-500/25 bg-amber-500/10 px-2 py-1 text-[10px] text-amber-700 dark:text-amber-300">

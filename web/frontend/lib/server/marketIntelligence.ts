@@ -1,27 +1,63 @@
 /**
- * Server-side Live Market Intelligence & Catalyst Evidence Engine (Phases 2 & 3).
+ * Server-side Live Market Intelligence & Catalyst Evidence Engine.
  *
- * Strictly separates verified market quotes, timestamps, deduplicated news records,
- * peer/sector comparisons, and benchmark indices from AI-generated interpretation.
- * Never fabricates missing prices, delayed quotes, or stale headlines as current.
+ * Architectural boundaries:
+ * - Delegates all return, relative-volume, intraday-range, and benchmark-spread math
+ *   to the Quantitative Engine (`quantMarketMath.ts`).
+ * - Owns market quotes, historical 5d session series, news retrieval, token-similarity
+ *   event clustering, sector/benchmark comparisons, FRED macro retrieval, and conservative
+ *   catalyst classification (`CONFIRMED | LIKELY | POSSIBLE | UNCONFIRMED`).
+ * - Sanitizes all untrusted external news text to prevent prompt injection.
  */
+
+import {
+  computeIntradayStats,
+  computeMultiSessionReturnPct,
+  computePriceMovement,
+  computeRelativePerformancePct,
+  computeRelativeVolume,
+  type IntradayStats,
+} from './quantMarketMath';
+
+export type CatalystClassification = 'CONFIRMED' | 'LIKELY' | 'POSSIBLE' | 'UNCONFIRMED';
+
+export type NewsCategory =
+  | 'earnings_financials'
+  | 'analyst_rating'
+  | 'product_launch'
+  | 'regulatory_export'
+  | 'competitor'
+  | 'ai_infrastructure'
+  | 'partnership_contract'
+  | 'macro'
+  | 'litigation_geopolitical'
+  | 'management'
+  | 'general';
 
 export interface StructuredQuote {
   symbol: string;
   price: number | null;
+  open: number | null;
   previousClose: number | null;
   change: number | null;
   changePct: number | null;
+  fiveDayReturnPct: number | null;
   volume: number | null;
   avgVolume: number | null;
   relativeVolume: number | null;
+  relativeVolumeType: 'preliminary_intraday' | 'full_session' | 'unavailable';
+  relativeVolumeNote: string;
   dayHigh: number | null;
   dayLow: number | null;
+  intradayStats: IntradayStats;
+  exchange: string | null;
+  exchangeTimezoneName: string | null;
   currency: string | null;
   marketState: string;
   quoteTimestamp: string | null;
   retrievedAt: string;
   provider: string;
+  dataDelayClassification: 'delayed' | 'end_of_day' | 'unavailable';
   freshness: 'live' | 'delayed' | 'closed' | 'unavailable';
   status: 'ok' | 'unavailable';
   error?: string;
@@ -36,6 +72,37 @@ export interface StructuredNewsItem {
   relatedTicker: string;
   isRecent24h: boolean;
   sourceReliability: 'established_financial' | 'aggregator_or_wire' | 'unknown';
+  category: NewsCategory;
+}
+
+export interface NewsEventCluster {
+  eventId: string;
+  primaryHeadline: string;
+  category: NewsCategory;
+  firstReportedAt: string | null;
+  isNew24h: boolean;
+  sourceCount: number;
+  sources: Array<{
+    headline: string;
+    publisher: string;
+    url: string;
+    publishedAt: string | null;
+    sourceReliability: StructuredNewsItem['sourceReliability'];
+  }>;
+}
+
+export interface CatalystEventAssessment {
+  eventId: string;
+  headline: string;
+  category: NewsCategory;
+  firstReportedAt: string | null;
+  timingRelation: 'before_or_during_session' | 'after_quote_timestamp' | 'stale_over_24h' | 'timestamp_missing';
+  direction: 'bullish' | 'bearish' | 'mixed' | 'neutral';
+  classification: CatalystClassification;
+  scope: 'company_specific' | 'sector_wide' | 'broader_market' | 'uncertain';
+  evidenceReason: string;
+  sourceCount: number;
+  sources: NewsEventCluster['sources'];
 }
 
 export interface StructuredMacroSeries {
@@ -67,9 +134,16 @@ export interface CatalystEvidence {
   quotes: StructuredQuote[];
   peerQuotes: StructuredQuote[];
   benchmarkQuote: StructuredQuote | null;
+  sectorBenchmarkQuote: StructuredQuote | null;
+  relativeToBenchmarkPct: number | null;
+  relativeToSectorPct: number | null;
   news: StructuredNewsItem[];
+  eventClusters: NewsEventCluster[];
+  catalystAssessments: CatalystEventAssessment[];
   oldNewsFilteredCount: number;
   macro: StructuredMacroSnapshot | null;
+  catalystClassification: CatalystClassification;
+  conclusionStatement: string;
   catalystAssessment:
     | 'company_news_present'
     | 'sector_or_market_aligned'
@@ -81,6 +155,19 @@ export interface CatalystEvidence {
 const VALID_TICKER_RE = /^[A-Z0-9^][A-Z0-9.-]{0,14}$/;
 const FETCH_TIMEOUT_MS = 6_000;
 const DAY_MS = 24 * 60 * 60 * 1000;
+const QUOTE_TTL_MS = 30_000;
+const NEWS_TTL_MS = 120_000;
+
+const quoteCache = new Map<string, { expiresAt: number; value: StructuredQuote }>();
+const newsCache = new Map<
+  string,
+  { expiresAt: number; value: { items: StructuredNewsItem[]; filteredOldCount: number; unavailableReason?: string } }
+>();
+
+export function clearMarketIntelligenceCacheForTest(): void {
+  quoteCache.clear();
+  newsCache.clear();
+}
 
 const WELL_KNOWN_ALIASES: Record<string, string> = {
   nvidia: 'NVDA',
@@ -107,6 +194,12 @@ const STOPWORDS = new Set([
   'VWAP', 'OAS', 'PD', 'LGD', 'EAD', 'ECL', 'HHI', 'CAGR', 'ROE', 'EPS', 'PE', 'FRED',
 ]);
 
+const HEADLINE_STOPWORDS = new Set([
+  'the', 'a', 'an', 'in', 'on', 'at', 'to', 'of', 'for', 'with', 'and', 'or', 'as', 'by',
+  'is', 'are', 'was', 'were', 'be', 'its', 'their', 'after', 'amid', 'over', 'into', 'from',
+  'stock', 'shares', 'report', 'reports', 'says', 'say', 'new', 'today', 'why',
+]);
+
 const SECTOR_PEERS: Record<string, string[]> = {
   NVDA: ['AMD', 'AVGO', 'TSM'],
   AMD: ['NVDA', 'AVGO', 'INTC'],
@@ -117,13 +210,27 @@ const SECTOR_PEERS: Record<string, string[]> = {
   'ICICIBANK.NS': ['HDFCBANK.NS', 'SBIN.NS'],
 };
 
+const SECTOR_BENCHMARK: Record<string, string> = {
+  NVDA: 'SOXX',
+  AMD: 'SOXX',
+  AVGO: 'SOXX',
+  TSM: 'SOXX',
+  INTC: 'SOXX',
+  QCOM: 'SOXX',
+  AAPL: 'XLK',
+  MSFT: 'XLK',
+  'HDFCBANK.NS': '^NSEBANK',
+  'ICICIBANK.NS': '^NSEBANK',
+  'SBIN.NS': '^NSEBANK',
+};
+
 const ESTABLISHED_PUBLISHERS = new Set([
   'reuters',
   'bloomberg',
   'financial times',
   'wall street journal',
   'cnbc',
-  'barron\'s',
+  "barron's",
   'associated press',
   'marketwatch',
   'economic times',
@@ -137,12 +244,22 @@ export function sanitizeTicker(raw: string): string | null {
   return clean;
 }
 
+export function sanitizeExternalText(raw: string, maxLen = 240): string {
+  return raw
+    .replace(/[\u0000-\u001F\u007F]/g, ' ')
+    .replace(/<\/?[a-zA-Z_][a-zA-Z0-9_-]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLen);
+}
+
 export function extractMarketIntent(query: string): {
   isMarketQuery: boolean;
   isMacroQuery: boolean;
   targetSymbols: string[];
   peerSymbols: string[];
   benchmarkSymbol: string;
+  sectorBenchmarkSymbol: string | null;
 } {
   const lower = query.toLowerCase();
   const found = new Set<string>();
@@ -153,7 +270,6 @@ export function extractMarketIntent(query: string): {
     }
   }
 
-  // Match explicit uppercase ticker tokens (e.g. NVDA, RELIANCE.NS, ^GSPC)
   const tokenMatches = query.match(/\b[A-Z]{2,10}(?:\.(?:NS|BO))?\b/g) ?? [];
   for (const tok of tokenMatches) {
     if (STOPWORDS.has(tok)) continue;
@@ -193,12 +309,16 @@ export function extractMarketIntent(query: string): {
     targets.length > 0 ||
     /\b(moving today|price today|stock|market today|catalyst|news|happened to)\b/i.test(lower);
 
+  const primary = targets[0];
+  const sectorBenchmarkSymbol = primary ? SECTOR_BENCHMARK[primary] ?? null : null;
+
   return {
     isMarketQuery,
     isMacroQuery,
     targetSymbols: targets,
     peerSymbols: [...peers].slice(0, 3),
     benchmarkSymbol: isIndianTheme ? '^NSEI' : '^GSPC',
+    sectorBenchmarkSymbol,
   };
 }
 
@@ -206,19 +326,27 @@ function unavailableQuote(symbol: string, error: string): StructuredQuote {
   return {
     symbol,
     price: null,
+    open: null,
     previousClose: null,
     change: null,
     changePct: null,
+    fiveDayReturnPct: null,
     volume: null,
     avgVolume: null,
     relativeVolume: null,
+    relativeVolumeType: 'unavailable',
+    relativeVolumeNote: 'Relative volume unavailable.',
     dayHigh: null,
     dayLow: null,
+    intradayStats: computeIntradayStats({ price: null, open: null, dayHigh: null, dayLow: null }),
+    exchange: null,
+    exchangeTimezoneName: null,
     currency: null,
     marketState: 'UNKNOWN',
     quoteTimestamp: null,
     retrievedAt: new Date().toISOString(),
-    provider: 'Yahoo Finance v8 Chart',
+    provider: 'Yahoo Finance v8 Chart (delayed/public feed)',
+    dataDelayClassification: 'unavailable',
     freshness: 'unavailable',
     status: 'unavailable',
     error,
@@ -228,6 +356,11 @@ function unavailableQuote(symbol: string, error: string): StructuredQuote {
 export async function fetchStructuredQuote(rawSymbol: string): Promise<StructuredQuote> {
   const symbol = sanitizeTicker(rawSymbol);
   if (!symbol) return unavailableQuote(rawSymbol, 'Invalid ticker symbol.');
+
+  const cached = quoteCache.get(symbol);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.value;
+  }
 
   const retrievedAt = new Date().toISOString();
   const controller = new AbortController();
@@ -246,6 +379,7 @@ export async function fetchStructuredQuote(rawSymbol: string): Promise<Structure
         result?: Array<{
           meta?: {
             regularMarketPrice?: number;
+            regularMarketOpen?: number;
             chartPreviousClose?: number;
             previousClose?: number;
             regularMarketVolume?: number;
@@ -254,9 +388,17 @@ export async function fetchStructuredQuote(rawSymbol: string): Promise<Structure
             regularMarketTime?: number;
             marketState?: string;
             currency?: string;
+            exchangeName?: string;
+            fullExchangeName?: string;
             exchangeTimezoneName?: string;
           };
-          indicators?: { quote?: Array<{ volume?: Array<number | null> }> };
+          indicators?: {
+            quote?: Array<{
+              open?: Array<number | null>;
+              close?: Array<number | null>;
+              volume?: Array<number | null>;
+            }>;
+          };
         }>;
       };
     };
@@ -270,54 +412,75 @@ export async function fetchStructuredQuote(rawSymbol: string): Promise<Structure
 
     const prevRaw = Number(meta?.previousClose ?? meta?.chartPreviousClose ?? NaN);
     const previousClose = Number.isFinite(prevRaw) && prevRaw > 0 ? prevRaw : null;
-    const change = previousClose != null ? Number((price - previousClose).toFixed(4)) : null;
-    const changePct =
-      previousClose != null && change != null ? Number(((change / previousClose) * 100).toFixed(2)) : null;
+    const { change, changePct } = computePriceMovement(price, previousClose);
+
+    const opens = (result?.indicators?.quote?.[0]?.open ?? []).filter(
+      (o): o is number => typeof o === 'number' && Number.isFinite(o) && o > 0,
+    );
+    const open = Number.isFinite(Number(meta?.regularMarketOpen))
+      ? Number(meta?.regularMarketOpen)
+      : opens.length > 0
+        ? opens[opens.length - 1]
+        : null;
+
+    const closes = (result?.indicators?.quote?.[0]?.close ?? []).filter(
+      (c): c is number => typeof c === 'number' && Number.isFinite(c) && c > 0,
+    );
+    const fiveDayReturnPct = computeMultiSessionReturnPct(closes);
 
     const volRaw = Number(meta?.regularMarketVolume ?? NaN);
     const volume = Number.isFinite(volRaw) && volRaw >= 0 ? volRaw : null;
     const histVols = (result?.indicators?.quote?.[0]?.volume ?? []).filter(
       (v): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0,
     );
-    const avgVolume = histVols.length
-      ? Math.round(histVols.reduce((a, b) => a + b, 0) / histVols.length)
-      : null;
-    const relativeVolume =
-      volume != null && avgVolume && avgVolume > 0 ? Number((volume / avgVolume).toFixed(2)) : null;
+    const marketState = String(meta?.marketState || 'UNKNOWN').toUpperCase();
+    const relVol = computeRelativeVolume(volume, histVols, marketState);
 
     const dayHigh = Number.isFinite(Number(meta?.regularMarketDayHigh)) ? Number(meta?.regularMarketDayHigh) : null;
     const dayLow = Number.isFinite(Number(meta?.regularMarketDayLow)) ? Number(meta?.regularMarketDayLow) : null;
+    const intradayStats = computeIntradayStats({ price, open, dayHigh, dayLow });
+
     const quoteTs =
       typeof meta?.regularMarketTime === 'number' && meta.regularMarketTime > 0
         ? new Date(meta.regularMarketTime * 1000).toISOString()
         : null;
-    const marketState = String(meta?.marketState || 'UNKNOWN').toUpperCase();
-    const freshness: StructuredQuote['freshness'] =
-      marketState === 'REGULAR'
-        ? 'delayed' // Yahoo v8 public chart feed is treated conservatively as delayed/exchange-lagged
-        : marketState === 'CLOSED' || marketState === 'PRE' || marketState === 'POST'
-          ? 'closed'
-          : 'delayed';
 
-    return {
+    const isClosedSession = marketState === 'CLOSED' || marketState === 'PRE' || marketState === 'POST';
+    const freshness: StructuredQuote['freshness'] = isClosedSession ? 'closed' : 'delayed';
+    const dataDelayClassification: StructuredQuote['dataDelayClassification'] = isClosedSession
+      ? 'end_of_day'
+      : 'delayed';
+
+    const quote: StructuredQuote = {
       symbol,
       price,
+      open,
       previousClose,
       change,
       changePct,
+      fiveDayReturnPct,
       volume,
-      avgVolume,
-      relativeVolume,
+      avgVolume: relVol.avgVolume,
+      relativeVolume: relVol.relativeVolume,
+      relativeVolumeType: relVol.relativeVolumeType,
+      relativeVolumeNote: relVol.note,
       dayHigh,
       dayLow,
+      intradayStats,
+      exchange: meta?.fullExchangeName ?? meta?.exchangeName ?? null,
+      exchangeTimezoneName: meta?.exchangeTimezoneName ?? null,
       currency: meta?.currency ?? null,
       marketState,
       quoteTimestamp: quoteTs,
       retrievedAt,
       provider: 'Yahoo Finance v8 Chart (delayed/public feed)',
+      dataDelayClassification,
       freshness,
       status: 'ok',
     };
+
+    quoteCache.set(symbol, { expiresAt: Date.now() + QUOTE_TTL_MS, value: quote });
+    return quote;
   } catch {
     return unavailableQuote(symbol, 'Market data provider unreachable or timed out.');
   } finally {
@@ -333,6 +496,87 @@ export function normalizeHeadlineKey(title: string): string {
     .trim();
 }
 
+export function classifyNewsCategory(headline: string): NewsCategory {
+  const h = headline.toLowerCase();
+  if (/\b(earnings|revenue|eps|guidance|quarter|q[1-4]|profit|margin)\b/.test(h)) return 'earnings_financials';
+  if (/\b(upgrade|downgrade|price target|outperform|overweight|analyst|rating)\b/.test(h)) return 'analyst_rating';
+  if (/\b(launch|unveil|product|blackwell|rubin|chip|gpu|release)\b/.test(h)) return 'product_launch';
+  if (/\b(export|tariff|regulation|regulatory|ban|sanction|sec|doj|antitrust|bill|congress)\b/.test(h))
+    return 'regulatory_export';
+  if (/\b(competitor|rival|custom silicon|in-house|market share|amd|broadcom|intel)\b/.test(h))
+    return 'competitor';
+  if (/\b(ai infrastructure|data center|capex|hyperscaler|cloud spend)\b/.test(h)) return 'ai_infrastructure';
+  if (/\b(partner|partnership|contract|deal|agreement|oracle|aws|azure)\b/.test(h))
+    return 'partnership_contract';
+  if (/\b(fed|inflation|cpi|yield|interest rate|gdp|payroll|macro)\b/.test(h)) return 'macro';
+  if (/\b(lawsuit|litigation|china|taiwan|geopolitic|war)\b/.test(h)) return 'litigation_geopolitical';
+  if (/\b(ceo|cfo|executive|resign|appoint)\b/.test(h)) return 'management';
+  return 'general';
+}
+
+function headlineTokens(headline: string): Set<string> {
+  return new Set(
+    normalizeHeadlineKey(headline)
+      .split(' ')
+      .filter((w) => w.length > 2 && !HEADLINE_STOPWORDS.has(w)),
+  );
+}
+
+function jaccardSimilarity(a: Set<string>, b: Set<string>): number {
+  if (a.size === 0 || b.size === 0) return 0;
+  let inter = 0;
+  for (const w of a) {
+    if (b.has(w)) inter += 1;
+  }
+  const union = a.size + b.size - inter;
+  return union > 0 ? inter / union : 0;
+}
+
+export function clusterNewsEvents(items: StructuredNewsItem[]): NewsEventCluster[] {
+  const clusters: Array<{ tokens: Set<string>; items: StructuredNewsItem[] }> = [];
+
+  for (const item of items) {
+    const toks = headlineTokens(item.headline);
+    let matchedCluster: (typeof clusters)[number] | null = null;
+    for (const c of clusters) {
+      if (jaccardSimilarity(toks, c.tokens) >= 0.42) {
+        matchedCluster = c;
+        break;
+      }
+    }
+    if (matchedCluster) {
+      matchedCluster.items.push(item);
+      for (const t of toks) matchedCluster.tokens.add(t);
+    } else {
+      clusters.push({ tokens: new Set(toks), items: [item] });
+    }
+  }
+
+  return clusters.map((c, idx) => {
+    const sorted = [...c.items].sort((a, b) => {
+      const ta = a.publishedAt ? Date.parse(a.publishedAt) : Number.MAX_SAFE_INTEGER;
+      const tb = b.publishedAt ? Date.parse(b.publishedAt) : Number.MAX_SAFE_INTEGER;
+      return ta - tb;
+    });
+    const first = sorted[0];
+    return {
+      eventId: `evt-${idx + 1}`,
+      primaryHeadline: first.headline,
+      category: first.category,
+      firstReportedAt: first.publishedAt,
+      isNew24h: c.items.some((x) => x.isRecent24h),
+      sourceCount: c.items.length,
+      sources: c.items.map((x) => ({
+        headline: x.headline,
+        publisher: x.publisher,
+        url: x.url,
+        publishedAt: x.publishedAt,
+        sourceReliability: x.sourceReliability,
+      })),
+    };
+  });
+}
+
 export async function fetchStructuredNews(
   rawSymbol: string,
   nowMs = Date.now(),
@@ -340,21 +584,26 @@ export async function fetchStructuredNews(
   const symbol = sanitizeTicker(rawSymbol);
   if (!symbol) return { items: [], filteredOldCount: 0, unavailableReason: 'Invalid ticker.' };
 
+  const cached = newsCache.get(symbol);
+  if (cached && cached.expiresAt > nowMs) {
+    return cached.value;
+  }
+
   const retrievedAt = new Date(nowMs).toISOString();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 
   try {
-    const url = `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(symbol)}&newsCount=8&quotesCount=0`;
+    const url = `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(symbol)}&newsCount=12&quotesCount=0`;
     const res = await fetch(url, {
       headers: { 'User-Agent': 'MathVest/1.0 (+https://mathvest.in)' },
       signal: controller.signal,
     });
     if (!res.ok) {
-      return { items: [], filteredOldCount: 0, unavailableReason: `News upstream HTTP ${res.status}.` };
+      return { items: [], filteredOldCount: 0, unavailableReason: `News upstream returned HTTP ${res.status}.` };
     }
 
-    const json = (await res.json()) as {
+    const data = (await res.json()) as {
       news?: Array<{
         title?: string;
         publisher?: string;
@@ -367,8 +616,8 @@ export async function fetchStructuredNews(
     const items: StructuredNewsItem[] = [];
     let filteredOldCount = 0;
 
-    for (const raw of json.news ?? []) {
-      const headline = raw.title?.trim() ?? '';
+    for (const raw of data.news ?? []) {
+      const headline = sanitizeExternalText(raw.title ?? '');
       const link = raw.link?.trim() ?? '';
       if (!headline || !/^https?:\/\//i.test(link)) continue;
 
@@ -384,7 +633,7 @@ export async function fetchStructuredNews(
         filteredOldCount++;
       }
 
-      const publisher = (raw.publisher || 'Unknown publisher').trim();
+      const publisher = sanitizeExternalText(raw.publisher || 'Unknown publisher', 80) || 'Unknown publisher';
       const reliability: StructuredNewsItem['sourceReliability'] = ESTABLISHED_PUBLISHERS.has(
         publisher.toLowerCase(),
       )
@@ -402,15 +651,130 @@ export async function fetchStructuredNews(
         relatedTicker: symbol,
         isRecent24h,
         sourceReliability: reliability,
+        category: classifyNewsCategory(headline),
       });
     }
 
-    return { items, filteredOldCount };
+    const result = { items, filteredOldCount };
+    newsCache.set(symbol, { expiresAt: nowMs + NEWS_TTL_MS, value: result });
+    return result;
   } catch {
     return { items: [], filteredOldCount: 0, unavailableReason: 'News provider unreachable or timed out.' };
   } finally {
     clearTimeout(timer);
   }
+}
+
+function inferDirection(headline: string): 'bullish' | 'bearish' | 'mixed' | 'neutral' {
+  const h = headline.toLowerCase();
+  const pos = /\b(beat|surge|jump|upgrade|expand|partner|record|approval|win|raises)\b/.test(h);
+  const neg = /\b(ban|restrict|probe|downgrade|miss|drop|fall|lawsuit|rival|custom chip|bill)\b/.test(h);
+  if (pos && neg) return 'mixed';
+  if (pos) return 'bullish';
+  if (neg) return 'bearish';
+  return 'neutral';
+}
+
+export function classifyCatalystEvents(params: {
+  clusters: NewsEventCluster[];
+  primaryQuote: StructuredQuote | null;
+  relativeToBenchmarkPct: number | null;
+  relativeToSectorPct: number | null;
+}): {
+  assessments: CatalystEventAssessment[];
+  overallClassification: CatalystClassification;
+  conclusionStatement: string;
+} {
+  const { clusters, primaryQuote, relativeToBenchmarkPct, relativeToSectorPct } = params;
+  if (!primaryQuote || primaryQuote.status !== 'ok') {
+    return {
+      assessments: [],
+      overallClassification: 'UNCONFIRMED',
+      conclusionStatement: 'No confirmed catalyst has been identified from the available data.',
+    };
+  }
+
+  const quoteMs = primaryQuote.quoteTimestamp ? Date.parse(primaryQuote.quoteTimestamp) : null;
+  const absMove = Math.abs(primaryQuote.changePct ?? 0);
+  const relVol = primaryQuote.relativeVolume ?? 0;
+  const hasStrongPriceVolume = absMove >= 2.0 && relVol >= 1.2;
+  const isIdiosyncraticMove =
+    Math.abs(relativeToSectorPct ?? 0) >= 1.0 || Math.abs(relativeToBenchmarkPct ?? 0) >= 1.5;
+
+  const rankWeight: Record<CatalystClassification, number> = {
+    CONFIRMED: 4,
+    LIKELY: 3,
+    POSSIBLE: 2,
+    UNCONFIRMED: 1,
+  };
+
+  const assessments: CatalystEventAssessment[] = clusters.map((c) => {
+    const pubMs = c.firstReportedAt ? Date.parse(c.firstReportedAt) : null;
+    let timingRelation: CatalystEventAssessment['timingRelation'] = 'timestamp_missing';
+    if (!c.isNew24h && pubMs != null) {
+      timingRelation = 'stale_over_24h';
+    } else if (pubMs != null && quoteMs != null) {
+      timingRelation = pubMs > quoteMs ? 'after_quote_timestamp' : 'before_or_during_session';
+    }
+
+    const direction = inferDirection(c.primaryHeadline);
+    const scope: CatalystEventAssessment['scope'] =
+      c.category === 'macro'
+        ? 'broader_market'
+        : c.category === 'competitor' || c.category === 'ai_infrastructure'
+          ? 'sector_wide'
+          : isIdiosyncraticMove
+            ? 'company_specific'
+            : 'uncertain';
+
+    let classification: CatalystClassification = 'UNCONFIRMED';
+    let evidenceReason = 'Insufficient timestamped price/volume corroboration.';
+
+    if (timingRelation === 'after_quote_timestamp') {
+      classification = 'UNCONFIRMED';
+      evidenceReason = 'Published after the latest quote timestamp, so it cannot explain the prior price move.';
+    } else if (timingRelation === 'stale_over_24h') {
+      classification = 'UNCONFIRMED';
+      evidenceReason = 'Article is older than 24 hours and is not a current-session catalyst.';
+    } else if (timingRelation === 'before_or_during_session') {
+      const establishedCount = c.sources.filter((s) => s.sourceReliability === 'established_financial').length;
+      if (hasStrongPriceVolume && isIdiosyncraticMove && establishedCount >= 1 && c.category !== 'competitor') {
+        classification = 'LIKELY';
+        evidenceReason = `Reported before/during session with ${c.sourceCount} source(s), elevated volume (${primaryQuote.relativeVolume}x), and idiosyncratic price divergence.`;
+      } else {
+        classification = 'POSSIBLE';
+        evidenceReason =
+          absMove < 2.0
+            ? `Modest price move (${primaryQuote.changePct}%) and ${primaryQuote.relativeVolumeType === 'preliminary_intraday' ? 'preliminary ' : ''}relative volume (${primaryQuote.relativeVolume ?? 'N/A'}x) do not confirm causation.`
+            : 'Relevant recent news exists, but corroborating idiosyncratic volume/timing evidence is limited.';
+      }
+    }
+
+    return {
+      eventId: c.eventId,
+      headline: c.primaryHeadline,
+      category: c.category,
+      firstReportedAt: c.firstReportedAt,
+      timingRelation,
+      direction,
+      classification,
+      scope,
+      evidenceReason,
+      sourceCount: c.sourceCount,
+      sources: c.sources,
+    };
+  });
+
+  assessments.sort((a, b) => rankWeight[b.classification] - rankWeight[a.classification]);
+  const overallClassification = assessments[0]?.classification ?? 'UNCONFIRMED';
+  const conclusionStatement =
+    overallClassification === 'UNCONFIRMED'
+      ? 'No confirmed catalyst has been identified from the available data.'
+      : overallClassification === 'POSSIBLE'
+        ? 'No confirmed catalyst has been established; the developments above are possible factors consistent with sector or headline flow.'
+        : 'Multiple timestamped indicators support the primary catalyst classification, though correlation does not prove sole causation.';
+
+  return { assessments, overallClassification, conclusionStatement };
 }
 
 const FRED_SERIES_DEFS: Array<{
@@ -541,9 +905,16 @@ export async function buildCatalystEvidence(query: string): Promise<CatalystEvid
       quotes: [],
       peerQuotes: [],
       benchmarkQuote: null,
+      sectorBenchmarkQuote: null,
+      relativeToBenchmarkPct: null,
+      relativeToSectorPct: null,
       news: [],
+      eventClusters: [],
+      catalystAssessments: [],
       oldNewsFilteredCount: 0,
       macro: null,
+      catalystClassification: 'UNCONFIRMED',
+      conclusionStatement: 'No confirmed catalyst has been identified from the available data.',
       catalystAssessment: 'no_identifiable_catalyst',
       limitations: [],
     };
@@ -558,31 +929,60 @@ export async function buildCatalystEvidence(query: string): Promise<CatalystEvid
       quotes: [],
       peerQuotes: [],
       benchmarkQuote: null,
+      sectorBenchmarkQuote: null,
+      relativeToBenchmarkPct: null,
+      relativeToSectorPct: null,
       news: [],
+      eventClusters: [],
+      catalystAssessments: [],
       oldNewsFilteredCount: 0,
       macro,
+      catalystClassification: 'UNCONFIRMED',
+      conclusionStatement: 'Macroeconomic query answered using FRED series.',
       catalystAssessment: 'no_identifiable_catalyst',
       limitations: macro.limitation ? [macro.limitation] : [],
     };
   }
 
   const primarySym = intent.targetSymbols[0];
-  const [quotes, peerQuotes, benchmarkQuote, newsRes, macro] = await Promise.all([
+  const [quotes, peerQuotes, benchmarkQuote, sectorBenchmarkQuote, newsRes, macro] = await Promise.all([
     Promise.all(intent.targetSymbols.map((s) => fetchStructuredQuote(s))),
     Promise.all(intent.peerSymbols.map((s) => fetchStructuredQuote(s))),
     fetchStructuredQuote(intent.benchmarkSymbol),
+    intent.sectorBenchmarkSymbol ? fetchStructuredQuote(intent.sectorBenchmarkSymbol) : Promise.resolve(null),
     fetchStructuredNews(primarySym),
     intent.isMacroQuery ? fetchStructuredMacro() : Promise.resolve(null),
   ]);
+
+  const primaryQuote = quotes[0] ?? null;
+  const relativeToBenchmarkPct = computeRelativePerformancePct(
+    primaryQuote?.changePct ?? null,
+    benchmarkQuote?.changePct ?? null,
+  );
+  const relativeToSectorPct = computeRelativePerformancePct(
+    primaryQuote?.changePct ?? null,
+    sectorBenchmarkQuote?.changePct ?? null,
+  );
+
+  const eventClusters = clusterNewsEvents(newsRes.items);
+  const { assessments, overallClassification, conclusionStatement } = classifyCatalystEvents({
+    clusters: eventClusters,
+    primaryQuote,
+    relativeToBenchmarkPct,
+    relativeToSectorPct,
+  });
 
   const limitations: string[] = [];
   for (const q of quotes) {
     if (q.status === 'unavailable') {
       limitations.push(`Quote unavailable for ${q.symbol}: ${q.error || 'provider error'}`);
-    } else if (q.freshness === 'delayed') {
+    } else if (q.dataDelayClassification === 'delayed') {
       limitations.push(`Quote for ${q.symbol} is from a public delayed feed (not exchange real-time).`);
-    } else if (q.freshness === 'closed') {
-      limitations.push(`Market for ${q.symbol} is currently ${q.marketState}.`);
+    } else if (q.dataDelayClassification === 'end_of_day') {
+      limitations.push(`Market for ${q.symbol} is currently ${q.marketState}; quote reflects last session close.`);
+    }
+    if (q.relativeVolumeType === 'preliminary_intraday') {
+      limitations.push(q.relativeVolumeNote);
     }
   }
   if (newsRes.unavailableReason) {
@@ -618,9 +1018,16 @@ export async function buildCatalystEvidence(query: string): Promise<CatalystEvid
     quotes,
     peerQuotes,
     benchmarkQuote,
+    sectorBenchmarkQuote,
+    relativeToBenchmarkPct,
+    relativeToSectorPct,
     news: newsRes.items.slice(0, 6),
+    eventClusters: eventClusters.slice(0, 6),
+    catalystAssessments: assessments.slice(0, 6),
     oldNewsFilteredCount: newsRes.filteredOldCount,
     macro,
+    catalystClassification: overallClassification,
+    conclusionStatement,
     catalystAssessment,
     limitations,
   };

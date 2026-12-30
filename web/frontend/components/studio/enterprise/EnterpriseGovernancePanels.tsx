@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   FileCheck2,
   Info,
+  Loader2,
   Play,
   Plus,
   Search,
@@ -60,19 +61,30 @@ export function EnterpriseRiskBatchPanel({
 }: EnterpriseRiskBatchPanelProps) {
   const [tickerQuery, setTickerQuery] = useState('');
   const [tickerResults, setTickerResults] = useState<{ symbol: string; name?: string; exchange?: string }[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [searchDone, setSearchDone] = useState(false);
+  const [activeIdx, setActiveIdx] = useState(-1);
 
   useEffect(() => {
     const q = tickerQuery.trim();
     if (!q) return;
     let cancelled = false;
     const timer = window.setTimeout(async () => {
+      setSearching(true);
+      setSearchDone(false);
       try {
         const res = await fetch(`/api/paper/market/search?q=${encodeURIComponent(q)}`);
         if (!res.ok || cancelled) return;
         const data = (await res.json()) as { results?: { symbol: string; name?: string; exchange?: string }[] };
-        if (!cancelled) setTickerResults((data.results ?? []).slice(0, 8));
+        if (!cancelled) {
+          setTickerResults((data.results ?? []).slice(0, 8));
+          setActiveIdx(-1);
+          setSearchDone(true);
+        }
       } catch {
-        // ignore search errors
+        if (!cancelled) setSearchDone(true);
+      } finally {
+        if (!cancelled) setSearching(false);
       }
     }, 200);
     return () => {
@@ -170,18 +182,50 @@ export function EnterpriseRiskBatchPanel({
         </div>
         <div className="relative">
           <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-ink/40" />
+          {searching && (
+            <Loader2 className="pointer-events-none absolute right-2.5 top-2.5 h-4 w-4 animate-spin text-emerald-700 dark:text-emerald-400" aria-label="Searching" />
+          )}
           <input
             type="text"
             value={tickerQuery}
             onChange={(e) => {
               const val = e.target.value;
               setTickerQuery(val);
-              if (!val.trim()) setTickerResults([]);
+              if (!val.trim()) {
+                setTickerResults([]);
+                setSearchDone(false);
+                setActiveIdx(-1);
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                setTickerResults([]);
+                setSearchDone(false);
+                setActiveIdx(-1);
+              } else if (e.key === 'ArrowDown' && tickerResults.length > 0) {
+                e.preventDefault();
+                setActiveIdx((i) => (i + 1) % tickerResults.length);
+              } else if (e.key === 'ArrowUp' && tickerResults.length > 0) {
+                e.preventDefault();
+                setActiveIdx((i) => (i <= 0 ? tickerResults.length - 1 : i - 1));
+              } else if (e.key === 'Enter' && activeIdx >= 0 && tickerResults[activeIdx]) {
+                e.preventDefault();
+                selectSymbol(tickerResults[activeIdx].symbol.toUpperCase());
+                setTickerQuery('');
+                setTickerResults([]);
+                setSearchDone(false);
+                setActiveIdx(-1);
+              }
             }}
             placeholder="Search company or ticker to add (e.g. AAPL, Microsoft, TCS)..."
             aria-label="Search company or ticker to add"
-            className="h-9 w-full rounded-lg border border-ink/15 bg-white pl-8 pr-3 text-xs text-ink placeholder:text-ink/40 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:bg-canvas dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20"
+            className="h-9 w-full rounded-lg border border-ink/15 bg-white pl-8 pr-8 text-xs text-ink placeholder:text-ink/40 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:bg-canvas dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20"
           />
+          {!searching && searchDone && tickerQuery.trim() && tickerResults.length === 0 && (
+            <div className="absolute z-20 mt-1 w-full rounded-lg border border-ink/15 bg-white px-3 py-2 text-xs text-ink/55 shadow-lg dark:bg-panel">
+              No matching tickers found for &ldquo;{tickerQuery.trim()}&rdquo;.
+            </div>
+          )}
           {tickerResults.length > 0 && (
             <ul
               role="listbox"

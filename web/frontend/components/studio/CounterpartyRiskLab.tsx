@@ -302,7 +302,18 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
             <select
               aria-label="Margin Period of Risk"
               value={mporDays}
-              onChange={(e) => setMporDays(Number(e.target.value) as 5 | 10 | 20)}
+              onChange={(e) => {
+                const nextMpor = Number(e.target.value) as 5 | 10 | 20;
+                setMporDays(nextMpor);
+                const updated = trades.map((t) => ({
+                  ...t,
+                  collateral: { ...t.collateral, mpor_days: nextMpor },
+                }));
+                setTrades(updated);
+                if (updated.length > 0) {
+                  void runAnalysis(updated, pfeConf, horizonYears);
+                }
+              }}
               className="rounded-lg border border-ink/15 bg-white dark:bg-zinc-900 px-2.5 py-1.5 font-mono text-xs text-ink"
             >
               <option value={5}>5D MPOR</option>
@@ -649,6 +660,42 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               {executiveView ? 'Exit Executive View' : 'Executive View'}
             </button>
           </div>
+
+          {/* Executive View: compact 1-screen summary */}
+          {executiveView && (
+            <div className="rounded-2xl border border-ink/[0.08] bg-white p-5 shadow-xs dark:border-ink/15 dark:bg-zinc-900">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/10 pb-3">
+                <div>
+                  <span className="rounded-md bg-emerald-900 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-white dark:bg-emerald-700">
+                    Executive Summary
+                  </span>
+                  <h3 className="mt-1 text-sm font-semibold text-ink">
+                    Top Counterparty Exposures ({mporDays}D MPOR · {(analysis.summary.pfe_confidence * 100).toFixed(1)}% PFE)
+                  </h3>
+                </div>
+                <span className="font-mono text-xs text-ink/60">
+                  {analysis.summary.counterparty_count} counterparties · {analysis.summary.netting_set_count} netting sets
+                </span>
+              </div>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {analysis.counterparties.slice(0, 4).map((cp) => (
+                  <div
+                    key={cp.counterparty_id}
+                    className="flex items-center justify-between rounded-xl border border-ink/[0.08] bg-zinc-50/70 px-3.5 py-2.5 text-xs dark:border-ink/15 dark:bg-zinc-800/40"
+                  >
+                    <div>
+                      <div className="font-medium text-ink">{cp.counterparty_name}</div>
+                      <div className="text-[11px] text-ink/55">{cp.rating} · {cp.sector}</div>
+                    </div>
+                    <div className="text-right font-mono tabular-nums">
+                      <div className="font-semibold text-rose-700 dark:text-rose-300">{fmtUsd(cp.peak_pfe, true)}</div>
+                      <div className="text-[10px] text-ink/55">EPE {fmtUsd(cp.epe, true)}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Section 1 & 2: Exposure Profile, Waterfall & Concentration */}
           {section === 'profile' && (

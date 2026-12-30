@@ -189,4 +189,37 @@ async fn enterprise_status_and_stateful_maker_checker_dual_control() {
         call(&app, "POST", &format!("/api/v1/enterprise/approvals/{req_id}/execute"), "").await;
     assert_eq!(st, 200);
     assert_eq!(executed["request"]["status"], "executed");
+
+    // 6. Draft request cannot skip straight to Approved/Rejected (422)
+    let draft_req = json!({
+        "category": "strategy_promotion",
+        "title": "Draft Strategy Promotion",
+        "resource_id": "STRAT-99",
+        "summary": "Still preparing evidence.",
+        "maker_email": "alice@mathvest.dev",
+        "maker_role": "quant_researcher",
+        "submit_immediately": false
+    });
+    let (st, draft) = call(&app, "POST", "/api/v1/enterprise/approvals", &draft_req.to_string()).await;
+    assert_eq!(st, 200);
+    let draft_id = draft["request"]["id"].as_str().unwrap().to_string();
+    assert_eq!(draft["request"]["status"], "draft");
+
+    let (st, _) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/enterprise/approvals/{draft_id}/decision"),
+        &peer_approve.to_string(),
+    )
+    .await;
+    assert_eq!(st, 422);
+
+    // Submitting moves Draft -> PendingApproval, and submitting again returns 422
+    let (st, submitted) =
+        call(&app, "POST", &format!("/api/v1/enterprise/approvals/{draft_id}/submit"), "").await;
+    assert_eq!(st, 200);
+    assert_eq!(submitted["request"]["status"], "pending_approval");
+
+    let (st, _) = call(&app, "POST", &format!("/api/v1/enterprise/approvals/{draft_id}/submit"), "").await;
+    assert_eq!(st, 422);
 }

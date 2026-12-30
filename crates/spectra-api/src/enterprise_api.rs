@@ -209,6 +209,31 @@ pub struct ApprovalDecisionPayload {
     pub note: String,
 }
 
+/// `POST /api/v1/enterprise/approvals/{id}/submit`
+pub async fn submit_approval(
+    axum::Extension(identity): axum::Extension<crate::auth::Identity>,
+    Path(id): Path<String>,
+) -> Response {
+    let Ok(mut all) = approval_store().write() else {
+        return error_response(500, "Approval store lock poisoned.");
+    };
+    let guard = all.entry(workspace_key(&identity)).or_default();
+    let Some(rec) = guard.iter_mut().find(|r| r.id == id) else {
+        return error_response(404, format!("Approval request {id} not found."));
+    };
+    if rec.status != ApprovalStatus::Draft {
+        return error_response(
+            422,
+            format!("Only Draft requests can be submitted for approval (current state: {:?}).", rec.status),
+        );
+    }
+    let now = Utc::now().to_rfc3339();
+    rec.status = ApprovalStatus::PendingApproval;
+    let chain = format!("{}|SUBMITTED|{now}", rec.attestation_sha256);
+    rec.attestation_sha256 = sha256_hex(chain.as_bytes());
+    ok_json(&json!({ "request": rec.clone() }))
+}
+
 /// `POST /api/v1/enterprise/approvals/{id}/decision`
 pub async fn decide_approval(
     axum::Extension(identity): axum::Extension<crate::auth::Identity>,

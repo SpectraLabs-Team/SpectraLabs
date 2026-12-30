@@ -201,6 +201,12 @@ export async function decideEnterpriseApproval(
   });
 }
 
+export async function submitEnterpriseApproval(id: string): Promise<{ request: ApprovalRequestRecord }> {
+  return request<{ request: ApprovalRequestRecord }>(`/api/v1/enterprise/approvals/${id}/submit`, {
+    method: 'POST',
+  });
+}
+
 export async function executeEnterpriseApproval(id: string): Promise<{ request: ApprovalRequestRecord }> {
   return request<{ request: ApprovalRequestRecord }>(`/api/v1/enterprise/approvals/${id}/execute`, {
     method: 'POST',

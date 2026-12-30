@@ -203,6 +203,7 @@ export const ENGINE_ROUTES: Record<string, EngineRoute> = {
     methodRoles: { GET: 'viewer', POST: 'editor' },
     timeoutMs: 15_000,
   },
+  'api/v1/enterprise/approvals/{id}/submit': { method: 'POST', minRole: 'editor', timeoutMs: 15_000 },
   'api/v1/enterprise/approvals/{id}/decision': { method: 'POST', minRole: 'editor', timeoutMs: 15_000 },
   'api/v1/enterprise/approvals/{id}/execute': { method: 'POST', minRole: 'editor', timeoutMs: 15_000 },
   'api/v1/enterprise/approvals/check': { method: 'POST', minRole: 'editor', timeoutMs: 15_000 },
@@ -419,7 +420,7 @@ export function routePolicyKey(path: string): string {
   const version = /^api\/v1\/datasets\/versions\/[0-9a-f-]{36}(\/runs|\/bars|\/derive|\/export)?$/i.exec(path);
   if (version) return `api/v1/datasets/versions/{id}${version[1] ?? ''}`;
   if (/^api\/v1\/datasets\/[0-9a-f-]{36}$/i.test(path)) return 'api/v1/datasets/{id}';
-  const entApproval = /^api\/v1\/enterprise\/approvals\/REQ-\d+(\/decision|\/execute)$/i.exec(path);
+  const entApproval = /^api\/v1\/enterprise\/approvals\/REQ-\d+(\/submit|\/decision|\/execute)$/i.exec(path);
   if (entApproval) return `api/v1/enterprise/approvals/{id}${entApproval[1]}`;
   return path;
 }

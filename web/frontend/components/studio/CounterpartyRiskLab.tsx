@@ -192,7 +192,13 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
   }, [horizonYears, pfeConf, runAnalysis]);
 
   useEffect(() => {
-    void loadSample();
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void loadSample();
+    });
+    return () => {
+      active = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

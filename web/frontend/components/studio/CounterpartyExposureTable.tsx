@@ -66,7 +66,7 @@ export function CounterpartyExposureTable({
                 <button
                   type="button"
                   onClick={() => onSortChange('replacement_cost')}
-                  className="inline-flex items-center gap-1 hover:text-ink"
+                  className="inline-flex items-center gap-1 rounded hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/50"
                 >
                   Net RC <ArrowDownUp className="h-3 w-3" />
                 </button>
@@ -75,7 +75,7 @@ export function CounterpartyExposureTable({
                 <button
                   type="button"
                   onClick={() => onSortChange('epe')}
-                  className="inline-flex items-center gap-1 hover:text-ink"
+                  className="inline-flex items-center gap-1 rounded hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/50"
                 >
                   EPE <ArrowDownUp className="h-3 w-3" />
                 </button>
@@ -84,7 +84,7 @@ export function CounterpartyExposureTable({
                 <button
                   type="button"
                   onClick={() => onSortChange('peak_pfe')}
-                  className="inline-flex items-center gap-1 hover:text-ink"
+                  className="inline-flex items-center gap-1 rounded hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/50"
                 >
                   Peak PFE <ArrowDownUp className="h-3 w-3" />
                 </button>

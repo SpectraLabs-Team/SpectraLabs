@@ -95,7 +95,16 @@ export function EnterpriseRiskBatchPanel({
         </label>
         <label className="text-ink/75">
           Methodology
-          <input value={eodMethodology} onChange={(e) => onEodMethodologyChange(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 text-xs text-ink" />
+          <select
+            value={eodMethodology}
+            onChange={(e) => onEodMethodologyChange(e.target.value)}
+            className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 text-xs text-ink"
+          >
+            <option value="Historical Simulation (99% 1D)">Historical Simulation (99% 1D)</option>
+            <option value="Monte Carlo (99% 1D)">Monte Carlo (99% 1D)</option>
+            <option value="Historical Simulation & Monte Carlo (99% 1D)">Historical &amp; Monte Carlo (99% 1D)</option>
+            <option value="Parametric VaR (99% 1D)">Parametric VaR (99% 1D)</option>
+          </select>
         </label>
         <label className="text-ink/75">
           Daily VaR Limit (USD)
@@ -104,15 +113,34 @@ export function EnterpriseRiskBatchPanel({
       </div>
 
       <div className="space-y-2">
-        <div className="flex items-center justify-between text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="font-medium text-ink">Positions ({eodPositions.length.toLocaleString()})</span>
-          <button
-            type="button"
-            onClick={onAddPosition}
-            className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-lg border border-ink/15 px-2.5 py-1 text-[11px] text-ink hover:border-emerald-900/40 dark:hover:border-emerald-400/40"
-          >
-            <Plus className="h-3 w-3" /> Add Position
-          </button>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {['AAPL', 'NVDA', 'MSFT', 'SPY', 'RELIANCE.NS', 'TCS.NS'].map((sym) => (
+              <button
+                key={sym}
+                type="button"
+                onClick={() => {
+                  const emptyIdx = eodPositions.findIndex((p) => !p.symbol.trim());
+                  if (emptyIdx >= 0) {
+                    onUpdatePosition(emptyIdx, { symbol: sym });
+                  } else {
+                    onAddPosition();
+                  }
+                }}
+                className="shrink-0 whitespace-nowrap rounded border border-ink/15 bg-surface px-2 py-0.5 font-mono text-[10.5px] text-ink/75 transition hover:border-emerald-900/40 hover:text-ink dark:hover:border-emerald-400/40"
+              >
+                + {sym}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={onAddPosition}
+              className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-lg border border-ink/15 px-2.5 py-1 text-[11px] text-ink hover:border-emerald-900/40 dark:hover:border-emerald-400/40"
+            >
+              <Plus className="h-3 w-3" /> Add Position
+            </button>
+          </div>
         </div>
         {eodPositions.length === 0 ? (
           <div className="rounded-xl border border-dashed border-ink/15 p-5 text-center text-xs text-ink/55">

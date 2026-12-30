@@ -24,6 +24,7 @@ import type { MetricId } from '@/lib/learn/metrics';
 import { CounterpartyExposureTable } from './CounterpartyExposureTable';
 import { CounterpartyStressPanel } from './CounterpartyStressPanel';
 import { CounterpartyChartsSection } from './CounterpartyChartsSection';
+import { CounterpartyAddTradeModal } from './CounterpartyAddTradeModal';
 import { SavedCreditBooksControl } from './risk/SavedCreditBooksControl';
 import { validateCreditCsv } from '@/lib/creditCsvValidation';
 import { InfoTip } from '@/components/ui/MetricInfo';
@@ -88,6 +89,7 @@ const CCR_GLOSSARY = [
 
 export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioTab) => void }) {
   const [section, setSection] = useState<CcrSection>('profile');
+  const [showAddTradeModal, setShowAddTradeModal] = useState(false);
   const [executiveView, setExecutiveView] = useState(false);
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [whatIfVolPct, setWhatIfVolPct] = useState(0);
@@ -321,6 +323,25 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               <option value="tail">Severe Tail 10Y (99.5% PFE)</option>
               <option value="short">Short-Dated 2Y (95% PFE)</option>
             </select>
+            <button
+              type="button"
+              onClick={() => {
+                if (!analysis) return;
+                const summary = [
+                  `Counterparty Credit Risk Summary (${analysis.summary.netting_set_count} netting sets)`,
+                  `Net RC: ${fmtUsd(analysis.summary.total_replacement_cost, true)} | Peak PFE (${(analysis.summary.pfe_confidence * 100).toFixed(1)}%): ${fmtUsd(analysis.summary.aggregate_peak_pfe, true)}`,
+                  `Aggregate EPE: ${fmtUsd(analysis.summary.aggregate_epe, true)} | WWR-Adjusted: ${fmtUsd(analysis.summary.wwr_adjusted_epe, true)} (+${fmtPct(analysis.summary.wwr_uplift_pct, 1)})`,
+                  `Netting Benefit: ${fmtPct(analysis.summary.netting_benefit_pct, 1)} | Counterparty HHI: ${analysis.summary.counterparty_hhi.toFixed(3)}`,
+                ];
+                void navigator.clipboard?.writeText(summary.join('\n'));
+                setCopiedSummary(true);
+                setTimeout(() => setCopiedSummary(false), 1800);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/[0.04] hover:text-ink dark:bg-zinc-900"
+            >
+              {copiedSummary ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+              {copiedSummary ? 'Copied' : 'Copy Summary'}
+            </button>
             <details className="relative">
               <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-lg border border-ink/15 bg-white px-3 py-1.5 text-xs font-medium text-ink/80 transition hover:bg-ink/[0.04] hover:text-ink dark:bg-zinc-900 [&::-webkit-details-marker]:hidden">
                 Actions ▾
@@ -754,21 +775,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               onToggleExpand={setExpandedCp}
               trades={trades}
               analysis={analysis}
-              onAddTrade={() => {
-                if (trades.length === 0) return;
-                const nextTrades = [
-                  ...trades,
-                  {
-                    ...trades[0],
-                    trade_id: `TRD-${trades.length + 1}`,
-                    counterparty_id: `CP-${trades.length + 1}`,
-                    counterparty_name: `New Counterparty ${trades.length + 1}`,
-                    netting_set_id: `NS-${trades.length + 1}`,
-                  },
-                ];
-                setTrades(nextTrades);
-                void runAnalysis(nextTrades, pfeConf, horizonYears);
-              }}
+              onAddTrade={() => setShowAddTradeModal(true)}
               onUpdateAnalysis={setAnalysis}
               onUpdateTrades={(nextTrades) => {
                 setTrades(nextTrades);
@@ -809,6 +816,17 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
           )}
         </>
       )}
+      <CounterpartyAddTradeModal
+        open={showAddTradeModal}
+        onClose={() => setShowAddTradeModal(false)}
+        nextIndex={trades.length + 1}
+        defaultMporDays={mporDays}
+        onSubmit={(trade) => {
+          const nextTrades = [...trades, trade];
+          setTrades(nextTrades);
+          void runAnalysis(nextTrades, pfeConf, horizonYears);
+        }}
+      />
     </div>
   );
 }

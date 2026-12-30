@@ -440,6 +440,7 @@ export function EnterpriseSuite() {
   const handleCustodyReconcile = async () => {
     setError(null);
     if (internalLedger.length === 0 || custodyStatement.length === 0) {
+      setCustodyRes(null);
       setError('Provide both internal ledger entries and custodian statement entries (or load the illustrative demo statement).');
       return;
     }
@@ -571,7 +572,7 @@ export function EnterpriseSuite() {
               type="button"
               role="tab"
               aria-selected={area === t.id}
-              onClick={() => setArea(t.id)}
+              onClick={() => { setArea(t.id); setError(null); setStatusNotice(null); }}
               className={cn(
                 'shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-xs font-medium transition',
                 area === t.id
@@ -657,7 +658,7 @@ export function EnterpriseSuite() {
                   {Object.entries(entStatus.integrations).map(([key, info]) => (
                     <div key={key} className="flex items-start justify-between gap-3 rounded-xl border border-ink/[0.07] bg-canvas/40 px-3 py-2.5 text-xs">
                       <div>
-                        <div className="font-medium text-ink">{{ fix_gateway: 'FIX Gateway', kms: 'KMS', siem: 'SIEM', sso: 'SSO' }[key] ?? key.replace(/_/g, ' ')}</div>
+                        <div className="font-medium text-ink">{{ custody_feed: 'Custody Feed', database: 'Database', fix_gateway: 'FIX Gateway', kms: 'KMS', siem: 'SIEM', sso: 'SSO' }[key] ?? key.replace(/_/g, ' ')}</div>
                         <div className="text-[11px] text-ink/55">{info.detail}</div>
                       </div>
                       <StatusPill status={info.status} label={info.status.replace('_', ' ')} />

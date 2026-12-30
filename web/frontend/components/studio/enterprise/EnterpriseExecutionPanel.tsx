@@ -68,7 +68,7 @@ export function EnterpriseExecutionPanel({
   const [copiedFix, setCopiedFix] = useState(false);
 
   return (
-    <div className="grid gap-5 lg:grid-cols-3">
+    <div className="grid items-start gap-5 lg:grid-cols-3">
       <div className="flex flex-col rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-sm font-semibold text-ink">

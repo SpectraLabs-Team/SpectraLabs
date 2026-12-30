@@ -81,5 +81,13 @@ assert.ok(govPanel.includes('ArrowDown'), 'EnterpriseGovernancePanels missing se
 const treasuryPanel = read('components/studio/enterprise/EnterpriseTreasuryPanel.tsx');
 assert.ok(treasuryPanel.includes('Manual CSV Statement Upload'), 'EnterpriseTreasuryPanel missing CSV upload');
 assert.ok(shell.includes('hidden sm:inline-flex'), 'StudioShell missing responsive HelpMenu wrapper for 390px');
+assert.ok(suite.includes('items-start'), 'EnterpriseSuite missing items-start on card grids');
+assert.ok(execPanel.includes('items-start'), 'EnterpriseExecutionPanel missing items-start on 3-col grid');
+assert.ok(
+  suite.includes("useState('Historical Simulation (99% 1D)')"),
+  'EnterpriseSuite default eodMethodology must match <option> value',
+);
+assert.equal(suite.includes('formatCurrency'), false, 'EnterpriseSuite should not import unused formatCurrency');
+assert.equal(suite.includes('useRef'), false, 'EnterpriseSuite should not import unused useRef');
 
 console.log('test-enterprise: all assertions passed');

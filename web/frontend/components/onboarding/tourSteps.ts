@@ -243,6 +243,10 @@ export const MAIN_TOUR: TourStep[] = [
 
 /** Per-tab interactive spotlight tours, offered from both the tab's guide bar ("Tour this tab") and the Help menu. */
 export const PAGE_TOURS: Partial<Record<StudioTab, TourStep[]>> = {
+  enterprise: [
+    { id: 'ent-header', title: 'Enterprise Suite Overview', body: 'Monitor honest integration readiness (SSO, FIX gateway, custody) and switch across 6 institutional control areas.', targets: ['enterprise-header', 'studio-main'], side: 'bottom' },
+    { id: 'ent-tabs', title: 'Operational Sub-Tabs', body: 'Navigate between Security & Access, Portfolio & Risk, Model Governance, Trading & Execution, Treasury & Reconciliation, and Regulatory Reporting.', targets: ['enterprise-tabs', 'studio-main'], side: 'bottom' },
+  ],
   intelligence: [
     { id: 'intel-pulse', title: 'Live Market Pulse', body: 'Browse deduplicated US, Indian (NSE/BSE), and Global Macro headlines with sentiment filtering and live search.', targets: ['studio-main'], side: 'top' },
     { id: 'intel-deep', title: 'Company Deep-Dive & Filings', body: 'Search any company or ticker to inspect live snapshots, price/volume event windows, and on-demand US SEC EDGAR filings.', targets: ['studio-main'], side: 'top' },

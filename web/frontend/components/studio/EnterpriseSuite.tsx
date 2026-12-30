@@ -820,7 +820,7 @@ export function EnterpriseSuite() {
                             {meta.label}
                           </span>
                         </div>
-                        <span className="font-mono text-[10.5px] text-ink/45">{new Date(req.created_at).toLocaleString()}</span>
+                        <span className="font-mono tabular-nums text-[10.5px] text-ink/45">{new Date(req.created_at).toLocaleString()}</span>
                       </div>
                       <p className="mt-1.5 text-ink/70">{req.summary}</p>
                       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink/55">

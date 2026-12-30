@@ -25,6 +25,7 @@ import { CounterpartyExposureTable } from './CounterpartyExposureTable';
 import { CounterpartyStressPanel } from './CounterpartyStressPanel';
 import { CounterpartyChartsSection } from './CounterpartyChartsSection';
 import { SavedCreditBooksControl } from './risk/SavedCreditBooksControl';
+import { validateCreditCsv } from '@/lib/creditCsvValidation';
 import type { StudioTab } from './StudioShell';
 
 function MetricTooltip({ metric }: { metric: MetricId }) {
@@ -401,43 +402,60 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 className="hidden"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
-                  if (!file || !analysis) return;
+                  if (!file) return;
                   const reader = new FileReader();
                   reader.onload = () => {
                     const text = String(reader.result ?? '');
-                    const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-                    if (lines.length < 2) return;
-                    const parsed = lines.slice(1).map((line, idx) => {
-                      const cols = line.split(',').map((c) => c.replace(/^"|"$/g, '').trim());
-                      return {
-                        counterparty_id: cols[0] || `CP-${idx + 1}`,
-                        counterparty_name: cols[1] || `Counterparty ${idx + 1}`,
-                        rating: cols[2] || 'BBB',
-                        sector: cols[3] || 'Corporate',
-                        replacement_cost: Number(cols[4]) || 0,
-                        peak_pfe: Number(cols[5]) || 0,
-                        epe: Number(cols[6]) || 0,
-                        wwr_adjusted_epe: Number(cols[7]) || 0,
-                        epe_share: 1 / Math.max(1, lines.length - 1),
-                        wwr_uplift_pct: 0.1,
-                        netting_benefit_pct: 0.25,
-                        posted_collateral: 0,
-                        estimated_cva: null,
-                        trade_count: 1,
-                        netting_set_count: 1,
-                        total_notional: Number(cols[5]) || 0,
-                        gross_mtm: Number(cols[4]) || 0,
-                        net_mtm: Number(cols[4]) || 0,
-                        effective_epe: Number(cols[6]) || 0,
-                        ene: 0,
-                        cva_source: 'unavailable',
-                        current_exposure_gross: Number(cols[4]) || 0,
-                        current_exposure_netted: Number(cols[4]) || 0,
-                      };
-                    });
-                    if (parsed.length > 0) {
-                      setAnalysis({ ...analysis, counterparties: parsed });
+                    const validation = validateCreditCsv('counterparty', text);
+                    if (validation.missingColumns.length > 0) {
+                      setError(`CSV missing required columns: ${validation.missingColumns.join(', ')}`);
+                      return;
                     }
+                    if (validation.validRows.length === 0) {
+                      const firstErr = validation.errors[0];
+                      setError(
+                        firstErr
+                          ? `CSV import failed (row ${firstErr.row}, ${firstErr.column}): ${firstErr.message}`
+                          : 'CSV contained no valid rows to import.',
+                      );
+                      return;
+                    }
+                    setError(
+                      validation.errors.length > 0
+                        ? `Imported ${validation.validRows.length} rows (${validation.errors.length} invalid row value(s) skipped).`
+                        : null,
+                    );
+                    const base = trades[0];
+                    const nextTrades: CounterpartyTradeInput[] = validation.validRows.map((row, idx) => ({
+                      ...(base ?? {
+                        sector: 'Corporate',
+                        instrument_type: 'interest_rate_swap' as const,
+                        annualized_volatility: 0.15,
+                        maturity_years: horizonYears,
+                        counterparty_pd_12m: 0.015,
+                        counterparty_lgd: 0.45,
+                        wrong_way_correlation: 0.1,
+                        collateral: {
+                          netting_enabled: true,
+                          posted_collateral: 0,
+                          csa_threshold: 1_000_000,
+                          mta: 250_000,
+                          independent_amount: 0,
+                          mpor_days: mporDays,
+                        },
+                        data_origin: 'csv_upload',
+                      }),
+                      trade_id: `CSV-${idx + 1}`,
+                      counterparty_id: String(row.counterparty_id || `CP-${idx + 1}`),
+                      counterparty_name: String(row.counterparty_name || `Counterparty ${idx + 1}`),
+                      rating: String(row.rating || 'BBB'),
+                      sector: String(row.sector || 'Corporate'),
+                      netting_set_id: `NS-CSV-${idx + 1}`,
+                      notional: Number(row.peak_pfe) || Number(row.replacement_cost) || 1_000_000,
+                      mtm: Number(row.replacement_cost) || 0,
+                    }));
+                    setTrades(nextTrades);
+                    void runAnalysis(nextTrades, pfeConf, horizonYears);
                   };
                   reader.readAsText(file);
                   e.target.value = '';

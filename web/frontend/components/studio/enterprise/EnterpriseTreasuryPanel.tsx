@@ -1,6 +1,6 @@
 'use client';
 
-import { Info, Landmark, Upload } from 'lucide-react';
+import { Download, Info, Landmark, Upload } from 'lucide-react';
 import type { CustodyReconcileResult } from '@/lib/enterprise';
 
 interface EnterpriseTreasuryPanelProps {
@@ -141,6 +141,21 @@ export function EnterpriseTreasuryPanel({
             <span className="shrink-0 whitespace-nowrap rounded-full border border-ink/15 px-2.5 py-0.5 font-mono text-[10px] text-ink/65">
               Read-Only Custody Mode
             </span>
+            <button
+              type="button"
+              onClick={() => {
+                const blob = new Blob([JSON.stringify(custodyRes, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'custody-reconciliation.json';
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+              className="inline-flex shrink-0 items-center gap-1 rounded-md border border-ink/15 bg-white px-2 py-1 text-[11px] font-medium text-ink hover:border-emerald-900/40 dark:bg-canvas dark:hover:border-emerald-400/40"
+            >
+              <Download className="h-3 w-3" /> Export JSON
+            </button>
           </div>
           {custodyRes.rows.map((r) => {
             const rowKey = `${r.account}:${r.symbol_or_ccy}`;

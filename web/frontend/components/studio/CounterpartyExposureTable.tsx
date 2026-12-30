@@ -108,7 +108,7 @@ export function CounterpartyExposureTable({
                         <div>
                           <div className="font-medium text-ink">{cp.counterparty_name}</div>
                           <div className="text-[10px] text-ink/50">
-                            {cp.counterparty_id} · {cp.sector} · {cp.trade_count} trades / {cp.netting_set_count} NS
+                            {cp.counterparty_id} · {cp.sector} · {cp.trade_count} {cp.trade_count === 1 ? 'trade' : 'trades'} / {cp.netting_set_count} NS
                           </div>
                         </div>
                       </div>

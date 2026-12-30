@@ -95,10 +95,10 @@ const APPROVAL_STATUS_META: Record<
 function StatusPill({ status, label }: { status: 'configured' | 'not_configured' | 'export_only' | 'staging_only' | 'manual_import'; label: string }) {
   const style =
     status === 'configured'
-      ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300'
+      ? 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300'
       : status === 'staging_only' || status === 'export_only' || status === 'manual_import'
-        ? 'border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300'
-        : 'border-ink/20 bg-ink/[0.04] text-ink/60';
+        ? 'border-amber-300 bg-amber-100 text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200'
+        : 'border-neutral-300 bg-neutral-100 text-neutral-700 dark:border-ink/20 dark:bg-ink/[0.06] dark:text-ink/70';
   return (
     <span className={cn('inline-flex shrink-0 whitespace-nowrap items-center rounded-full border px-2.5 py-0.5 font-mono text-[10.5px]', style)}>
       {label}

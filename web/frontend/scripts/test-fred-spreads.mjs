@@ -25,4 +25,9 @@ describe('Phase 1: Live FRED macro credit spreads', () => {
     assert.ok(strip.includes('dark:bg-zinc-900'));
     assert.ok(strip.includes('2s10s'));
   });
+
+  it('is mounted inside CreditSpreadRiskLab', () => {
+    const lab = fs.readFileSync(path.join(root, 'components/studio/CreditSpreadRiskLab.tsx'), 'utf8');
+    assert.ok(lab.includes('<LiveFredSpreadsStrip />'), 'CreditSpreadRiskLab must render LiveFredSpreadsStrip');
+  });
 });

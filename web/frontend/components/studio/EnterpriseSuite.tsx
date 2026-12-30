@@ -117,6 +117,8 @@ export function EnterpriseSuite() {
   const [entStatus, setEntStatus] = useState<EnterpriseStatusResponse | null>(null);
   const [rbac, setRbac] = useState<RbacRolesResponse | null>(null);
   const [approvals, setApprovals] = useState<ApprovalRequestRecord[]>([]);
+  const [approvalsPage, setApprovalsPage] = useState(1);
+  const [approvalsPageSize, setApprovalsPageSize] = useState<10 | 20>(10);
 
   // Area 1: Security & Maker-Checker
   const [reqTitle, setReqTitle] = useState('Promote Momentum V4 Strategy to Execution');
@@ -769,16 +771,19 @@ export function EnterpriseSuite() {
                 No approval requests yet. Create a Draft or submit a request above to start a dual-control workflow.
               </div>
             ) : (
+              <>
               <div className="space-y-2.5">
-                {approvals.map((req) => {
+                {approvals
+                  .slice((approvalsPage - 1) * approvalsPageSize, approvalsPage * approvalsPageSize)
+                  .map((req) => {
                   const meta = APPROVAL_STATUS_META[req.status];
                   return (
-                    <div key={req.id} className="rounded-xl border border-ink/[0.08] bg-canvas/50 p-4 text-xs">
+                    <div key={req.id} className="rounded-xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-canvas/50 p-4 text-xs shadow-xs">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-400">{req.id}</span>
                           <span className="font-semibold text-ink">{req.title}</span>
-                          <span className={cn('rounded-full border px-2 py-0.5 font-mono text-[10px]', meta.badge)}>
+                          <span className={cn('shrink-0 whitespace-nowrap rounded-full border px-2 py-0.5 font-mono text-[10px]', meta.badge)}>
                             {meta.label}
                           </span>
                         </div>
@@ -795,10 +800,10 @@ export function EnterpriseSuite() {
                         <div className="flex items-center gap-2">
                           {req.status === 'pending_approval' && (
                             <>
-                              <button type="button" onClick={() => void handleDecideApproval(req.id, 'approve')} className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/20">
+                              <button type="button" onClick={() => void handleDecideApproval(req.id, 'approve')} className="shrink-0 whitespace-nowrap rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/20">
                                 Approve
                               </button>
-                              <button type="button" onClick={() => void handleDecideApproval(req.id, 'reject')} className="rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 py-1 text-[11px] font-medium text-rose-800 dark:text-rose-300 hover:bg-rose-500/20">
+                              <button type="button" onClick={() => void handleDecideApproval(req.id, 'reject')} className="shrink-0 whitespace-nowrap rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 py-1 text-[11px] font-medium text-rose-800 dark:text-rose-300 hover:bg-rose-500/20">
                                 Reject
                               </button>
                             </>
@@ -814,6 +819,51 @@ export function EnterpriseSuite() {
                   );
                 })}
               </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ink/10 pt-3 text-xs text-ink/60">
+                <span>
+                  {`Showing ${(approvalsPage - 1) * approvalsPageSize + 1}–${Math.min(approvalsPage * approvalsPageSize, approvals.length)} of ${approvals.length.toLocaleString()}`}
+                </span>
+                <div className="flex items-center gap-2">
+                  <div className="inline-flex overflow-hidden rounded-lg border border-ink/15">
+                    {([10, 20] as const).map((size) => (
+                      <button
+                        key={size}
+                        type="button"
+                        onClick={() => {
+                          setApprovalsPageSize(size);
+                          setApprovalsPage(1);
+                        }}
+                        className={cn(
+                          'px-2 py-1 text-[11px] font-medium transition',
+                          approvalsPageSize === size
+                            ? 'bg-emerald-900 text-white dark:bg-emerald-700'
+                            : 'bg-white text-ink/70 hover:bg-ink/5 dark:bg-panel',
+                        )}
+                      >
+                        {size}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={approvalsPage <= 1}
+                    onClick={() => setApprovalsPage((p) => Math.max(1, p - 1))}
+                    className="shrink-0 whitespace-nowrap rounded-lg border border-ink/15 bg-white px-2.5 py-1 text-[11px] font-medium text-ink/70 hover:bg-ink/5 disabled:opacity-40 dark:bg-panel"
+                  >
+                    Prev
+                  </button>
+                  <button
+                    type="button"
+                    disabled={approvalsPage * approvalsPageSize >= approvals.length}
+                    onClick={() => setApprovalsPage((p) => p + 1)}
+                    className="shrink-0 whitespace-nowrap rounded-lg border border-ink/15 bg-white px-2.5 py-1 text-[11px] font-medium text-ink/70 hover:bg-ink/5 disabled:opacity-40 dark:bg-panel"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+              </>
             )}
 
             {siemResult && (

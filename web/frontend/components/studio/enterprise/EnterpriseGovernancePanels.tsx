@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import {
   Activity,
   CheckCircle2,
@@ -7,6 +8,7 @@ import {
   Info,
   Play,
   Plus,
+  Search,
   Trash2,
   XCircle,
 } from 'lucide-react';
@@ -56,6 +58,38 @@ export function EnterpriseRiskBatchPanel({
   onRunBatch,
   eodResult,
 }: EnterpriseRiskBatchPanelProps) {
+  const [tickerQuery, setTickerQuery] = useState('');
+  const [tickerResults, setTickerResults] = useState<{ symbol: string; name?: string; exchange?: string }[]>([]);
+
+  useEffect(() => {
+    const q = tickerQuery.trim();
+    if (!q) return;
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/paper/market/search?q=${encodeURIComponent(q)}`);
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as { results?: { symbol: string; name?: string; exchange?: string }[] };
+        if (!cancelled) setTickerResults((data.results ?? []).slice(0, 8));
+      } catch {
+        // ignore search errors
+      }
+    }, 200);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [tickerQuery]);
+
+  const selectSymbol = (sym: string) => {
+    const emptyIdx = eodPositions.findIndex((p) => !p.symbol.trim());
+    if (emptyIdx >= 0) {
+      onUpdatePosition(emptyIdx, { symbol: sym });
+    } else {
+      onAddPosition(sym);
+    }
+  };
+
   return (
     <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -119,14 +153,7 @@ export function EnterpriseRiskBatchPanel({
               <button
                 key={sym}
                 type="button"
-                onClick={() => {
-                  const emptyIdx = eodPositions.findIndex((p) => !p.symbol.trim());
-                  if (emptyIdx >= 0) {
-                    onUpdatePosition(emptyIdx, { symbol: sym });
-                  } else {
-                    onAddPosition(sym);
-                  }
-                }}
+                onClick={() => selectSymbol(sym)}
                 className="shrink-0 whitespace-nowrap rounded border border-ink/15 bg-surface px-2 py-0.5 font-mono text-[10.5px] text-ink/75 transition hover:border-emerald-900/40 hover:text-ink dark:hover:border-emerald-400/40"
               >
                 + {sym}
@@ -140,6 +167,52 @@ export function EnterpriseRiskBatchPanel({
               <Plus className="h-3 w-3" /> Add Position
             </button>
           </div>
+        </div>
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-ink/40" />
+          <input
+            type="text"
+            value={tickerQuery}
+            onChange={(e) => {
+              const val = e.target.value;
+              setTickerQuery(val);
+              if (!val.trim()) setTickerResults([]);
+            }}
+            placeholder="Search company or ticker to add (e.g. AAPL, Microsoft, TCS)..."
+            aria-label="Search company or ticker to add"
+            className="h-9 w-full rounded-lg border border-ink/15 bg-white pl-8 pr-3 text-xs text-ink placeholder:text-ink/40 focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 dark:bg-canvas dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20"
+          />
+          {tickerResults.length > 0 && (
+            <ul
+              role="listbox"
+              aria-label="Ticker search results"
+              className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-lg border border-ink/15 bg-white py-1 shadow-lg dark:bg-panel"
+            >
+              {tickerResults.map((item) => (
+                <li key={`${item.symbol}-${item.exchange ?? ''}`}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      selectSymbol(item.symbol.toUpperCase());
+                      setTickerQuery('');
+                      setTickerResults([]);
+                    }}
+                    className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-xs hover:bg-emerald-900/5 dark:hover:bg-emerald-400/10"
+                  >
+                    <span className="min-w-0 truncate">
+                      <span className="font-mono font-semibold text-ink">{item.symbol}</span>
+                      {item.name && <span className="ml-2 text-ink/60">{item.name}</span>}
+                    </span>
+                    {item.exchange && (
+                      <span className="shrink-0 rounded border border-ink/10 px-1.5 py-0.5 font-mono text-[10px] text-ink/50">
+                        {item.exchange}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
         {eodPositions.length === 0 ? (
           <div className="rounded-xl border border-dashed border-ink/15 p-5 text-center text-xs text-ink/55">

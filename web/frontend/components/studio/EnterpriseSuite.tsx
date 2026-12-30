@@ -980,7 +980,34 @@ export function EnterpriseSuite() {
       {area === 'treasury' && (
         <EnterpriseTreasuryPanel
           custodyUsingDemo={custodyUsingDemo}
+          hasCustomEntries={internalLedger.length > 0 && custodyStatement.length > 0}
           onLoadDemo={loadDemoCustodyStatement}
+          onLoadCsv={(csvText) => {
+            const lines = csvText
+              .split(/\r?\n/)
+              .map((l) => l.trim())
+              .filter(Boolean);
+            const internal: { account: string; symbol_or_ccy: string; quantity_or_cash: number }[] = [];
+            const custody: { account: string; symbol_or_ccy: string; quantity_or_cash: number }[] = [];
+            const acct = custodyBook.trim() || 'CUST-MANUAL';
+            for (const line of lines) {
+              const parts = line.split(',').map((p) => p.trim());
+              if (parts.length < 3) continue;
+              const intVal = Number(parts[1]);
+              const custVal = Number(parts[2]);
+              if (!Number.isFinite(intVal) || !Number.isFinite(custVal)) continue;
+              internal.push({ account: acct, symbol_or_ccy: parts[0], quantity_or_cash: intVal });
+              custody.push({ account: acct, symbol_or_ccy: parts[0], quantity_or_cash: custVal });
+            }
+            setInternalLedger(internal);
+            setCustodyStatement(custody);
+            setCustodyUsingDemo(false);
+            setCustodyRes(null);
+            if (internal.length > 0) {
+              setCustodyFeed('CSV_CUSTODY');
+              setStatusNotice(`Loaded ${internal.length} row(s) from CSV statement.`);
+            }
+          }}
           custodyBook={custodyBook}
           onCustodyBookChange={setCustodyBook}
           custodyFeed={custodyFeed}

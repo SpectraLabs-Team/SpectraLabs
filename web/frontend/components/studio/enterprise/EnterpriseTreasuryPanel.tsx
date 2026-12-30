@@ -73,9 +73,21 @@ export function EnterpriseTreasuryPanel({
         </label>
       </div>
 
-      <button type="button" onClick={onRunReconcile} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 px-4 py-2 text-xs">
-        Run Read-Only Reconciliation
-      </button>
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={onRunReconcile}
+          disabled={!custodyUsingDemo}
+          className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 px-4 py-2 text-xs disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Run Read-Only Reconciliation
+        </button>
+        {!custodyUsingDemo && (
+          <span className="text-[11px] text-ink/55">
+            Load the illustrative demo statement above to run reconciliation.
+          </span>
+        )}
+      </div>
 
       {custodyRes && (
         <div role="status" className="space-y-3 rounded-xl border border-ink/10 bg-canvas/50 p-4 text-xs">

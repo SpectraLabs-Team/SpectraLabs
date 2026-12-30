@@ -286,12 +286,21 @@ export function EnterpriseSuite() {
       return;
     }
     try {
-      setSiemResult(
-        await exportSiemCef({
-          destination: 'External SIEM (Manual CEF Export)',
-          events,
-        }),
-      );
+      const res = await exportSiemCef({
+        destination: 'External SIEM (Manual CEF Export)',
+        events,
+      });
+      setSiemResult(res);
+      if (res.cef_records?.length) {
+        const blob = new Blob([res.cef_records.join('\n')], { type: 'text/plain;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'enterprise-audit-trail.cef';
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+      setStatusNotice(`Exported ${res.event_count} audit event(s) to enterprise-audit-trail.cef.`);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'SIEM export failed.');
     }

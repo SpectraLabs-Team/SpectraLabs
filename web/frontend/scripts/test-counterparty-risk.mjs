@@ -30,6 +30,8 @@ assert.ok(shared.includes("'counterparty-risk'"), 'InstitutionalRiskShared missi
 const lab =
   read('components/studio/CounterpartyRiskLab.tsx') +
   '\n' +
+  read('components/studio/CounterpartyChartsSection.tsx') +
+  '\n' +
   read('components/studio/CounterpartyExposureTable.tsx') +
   '\n' +
   read('components/studio/CounterpartyStressPanel.tsx');

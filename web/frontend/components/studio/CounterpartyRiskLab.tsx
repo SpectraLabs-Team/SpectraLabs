@@ -537,6 +537,7 @@ export function CounterpartyRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 value={analysis.summary.counterparty_hhi.toFixed(3)}
                 subtext={`${hhiLabel(analysis.summary.counterparty_hhi)} · Top 1: ${fmtPct(analysis.summary.top_1_counterparty_share, 1)}`}
                 badge="observed"
+                tone={analysis.summary.counterparty_hhi >= 0.25 ? 'warning' : 'neutral'}
               />
               <span className="absolute bottom-4 right-3.5">
                 <MetricTooltip metric="hhi" />

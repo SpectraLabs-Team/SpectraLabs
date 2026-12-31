@@ -1,12 +1,13 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { AlertTriangle, CheckCircle2, Info } from 'lucide-react';
 import type { QualityReport as Report } from '@/lib/datasets';
 import { Badge } from '@/components/ui/primitives';
 import { cn } from '@/lib/utils';
 import { CATEGORY, duration, int, range } from './format';
 
-function Tile({ label, value, tone }: { label: string; value: string; tone?: 'loss' | 'caution' | 'profit' }) {
+function Tile({ label, value, tone }: { label: string; value: ReactNode; tone?: 'loss' | 'caution' | 'profit' }) {
   return (
     <div className="rounded-lg border border-ink/[0.07] bg-zinc-50 dark:bg-zinc-800/60 px-3 py-2">
       <div className="text-[10.5px] uppercase tracking-wider text-ink/45">{label}</div>
@@ -43,7 +44,21 @@ export function QualityReport({ report, compact }: { report: Partial<Report>; co
         <Tile label="Bars" value={int(report.rows_accepted)} tone="profit" />
         <Tile label="Rejected" value={int(rejected)} tone={rejected ? 'loss' : undefined} />
         <Tile label="Symbols" value={int(symbols.length)} />
-        {!compact && <Tile label="Range" value={range(report.first_ts, report.last_ts)} />}
+        {!compact && (
+          <Tile
+            label="Range"
+            value={(() => {
+              const parts = range(report.first_ts, report.last_ts).split(' → ');
+              if (parts.length !== 2) return <span className="whitespace-nowrap text-[12px] tabular-nums">{parts[0]}</span>;
+              return (
+                <span className="flex flex-col text-[12px] leading-4 tabular-nums">
+                  <span className="whitespace-nowrap">{parts[0]}</span>
+                  <span className="whitespace-nowrap text-ink/65">→ {parts[1]}</span>
+                </span>
+              );
+            })()}
+          />
+        )}
         {!compact && <Tile label="Warnings" value={int(warnings.length)} tone={warnings.length ? 'caution' : undefined} />}
       </div>
 

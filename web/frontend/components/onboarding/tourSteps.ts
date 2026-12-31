@@ -292,7 +292,10 @@ export const PAGE_TOURS: Partial<Record<StudioTab, TourStep[]>> = {
   ],
   benchmark: [
     { id: 'bm-chart', title: 'Latency vs Path Count', body: 'Compare Monte Carlo execution speed across Single-thread, Parallel CPU, and Paid-Tier CUDA GPU. Use Cancel to stop a sweep at any time.', targets: ['benchmark-chart'], side: 'bottom' },
-    { id: 'bm-detail', title: 'Backend Detail & Memory Footprint', body: 'Inspect median wall-clock time per backend, throughput gauges, and host memory utilization.', targets: ['benchmark-detail'], side: 'top' },
+    { id: 'bm-host', title: 'Host Telemetry', body: 'Inspect real logical threads, physical cores, and host availability reported by the running engine.', targets: ['benchmark-chart'], side: 'right' },
+    { id: 'bm-throughput', title: 'Throughput Gauges', body: 'View peak paths per second across single-thread CPU and all-core parallel runs.', targets: ['studio-main'], side: 'top' },
+    { id: 'bm-memory', title: 'Memory Footprint', body: 'Track estimated peak loss-buffer memory per path count (24 bytes/path across kernel, collected, and sorted buffers).', targets: ['studio-main'], side: 'top' },
+    { id: 'bm-detail', title: 'Backend Detail & Exports', body: 'Inspect median wall-clock time per backend and export results as JSON or CSV.', targets: ['benchmark-detail'], side: 'top' },
   ],
   registry: [
     { id: 'rg-create', title: 'Create Experiment', body: 'Group related backtest trials under a named hypothesis for reproducible comparison.', targets: ['registry-create'], side: 'right' },

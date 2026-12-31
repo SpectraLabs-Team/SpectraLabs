@@ -92,11 +92,20 @@ export function BenchmarkLab() {
     setResults({});
     setActiveJob(null);
     setJobStatus(null);
+    let useSyncDirect = false;
     for (const n of SIZES) {
       if (abortRef.current) break;
       setCurrent(n);
       try {
         let benchReport: BenchmarkResult | null = null;
+        if (useSyncDirect) {
+          benchReport = await runBenchmark({
+            portfolio_csv: csv,
+            simulations: n,
+            repetitions: repsFor(n),
+            warmups: WARMUPS,
+          });
+        } else {
         try {
           const job = await createJob<BenchmarkResult>({
             kind: 'benchmark',
@@ -126,7 +135,10 @@ export function BenchmarkLab() {
           } else {
             // Worker is either offline or delayed; execute synchronously via engine
             if (abortRef.current) break;
+            useSyncDirect = true;
             setSyncFallback(true);
+            setActiveJob(null);
+            setJobStatus(null);
             cancelJob(job.id).catch(() => {});
             benchReport = await runBenchmark({
               portfolio_csv: csv,
@@ -137,7 +149,10 @@ export function BenchmarkLab() {
           }
         } catch (jobErr) {
           if (abortRef.current) break;
+          useSyncDirect = true;
           setSyncFallback(true);
+          setActiveJob(null);
+          setJobStatus(null);
           // If queueing or job fails, fall back to synchronous execution
           benchReport = await runBenchmark({
             portfolio_csv: csv,
@@ -145,6 +160,7 @@ export function BenchmarkLab() {
             repetitions: repsFor(n),
             warmups: WARMUPS,
           });
+        }
         }
 
         if (abortRef.current) break;
@@ -280,7 +296,7 @@ export function BenchmarkLab() {
           <div className="mt-4 h-[300px]">
             {series.length ? (
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={series} margin={{ top: 16, right: 12, bottom: 4, left: 0 }}>
+                <LineChart data={series} margin={{ top: 14, right: 14, bottom: 8, left: 4 }}>
                   <CartesianGrid stroke={cc.grid} vertical={false} />
                   <XAxis dataKey="label" tick={{ fill: '#64748B', fontSize: 11 }} tickLine={false} axisLine={{ stroke: cc.axis }} />
                   <YAxis
@@ -294,7 +310,13 @@ export function BenchmarkLab() {
                     axisLine={false}
                     width={52}
                   />
-                  <Tooltip contentStyle={cc.tooltip} formatter={(v, name) => [formatDuration(Number(v)), name]} labelFormatter={(l) => `${l} paths`} />
+                  <Tooltip
+                    contentStyle={cc.tooltip}
+                    labelStyle={{ color: cc.tick, fontWeight: 600 }}
+                    itemStyle={{ color: cc.tick }}
+                    formatter={(v, name) => [formatDuration(Number(v)), name]}
+                    labelFormatter={(l) => `${l} paths`}
+                  />
                   <Legend iconType="circle" wrapperStyle={{ fontSize: 12, color: cc.tick }} />
                   <Line type="monotone" dataKey="CPU" name="CPU · 1 thread" stroke={COLORS.CPU} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 3 }} isAnimationActive={false} />
                   <Line type="monotone" dataKey="Parallel" name="Parallel · all cores" stroke={COLORS.Parallel} strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />

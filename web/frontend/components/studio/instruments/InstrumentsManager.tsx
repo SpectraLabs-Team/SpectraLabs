@@ -459,7 +459,7 @@ export function InstrumentsManager() {
       </div>
 
       {/* Multi-Asset Guide Banner */}
-      <div className="rounded-xl border border-emerald-700/20 dark:border-emerald-400/25 bg-emerald-500/[0.04] px-4 py-3 text-xs text-ink/75">
+      <div className="rounded-xl border border-neutral-200/80 border-l-4 border-l-emerald-700 bg-white px-4 py-3 text-xs text-ink/75 shadow-sm dark:border-ink/15 dark:border-l-emerald-500 dark:bg-panel">
         <p className="font-semibold text-ink">What is Contract Specifications?</p>
         <p className="mt-1 leading-relaxed text-ink/65">
           Register contract multipliers, tick sizes, and pricing terms for <strong>Futures</strong> (rollable with contract multiplier),{' '}

@@ -103,11 +103,11 @@ export function IndianDataLakePanel({ canEdit }: { canEdit: boolean }) {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <HardDrive className="h-5 w-5 text-cyan-400" />
+            <HardDrive className="h-5 w-5 text-emerald-700 dark:text-emerald-400" />
             <h3 className="text-base font-semibold text-ink">
               Indian Historical Parquet Data Lake
             </h3>
-            <span className="rounded-full bg-cyan-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-cyan-300">
+            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-800 dark:border-emerald-700/50 dark:bg-emerald-950/60 dark:text-emerald-200">
               Bypasses Kite 3 req/s Limit
             </span>
           </div>
@@ -122,7 +122,7 @@ export function IndianDataLakePanel({ canEdit }: { canEdit: boolean }) {
           className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 px-3 py-1.5 text-xs font-medium text-ink/80 hover:bg-ink/[0.05]"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Refresh Cache
+          Refresh Status
         </button>
       </div>
 
@@ -155,7 +155,7 @@ export function IndianDataLakePanel({ canEdit }: { canEdit: boolean }) {
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-sm font-bold text-ink">{ds.symbol}</span>
                   {ds.cached ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 dark:border-emerald-700/50 dark:bg-emerald-950/60 dark:text-emerald-200">
                       <CheckCircle2 className="h-3 w-3" /> Cached ({ds.cached_rows.toLocaleString('en-US')} bars)
                     </span>
                   ) : (

@@ -2,7 +2,7 @@
 
 import { Fragment } from 'react';
 import { ArrowDownUp, ChevronDown, ChevronRight } from 'lucide-react';
-import type { CreditSpreadAnalysis } from '@/lib/creditSpreadRisk';
+import type { CreditSpreadAnalysis, SpreadPositionInput } from '@/lib/creditSpreadRisk';
 import { cn } from '@/lib/utils';
 import { fmtBps, fmtPct, fmtUsd } from './risk/InstitutionalRiskShared';
 
@@ -17,8 +17,9 @@ interface CreditSpreadPositionsTableProps {
   expandedId: string | null;
   onToggleExpand: (id: string | null) => void;
   analysis: CreditSpreadAnalysis;
+  positions: SpreadPositionInput[];
   onAddBond: () => void;
-  onUpdateAnalysis: (next: CreditSpreadAnalysis) => void;
+  onUpdatePositions: (next: SpreadPositionInput[]) => void;
 }
 
 export function CreditSpreadPositionsTable({
@@ -30,8 +31,9 @@ export function CreditSpreadPositionsTable({
   expandedId,
   onToggleExpand,
   analysis,
+  positions,
   onAddBond,
-  onUpdateAnalysis,
+  onUpdatePositions,
 }: CreditSpreadPositionsTableProps) {
   return (
     <div className="space-y-4">
@@ -154,14 +156,13 @@ export function CreditSpreadPositionsTable({
                                 onBlur={(e) => {
                                   const val = Number(e.target.value);
                                   if (!Number.isFinite(val) || val < 0) return;
-                                  onUpdateAnalysis({
-                                    ...analysis,
-                                    positions: analysis.positions.map((item) =>
+                                  onUpdatePositions(
+                                    positions.map((item) =>
                                       item.instrument_id === p.instrument_id
                                         ? { ...item, current_oas_bps: val }
                                         : item,
                                     ),
-                                  });
+                                  );
                                 }}
                                 className="w-16 rounded-md border border-ink/15 bg-white px-1.5 py-0.5 font-mono text-[11px] text-ink dark:bg-zinc-900"
                               />
@@ -171,14 +172,13 @@ export function CreditSpreadPositionsTable({
                               value={p.rating}
                               onChange={(e) => {
                                 const nextRating = e.target.value;
-                                onUpdateAnalysis({
-                                  ...analysis,
-                                  positions: analysis.positions.map((item) =>
+                                onUpdatePositions(
+                                  positions.map((item) =>
                                     item.instrument_id === p.instrument_id
                                       ? { ...item, rating: nextRating }
                                       : item,
                                   ),
-                                });
+                                );
                               }}
                               className="rounded-md border border-ink/15 bg-white px-2 py-0.5 text-[11px] text-ink dark:bg-zinc-900"
                             >
@@ -190,15 +190,12 @@ export function CreditSpreadPositionsTable({
                             </select>
                             <button
                               type="button"
-                              disabled={analysis.positions.length <= 1}
+                              disabled={positions.length <= 1}
                               onClick={() => {
-                                if (analysis.positions.length <= 1) return;
-                                onUpdateAnalysis({
-                                  ...analysis,
-                                  positions: analysis.positions.filter(
-                                    (item) => item.instrument_id !== p.instrument_id,
-                                  ),
-                                });
+                                if (positions.length <= 1) return;
+                                onUpdatePositions(
+                                  positions.filter((item) => item.instrument_id !== p.instrument_id),
+                                );
                               }}
                               className="inline-flex items-center gap-1 rounded-md border border-rose-300 bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-800 transition hover:bg-rose-100 disabled:opacity-40 dark:border-rose-700/60 dark:bg-rose-950/60 dark:text-rose-200"
                             >

@@ -99,7 +99,7 @@ export function IndianDataLakePanel({ canEdit }: { canEdit: boolean }) {
   };
 
   return (
-    <div className="mt-6 rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-panel">
+    <div className="mt-6 rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-zinc-900">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 pb-4">
         <div>
           <div className="flex items-center gap-2">
@@ -180,7 +180,7 @@ export function IndianDataLakePanel({ canEdit }: { canEdit: boolean }) {
                     type="button"
                     disabled={busy}
                     onClick={() => void handleSync(ds.symbol)}
-                    className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-cyan-500/20 px-3 py-1.5 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-500/30 disabled:opacity-50"
+                    className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-emerald-700/30 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-400/30 dark:bg-emerald-950/60 dark:text-emerald-200 dark:hover:bg-emerald-900/60"
                   >
                     <Database className="h-3.5 w-3.5" />
                     {busy ? 'Working...' : ds.cached ? 'Refresh Cache' : 'Materialize Parquet'}

@@ -42,7 +42,7 @@ export function IngestedPreviewCard({
   const [copiedHash, setCopiedHash] = useState(false);
 
   return (
-    <div className="space-y-6 rounded-2xl border border-emerald-500/20 bg-white p-6 shadow-sm dark:border-emerald-500/25 dark:bg-panel" data-testid="ingested-dataset-preview">
+    <div className="space-y-6 rounded-2xl border border-emerald-500/20 bg-white p-6 shadow-sm dark:border-emerald-500/25 dark:bg-zinc-900" data-testid="ingested-dataset-preview">
       {/* Header Banner */}
       <div className="flex flex-col gap-4 border-b border-ink/5 pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3">

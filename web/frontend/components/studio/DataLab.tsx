@@ -115,7 +115,7 @@ export function DataLab() {
 
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-panel">
+      <div className="rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-zinc-900">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-400">
@@ -232,7 +232,7 @@ export function DataLab() {
             ) : (
               items &&
               items.length > 0 && (
-                <div className="flex min-h-[120px] flex-col items-center justify-center gap-2 rounded-2xl border border-neutral-200/80 bg-white p-6 text-center text-sm text-ink/50 shadow-sm dark:border-ink/15 dark:bg-panel">
+                <div className="flex min-h-[120px] flex-col items-center justify-center gap-2 rounded-2xl border border-neutral-200/80 bg-white p-6 text-center text-sm text-ink/50 shadow-sm dark:border-ink/15 dark:bg-zinc-900">
                   <Database className="h-5 w-5 text-ink/30" />
                   Pick a dataset to see its quality report, charts and versions.
                 </div>

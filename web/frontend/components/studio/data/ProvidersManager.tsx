@@ -295,7 +295,7 @@ export function ProvidersManager({
   return (
     <div className="space-y-6">
       {/* Overview Banner */}
-      <div className="rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-panel">
+      <div className="rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-zinc-900">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-400">
@@ -320,7 +320,7 @@ export function ProvidersManager({
       {/* Provider Status Grid */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {/* Crypto Feed */}
-        <div className="space-y-3 rounded-2xl border border-neutral-200/80 bg-white p-4 shadow-sm dark:border-ink/15 dark:bg-panel">
+        <div className="space-y-3 rounded-2xl border border-neutral-200/80 bg-white p-4 shadow-sm dark:border-ink/15 dark:bg-zinc-900">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Coins className="h-5 w-5 text-amber-500" />
@@ -339,7 +339,7 @@ export function ProvidersManager({
         </div>
 
         {/* Global Equities & Macro Feed */}
-        <div className="space-y-3 rounded-2xl border border-neutral-200/80 bg-white p-4 shadow-sm dark:border-ink/15 dark:bg-panel">
+        <div className="space-y-3 rounded-2xl border border-neutral-200/80 bg-white p-4 shadow-sm dark:border-ink/15 dark:bg-zinc-900">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Globe2 className="h-5 w-5 text-sky-500" />
@@ -358,7 +358,7 @@ export function ProvidersManager({
         </div>
 
         {/* US Equities Execution & Market Feed */}
-        <div className="space-y-3 rounded-2xl border border-neutral-200/80 bg-white p-4 shadow-sm dark:border-ink/15 dark:bg-panel">
+        <div className="space-y-3 rounded-2xl border border-neutral-200/80 bg-white p-4 shadow-sm dark:border-ink/15 dark:bg-zinc-900">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Activity className="h-5 w-5 text-purple-500" />
@@ -378,7 +378,7 @@ export function ProvidersManager({
       </div>
 
       {/* 1-Click Ingest Real Market Dataset Card */}
-      <div className="space-y-5 rounded-2xl border border-neutral-200/80 bg-white p-6 shadow-sm dark:border-ink/15 dark:bg-panel">
+      <div className="space-y-5 rounded-2xl border border-neutral-200/80 bg-white p-6 shadow-sm dark:border-ink/15 dark:bg-zinc-900">
         <div>
           <div className="flex items-center gap-2">
             <Database className="h-5 w-5 text-emerald-900 dark:text-emerald-400" />

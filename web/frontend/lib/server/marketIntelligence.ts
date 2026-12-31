@@ -97,6 +97,8 @@ export interface CatalystEventAssessment {
   category: NewsCategory;
   firstReportedAt: string | null;
   timingRelation: 'before_or_during_session' | 'after_quote_timestamp' | 'stale_over_24h' | 'timestamp_missing';
+  temporalStatus: 'PRECEDING_EVENT' | 'DURING_EVENT' | 'AFTER_OBSERVATION' | 'HISTORICAL_CONTEXT' | 'UNKNOWN_TIMING';
+  observationWindowEnd: string | null;
   direction: 'bullish' | 'bearish' | 'mixed' | 'neutral';
   classification: CatalystClassification;
   scope: 'company_specific' | 'sector_wide' | 'broader_market' | 'uncertain';
@@ -711,10 +713,21 @@ export function classifyCatalystEvents(params: {
   const assessments: CatalystEventAssessment[] = clusters.map((c) => {
     const pubMs = c.firstReportedAt ? Date.parse(c.firstReportedAt) : null;
     let timingRelation: CatalystEventAssessment['timingRelation'] = 'timestamp_missing';
-    if (!c.isNew24h && pubMs != null) {
+    let temporalStatus: CatalystEventAssessment['temporalStatus'] = 'UNKNOWN_TIMING';
+    const sessionWindowStartMs = quoteMs != null ? quoteMs - 6.5 * 60 * 60_000 : null;
+    if (pubMs != null && quoteMs != null && pubMs > quoteMs) {
+      // Strictly reject post-observation articles as catalysts for an earlier quote timestamp.
+      timingRelation = 'after_quote_timestamp';
+      temporalStatus = 'AFTER_OBSERVATION';
+    } else if (!c.isNew24h && pubMs != null) {
       timingRelation = 'stale_over_24h';
+      temporalStatus = 'HISTORICAL_CONTEXT';
     } else if (pubMs != null && quoteMs != null) {
-      timingRelation = pubMs > quoteMs ? 'after_quote_timestamp' : 'before_or_during_session';
+      timingRelation = 'before_or_during_session';
+      temporalStatus =
+        sessionWindowStartMs != null && pubMs >= sessionWindowStartMs
+          ? 'DURING_EVENT'
+          : 'PRECEDING_EVENT';
     }
 
     const direction = inferDirection(c.primaryHeadline);
@@ -756,6 +769,8 @@ export function classifyCatalystEvents(params: {
       category: c.category,
       firstReportedAt: c.firstReportedAt,
       timingRelation,
+      temporalStatus,
+      observationWindowEnd: primaryQuote.quoteTimestamp,
       direction,
       classification,
       scope,

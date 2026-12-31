@@ -45,11 +45,25 @@ interface MarketNewsItem {
   isRecent24h?: boolean;
 }
 
+interface MarketEventClusterItem {
+  eventId: string;
+  primaryHeadline: string;
+  category: string;
+  firstReportedAt: string | null;
+  sourceCount: number;
+}
+
 interface MarketDataPayload {
   isMarketQuestion?: boolean;
   catalystAssessment?: string;
   catalystClassification?: 'CONFIRMED' | 'LIKELY' | 'POSSIBLE' | 'UNCONFIRMED';
+  conclusionStatement?: string;
   quotes?: MarketQuotePill[];
+  benchmarks?: MarketQuotePill[];
+  peers?: MarketQuotePill[];
+  relativeToBenchmarkPct?: number | null;
+  relativeToSectorPct?: number | null;
+  eventClusters?: MarketEventClusterItem[];
   catalystAssessments?: CatalystAssessmentItem[];
   news?: MarketNewsItem[];
   limitations?: string[];
@@ -168,6 +182,8 @@ export function AskSpectraWidget({
   const dragRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(null);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [activeStage, setActiveStage] = useState<string>('Retrieving data…');
+  const abortRef = useRef<AbortController | null>(null);
   const [aiStatus, setAiStatus] = useState<'unknown' | 'live' | 'fallback'>('unknown');
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -337,6 +353,13 @@ export function AskSpectraWidget({
     return undefined;
   };
 
+  const stopGeneration = () => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setSending(false);
+    setActiveStage('Stopped');
+  };
+
   const sendMessage = async (textToSend?: string) => {
     const trimmed = (textToSend ?? input).trim();
     if (!trimmed || sending) return;
@@ -350,23 +373,190 @@ export function AskSpectraWidget({
       .slice(-6)
       .map((m) => ({ role: m.role, text: m.text }));
 
-    setMessages((prev) => [...prev, userMsg]);
+    const assistantId = `a-${Date.now() + 1}`;
+    const placeholderMsg: ChatMessage = {
+      id: assistantId,
+      role: 'assistant',
+      text: '',
+      action: suggestActionForQuery(trimmed),
+    };
+
+    setMessages((prev) => [...prev, userMsg, placeholderMsg]);
     if (!textToSend) setInput('');
     setSending(true);
+    setActiveStage('Preparing request…');
     scrollToBottom();
 
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const seenEvents = new Set<string>();
+    let receivedAnyData = false;
     let errorNote: string | undefined;
+
+    const patchAssistant = (updater: (prev: ChatMessage) => ChatMessage) => {
+      setMessages((prev) => prev.map((m) => (m.id === assistantId ? updater(m) : m)));
+      scrollToBottom();
+    };
+
+    const handleEvent = (event: string, data: Record<string, unknown>) => {
+      if (event !== 'interpretation_delta' && seenEvents.has(event)) return;
+      seenEvents.add(event);
+
+      if (event === 'request_started') {
+        const stages = Array.isArray(data.stages) ? (data.stages as string[]) : [];
+        if (stages[0]) setActiveStage(`${stages[0]}…`);
+        return;
+      }
+
+      if (event === 'quote_ready') {
+        receivedAnyData = true;
+        setActiveStage('Calculating metrics…');
+        const q = data.quote as Record<string, unknown> | undefined;
+        const quotes = Array.isArray(data.quotes) ? (data.quotes as MarketDataPayload['quotes']) : [];
+        if (q) {
+          patchAssistant((m) => ({
+            ...m,
+            marketData: {
+              ...(m.marketData || {}),
+              isMarketQuestion: true,
+              quotes,
+            },
+          }));
+        }
+        return;
+      }
+
+      if (event === 'quantitative_analysis_ready') {
+        receivedAnyData = true;
+        if (typeof data.text === 'string' && data.text) {
+          patchAssistant((m) => ({ ...m, text: data.text as string }));
+        }
+        setActiveStage('Fetching news…');
+        return;
+      }
+
+      if (event === 'benchmark_analysis_ready') {
+        receivedAnyData = true;
+        patchAssistant((m) => ({
+          ...m,
+          marketData: {
+            ...(m.marketData || {}),
+            isMarketQuestion: true,
+            benchmarks: Array.isArray(data.benchmarks) ? (data.benchmarks as MarketDataPayload['benchmarks']) : m.marketData?.benchmarks,
+            peers: Array.isArray(data.peers) ? (data.peers as MarketDataPayload['peers']) : m.marketData?.peers,
+            relativeToBenchmarkPct: (data.relativeToBenchmarkPct as number | null | undefined) ?? m.marketData?.relativeToBenchmarkPct,
+            relativeToSectorPct: (data.relativeToSectorPct as number | null | undefined) ?? m.marketData?.relativeToSectorPct,
+          },
+        }));
+        return;
+      }
+
+      if (event === 'news_ready') {
+        receivedAnyData = true;
+        setActiveStage('Preparing explanation…');
+        patchAssistant((m) => ({
+          ...m,
+          marketData: {
+            ...(m.marketData || {}),
+            isMarketQuestion: true,
+            news: Array.isArray(data.news) ? (data.news as MarketDataPayload['news']) : m.marketData?.news,
+            eventClusters: Array.isArray(data.eventClusters) ? (data.eventClusters as MarketDataPayload['eventClusters']) : m.marketData?.eventClusters,
+            catalystAssessments: Array.isArray(data.catalystAssessments) ? (data.catalystAssessments as MarketDataPayload['catalystAssessments']) : m.marketData?.catalystAssessments,
+          },
+        }));
+        return;
+      }
+
+      if (event === 'catalysts_ready') {
+        receivedAnyData = true;
+        patchAssistant((m) => ({
+          ...m,
+          marketData: {
+            ...(m.marketData || {}),
+            isMarketQuestion: true,
+            catalystClassification: data.catalystClassification as MarketDataPayload['catalystClassification'],
+            conclusionStatement: data.conclusionStatement as string | undefined,
+            catalystAssessment: data.catalystAssessment as MarketDataPayload['catalystAssessment'],
+            catalystAssessments: Array.isArray(data.catalystAssessments) ? (data.catalystAssessments as MarketDataPayload['catalystAssessments']) : m.marketData?.catalystAssessments,
+            limitations: Array.isArray(data.limitations) ? (data.limitations as string[]) : m.marketData?.limitations,
+          },
+        }));
+        return;
+      }
+
+      if (event === 'interpretation_delta') {
+        if (typeof data.text === 'string' && data.text) {
+          receivedAnyData = true;
+          patchAssistant((m) => ({ ...m, text: data.text as string }));
+        }
+        return;
+      }
+
+      if (event === 'request_error') {
+        const msg = typeof data.error === 'string' ? data.error : 'Partial data unavailable.';
+        errorNote = msg;
+        patchAssistant((m) => ({ ...m, errorNote: msg }));
+        return;
+      }
+
+      if (event === 'response_completed') {
+        receivedAnyData = true;
+        setAiStatus(data.aiDegraded ? 'fallback' : 'live');
+        patchAssistant((m) => ({
+          ...m,
+          text: (typeof data.text === 'string' && data.text) ? data.text : m.text,
+          sources: Array.isArray(data.sources) ? (data.sources as ChatSource[]) : m.sources,
+          marketData: (data.marketData as MarketDataPayload | undefined) ?? m.marketData,
+          poweredBy: typeof data.model === 'string' ? data.model : m.poweredBy,
+        }));
+      }
+    };
+
     try {
-      const res = await fetch('/api/ai/ask', {
+      const res = await fetch('/api/ai/ask?stream=1', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'text/event-stream',
+        },
         credentials: 'same-origin',
+        signal: controller.signal,
         body: JSON.stringify({
           query: trimmed,
           history: historyPayload,
           portfolioContext: portfolioSummary,
         }),
       });
+
+      const contentType = res.headers.get('content-type') || '';
+      if (res.ok && contentType.includes('text/event-stream') && res.body) {
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const frames = buffer.split('\n\n');
+          buffer = frames.pop() ?? '';
+          for (const frame of frames) {
+            let evtName = 'message';
+            let dataRaw = '';
+            for (const line of frame.split('\n')) {
+              if (line.startsWith('event:')) evtName = line.slice(6).trim();
+              else if (line.startsWith('data:')) dataRaw += line.slice(5).trim();
+            }
+            if (!dataRaw) continue;
+            try {
+              const parsed = JSON.parse(dataRaw) as Record<string, unknown>;
+              handleEvent(evtName, parsed);
+            } catch {
+              // ignore malformed keep-alive frames
+            }
+          }
+        }
+        return;
+      }
 
       if (res.ok) {
         const data = (await res.json()) as {
@@ -379,52 +569,46 @@ export function AskSpectraWidget({
           groundingNote?: string;
         };
         if (data.ok && data.text) {
+          receivedAnyData = true;
           setAiStatus('live');
-          const botMsg: ChatMessage = {
-            id: `a-${Date.now() + 1}`,
-            role: 'assistant',
-            text: data.text,
+          patchAssistant((m) => ({
+            ...m,
+            text: data.text as string,
             sources: data.sources,
             marketData: data.marketData,
             groundingUnavailable: data.groundingUnavailable,
             groundingNote: data.groundingNote,
-            poweredBy: data.model || 'Gemini',
-            action: suggestActionForQuery(trimmed),
-          };
-          setMessages((prev) => [...prev, botMsg]);
-          scrollToBottom();
+            poweredBy: data.model || m.poweredBy,
+          }));
           return;
         }
       } else {
         try {
           const errData = (await res.json()) as { error?: string };
-          if (errData?.error) {
-            errorNote = `Live AI unavailable (${res.status}): ${errData.error.slice(0, 120)}`;
-            console.warn('[Ask MathVest]', res.status, errData.error);
-          }
+          if (errData?.error) errorNote = `Unavailable (${res.status}): ${errData.error.slice(0, 120)}`;
         } catch {
-          errorNote = `Live AI unavailable (HTTP ${res.status}).`;
-          console.warn('[Ask MathVest]', res.status);
+          errorNote = `Unavailable (HTTP ${res.status}).`;
         }
       }
       setAiStatus('fallback');
     } catch (err) {
-      errorNote = 'Live AI unreachable (network error).';
-      console.warn('[Ask MathVest] network error', err);
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        if (!receivedAnyData) {
+          patchAssistant((m) => ({ ...m, text: m.text || 'Request cancelled.' }));
+        }
+        return;
+      }
+      errorNote = 'Service unreachable (network error).';
       setAiStatus('fallback');
     } finally {
+      abortRef.current = null;
       setSending(false);
     }
 
-    const reply = buildReply(trimmed);
-    const fallbackMsg: ChatMessage = {
-      id: `a-${Date.now() + 1}`,
-      role: 'assistant',
-      ...reply,
-      errorNote,
-    };
-    setMessages((prev) => [...prev, fallbackMsg]);
-    scrollToBottom();
+    if (!receivedAnyData) {
+      const reply = buildReply(trimmed);
+      patchAssistant((m) => ({ ...m, ...reply, errorNote }));
+    }
   };
 
   useEffect(() => {
@@ -660,11 +844,18 @@ export function AskSpectraWidget({
               </div>
             ))}
             {sending && (
-              <div className="flex items-start">
+              <div className="flex items-center gap-2">
                 <div className="inline-flex items-center gap-1.5 rounded-xl border border-ink/10 bg-canvas/80 px-3 py-2 text-ink/70">
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" />
-                  <span>Analyzing with Gemini…</span>
+                  <span>{activeStage}</span>
                 </div>
+                <button
+                  type="button"
+                  onClick={stopGeneration}
+                  className="rounded-lg border border-ink/15 bg-panel px-2 py-1 text-[10px] font-medium text-ink/70 hover:border-rose-500/40 hover:text-rose-500 transition"
+                >
+                  Stop
+                </button>
               </div>
             )}
           </div>

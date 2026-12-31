@@ -318,6 +318,18 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
 
+  useEffect(() => {
+    if (!confirmModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setConfirmModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [confirmModalOpen]);
+
   // Bottom Tabs
   const [bottomTab, setBottomTab] = useState<BottomTab>('positions');
 
@@ -2437,7 +2449,7 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
             className={cn(
               'w-full rounded-xl py-3 text-xs font-bold uppercase tracking-wider transition shadow-lg disabled:opacity-50',
               orderSide === 'buy'
-                ? 'bg-emerald-500 text-slate-950 hover:bg-emerald-400 shadow-emerald-500/20'
+                ? 'bg-emerald-900 text-white hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 shadow-xs'
                 : 'bg-rose-500 text-white hover:bg-rose-400 shadow-rose-500/20'
             )}
           >
@@ -2520,7 +2532,7 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
                 disabled={submittingOrder}
                 className={cn(
                   'rounded-xl px-4 py-2 text-xs font-bold text-slate-950 transition',
-                  orderSide === 'buy' ? 'bg-emerald-400 hover:bg-emerald-300' : 'bg-rose-500 text-white hover:bg-rose-400'
+                  orderSide === 'buy' ? 'bg-emerald-900 text-white hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600' : 'bg-rose-600 text-white hover:bg-rose-500'
                 )}
               >
                 {isSandbox ? 'Execute in Sandbox' : 'Submit to Alpaca'}

@@ -45,11 +45,25 @@ interface MarketNewsItem {
   isRecent24h?: boolean;
 }
 
+interface MarketEventClusterItem {
+  eventId: string;
+  primaryHeadline: string;
+  category: string;
+  firstReportedAt: string | null;
+  sourceCount: number;
+}
+
 interface MarketDataPayload {
   isMarketQuestion?: boolean;
   catalystAssessment?: string;
   catalystClassification?: 'CONFIRMED' | 'LIKELY' | 'POSSIBLE' | 'UNCONFIRMED';
+  conclusionStatement?: string;
   quotes?: MarketQuotePill[];
+  benchmarks?: MarketQuotePill[];
+  peers?: MarketQuotePill[];
+  relativeToBenchmarkPct?: number | null;
+  relativeToSectorPct?: number | null;
+  eventClusters?: MarketEventClusterItem[];
   catalystAssessments?: CatalystAssessmentItem[];
   news?: MarketNewsItem[];
   limitations?: string[];

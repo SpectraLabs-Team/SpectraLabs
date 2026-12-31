@@ -336,17 +336,21 @@ export function formatPortfolioDirectResponse(pe: PortfolioEvidence | null, isRi
       '- No active portfolio context was provided. Open **Portfolio Studio** or **Risk & Stress Lab** to inspect live positions and risk metrics.',
     ].join('\n');
   }
+  const s = pe.summary;
+  const fmtMetric = (m: { status: string; value: number | string | null }) =>
+    m.status === 'verified' && m.value !== null && m.value !== '' ? String(m.value) : 'Unavailable';
   const lines = [
     isRiskQuestion ? '## Portfolio Risk Snapshot' : '## Portfolio Snapshot',
-    `- **Equity**: ${pe.equity.status === 'ok' ? pe.equity.value : 'Unavailable'} | **Cash**: ${pe.settledCash.status === 'ok' ? pe.settledCash.value : 'Unavailable'} | **Buying Power**: ${pe.buyingPower.status === 'ok' ? pe.buyingPower.value : 'Unavailable'}`,
-    `- **Gross Leverage**: ${pe.grossLeverage.status === 'ok' ? pe.grossLeverage.value : 'Unavailable'} | **Open Positions**: ${pe.positionCount}`,
-    `- **Effective N (inverse HHI, weight-based)**: ${pe.effectiveN.status === 'ok' ? pe.effectiveN.value : 'Unavailable'}`,
-    `- **Volatility**: ${pe.volatility.status === 'estimated_default' ? `${pe.volatility.value} (client heuristic estimate — run Risk & Stress Lab for covariance volatility)` : pe.volatility.value}`,
+    `- **Equity**: ${fmtMetric(s.equity)} | **Cash**: ${fmtMetric(s.cash)} | **Buying Power**: ${fmtMetric(s.buyingPower)}`,
+    `- **Gross Leverage**: ${fmtMetric(s.grossLeverage)} | **Open Positions**: ${fmtMetric(s.openPositionsCount)}`,
+    `- **Effective N (inverse HHI, weight-based)**: ${fmtMetric(s.effectiveN)}`,
+    `- **Volatility**: ${s.volatility.status === 'estimated_default' ? `${s.volatility.value} (client heuristic estimate — run Risk & Stress Lab for covariance volatility)` : fmtMetric(s.volatility)}`,
   ];
   if (isRiskQuestion) {
     lines.push(
       '',
       '## Deterministic Risk Metrics',
+      `- **1D 95% VaR**: ${fmtMetric(s.var95_1d)} | **1D 95% CVaR (Expected Shortfall)**: ${fmtMetric(s.cvar95_1d)}`,
       '- Open **Risk & Stress Lab** to run Monte Carlo **VaR (95%/99%)**, **Expected Shortfall (CVaR)**, extreme-value tail analysis, and stress scenarios.',
     );
   }

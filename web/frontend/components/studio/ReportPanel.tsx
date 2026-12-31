@@ -52,7 +52,7 @@ export function ReportVersionList({ versions }: { versions: ReportVersion[] }) {
 
 function Frame({ testId, children }: { testId: string; children: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-[#DDE5DF] dark:border-ink/15 bg-white dark:bg-panel p-5 shadow-sm" data-testid={testId}>
+    <div className="rounded-2xl border border-ink/[0.08] dark:border-ink/15 bg-white dark:bg-zinc-900 p-5 shadow-xs" data-testid={testId}>
       <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
         <History className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
         Saved reports
@@ -148,7 +148,11 @@ export function PaperReportPanel({ strategyId }: { strategyId?: string }) {
                 </span>
               </div>
             </div>
-            <ReportVersionList versions={versions} />
+            {versions.length > 0 ? (
+              <ReportVersionList versions={versions} />
+            ) : (
+              <p className="mt-2 text-[11px] text-ink/50">No exported file versions yet.</p>
+            )}
           </div>
         ))
       )}

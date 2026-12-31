@@ -168,7 +168,7 @@ export function CreditSpreadChartsSection({ analysis, onSelectSector }: CreditSp
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={analysis.historical.series}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.28)" />
-                  <XAxis dataKey="day_index" stroke="#94a3b8" fontSize={11} />
+                  <XAxis dataKey="day_index" stroke="#94a3b8" fontSize={11} minTickGap={24} />
                   <YAxis yAxisId="left" stroke="#38bdf8" fontSize={11} unit=" bps" />
                   <YAxis yAxisId="right" orientation="right" stroke="#f59e0b" fontSize={11} unit=" bps" />
                   <Tooltip content={<SpreadChartTooltip />} />

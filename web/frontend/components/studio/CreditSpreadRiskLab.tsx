@@ -586,16 +586,20 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
 
           {/* Plain-English Spread Risk Summary */}
           <QuickTipBanner tip="Pick a preset above, click any sector row to filter positions, or toggle Executive View for a 1-screen summary." />
-          <div className="sticky top-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 border-l-4 border-l-sky-500 bg-sky-500/[0.06] px-4 py-2.5 text-xs text-ink/80 backdrop-blur-md">
-            <span>
-              <strong className="font-semibold text-ink">Bottom Line:</strong>{' '}
-              Every +1 bp of spread widening costs{' '}
-              <strong className="font-semibold text-ink">{fmtUsd(analysis.summary.total_cs01)}</strong>{' '}
-              in MtM; a +100 bps shock impacts the book by{' '}
-              <strong className="font-semibold text-ink">{fmtUsd(analysis.summary.mtm_impact_plus_100bps, true)}</strong>.
+          <div className="sticky top-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/[0.08] border-l-4 border-l-emerald-900 bg-white px-4 py-3 text-xs text-ink/85 shadow-xs dark:border-ink/15 dark:border-l-emerald-500 dark:bg-zinc-900 dark:text-zinc-200">
+            <span className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex shrink-0 items-center rounded bg-emerald-900 px-2 py-0.5 font-mono text-[9.5px] font-semibold uppercase tracking-wider text-white dark:bg-emerald-700">
+                Bottom Line
+              </span>
+              <span>
+                Every +1 bp of spread widening costs{' '}
+                <strong className="font-mono font-semibold tabular-nums text-ink">{fmtUsd(analysis.summary.total_cs01)}</strong>{' '}
+                in MtM; a +100 bps shock impacts the book by{' '}
+                <strong className="font-mono font-semibold tabular-nums text-ink">{fmtUsd(analysis.summary.mtm_impact_plus_100bps, true)}</strong>.
+              </span>
             </span>
             {whatIfSpreadBps !== 0 && (
-              <span className="rounded-full border border-sky-300 bg-sky-100 px-2.5 py-0.5 font-mono text-[11px] font-medium text-sky-900 dark:border-sky-700/60 dark:bg-sky-950/60 dark:text-sky-200">
+              <span className="whitespace-nowrap shrink-0 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 font-mono text-[11px] font-medium text-emerald-900 dark:border-emerald-700/60 dark:bg-emerald-950/60 dark:text-emerald-200">
                 What-If ({whatIfSpreadBps >= 0 ? `+${whatIfSpreadBps}` : whatIfSpreadBps} bps): {fmtUsd(-analysis.summary.total_cs01 * whatIfSpreadBps, true)} vs Baseline
               </span>
             )}
@@ -663,7 +667,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               className={cn(
                 'ml-auto mb-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition',
                 executiveView
-                  ? 'border-sky-500/40 bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                  ? 'border-emerald-600/40 bg-emerald-600/15 text-emerald-800 dark:text-emerald-300'
                   : 'border-ink/15 text-ink/60 hover:border-ink/30 hover:text-ink',
               )}
             >

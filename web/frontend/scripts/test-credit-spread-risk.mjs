@@ -59,5 +59,7 @@ assert.ok(lab.includes('animate-pulse'), 'CreditSpreadRiskLab must render animat
 assert.ok(lab.includes("validateCreditCsv('spread'"), 'CreditSpreadRiskLab must validate CSV via validateCreditCsv');
 assert.ok(lab.includes('requestIdRef'), 'CreditSpreadRiskLab must guard runAnalysis with requestIdRef');
 assert.ok(!lab.includes('function MetricTooltip'), 'CreditSpreadRiskLab must use InfoTip directly without MetricTooltip wrapper');
+assert.ok(!lab.includes('border-l-sky-500'), 'CreditSpreadRiskLab must use emerald suite accent, not border-l-sky-500');
+assert.ok(!lab.includes('bg-sky-500/'), 'CreditSpreadRiskLab must not use legacy bg-sky-500/ Bottom Line tint');
 
 console.log('test-credit-spread-risk: all assertions passed');

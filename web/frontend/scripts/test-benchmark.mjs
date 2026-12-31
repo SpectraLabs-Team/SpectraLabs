@@ -15,6 +15,8 @@ assert.ok(src.includes('bg-emerald-900'), 'BenchmarkLab must use emerald primary
 assert.ok(src.includes('Hardware Benchmarks'), 'BenchmarkLab missing Workspace Header Card title');
 assert.ok(src.includes('abortRef'), 'BenchmarkLab must use abortRef for real sweep cancellation');
 assert.ok(src.includes('hardware-benchmark-results.json'), 'BenchmarkLab missing JSON export');
+assert.ok(src.includes('hardware-benchmark-results.csv'), 'BenchmarkLab missing CSV export');
+assert.ok(src.includes('h-[270px]'), 'BenchmarkLab should use h-[270px] chart height for 1280x800 fold');
 assert.ok(src.includes('allowDecimals={false}'), 'BenchmarkLab YAxis should prevent duplicate single-point ticks');
 
 console.log('test-benchmark: all assertions passed');

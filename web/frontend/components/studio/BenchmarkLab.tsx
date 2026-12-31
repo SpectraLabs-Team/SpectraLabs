@@ -244,6 +244,26 @@ export function BenchmarkLab() {
                 </button>
               ) : null}
               {done.length > 0 && (
+                <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const rows = [['paths', 'cpu_p50_ms', 'parallel_p50_ms', 'cpu_pps', 'parallel_pps'].join(',')];
+                    for (const s of series) {
+                      rows.push([s.paths, s.CPU ?? '', s.Parallel ?? '', s.cpuPps, s.parPps].join(','));
+                    }
+                    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'hardware-benchmark-results.csv';
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-xs font-medium text-ink hover:border-emerald-900/40 dark:bg-canvas dark:hover:border-emerald-400/40"
+                >
+                  <Download className="h-3.5 w-3.5" /> Export CSV
+                </button>
                 <button
                   type="button"
                   onClick={() => {
@@ -259,6 +279,7 @@ export function BenchmarkLab() {
                 >
                   <Download className="h-3.5 w-3.5" /> Export JSON
                 </button>
+                </>
               )}
               <button type="button" onClick={sweep} disabled={!online || running} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50 dark:bg-emerald-700 dark:hover:bg-emerald-600">
                 {running ? <Spinner className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
@@ -293,7 +314,7 @@ export function BenchmarkLab() {
             ))}
           </div>
 
-          <div className="mt-4 h-[300px]">
+          <div className="mt-4 h-[270px]">
             {series.length ? (
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={series} margin={{ top: 14, right: 14, bottom: 8, left: 4 }}>

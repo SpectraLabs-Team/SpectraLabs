@@ -28,7 +28,7 @@ export const ENGINE_ROUTES: Record<string, EngineRoute> = {
   'api/telemetry/cpu': { method: 'GET', minRole: 'viewer', timeoutMs: 4_000 },
   'api/risk': { method: 'POST', minRole: 'editor', timeoutMs: 60_000 },
   'api/stress': { method: 'POST', minRole: 'editor', timeoutMs: 60_000 },
-  'api/benchmark': { method: 'POST', minRole: 'editor', timeoutMs: 130_000, heavy: true },
+  'api/benchmark': { method: 'POST', minRole: 'editor', timeoutMs: 300_000, heavy: true },
   'api/alpaca/account': { method: 'GET', minRole: 'editor', timeoutMs: 15_000 },
   'api/alpaca/positions': { method: 'GET', minRole: 'editor', timeoutMs: 15_000 },
   'api/alpaca/orders': { method: ['GET', 'POST'], minRole: 'editor', timeoutMs: 20_000 },

@@ -472,7 +472,7 @@ export function InstrumentsManager() {
       {/* Control Bar */}
       <div className="rounded-2xl border border-neutral-200/80 bg-white p-4 shadow-sm dark:border-ink/15 dark:bg-panel">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             {[
               { id: 'all', label: `All (${counts.all})` },
               { id: 'commodities', label: 'Commodities' },
@@ -486,7 +486,7 @@ export function InstrumentsManager() {
                 key={tab.id}
                 type="button"
                 onClick={() => setFilterType(tab.id)}
-                className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11.5px] font-medium transition ${
+                className={`shrink-0 whitespace-nowrap rounded-lg px-2 py-1 text-[11px] font-medium transition ${
                   filterType === tab.id
                     ? 'bg-emerald-900 dark:bg-emerald-700 text-white shadow-sm'
                     : 'bg-panel/40 text-ink/70 hover:bg-panel/70 hover:text-ink'
@@ -612,7 +612,7 @@ export function InstrumentsManager() {
                     <td className="px-3 py-2.5 text-ink/70">
                       {item.type === 'option' && (
                         <span>
-                          {item.right?.toUpperCase()} @ strike {item.strike}
+                          {item.right?.toUpperCase()} @ strike {trimDecimals(item.strike)}
                         </span>
                       )}
                       {item.type === 'bond' && (

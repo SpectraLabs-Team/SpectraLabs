@@ -76,6 +76,7 @@ export const SAMPLE_CONTRACTS: CreateInstrumentPayload[] = [
     currency: 'USD',
     multiplier: 1,
     tick_size: '0.10',
+    expiry: '2026-12-28',
   },
   {
     symbol: 'RELIANCE.NS',

@@ -42,6 +42,11 @@ test('Page 22: Commodities catalog and instruments specifications', async (t) =>
     assert.ok(symbols.includes('GC=F'), 'Includes Gold');
     assert.ok(symbols.includes('CL=F'), 'Includes Crude Oil');
     assert.ok(symbols.includes('SI=F'), 'Includes Silver');
+    for (const c of SAMPLE_CONTRACTS) {
+      if (c.type === 'future') {
+        assert.ok(typeof c.expiry === 'string' && c.expiry.length > 0, `${c.symbol} sample future must include expiry`);
+      }
+    }
   });
 
   await t.test('InstrumentsManager UI implements Page 22 requirements', () => {
@@ -62,6 +67,7 @@ test('Page 22: Commodities catalog and instruments specifications', async (t) =>
     assert.ok(!content.includes('<th className="px-3 py-3 font-semibold">Data Source</th>'), 'Removed raw data source column header');
     assert.ok(!content.includes('Binance (Crypto Spot & Perp), Yahoo Finance'), 'Removed internal third-party feed scraping references from banner');
     assert.ok(content.includes('Live Market Feed'), 'Uses clean institutional live feed badge');
+    assert.ok(content.includes('trimDecimals(item.strike)'), 'Trims trailing decimals on option strike');
   });
 
   cleanup();

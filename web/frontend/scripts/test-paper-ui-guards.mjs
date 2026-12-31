@@ -6,6 +6,7 @@ const root = path.resolve(import.meta.dirname, '..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 
 const paper = read('components/studio/PaperLab.tsx');
+const tabBar = read('components/studio/paper/PaperBottomTabBar.tsx');
 const compare = read('components/studio/charts/ComparisonModal.tsx');
 const alpaca = read('lib/alpaca.ts');
 
@@ -16,10 +17,11 @@ assert.ok(!paper.includes('to-blue-600'), 'PaperLab must not use neon to-blue-60
 assert.ok(!paper.includes('bg-cyan-500/20'), 'PaperLab must not use off-brand bg-cyan-500/20 active pills');
 
 // A11y tablist & keyboard navigation guards
-assert.ok(paper.includes('role="tablist"'), 'PaperLab must define role="tablist"');
-assert.ok(paper.includes('role="tab"'), 'PaperLab must define role="tab"');
-assert.ok(paper.includes('aria-selected='), 'PaperLab must define aria-selected');
-assert.ok(paper.includes("e.key === 'ArrowRight'"), 'PaperLab must handle ArrowRight tab nav');
+assert.ok(paper.includes('<PaperBottomTabBar'), 'PaperLab must render PaperBottomTabBar');
+assert.ok(tabBar.includes('role="tablist"'), 'PaperBottomTabBar must define role="tablist"');
+assert.ok(tabBar.includes('role="tab"'), 'PaperBottomTabBar must define role="tab"');
+assert.ok(tabBar.includes('aria-selected='), 'PaperBottomTabBar must define aria-selected');
+assert.ok(tabBar.includes("e.key === 'ArrowRight'"), 'PaperBottomTabBar must handle ArrowRight tab nav');
 
 // Bug & UX regression guards
 assert.ok(

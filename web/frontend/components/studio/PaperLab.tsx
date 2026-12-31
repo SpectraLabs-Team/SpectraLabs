@@ -117,6 +117,7 @@ import {
   type StateEntry,
 } from '@/lib/userState';
 import { backfillHistoricalBars, recordOrder } from './paper/paperHelpers';
+import { PaperBottomTabBar } from './paper/PaperBottomTabBar';
 
 export type { PaperLabProps } from './paper/paperLabTypes';
 import {
@@ -2624,123 +2625,18 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
       {/* BOTTOM PANEL: Positions, Open Orders, Order History, Performance */}
       <div data-tour="paper-positions" className="rounded-2xl border border-ink/10 bg-panel p-4 text-ink">
         {/* Tab Headers */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/10 pb-3">
-          <div
-            role="tablist"
-            aria-label="Paper trading panels"
-            onKeyDown={(e) => {
-              const order = ['positions', 'open-orders', 'history', 'performance', 'gap'] as const;
-              const idx = order.indexOf(bottomTab as (typeof order)[number]);
-              if (idx === -1) return;
-              if (e.key === 'ArrowRight') {
-                e.preventDefault();
-                setBottomTab(order[(idx + 1) % order.length]);
-                setBottomCompressed(false);
-              } else if (e.key === 'ArrowLeft') {
-                e.preventDefault();
-                setBottomTab(order[(idx - 1 + order.length) % order.length]);
-                setBottomCompressed(false);
-              } else if (e.key === 'Home') {
-                e.preventDefault();
-                setBottomTab(order[0]);
-                setBottomCompressed(false);
-              } else if (e.key === 'End') {
-                e.preventDefault();
-                setBottomTab(order[order.length - 1]);
-                setBottomCompressed(false);
-              }
-            }}
-            className="flex flex-wrap items-center gap-2"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={bottomTab === 'positions'}
-              onClick={() => { setBottomTab('positions'); setBottomCompressed(false); }}
-              className={cn(
-                'rounded-xl px-3 py-1.5 text-xs font-semibold transition',
-                bottomTab === 'positions'
-                  ? 'bg-emerald-900 text-white shadow-xs dark:bg-emerald-700'
-                  : 'text-ink/55 hover:bg-ink/[0.04] hover:text-ink'
-              )}
-            >
-              Current Positions ({effectivePositions.length})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={bottomTab === 'open-orders'}
-              onClick={() => { setBottomTab('open-orders'); setBottomCompressed(false); }}
-              className={cn(
-                'rounded-xl px-3 py-1.5 text-xs font-semibold transition',
-                bottomTab === 'open-orders'
-                  ? 'bg-emerald-900 text-white shadow-xs dark:bg-emerald-700'
-                  : 'text-ink/55 hover:bg-ink/[0.04] hover:text-ink'
-              )}
-            >
-              Open Orders ({openOrders.length})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={bottomTab === 'history'}
-              onClick={() => { setBottomTab('history'); setBottomCompressed(false); }}
-              className={cn(
-                'rounded-xl px-3 py-1.5 text-xs font-semibold transition',
-                bottomTab === 'history'
-                  ? 'bg-emerald-900 text-white shadow-xs dark:bg-emerald-700'
-                  : 'text-ink/55 hover:bg-ink/[0.04] hover:text-ink'
-              )}
-            >
-              Order History ({effectiveOrders.length})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={bottomTab === 'performance'}
-              onClick={() => { setBottomTab('performance'); setBottomCompressed(false); }}
-              className={cn(
-                'rounded-xl px-3 py-1.5 text-xs font-semibold transition',
-                bottomTab === 'performance'
-                  ? 'bg-emerald-900 text-white shadow-xs dark:bg-emerald-700'
-                  : 'text-ink/55 hover:bg-ink/[0.04] hover:text-ink'
-              )}
-            >
-              Portfolio Metrics
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={bottomTab === 'gap'}
-              onClick={() => { setBottomTab('gap'); setBottomCompressed(false); }}
-              className={cn(
-                'rounded-xl px-3 py-1.5 text-xs font-semibold transition',
-                bottomTab === 'gap'
-                  ? 'bg-emerald-900 text-white shadow-xs dark:bg-emerald-700'
-                  : 'text-ink/55 hover:bg-ink/[0.04] hover:text-ink'
-              )}
-            >
-              Execution Gap
-            </button>
-          </div>
-          <button
-            type="button"
-            onClick={() => setBottomCompressed((c) => !c)}
-            className="flex items-center gap-1 rounded-lg border border-ink/10 bg-ink/[0.04] px-2.5 py-1 text-[11px] font-semibold text-ink/70 hover:bg-ink/[0.08] hover:text-ink transition"
-          >
-            {bottomCompressed ? (
-              <>
-                <Maximize2 className="h-3 w-3" />
-                <span>Expand</span>
-              </>
-            ) : (
-              <>
-                <Minimize2 className="h-3 w-3" />
-                <span>Compress</span>
-              </>
-            )}
-          </button>
-        </div>
+        <PaperBottomTabBar
+          bottomTab={bottomTab}
+          onSelectTab={(tab) => {
+            setBottomTab(tab);
+            setBottomCompressed(false);
+          }}
+          bottomCompressed={bottomCompressed}
+          onToggleCompressed={() => setBottomCompressed((c) => !c)}
+          positionsCount={effectivePositions.length}
+          openOrdersCount={openOrders.length}
+          ordersCount={effectiveOrders.length}
+        />
 
         {bottomCompressed ? (
           <div className="mt-3 flex items-center justify-between rounded-xl border border-ink/10 bg-ink/[0.02] px-3.5 py-2.5 text-xs text-ink/70">

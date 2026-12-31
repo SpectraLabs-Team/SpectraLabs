@@ -1166,7 +1166,16 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
   const postTradeQty = orderSide === 'buy' ? currentHeldQty + effectiveShares : currentHeldQty - effectiveShares;
   const postTradeBuyingPower = Math.max(0, effectiveBuyingPower + (orderSide === 'buy' ? -estimatedOrderTotal : estimatedOrderTotal));
 
-  const totalUnrealizedPl = effectivePositions.reduce((sum, p) => sum + parseFloat(p.unrealized_pl || '0'), 0);
+  const totalUnrealizedPl = effectivePositions.reduce((sum, p) => {
+    const isLive = p.symbol === selectedSymbol && currentSymbolPrice > 0;
+    if (isLive) {
+      const shares = parseFloat(p.qty || '0');
+      const avgEntry = parseFloat(p.avg_entry_price || '0');
+      const dir = p.side === 'short' ? -1 : 1;
+      return sum + (currentSymbolPrice - avgEntry) * shares * dir;
+    }
+    return sum + parseFloat(p.unrealized_pl || '0');
+  }, 0);
   const openOrders = effectiveOrders.filter((o) =>
     ['new', 'accepted', 'pending_new', 'partially_filled'].includes(o.status)
   );
@@ -2692,8 +2701,8 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
                             className={cn(
                               'rounded px-1.5 py-0.5 text-[10px] font-bold uppercase',
                               pos.side === 'long'
-                                ? 'bg-emerald-500/20 text-emerald-300'
-                                : 'bg-rose-500/20 text-rose-300'
+                                ? 'border border-emerald-300 bg-emerald-100 text-emerald-900 dark:border-emerald-700/60 dark:bg-emerald-950/60 dark:text-emerald-200'
+                                : 'border border-rose-300 bg-rose-100 text-rose-900 dark:border-rose-700/60 dark:bg-rose-950/60 dark:text-rose-200'
                             )}
                           >
                             {pos.side}
@@ -2744,7 +2753,7 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
                           <button
                             type="button"
                             onClick={() => handleClosePosition(pos)}
-                            className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/20"
+                            className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-500/20 dark:text-rose-300"
                           >
                             Close
                           </button>

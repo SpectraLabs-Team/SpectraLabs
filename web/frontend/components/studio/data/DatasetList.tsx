@@ -1,6 +1,7 @@
 'use client';
 
-import { Database, RefreshCw, Sparkles, Upload } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Database, RefreshCw, Search, Sparkles, Upload } from 'lucide-react';
 import type { DatasetSummary } from '@/lib/datasets';
 import { ErrorNote, Spinner } from '@/components/ui/primitives';
 import { cn } from '@/lib/utils';
@@ -32,6 +33,19 @@ export function DatasetList({
   loadingSamples?: boolean;
   missingSamplesCount?: number;
 }) {
+  const [query, setQuery] = useState('');
+  const filteredItems = useMemo(() => {
+    if (!items) return null;
+    const q = query.trim().toLowerCase();
+    if (!q) return items;
+    return items.filter(
+      (d) =>
+        d.name.toLowerCase().includes(q) ||
+        (d.description && d.description.toLowerCase().includes(q)) ||
+        d.symbols.some((sym) => sym.toLowerCase().includes(q)),
+    );
+  }, [items, query]);
+
   return (
     <section className="overflow-hidden rounded-2xl border border-neutral-200/80 bg-white shadow-sm dark:border-ink/15 dark:bg-panel">
       <div className="flex items-center justify-between border-b border-ink/[0.06] px-4 py-3">
@@ -96,8 +110,23 @@ export function DatasetList({
           )}
         </div>
       ) : (
-        items && (
+        filteredItems && (
           <div className="overflow-x-auto">
+            {items && items.length > 0 && (
+              <div className="border-b border-ink/[0.05] px-4 py-2">
+                <div className="relative max-w-xs">
+                  <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-ink/40" />
+                  <input
+                    type="text"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Filter by name or symbol…"
+                    aria-label="Filter datasets"
+                    className="w-full rounded-lg border border-ink/10 bg-canvas/40 py-1.5 pl-8 pr-3 text-xs text-ink placeholder:text-ink/40 focus:border-emerald-700 focus:outline-none dark:focus:border-emerald-400"
+                  />
+                </div>
+              </div>
+            )}
             <table className="w-full min-w-[720px] text-left text-[12px]" aria-label="Datasets">
               <thead className="text-ink/45">
                 <tr>
@@ -109,7 +138,7 @@ export function DatasetList({
                 </tr>
               </thead>
               <tbody>
-                {items.map((d) => (
+                {filteredItems.map((d) => (
                   <tr
                     key={d.id}
                     onClick={() => onSelect(d.id)}

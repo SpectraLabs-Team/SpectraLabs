@@ -272,7 +272,9 @@ export const PAGE_TOURS: Partial<Record<StudioTab, TourStep[]>> = {
     { id: 'pf-tabs', title: 'Positions, Risk & Saved Portfolios', body: 'Manage live holdings, inspect HHI concentration & volatility, or switch to Saved Portfolios & Rebalance Backtests.', targets: ['portfolio-tabs'], side: 'bottom' },
   ],
   data: [
-    { id: 'dt-tabs', title: 'Datasets, Instruments & Market Feeds', body: 'Upload or inspect versioned Parquet datasets, explore Multi-Asset & Commodities contracts, or 1-click ingest live market feeds.', targets: ['data-tabs'], side: 'bottom' },
+    { id: 'dt-tabs', title: 'Datasets, Instruments & Market Feeds', body: 'Switch between versioned Datasets & Market Files, Multi-Asset Instruments & Contracts, and Market Feeds & Connectors.', targets: ['data-tabs'], side: 'bottom' },
+    { id: 'dt-datasets', title: 'Datasets & Quality Reports', body: 'Upload CSV bar files, filter by name or symbol, inspect quality reports, and derive split/dividend-adjusted versions.', targets: ['data-tabs'], side: 'bottom' },
+    { id: 'dt-feeds', title: 'Market Feeds & Connectors', body: 'Connect and monitor live equity, crypto, FX, and commodity feeds or sync the Indian Data Lake.', targets: ['data-tabs'], side: 'bottom' },
   ],
   strategies: [
     { id: 'st-editor', title: 'Strategy Studio (Python & DSL)', body: 'Author strategies in Python Safe AST or DSL, browse 18 curated Common Strategies, save versions, and queue backtests.', targets: ['strategies-editor'], side: 'bottom' },

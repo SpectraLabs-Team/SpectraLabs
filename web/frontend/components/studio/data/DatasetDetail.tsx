@@ -370,18 +370,23 @@ export function DatasetDetail({ datasetId, canEdit, onBacktest, onChanged, onDel
                     </dd>
                   </>
                 )}
-                {version.derivation_params && (
-                  <>
-                    <dt className="text-ink/45">Lineage</dt>
-                    <dd className="text-ink/70 text-[11px]">
-                      {typeof version.derivation_params === 'object'
+                {version.derivation_params &&
+                  (() => {
+                    const text =
+                      typeof version.derivation_params === 'object'
                         ? Object.entries(version.derivation_params)
+                            .filter(([, val]) => val !== null && val !== undefined && String(val).trim() !== '')
                             .map(([k, val]) => `${k}: ${val}`)
                             .join(' · ')
-                        : String(version.derivation_params)}
-                    </dd>
-                  </>
-                )}
+                        : String(version.derivation_params).trim();
+                    if (!text) return null;
+                    return (
+                      <>
+                        <dt className="text-ink/45">Lineage</dt>
+                        <dd className="text-ink/70 text-[11px]">{text}</dd>
+                      </>
+                    );
+                  })()}
                 {settings && (
                   <>
                     <dt className="text-ink/45">Read as</dt>
@@ -428,7 +433,12 @@ export function DatasetDetail({ datasetId, canEdit, onBacktest, onChanged, onDel
       )}
 
       {deriving && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Derive Adjusted Dataset"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+        >
           <div className="w-full max-w-lg space-y-4 rounded-2xl border border-neutral-200/80 bg-white p-6 shadow-2xl dark:border-ink/15 dark:bg-panel">
             <div className="flex items-center justify-between">
               <h3 className="flex items-center gap-2 text-base font-semibold text-ink">
@@ -523,7 +533,7 @@ export function DatasetDetail({ datasetId, canEdit, onBacktest, onChanged, onDel
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label className="block text-[11px] text-ink/60">Ex-Date (YYYY-MM-DD)</label>
+                        <label className="block text-[11px] text-ink/60">Ex-Date</label>
                         <input
                           className="input py-1 text-xs"
                           type="date"

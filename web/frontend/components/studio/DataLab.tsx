@@ -6,7 +6,7 @@ import { Database, Layers, Zap } from 'lucide-react';
 import { listDatasetSummaries, type DatasetSummary, type IngestResult } from '@/lib/datasets';
 import { loadAllSampleDatasets, SAMPLE_DATASETS } from '@/lib/sampleData';
 import { useToast } from '@/components/ui/StudioToast';
-import { GlassCard } from '@/components/ui/primitives';
+import { Badge } from '@/components/ui/primitives';
 import { TierGate } from '@/components/ui/TierGate';
 import { useSubscriptionTier } from '@/lib/useSubscriptionTier';
 import { DatasetDetail } from './data/DatasetDetail';
@@ -115,6 +115,25 @@ export function DataLab() {
 
   return (
     <div className="space-y-5">
+      <div className="rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-panel">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-400">
+              <Database className="h-3.5 w-3.5" />
+              Data &amp; Market Infrastructure
+            </div>
+            <h2 className="mt-1 text-xl font-semibold text-ink">Data &amp; Instruments</h2>
+            <p className="mt-1 max-w-3xl text-xs leading-5 text-ink/65">
+              Upload and audit historical datasets, manage multi-asset contracts, and connect live market data feeds across your workspace.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone="neutral">{items ? `${items.length} Datasets` : 'Loading…'}</Badge>
+            <Badge tone={canEdit ? 'profit' : 'neutral'}>{canEdit ? 'Editor Access' : 'Read Only'}</Badge>
+          </div>
+        </div>
+      </div>
+
       {/* Subtab toggle: Datasets vs Multi-Asset Instruments */}
       <div data-tour="data-tabs" className="flex items-center gap-2 border-b border-ink/10 pb-3">
         <button
@@ -212,10 +231,10 @@ export function DataLab() {
             ) : (
               items &&
               items.length > 0 && (
-                <GlassCard className="flex min-h-[120px] flex-col items-center justify-center gap-2 p-6 text-center text-sm text-ink/50">
+                <div className="flex min-h-[120px] flex-col items-center justify-center gap-2 rounded-2xl border border-neutral-200/80 bg-white p-6 text-center text-sm text-ink/50 shadow-sm dark:border-ink/15 dark:bg-panel">
                   <Database className="h-5 w-5 text-ink/30" />
                   Pick a dataset to see its quality report, charts and versions.
-                </GlassCard>
+                </div>
               )
             )}
           </div>

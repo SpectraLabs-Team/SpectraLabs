@@ -2,7 +2,7 @@
 
 import { Database, RefreshCw, Sparkles, Upload } from 'lucide-react';
 import type { DatasetSummary } from '@/lib/datasets';
-import { ErrorNote, GlassCard, Spinner } from '@/components/ui/primitives';
+import { ErrorNote, Spinner } from '@/components/ui/primitives';
 import { cn } from '@/lib/utils';
 import { ago, bytes, int, range } from './format';
 
@@ -33,7 +33,7 @@ export function DatasetList({
   missingSamplesCount?: number;
 }) {
   return (
-    <GlassCard as="section" className="overflow-hidden">
+    <section className="overflow-hidden rounded-2xl border border-neutral-200/80 bg-white shadow-sm dark:border-ink/15 dark:bg-panel">
       <div className="flex items-center justify-between border-b border-ink/[0.06] px-4 py-3">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
           <Database className="h-4 w-4 text-emerald-900 dark:text-emerald-400" /> Datasets
@@ -45,7 +45,7 @@ export function DatasetList({
           {canEdit && missingSamplesCount > 0 && onLoadSamples && (
             <button
               type="button"
-              className="btn-secondary px-2.5 py-1.5 text-xs inline-flex items-center gap-1.5"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-xs font-medium text-ink transition hover:border-emerald-900/40 dark:bg-canvas dark:hover:border-emerald-400/40"
               onClick={onLoadSamples}
               disabled={loadingSamples}
               title="Load built-in synthetic datasets (Uptrend, Crash & recovery, Sideways range)"
@@ -87,7 +87,7 @@ export function DatasetList({
                   {loadingSamples ? 'Loading 3 sample datasets…' : 'Load 3 sample datasets'}
                 </button>
               )}
-              <button type="button" className="btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1.5" onClick={onUpload}>
+              <button type="button" className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-white px-3 py-1.5 text-xs font-medium text-ink transition hover:border-emerald-900/40 dark:bg-canvas dark:hover:border-emerald-400/40" onClick={onUpload}>
                 <Upload className="h-3.5 w-3.5" /> Upload CSV
               </button>
             </div>
@@ -139,6 +139,6 @@ export function DatasetList({
           </div>
         )
       )}
-    </GlassCard>
+    </section>
   );
 }

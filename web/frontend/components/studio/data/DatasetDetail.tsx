@@ -17,7 +17,7 @@ import {
   type VersionDetail,
   type VersionRun,
 } from '@/lib/datasets';
-import { Badge, ErrorNote, GlassCard, Spinner } from '@/components/ui/primitives';
+import { Badge, ErrorNote, Spinner } from '@/components/ui/primitives';
 import { cn } from '@/lib/utils';
 import { signedPct, tone } from '../backtests/format';
 import { formatOffset } from '@/lib/datasets';
@@ -27,7 +27,7 @@ import { QualityReport } from './QualityReport';
 
 function Section({ title, icon: Icon, children, aside }: { title: string; icon: typeof History; children: React.ReactNode; aside?: React.ReactNode }) {
   return (
-    <GlassCard as="section" className="p-5">
+    <section className="rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-panel">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-[13px] font-semibold text-ink">
           <Icon className="h-4 w-4 text-emerald-900 dark:text-emerald-400" /> {title}
@@ -35,7 +35,7 @@ function Section({ title, icon: Icon, children, aside }: { title: string; icon: 
         {aside}
       </div>
       {children}
-    </GlassCard>
+    </section>
   );
 }
 
@@ -227,16 +227,16 @@ export function DatasetDetail({ datasetId, canEdit, onBacktest, onChanged, onDel
   if (error && !detail) return <ErrorNote>{error}</ErrorNote>;
   if (!detail) {
     return (
-      <GlassCard className="flex min-h-[200px] items-center justify-center">
+      <div className="flex min-h-[200px] items-center justify-center rounded-2xl border border-neutral-200/80 bg-white shadow-sm dark:border-ink/15 dark:bg-panel">
         <Spinner />
-      </GlassCard>
+      </div>
     );
   }
   const report = version?.quality_report;
   const settings = version?.source?.settings;
   return (
     <div className="space-y-5">
-      <GlassCard as="section" className="p-5">
+      <section className="rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-panel">
         {editing ? (
           <div className="space-y-2">
             <input className="input py-1.5 text-[15px] font-semibold" value={name} onChange={(e) => setName(e.target.value)} aria-label="Dataset name" maxLength={200} />
@@ -277,7 +277,7 @@ export function DatasetDetail({ datasetId, canEdit, onBacktest, onChanged, onDel
             </div>
             <div className="flex items-center gap-2">
               {versionId && canEdit && (
-                <button type="button" className="btn-secondary" onClick={openDeriveModal}>
+                <button type="button" className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-white px-3 py-1.5 text-xs font-medium text-ink transition hover:border-emerald-900/40 dark:bg-canvas dark:hover:border-emerald-400/40" onClick={openDeriveModal}>
                   <GitFork className="h-3.5 w-3.5" /> Derive adjusted
                 </button>
               )}
@@ -331,12 +331,12 @@ export function DatasetDetail({ datasetId, canEdit, onBacktest, onChanged, onDel
             ))}
           </ul>
         </div>
-      </GlassCard>
+      </section>
 
       {!version ? (
-        <GlassCard className="flex min-h-[200px] items-center justify-center">
+        <div className="flex min-h-[200px] items-center justify-center rounded-2xl border border-neutral-200/80 bg-white shadow-sm dark:border-ink/15 dark:bg-panel">
           <Spinner />
-        </GlassCard>
+        </div>
       ) : (
         <>
           <Section title={`Quality report · v${version.version}`} icon={FileText}>
@@ -429,7 +429,7 @@ export function DatasetDetail({ datasetId, canEdit, onBacktest, onChanged, onDel
 
       {deriving && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <GlassCard className="w-full max-w-lg space-y-4 p-6 shadow-2xl">
+          <div className="w-full max-w-lg space-y-4 rounded-2xl border border-neutral-200/80 bg-white p-6 shadow-2xl dark:border-ink/15 dark:bg-panel">
             <div className="flex items-center justify-between">
               <h3 className="flex items-center gap-2 text-base font-semibold text-ink">
                 <GitFork className="h-4 w-4 text-emerald-900 dark:text-emerald-400" /> Derive Adjusted Dataset
@@ -626,7 +626,7 @@ export function DatasetDetail({ datasetId, canEdit, onBacktest, onChanged, onDel
                 Derive
               </button>
             </div>
-          </GlassCard>
+          </div>
         </div>
       )}
     </div>

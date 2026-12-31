@@ -24,7 +24,7 @@ import { Area, Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Too
 import { followIngest, ingest, uploadFile, type IngestRejection, type IngestResult } from '@/lib/datasets';
 import { SAMPLE_SETTINGS } from '@/lib/sampleData';
 import { chartColors, useTheme } from '@/lib/theme';
-import { Badge, GlassCard, Spinner } from '@/components/ui/primitives';
+import { Badge, Spinner } from '@/components/ui/primitives';
 import { useToast } from '@/components/ui/StudioToast';
 import { IndianDataLakePanel } from './IndianDataLakePanel';
 import { IngestedPreviewCard } from './IngestedPreviewCard';
@@ -295,7 +295,7 @@ export function ProvidersManager({
   return (
     <div className="space-y-6">
       {/* Overview Banner */}
-      <GlassCard className="!bg-white p-5 shadow-xs dark:!bg-zinc-900">
+      <div className="rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-panel">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-400">
@@ -315,12 +315,12 @@ export function ProvidersManager({
             </div>
           </div>
         </div>
-      </GlassCard>
+      </div>
 
       {/* Provider Status Grid */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {/* Crypto Feed */}
-        <GlassCard className="!bg-white p-4 space-y-3 shadow-xs dark:!bg-zinc-900">
+        <div className="space-y-3 rounded-2xl border border-neutral-200/80 bg-white p-4 shadow-sm dark:border-ink/15 dark:bg-panel">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Coins className="h-5 w-5 text-amber-500" />
@@ -336,10 +336,10 @@ export function ProvidersManager({
             <div>Coverage: <span className="text-ink/60">Spot &amp; Perpetual Klines</span></div>
             <div>Rate Limit: <span className="text-emerald-500 font-medium">1,200 req/min</span></div>
           </div>
-        </GlassCard>
+        </div>
 
         {/* Global Equities & Macro Feed */}
-        <GlassCard className="!bg-white p-4 space-y-3 shadow-xs dark:!bg-zinc-900">
+        <div className="space-y-3 rounded-2xl border border-neutral-200/80 bg-white p-4 shadow-sm dark:border-ink/15 dark:bg-panel">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Globe2 className="h-5 w-5 text-sky-500" />
@@ -355,10 +355,10 @@ export function ProvidersManager({
             <div>Settlement: <span className="text-ink/60">Multi-Exchange Sync</span></div>
             <div>Coverage: <span className="text-emerald-500 font-medium">Stocks, FX, Futures, Options</span></div>
           </div>
-        </GlassCard>
+        </div>
 
         {/* US Equities Execution & Market Feed */}
-        <GlassCard className="!bg-white p-4 space-y-3 shadow-xs dark:!bg-zinc-900">
+        <div className="space-y-3 rounded-2xl border border-neutral-200/80 bg-white p-4 shadow-sm dark:border-ink/15 dark:bg-panel">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Activity className="h-5 w-5 text-purple-500" />
@@ -374,11 +374,11 @@ export function ProvidersManager({
             <div>Capabilities: <span className="text-ink/60">Quotes &amp; Paper Routing</span></div>
             <div>Auth: <span className="text-ink font-medium">API Key &amp; Secret</span></div>
           </div>
-        </GlassCard>
+        </div>
       </div>
 
       {/* 1-Click Ingest Real Market Dataset Card */}
-      <GlassCard className="!bg-white p-6 space-y-5 shadow-xs dark:!bg-zinc-900">
+      <div className="space-y-5 rounded-2xl border border-neutral-200/80 bg-white p-6 shadow-sm dark:border-ink/15 dark:bg-panel">
         <div>
           <div className="flex items-center gap-2">
             <Database className="h-5 w-5 text-emerald-900 dark:text-emerald-400" />
@@ -544,7 +544,7 @@ export function ProvidersManager({
             </div>
           </div>
         )}
-      </GlassCard>
+      </div>
 
       <IndianDataLakePanel canEdit={canEdit} />
 

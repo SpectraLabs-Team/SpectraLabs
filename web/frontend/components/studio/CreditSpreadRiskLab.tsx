@@ -630,7 +630,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 setSection(order[order.length - 1]);
               }
             }}
-            className="flex flex-wrap gap-1.5 border-b border-ink/[0.08]"
+            className="flex flex-wrap items-center gap-1.5 rounded-xl border border-ink/[0.08] bg-white p-1.5 shadow-xs dark:border-ink/15 dark:bg-zinc-900"
           >
             {(
               [
@@ -649,10 +649,10 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                   setSection(t.id);
                 }}
                 className={cn(
-                  'whitespace-nowrap border-b-2 px-3 py-2 text-xs transition',
+                  'whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition',
                   section === t.id && !executiveView
-                    ? 'border-ink font-semibold text-ink'
-                    : 'border-transparent text-ink/55 hover:border-ink/20 hover:text-ink',
+                    ? 'bg-emerald-900 font-semibold text-white shadow-xs dark:bg-emerald-700'
+                    : 'text-ink/65 hover:bg-ink/[0.05] hover:text-ink',
                 )}
               >
                 {t.label}
@@ -665,10 +665,10 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 setSection('overview');
               }}
               className={cn(
-                'ml-auto mb-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition',
+                'ml-auto rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition',
                 executiveView
                   ? 'border-emerald-600/40 bg-emerald-600/15 text-emerald-800 dark:text-emerald-300'
-                  : 'border-ink/15 text-ink/60 hover:border-ink/30 hover:text-ink',
+                  : 'border-ink/15 text-ink/65 hover:border-ink/30 hover:text-ink',
               )}
             >
               {executiveView ? 'Exit Executive View' : 'Executive View'}
@@ -779,9 +779,9 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               </div>
 
               <div className="grid gap-4 md:grid-cols-3">
-                <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
+                <div className="rounded-2xl border border-ink/[0.08] bg-white p-5 shadow-xs dark:border-ink/15 dark:bg-zinc-900">
                   <div className="flex items-center justify-between gap-2">
-                    <h4 className="text-sm font-semibold text-ink">1. Credit Risk (Default / Loan Book)</h4>
+                    <h4 className="text-sm font-semibold text-ink">1. Credit Risk (Loan Book)</h4>
                     <button
                       type="button"
                       onClick={() => onNavigateTab?.('credit-risk')}
@@ -806,9 +806,9 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                   </dl>
                 </div>
 
-                <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
+                <div className="rounded-2xl border border-ink/[0.08] bg-white p-5 shadow-xs dark:border-ink/15 dark:bg-zinc-900">
                   <div className="flex items-center justify-between gap-2">
-                    <h4 className="text-sm font-semibold text-ink">2. Counterparty Risk (OTC Derivatives)</h4>
+                    <h4 className="text-sm font-semibold text-ink">2. Counterparty Risk (OTC)</h4>
                     <button
                       type="button"
                       onClick={() => onNavigateTab?.('counterparty-risk')}

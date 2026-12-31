@@ -12,9 +12,9 @@ export const headingId = (text: string) =>
     .replace(/^-|-$/g, '');
 
 const CALLOUT = {
-  info: { icon: Info, cls: 'border-accent/25 bg-accent/[0.05]', iconCls: 'text-accent' },
-  tip: { icon: Lightbulb, cls: 'border-profit/25 bg-profit/[0.05]', iconCls: 'text-profit' },
-  warning: { icon: AlertTriangle, cls: 'border-caution/30 bg-caution/[0.06]', iconCls: 'text-caution' },
+  info: { icon: Info, cls: 'border-emerald-500/25 bg-emerald-50/70 dark:bg-emerald-500/[0.07]', iconCls: 'text-emerald-700 dark:text-emerald-400' },
+  tip: { icon: Lightbulb, cls: 'border-emerald-500/30 bg-emerald-500/[0.06]', iconCls: 'text-emerald-700 dark:text-emerald-400' },
+  warning: { icon: AlertTriangle, cls: 'border-rose-500/30 bg-rose-50/70 dark:bg-rose-500/[0.07]', iconCls: 'text-rose-700 dark:text-rose-400' },
 } as const;
 
 function BlockView({ b }: { b: Block }) {
@@ -34,7 +34,7 @@ function BlockView({ b }: { b: Block }) {
     case 'list': {
       const Tag = b.ordered ? 'ol' : 'ul';
       return (
-        <Tag className={cn('mt-4 space-y-2 pl-5 text-[15px] leading-7 text-ink/80', b.ordered ? 'list-decimal marker:font-mono marker:text-[13px] marker:text-ink/45' : 'list-disc marker:text-accent/70')}>
+        <Tag className={cn('mt-4 space-y-2 pl-5 text-[15px] leading-7 text-ink/80', b.ordered ? 'list-decimal marker:font-mono marker:text-[13px] marker:text-ink/45' : 'list-disc marker:text-emerald-700 dark:marker:text-emerald-400')}>
           {b.items.map((it, i) => (
             <li key={i} className="pl-1">
               <RichText text={it} />
@@ -63,7 +63,7 @@ function BlockView({ b }: { b: Block }) {
       return <Interactive id={b.id} />;
     case 'table':
       return (
-        <div className="mt-5 overflow-x-auto rounded-xl border border-ink/[0.08]">
+        <div className="mt-5 overflow-x-auto rounded-xl border border-[#DDE5DF] bg-white dark:border-ink/15 dark:bg-zinc-900">
           <table className="w-full min-w-[480px] text-left text-[13.5px]">
             <thead className="bg-ink/[0.03]">
               <tr>

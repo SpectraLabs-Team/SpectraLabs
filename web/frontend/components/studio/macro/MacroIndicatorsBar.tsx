@@ -122,7 +122,7 @@ export function MacroIndicatorsBar({ onOpenMatrix, onSelectTicker }: MacroIndica
       <div className="flex h-9 w-full items-center justify-between border-b border-ink/5 bg-white dark:bg-canvas px-3 text-[11px] text-ink-muted">
         <div className="flex items-center gap-2">
           <Spinner className="h-3 w-3" />
-          <span>Ingesting point-in-time FRED macro series...</span>
+          <span>Loading macro indicators…</span>
         </div>
       </div>
     );

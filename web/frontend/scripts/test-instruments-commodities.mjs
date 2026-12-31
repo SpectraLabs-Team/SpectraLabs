@@ -53,7 +53,7 @@ test('Page 22: Commodities catalog and instruments specifications', async (t) =>
     assert.ok(content.includes('COMMODITY_CATALOG.filter'), 'Filters catalog into optgroups in modal');
 
     // 2. Analyses section for other commodities
-    assert.ok(content.includes('Commodities Analysis ⚡'), 'Has Commodities Analysis tab in control bar');
+    assert.ok(content.includes("label: 'Commodities'"), 'Has Commodities tab in control bar');
     assert.ok(content.includes('CommodityAnalysesSection'), 'Implements dedicated Commodity Analyses component');
     assert.ok(content.includes('Term Structure'), 'Analyzes Contango vs Backwardation roll yields');
     assert.ok(content.includes('Realized Vol (σ)'), 'Analyzes commodity realized volatility');

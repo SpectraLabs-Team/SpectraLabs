@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { CheckCircle2, Cpu, Gauge, Lock, MemoryStick, Play, Server, Square, Zap } from 'lucide-react';
@@ -72,17 +72,28 @@ export function BenchmarkLab() {
   const [jobStatus, setJobStatus] = useState<JobStatus | null>(null);
   const [error, setError] = useState('');
   const [scale, setScale] = useState<'linear' | 'log'>('log');
+  const [syncFallback, setSyncFallback] = useState(false);
+  const abortRef = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      abortRef.current = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (online) getCpuTelemetry().then(setHost).catch(() => setHost(null));
   }, [online]);
 
   const sweep = async () => {
+    abortRef.current = false;
+    setSyncFallback(false);
     setError('');
     setResults({});
     setActiveJob(null);
     setJobStatus(null);
     for (const n of SIZES) {
+      if (abortRef.current) break;
       setCurrent(n);
       try {
         let benchReport: BenchmarkResult | null = null;
@@ -114,6 +125,8 @@ export function BenchmarkLab() {
             benchReport = res?.report ?? (res as BenchmarkResult);
           } else {
             // Worker is either offline or delayed; execute synchronously via engine
+            if (abortRef.current) break;
+            setSyncFallback(true);
             cancelJob(job.id).catch(() => {});
             benchReport = await runBenchmark({
               portfolio_csv: csv,
@@ -123,6 +136,8 @@ export function BenchmarkLab() {
             });
           }
         } catch (jobErr) {
+          if (abortRef.current) break;
+          setSyncFallback(true);
           // If queueing or job fails, fall back to synchronous execution
           benchReport = await runBenchmark({
             portfolio_csv: csv,
@@ -132,6 +147,7 @@ export function BenchmarkLab() {
           });
         }
 
+        if (abortRef.current) break;
         if (benchReport) {
           setResults((s) => ({ ...s, [n]: benchReport! }));
         }
@@ -145,7 +161,11 @@ export function BenchmarkLab() {
   };
 
   const cancelSweep = async () => {
-    if (!activeJob) return;
+    abortRef.current = true;
+    if (!activeJob) {
+      setCurrent(null);
+      return;
+    }
     try {
       setActiveJob(await cancelJob(activeJob.id));
     } catch (e) {
@@ -186,6 +206,12 @@ export function BenchmarkLab() {
           <Badge tone={online ? 'profit' : 'neutral'}>{online ? 'Engine Online' : 'Engine Offline'}</Badge>
         </div>
       </div>
+
+      {syncFallback && (
+        <div role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-200">
+          Worker queue unavailable or delayed — running remaining benchmark steps directly against the API engine (synchronous fallback).
+        </div>
+      )}
 
       <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
         <section data-tour="benchmark-chart" className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5">

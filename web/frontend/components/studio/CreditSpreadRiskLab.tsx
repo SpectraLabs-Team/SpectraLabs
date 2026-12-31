@@ -734,12 +734,12 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
 
               <div className="grid gap-4 md:grid-cols-3">
                 <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <h4 className="text-sm font-semibold text-ink">1. Credit Risk (Default / Loan Book)</h4>
                     <button
                       type="button"
                       onClick={() => onNavigateTab?.('credit-risk')}
-                      className="text-[11px] font-medium text-accent hover:underline"
+                      className="whitespace-nowrap shrink-0 text-[11px] font-medium text-accent hover:underline"
                     >
                       Open Module →
                     </button>
@@ -761,12 +761,12 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                 </div>
 
                 <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <h4 className="text-sm font-semibold text-ink">2. Counterparty Risk (OTC Derivatives)</h4>
                     <button
                       type="button"
                       onClick={() => onNavigateTab?.('counterparty-risk')}
-                      className="text-[11px] font-medium text-accent hover:underline"
+                      className="whitespace-nowrap shrink-0 text-[11px] font-medium text-accent hover:underline"
                     >
                       Open Module →
                     </button>

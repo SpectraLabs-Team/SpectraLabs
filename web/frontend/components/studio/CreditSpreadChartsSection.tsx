@@ -72,10 +72,10 @@ export function CreditSpreadChartsSection({ analysis, onSelectSector }: CreditSp
           </div>
           <div className="mt-4 h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={analysis.by_rating}>
+              <BarChart data={analysis.by_rating} margin={{ top: 12, right: 8, left: 4, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.28)" />
                 <XAxis dataKey="key" stroke="#94a3b8" fontSize={11} />
-                <YAxis yAxisId="left" stroke="#94a3b8" fontSize={11} unit=" bps" />
+                <YAxis yAxisId="left" width={68} stroke="#94a3b8" fontSize={11} unit=" bps" />
                 <YAxis yAxisId="right" orientation="right" stroke="#38bdf8" fontSize={11} />
                 <Tooltip content={<SpreadChartTooltip />} />
                 <Legend wrapperStyle={{ fontSize: 11 }} />

@@ -60,7 +60,7 @@ export function CreditSpreadPositionsTable({
                 <button
                   type="button"
                   onClick={() => onSortChange('market_value')}
-                  className={cn('inline-flex items-center gap-1 hover:text-ink', sortKey === 'market_value' && 'text-ink')}
+                  className={cn('inline-flex items-center gap-1 uppercase hover:text-ink', sortKey === 'market_value' && 'text-ink')}
                 >
                   Market Value <ArrowDownUp className="h-3 w-3" />
                 </button>
@@ -69,7 +69,7 @@ export function CreditSpreadPositionsTable({
                 <button
                   type="button"
                   onClick={() => onSortChange('current_oas_bps')}
-                  className={cn('inline-flex items-center gap-1 hover:text-ink', sortKey === 'current_oas_bps' && 'text-ink')}
+                  className={cn('inline-flex items-center gap-1 uppercase hover:text-ink', sortKey === 'current_oas_bps' && 'text-ink')}
                 >
                   OAS <ArrowDownUp className="h-3 w-3" />
                 </button>
@@ -79,7 +79,7 @@ export function CreditSpreadPositionsTable({
                 <button
                   type="button"
                   onClick={() => onSortChange('cs01')}
-                  className={cn('inline-flex items-center gap-1 hover:text-ink', sortKey === 'cs01' && 'text-ink')}
+                  className={cn('inline-flex items-center gap-1 uppercase hover:text-ink', sortKey === 'cs01' && 'text-ink')}
                 >
                   CS01 <ArrowDownUp className="h-3 w-3" />
                 </button>

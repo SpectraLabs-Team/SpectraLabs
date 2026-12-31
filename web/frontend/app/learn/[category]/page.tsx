@@ -40,8 +40,8 @@ export default async function CategoryPage({ params }: Props) {
     <LearnFrame>
       <WithLearnNav current={c.id}>
         <Breadcrumbs items={[{ label: 'Learn', href: '/learn' }, { label: c.title }]} />
-        <header className="mt-4 flex items-start gap-4">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-accent/25 bg-accent/10 text-accent">
+        <header className="mt-4 flex items-start gap-4 rounded-2xl border border-[#DDE5DF] bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-zinc-900">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-400">
             <CategoryIcon category={c} className="h-5 w-5" />
           </span>
           <div>

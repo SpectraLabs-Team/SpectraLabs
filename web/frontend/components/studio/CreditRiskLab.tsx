@@ -811,7 +811,32 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
           })()}
 
           {/* Consolidated 3-View Sub-module Tabs */}
-          <div role="tablist" aria-label="Credit risk sections" className="flex flex-wrap items-center gap-1.5 rounded-xl border border-ink/[0.08] bg-white px-3 py-2 shadow-xs dark:bg-zinc-900">
+          <div
+            role="tablist"
+            aria-label="Credit risk sections"
+            onKeyDown={(e) => {
+              const order: CreditSection[] = ['overview', 'stress', 'facilities'];
+              const idx = order.indexOf(section);
+              if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                setExecutiveView(false);
+                setSection(order[(idx + 1) % order.length]);
+              } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                setExecutiveView(false);
+                setSection(order[(idx - 1 + order.length) % order.length]);
+              } else if (e.key === 'Home') {
+                e.preventDefault();
+                setExecutiveView(false);
+                setSection(order[0]);
+              } else if (e.key === 'End') {
+                e.preventDefault();
+                setExecutiveView(false);
+                setSection(order[order.length - 1]);
+              }
+            }}
+            className="flex flex-wrap items-center gap-1.5 rounded-xl border border-ink/[0.08] bg-white px-3 py-2 shadow-xs dark:bg-zinc-900"
+          >
             {(
               [
                 { id: 'overview', label: 'Portfolio Overview' },

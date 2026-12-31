@@ -291,8 +291,8 @@ export const PAGE_TOURS: Partial<Record<StudioTab, TourStep[]>> = {
     { id: 'op-holdout', title: '5. Seal a Blind Holdout Vault', body: 'Lock away an untouched dataset with a strict evaluation budget for final audited out-of-sample validation before deployment.', targets: ['optimization-sweeps', 'studio-main'], side: 'top' },
   ],
   benchmark: [
-    { id: 'bm-chart', title: 'Latency vs Path Count', body: 'Compare Monte Carlo execution speed across Single-thread, Parallel CPU, and Paid-Tier CUDA GPU.', targets: ['benchmark-chart'], side: 'bottom' },
-    { id: 'bm-detail', title: 'Backend Detail & Memory Footprint', body: 'Inspect median wall-clock time per backend and host memory utilization.', targets: ['benchmark-detail'], side: 'top' },
+    { id: 'bm-chart', title: 'Latency vs Path Count', body: 'Compare Monte Carlo execution speed across Single-thread, Parallel CPU, and Paid-Tier CUDA GPU. Use Cancel to stop a sweep at any time.', targets: ['benchmark-chart'], side: 'bottom' },
+    { id: 'bm-detail', title: 'Backend Detail & Memory Footprint', body: 'Inspect median wall-clock time per backend, throughput gauges, and host memory utilization.', targets: ['benchmark-detail'], side: 'top' },
   ],
   registry: [
     { id: 'rg-create', title: 'Create Experiment', body: 'Group related backtest trials under a named hypothesis for reproducible comparison.', targets: ['registry-create'], side: 'right' },

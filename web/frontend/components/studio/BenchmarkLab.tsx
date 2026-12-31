@@ -335,8 +335,14 @@ export function BenchmarkLab() {
                 </div>
               ))}
             </dl>
+          ) : online ? (
+            <div role="status" aria-label="Loading host telemetry" className="mt-4 space-y-3">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="h-4 animate-pulse rounded bg-ink/[0.06]" />
+              ))}
+            </div>
           ) : (
-            <p className="mt-4 text-sm text-ink/50">{online ? 'Reading /api/telemetry/cpu…' : 'Host telemetry needs the engine.'}</p>
+            <p className="mt-4 text-sm text-ink/50">Host telemetry needs the engine.</p>
           )}
           <div className="mt-5 rounded-lg border border-ink/[0.07] bg-canvas/60 p-3 text-[11.5px] leading-5 text-ink/50">
             <p>

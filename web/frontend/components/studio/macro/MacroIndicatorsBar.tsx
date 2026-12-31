@@ -73,6 +73,7 @@ function resolvePaperSymbol(seriesId: string): string {
 
 export function MacroIndicatorsBar({ onOpenMatrix, onSelectTicker }: MacroIndicatorsBarProps) {
   const [items, setItems] = useState<MacroSeriesItem[]>([]);
+  const [btcQuote, setBtcQuote] = useState<{ price: number; changePct: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [synced, setSynced] = useState(false);
@@ -88,8 +89,17 @@ export function MacroIndicatorsBar({ onOpenMatrix, onSelectTicker }: MacroIndica
     try {
       setLoading(true);
       setError(null);
-      const res = await getMacroSeries();
+      const [res, btcRes] = await Promise.all([
+        getMacroSeries(),
+        fetch('/api/paper/market/quote?symbol=BTC-USD').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      ]);
       setItems(res.series);
+      if (btcRes?.ok && typeof btcRes.price === 'number' && Number.isFinite(btcRes.price)) {
+        setBtcQuote({
+          price: btcRes.price,
+          changePct: typeof btcRes.changePct === 'number' ? btcRes.changePct : 0,
+        });
+      }
     } catch (e: any) {
       setError(e?.message ?? 'Failed to load macro series');
     } finally {
@@ -161,7 +171,9 @@ export function MacroIndicatorsBar({ onOpenMatrix, onSelectTicker }: MacroIndica
                 { series_id: 'VIX', name: 'CBOE Volatility Index', publisher: 'Market Ref', unit: '', current_value: 13.85, change_bps: 0, change_pct: -3.42, sparkline: [14.8, 14.5, 14.6, 14.2, 14.1, 13.95, 13.85] } as MacroSeriesItem,
                 { series_id: 'XAU', name: 'Gold Spot (USD/oz)', publisher: 'Market Ref', unit: '$', current_value: 2648.4, change_bps: 0, change_pct: 0.48, sparkline: [2620, 2628, 2624, 2635, 2640, 2644, 2648.4] } as MacroSeriesItem,
                 { series_id: 'USDINR', name: 'USD / INR', publisher: 'FX Ref', unit: '₹', current_value: 84.68, change_bps: 0, change_pct: 0.08, sparkline: [84.55, 84.58, 84.60, 84.62, 84.64, 84.66, 84.68] } as MacroSeriesItem,
-                { series_id: 'BTC', name: 'Bitcoin (USD)', publisher: 'Coinbase', unit: '$', current_value: 98420.0, change_bps: 0, change_pct: 2.15, sparkline: [95800, 96200, 96900, 96500, 97400, 98100, 98420] } as MacroSeriesItem,
+                ...(btcQuote
+                  ? [{ series_id: 'BTC', name: 'Bitcoin (USD)', publisher: 'Live Quote', unit: '$', current_value: btcQuote.price, change_bps: 0, change_pct: btcQuote.changePct, sparkline: [btcQuote.price, btcQuote.price] } as MacroSeriesItem]
+                  : []),
                 { series_id: 'NIFTY', name: 'NIFTY 50 Index', publisher: 'NSE Ref', unit: '', current_value: 24618.0, change_bps: 0, change_pct: 0.54, sparkline: [24420, 24480, 24460, 24530, 24575, 24595, 24618] } as MacroSeriesItem,
               ];
               const combined = [...items, ...extraItems];

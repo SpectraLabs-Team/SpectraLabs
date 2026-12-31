@@ -78,8 +78,8 @@ export async function request<T>(path: string, init?: RequestInit & { timeoutMs?
 const get = <T>(path: string, timeoutMs?: number) =>
   request<T>(path, { method: 'GET', timeoutMs });
 
-const post = <T>(path: string, body: unknown, timeoutMs?: number) =>
-  request<T>(path, { method: 'POST', body: JSON.stringify(body), timeoutMs });
+const post = <T>(path: string, body: unknown, timeoutMs?: number, signal?: AbortSignal) =>
+  request<T>(path, { method: 'POST', body: JSON.stringify(body), timeoutMs, signal });
 
 export const getHealth = () => request<HealthResponse>('/health', { timeoutMs: 4_000 });
 
@@ -103,12 +103,15 @@ export const BENCHMARK_PATH_BUDGET = 10_000_000;
 export const benchmarkFits = (simulations: number, repetitions: number, warmups: number) =>
   simulations * (repetitions + warmups) * 3 <= BENCHMARK_PATH_BUDGET;
 
-export const runBenchmark = (body: {
-  portfolio_csv: string;
-  simulations: number;
-  repetitions: number;
-  warmups: number;
-}) => post<BenchmarkResult>('/api/benchmark', body, 120_000);
+export const runBenchmark = (
+  body: {
+    portfolio_csv: string;
+    simulations: number;
+    repetitions: number;
+    warmups: number;
+  },
+  signal?: AbortSignal,
+) => post<BenchmarkResult>('/api/benchmark', body, 120_000, signal);
 
 export interface RegimeStateView {
   mu_daily: number;

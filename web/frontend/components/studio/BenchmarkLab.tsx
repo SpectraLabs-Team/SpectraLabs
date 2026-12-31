@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { CheckCircle2, Cpu, Download, Gauge, Lock, MemoryStick, Play, Server, Square, Zap } from 'lucide-react';
+import { Check, CheckCircle2, Copy, Cpu, Download, Gauge, Info, Lock, MemoryStick, Play, RotateCcw, Server, Square, Zap } from 'lucide-react';
 import { BENCHMARK_PATH_BUDGET, getCpuTelemetry, runBenchmark } from '@/lib/api';
 import { cancelJob, createJob, waitForJob, type Job, type JobResult, type JobStatus } from '@/lib/jobs';
 import type { BenchmarkResult, CpuTelemetry } from '@/lib/types';
@@ -61,23 +61,35 @@ function ThroughputGauge({ label, value, max, color, detail }: { label: string; 
 }
 
 export function BenchmarkLab() {
-  const cc = chartColors(useTheme().theme);
+  const { theme } = useTheme();
+  const cc = chartColors(theme);
+  const isDark = theme === 'dark';
+  const tickColor = isDark ? '#94a3b8' : '#475569';
+  const tooltipInk = isDark ? '#e2e8f0' : '#0f172a';
   const COLORS = { CPU: '#6D28D9', Parallel: '#047857' };
   const { csv, engine, positions } = usePortfolio();
   const online = engine.status === 'online';
   const [host, setHost] = useState<CpuTelemetry | null>(null);
   const [results, setResults] = useState<Record<number, BenchmarkResult>>({});
+  const [sizeErrors, setSizeErrors] = useState<Record<number, string>>({});
   const [current, setCurrent] = useState<number | null>(null);
   const [activeJob, setActiveJob] = useState<Job<BenchmarkResult> | null>(null);
   const [jobStatus, setJobStatus] = useState<JobStatus | null>(null);
   const [error, setError] = useState('');
   const [scale, setScale] = useState<'linear' | 'log'>('log');
   const [syncFallback, setSyncFallback] = useState(false);
+  const [copiedMd, setCopiedMd] = useState(false);
   const abortRef = useRef(false);
+  const syncAbortRef = useRef<AbortController | null>(null);
+  const pickupTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     return () => {
       abortRef.current = true;
+      syncAbortRef.current?.abort();
+      if (pickupTimerRef.current) clearTimeout(pickupTimerRef.current);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     };
   }, []);
 
@@ -85,99 +97,140 @@ export function BenchmarkLab() {
     if (online) getCpuTelemetry().then(setHost).catch(() => setHost(null));
   }, [online]);
 
-  const sweep = async () => {
+  const runSizes = async (sizes: number[], clearExisting: boolean) => {
     abortRef.current = false;
+    syncAbortRef.current?.abort();
+    if (pickupTimerRef.current) clearTimeout(pickupTimerRef.current);
     setSyncFallback(false);
     setError('');
-    setResults({});
+    if (clearExisting) {
+      setResults({});
+      setSizeErrors({});
+    } else {
+      setSizeErrors((prev) => {
+        const next = { ...prev };
+        for (const n of sizes) delete next[n];
+        return next;
+      });
+    }
     setActiveJob(null);
     setJobStatus(null);
     let useSyncDirect = false;
-    for (const n of SIZES) {
+    let hadFallback = false;
+    let hadFailure = false;
+
+    const runSync = async (n: number) => {
+      const controller = new AbortController();
+      syncAbortRef.current = controller;
+      try {
+        return await runBenchmark(
+          { portfolio_csv: csv, simulations: n, repetitions: repsFor(n), warmups: WARMUPS },
+          controller.signal,
+        );
+      } finally {
+        if (syncAbortRef.current === controller) syncAbortRef.current = null;
+      }
+    };
+
+    for (const n of sizes) {
       if (abortRef.current) break;
       setCurrent(n);
       try {
         let benchReport: BenchmarkResult | null = null;
         if (useSyncDirect) {
-          benchReport = await runBenchmark({
-            portfolio_csv: csv,
-            simulations: n,
-            repetitions: repsFor(n),
-            warmups: WARMUPS,
-          });
+          benchReport = await runSync(n);
         } else {
-        try {
-          const job = await createJob<BenchmarkResult>({
-            kind: 'benchmark',
-            payload: { portfolio_csv: csv, simulations: n, repetitions: repsFor(n), warmups: WARMUPS },
-          });
-          setActiveJob(job);
-          setJobStatus(job.status);
+          try {
+            const job = await createJob<BenchmarkResult>({
+              kind: 'benchmark',
+              payload: { portfolio_csv: csv, simulations: n, repetitions: repsFor(n), warmups: WARMUPS },
+            });
+            setActiveJob(job);
+            setJobStatus(job.status);
 
-          // Give worker 3.5 seconds to pick up and progress, else fall back to synchronous API
-          const pickupPromise = waitForJob<BenchmarkResult>(job.id, {
-            timeoutMs: 15 * 60_000,
-            onUpdate: setActiveJob,
-          });
+            const pickupPromise = waitForJob<BenchmarkResult>(job.id, {
+              timeoutMs: 15 * 60_000,
+              onUpdate: setActiveJob,
+            });
 
-          const timeoutOrPickup = await Promise.race([
-            pickupPromise,
-            new Promise<null>((resolve) => setTimeout(() => resolve(null), 3500)),
-          ]);
+            const timeoutOrPickup = await Promise.race([
+              pickupPromise,
+              new Promise<null>((resolve) => {
+                pickupTimerRef.current = setTimeout(() => resolve(null), 3500);
+              }),
+            ]);
+            if (pickupTimerRef.current) {
+              clearTimeout(pickupTimerRef.current);
+              pickupTimerRef.current = null;
+            }
 
-          if (timeoutOrPickup !== null) {
-            const finished = timeoutOrPickup;
-            setJobStatus(finished.status);
-            if (finished.status === 'cancelled') break;
-            if (finished.status !== 'succeeded' || !finished.result) throw new Error(finished.error || 'Benchmark job failed');
-            const res = finished.result as (JobResult<BenchmarkResult> & Partial<BenchmarkResult>) | null;
-            benchReport = res?.report ?? (res as BenchmarkResult);
-          } else {
-            // Worker is either offline or delayed; execute synchronously via engine
+            if (timeoutOrPickup !== null) {
+              const finished = timeoutOrPickup;
+              setJobStatus(finished.status);
+              if (finished.status === 'cancelled') break;
+              if (finished.status !== 'succeeded' || !finished.result) throw new Error(finished.error || 'Benchmark job failed');
+              const res = finished.result as (JobResult<BenchmarkResult> & Partial<BenchmarkResult>) | null;
+              benchReport = res?.report ?? (res as BenchmarkResult);
+            } else {
+              if (abortRef.current) break;
+              useSyncDirect = true;
+              hadFallback = true;
+              setSyncFallback(true);
+              setActiveJob(null);
+              setJobStatus(null);
+              cancelJob(job.id).catch(() => {});
+              benchReport = await runSync(n);
+            }
+          } catch {
             if (abortRef.current) break;
             useSyncDirect = true;
+            hadFallback = true;
             setSyncFallback(true);
             setActiveJob(null);
             setJobStatus(null);
-            cancelJob(job.id).catch(() => {});
-            benchReport = await runBenchmark({
-              portfolio_csv: csv,
-              simulations: n,
-              repetitions: repsFor(n),
-              warmups: WARMUPS,
-            });
+            benchReport = await runSync(n);
           }
-        } catch (jobErr) {
-          if (abortRef.current) break;
-          useSyncDirect = true;
-          setSyncFallback(true);
-          setActiveJob(null);
-          setJobStatus(null);
-          // If queueing or job fails, fall back to synchronous execution
-          benchReport = await runBenchmark({
-            portfolio_csv: csv,
-            simulations: n,
-            repetitions: repsFor(n),
-            warmups: WARMUPS,
-          });
-        }
         }
 
         if (abortRef.current) break;
         if (benchReport) {
           setResults((s) => ({ ...s, [n]: benchReport! }));
+          setSizeErrors((s) => {
+            if (!(n in s)) return s;
+            const next = { ...s };
+            delete next[n];
+            return next;
+          });
         }
         setActiveJob(null);
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Benchmark failed');
-        break;
+        if (abortRef.current) break;
+        hadFailure = true;
+        const msg = e instanceof Error ? e.message : 'Benchmark failed';
+        setSizeErrors((s) => ({ ...s, [n]: msg }));
+        setError((prev) => prev || `${formatCompact(n, 0)}: ${msg}`);
       }
     }
     setCurrent(null);
+    if (!hadFailure && !abortRef.current && hadFallback) {
+      setSyncFallback(false);
+    }
+  };
+
+  const sweep = () => runSizes(SIZES, true);
+  const failedSizes = SIZES.filter((n) => sizeErrors[n]);
+  const retryFailed = () => {
+    if (failedSizes.length) runSizes(failedSizes, false);
   };
 
   const cancelSweep = async () => {
     abortRef.current = true;
+    syncAbortRef.current?.abort();
+    syncAbortRef.current = null;
+    if (pickupTimerRef.current) {
+      clearTimeout(pickupTimerRef.current);
+      pickupTimerRef.current = null;
+    }
     if (!activeJob) {
       setCurrent(null);
       return;
@@ -223,12 +276,6 @@ export function BenchmarkLab() {
         </div>
       </div>
 
-      {syncFallback && (
-        <div role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-200">
-          Worker queue unavailable or delayed — running remaining benchmark steps directly against the API engine (synchronous fallback).
-        </div>
-      )}
-
       <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
         <section data-tour="benchmark-chart" className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5">
           <div className="flex flex-wrap items-start justify-between gap-4">
@@ -236,13 +283,22 @@ export function BenchmarkLab() {
               <h2 className="text-sm font-semibold text-ink">Latency vs path count</h2>
               <p className="mt-0.5 text-xs text-ink/50">median engine wall time per VaR run · {positions.length}-position book · lower is better</p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Segmented label="bench-scale" value={scale} onChange={setScale} size="sm" options={[{ value: 'log', label: 'log' }, { value: 'linear', label: 'linear' }]} />
-              {running && activeJob && !activeJob.cancel_requested ? (
+              {running ? (
                 <button type="button" onClick={cancelSweep} className="btn-secondary px-3 py-1.5 text-xs">
                   <Square className="h-3.5 w-3.5" /> Cancel
                 </button>
               ) : null}
+              {!running && failedSizes.length > 0 && (
+                <button
+                  type="button"
+                  onClick={retryFailed}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-800 hover:bg-amber-500/20 dark:text-amber-200"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" /> Retry failed ({failedSizes.length})
+                </button>
+              )}
               {done.length > 0 && (
                 <>
                 <button
@@ -305,40 +361,51 @@ export function BenchmarkLab() {
             </div>
           )}
 
+          {syncFallback && (
+            <div role="status" className="mt-3 flex items-center gap-2 rounded-lg border border-ink/10 bg-canvas/50 px-3 py-1.5 text-[11px] text-ink/65">
+              <Info className="h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-400" />
+              <span>Worker queue unavailable — running directly on the API engine (synchronous fallback).</span>
+            </div>
+          )}
+
           <div className="mt-4 flex gap-1.5">
             {SIZES.map((n) => (
-              <div key={n} className="flex-1">
-                <div className={cn('h-1 rounded-full transition-colors', results[n] ? 'bg-emerald-700' : current === n ? 'animate-pulse bg-emerald-700/50' : 'bg-ink/[0.07]')} />
-                <p className="num mt-1 text-center text-[10px] text-ink/40">{formatCompact(n, 0)}</p>
+              <div key={n} className="flex-1" title={sizeErrors[n] ? `Failed: ${sizeErrors[n]}` : undefined}>
+                <div className={cn('h-1 rounded-full transition-colors', results[n] ? 'bg-emerald-700' : sizeErrors[n] ? 'bg-red-500/80' : current === n ? 'animate-pulse bg-emerald-700/50' : 'bg-ink/[0.07]')} />
+                <p className={cn('num tabular-nums mt-1 text-center text-[10px]', sizeErrors[n] ? 'text-red-600 dark:text-red-400' : 'text-ink/40')}>{formatCompact(n, 0)}</p>
               </div>
             ))}
           </div>
 
-          <div className="mt-4 h-[270px]">
+          <div className="mt-4 h-[270px] [&_.recharts-tooltip-item]:!text-inherit [&_.recharts-tooltip-label]:!text-inherit" style={{ color: tooltipInk }}>
             {series.length ? (
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={series} margin={{ top: 14, right: 14, bottom: 8, left: 4 }}>
+                <LineChart data={series} margin={{ top: 14, right: 12, bottom: 8, left: 0 }}>
                   <CartesianGrid stroke={cc.grid} vertical={false} />
-                  <XAxis dataKey="label" tick={{ fill: '#64748B', fontSize: 11 }} tickLine={false} axisLine={{ stroke: cc.axis }} />
+                  <XAxis dataKey="label" tick={{ fill: tickColor, fontSize: 11 }} tickLine={false} axisLine={{ stroke: cc.axis }} />
                   <YAxis
                     scale={scale}
-                    domain={scale === 'log' ? ['auto', 'auto'] : [0, (dataMax: number) => Math.max(1, dataMax * 1.15)]}
+                    domain={
+                      scale === 'log'
+                        ? [(dataMin: number) => Math.max(0.1, dataMin * 0.8), (dataMax: number) => dataMax * 1.2]
+                        : [0, (dataMax: number) => Math.max(1, dataMax * 1.15)]
+                    }
                     allowDecimals={false}
                     allowDataOverflow={false}
                     tickFormatter={(v: number) => (v < 1 ? `${(v * 1000).toFixed(0)}µs` : `${v.toFixed(v < 10 ? 1 : 0)}ms`)}
-                    tick={{ fill: '#64748B', fontSize: 11 }}
+                    tick={{ fill: tickColor, fontSize: 11 }}
                     tickLine={false}
                     axisLine={false}
                     width={52}
                   />
                   <Tooltip
-                    contentStyle={cc.tooltip}
-                    labelStyle={{ color: cc.tick, fontWeight: 600 }}
-                    itemStyle={{ color: cc.tick }}
+                    contentStyle={{ ...cc.tooltip, color: tooltipInk }}
+                    labelStyle={{ color: tooltipInk, fontWeight: 600 }}
+                    itemStyle={{ color: tooltipInk }}
                     formatter={(v, name) => [formatDuration(Number(v)), name]}
                     labelFormatter={(l) => `${l} paths`}
                   />
-                  <Legend iconType="circle" wrapperStyle={{ fontSize: 12, color: cc.tick }} />
+                  <Legend iconType="circle" wrapperStyle={{ fontSize: 12, color: tickColor }} />
                   <Line type="monotone" dataKey="CPU" name="CPU · 1 thread" stroke={COLORS.CPU} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 3 }} isAnimationActive={false} />
                   <Line type="monotone" dataKey="Parallel" name="Parallel · all cores" stroke={COLORS.Parallel} strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
                 </LineChart>
@@ -374,7 +441,7 @@ export function BenchmarkLab() {
               ].map(([k, v]) => (
                 <div key={String(k)} className="flex justify-between gap-3">
                   <dt className="text-ink/50">{k}</dt>
-                  <dd className="num text-ink/90">{v}</dd>
+                  <dd className="num tabular-nums text-ink/90">{v}</dd>
                 </div>
               ))}
             </dl>
@@ -401,7 +468,7 @@ export function BenchmarkLab() {
             <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
               <Gauge className="h-4 w-4 text-emerald-700 dark:text-emerald-400" /> Throughput
             </h2>
-            {last && <span className="num text-[11px] text-ink/50">at {last.label} paths</span>}
+            {last && <span className="num tabular-nums text-[11px] text-ink/50">at {last.label} paths</span>}
           </div>
           <div className="mt-4 grid grid-cols-2 gap-4">
             <ThroughputGauge label="CPU" value={last?.cpuPps ?? null} max={gaugeMax} color={COLORS.CPU} detail="single-threaded reference" />
@@ -418,7 +485,7 @@ export function BenchmarkLab() {
                     <th className="py-1.5 text-right font-medium"><span className="inline-flex items-center gap-1">Speed-up <InfoTip metric="parallel_speedup" label="Speed-up" /></span></th>
                   </tr>
                 </thead>
-                <tbody className="num">
+                <tbody className="num tabular-nums">
                   {series.map((s) => {
                     const up = s.CPU && s.Parallel ? s.CPU / s.Parallel : null;
                     return (
@@ -449,17 +516,17 @@ export function BenchmarkLab() {
               const frac = bytes / (SIZES[SIZES.length - 1] * BYTES_PER_PATH);
               return (
                 <li key={n} className="grid grid-cols-[52px_1fr_64px] items-center gap-3 text-[12px]">
-                  <span className="num text-ink/60">{formatCompact(n, 0)}</span>
+                  <span className="num tabular-nums text-ink/60">{formatCompact(n, 0)}</span>
                   <div className="h-1.5 overflow-hidden rounded-full bg-ink/5">
-                    <motion.div className="h-full rounded-full bg-gradient-to-r from-accent-ice to-accent" initial={{ width: 0 }} animate={{ width: `${Math.max(2, frac * 100)}%` }} transition={{ duration: 0.6 }} />
+                    <motion.div className="h-full rounded-full bg-gradient-to-r from-emerald-800 to-emerald-500 dark:from-emerald-600 dark:to-emerald-400" initial={{ width: 0 }} animate={{ width: `${Math.max(2, frac * 100)}%` }} transition={{ duration: 0.6 }} />
                   </div>
-                  <span className="num text-right text-ink/75">{formatBytes(bytes)}</span>
+                  <span className="num tabular-nums text-right text-ink/75">{formatBytes(bytes)}</span>
                 </li>
               );
             })}
           </ul>
           {host && (
-            <p className="num mt-4 text-[11px] text-ink/50">
+            <p className="num tabular-nums mt-4 text-[11px] text-ink/50">
               1M paths ≈ {formatBytes(1_000_000 * BYTES_PER_PATH)}
               {host.memory_total_gb > 0
                 ? ` = ${((1_000_000 * BYTES_PER_PATH) / (host.memory_total_gb * 1024 ** 3) * 100).toFixed(2)}% of host RAM`
@@ -469,17 +536,43 @@ export function BenchmarkLab() {
         </section>
       </div>
 
-      {largest && (
-        <section data-tour="benchmark-detail" className="overflow-hidden rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/[0.06] px-5 py-4">
-            <div>
-              <h2 className="text-sm font-semibold text-ink">Backend detail · {largest.simulations.toLocaleString()} paths</h2>
-              <p className="mt-0.5 text-xs text-ink/50">
-                {largest.requested_repetitions} timed runs after {largest.warmups} warm-up · requested backend → backend that ran
-              </p>
-            </div>
+      <section data-tour="benchmark-detail" className="overflow-hidden rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/[0.06] px-5 py-4">
+          <div>
+            <h2 className="text-sm font-semibold text-ink">
+              {largest ? `Backend detail · ${largest.simulations.toLocaleString()} paths` : 'Backend detail'}
+            </h2>
+            <p className="mt-0.5 text-xs text-ink/50">
+              {largest
+                ? `${largest.requested_repetitions} timed runs after ${largest.warmups} warm-up · requested backend → backend that ran`
+                : 'Run a sweep to compare CPU, Parallel, and CUDA backend latency percentiles.'}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {largest && (
+              <button
+                type="button"
+                onClick={() => {
+                  const header = '| Backend | Min | p50 | p95 | p99 | Max | Paths/s | Status |\n| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |';
+                  const rows = largest.benchmarks.map((b) =>
+                    `| ${b.requested_backend}${b.backend !== b.requested_backend ? ` → ${b.backend}` : ''} | ${formatDuration(b.latency_ms.min)} | ${formatDuration(b.latency_ms.p50)} | ${formatDuration(b.latency_ms.p95)} | ${formatDuration(b.latency_ms.p99)} | ${formatDuration(b.latency_ms.max)} | ${formatCompact(b.paths_per_second)} | ${b.status} |`,
+                  );
+                  navigator.clipboard?.writeText([header, ...rows].join('\n')).catch(() => {});
+                  setCopiedMd(true);
+                  if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+                  copyTimerRef.current = setTimeout(() => setCopiedMd(false), 2000);
+                }}
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-xs font-medium text-ink hover:border-emerald-900/40 dark:bg-canvas dark:hover:border-emerald-400/40"
+              >
+                {copiedMd ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                {copiedMd ? 'Copied!' : 'Copy Markdown'}
+              </button>
+            )}
             <Zap className="h-4 w-4 text-ink/40" />
           </div>
+        </div>
+        {largest ? (
+          <>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] text-sm">
               <thead>
@@ -493,7 +586,7 @@ export function BenchmarkLab() {
                   <th className="px-5 py-2.5 text-right font-medium">Status</th>
                 </tr>
               </thead>
-              <tbody className="num text-[12.5px]">
+              <tbody className="num tabular-nums text-[12.5px]">
                 {largest.benchmarks.map((b) => (
                   <tr key={b.requested_backend} className={cn('border-t border-ink/[0.04]', b.status === 'fallback' && 'text-ink/50')}>
                     <td className="px-5 py-2.5 font-sans text-ink/90">
@@ -533,8 +626,13 @@ export function BenchmarkLab() {
               Upgrade for CUDA GPU →
             </Link>
           </div>
-        </section>
-      )}
+          </>
+        ) : (
+          <div className="px-5 py-6 text-center text-xs text-ink/50">
+            No completed sweep yet. Timing percentiles will appear here once the first path size finishes.
+          </div>
+        )}
+      </section>
     </div>
   );
 }

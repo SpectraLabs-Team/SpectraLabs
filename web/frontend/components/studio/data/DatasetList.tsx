@@ -16,6 +16,7 @@ export function DatasetList({
   onSelect,
   onRefresh,
   onUpload,
+  uploading = false,
   onLoadSamples,
   loadingSamples,
   missingSamplesCount = 0,
@@ -28,6 +29,7 @@ export function DatasetList({
   onSelect: (id: string) => void;
   onRefresh: () => void;
   onUpload: () => void;
+  uploading?: boolean;
   onLoadSamples?: () => void;
   loadingSamples?: boolean;
   missingSamplesCount?: number;
@@ -55,8 +57,13 @@ export function DatasetList({
             </button>
           )}
           {canEdit && (
-            <button type="button" className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-900 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:opacity-90 disabled:opacity-50 dark:bg-emerald-700" onClick={onUpload}>
-              <Upload className="h-3.5 w-3.5" /> Upload CSV
+            <button
+              type="button"
+              disabled={uploading}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-900 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:opacity-90 disabled:opacity-50 dark:bg-emerald-700"
+              onClick={onUpload}
+            >
+              <Upload className="h-3.5 w-3.5" /> {uploading ? 'Upload open' : 'Upload CSV'}
             </button>
           )}
         </div>

@@ -305,14 +305,14 @@ export function DatasetDetail({ datasetId, canEdit, onBacktest, onChanged, onDel
                 <button type="button" onClick={() => setVersionId(v.id)} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 text-left" aria-current={v.id === versionId || undefined}>
                   <span className="num font-semibold text-ink">v{v.version}</span>
                   <span className="num text-ink/65">{int(v.row_count)} bars</span>
-                  <span className="num text-ink/50">{range(v.first_ts, v.last_ts)}</span>
+                  <span className="num whitespace-nowrap text-ink/50">{range(v.first_ts, v.last_ts)}</span>
                   <span className="truncate text-ink/50" title={v.filename ?? 'command line'}>
                     {v.filename ?? 'command line'}
                   </span>
                   {v.derivation_kind && <Badge tone="neutral">derived ({v.derivation_kind})</Badge>}
                   {v.rows_rejected > 0 && <Badge tone="loss">{int(v.rows_rejected)} rejected</Badge>}
-                  {v.warning_count > 0 && <Badge tone="caution">{int(v.warning_count)} warnings</Badge>}
-                  {v.run_count > 0 && <Badge tone="accent">{int(v.run_count)} runs</Badge>}
+                  {v.warning_count > 0 && <Badge tone="caution">{int(v.warning_count)} {v.warning_count === 1 ? 'warning' : 'warnings'}</Badge>}
+                  {v.run_count > 0 && <Badge tone="accent">{int(v.run_count)} {v.run_count === 1 ? 'run' : 'runs'}</Badge>}
                   <span className="ml-auto text-ink/40">{ago(v.created_at)}</span>
                 </button>
                 {canEdit && (

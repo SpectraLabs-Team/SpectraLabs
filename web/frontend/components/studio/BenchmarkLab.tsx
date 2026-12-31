@@ -47,7 +47,7 @@ function ThroughputGauge({ label, value, max, color, detail }: { label: string; 
           transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
           style={{ filter: `drop-shadow(0 0 6px ${color}88)` }}
         />
-        <text x="90" y="78" textAnchor="middle" className="fill-ink font-mono text-[22px] font-semibold">
+        <text x="90" y="78" textAnchor="middle" className="fill-ink font-mono tabular-nums text-[22px] font-semibold">
           {value ? formatCompact(value) : '—'}
         </text>
         <text x="90" y="96" textAnchor="middle" className="fill-ink/50 font-mono text-[9px]">

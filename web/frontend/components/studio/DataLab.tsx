@@ -192,6 +192,7 @@ export function DataLab() {
             onSelect={select}
             onRefresh={load}
             onUpload={() => setUploading(true)}
+            uploading={uploading}
             onLoadSamples={handleLoadSamples}
             loadingSamples={loadingSamples}
             missingSamplesCount={missingSamples.length}

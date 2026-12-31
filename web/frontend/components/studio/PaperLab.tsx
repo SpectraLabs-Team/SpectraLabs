@@ -1556,7 +1556,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
               onClick={() => setTradingMode('sandbox')}
               className={cn(
                 'rounded-lg px-3 py-1.5 transition',
-                isSandbox ? 'bg-cyan-500/20 text-accent shadow-sm' : 'text-ink/55 hover:text-ink'
+                isSandbox ? 'bg-emerald-900 text-white shadow-xs dark:bg-emerald-700' : 'text-ink/55 hover:text-ink'
               )}
             >
               Paper Sandbox
@@ -1583,7 +1583,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
               onClick={() => setTradingMode('india_fo')}
               className={cn(
                 'rounded-lg px-3 py-1.5 transition',
-                tradingMode === 'india_fo' ? 'bg-cyan-500/20 text-cyan-800 dark:text-cyan-200 shadow-sm' : 'text-ink/55 hover:text-ink'
+                tradingMode === 'india_fo' ? 'bg-emerald-900 text-white shadow-xs dark:bg-emerald-700' : 'text-ink/55 hover:text-ink'
               )}
             >
               India F&O (BYOK)
@@ -1897,7 +1897,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
                   className={cn(
                     'rounded-lg px-2 py-0.5 text-[10px] font-semibold transition whitespace-nowrap',
                     watchlistCategory === cat
-                      ? 'bg-cyan-500/20 text-accent border border-cyan-500/30'
+                      ? 'bg-emerald-900 text-white shadow-xs dark:bg-emerald-700'
                       : 'text-ink/55 hover:text-ink hover:bg-ink/[0.04]'
                   )}
                 >
@@ -2184,7 +2184,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
                   className={cn(
                     'rounded-lg py-1 font-mono uppercase transition text-center',
                     orderType === t
-                      ? 'bg-cyan-500/20 font-bold text-accent shadow-sm'
+                      ? 'bg-emerald-900 font-semibold text-white shadow-xs dark:bg-emerald-700'
                       : 'text-ink/55 hover:text-ink'
                   )}
                 >
@@ -2651,7 +2651,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
                 <button
                   type="submit"
                   disabled={connecting}
-                  className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 via-sky-500 to-blue-600 px-5 py-2 text-xs font-bold text-slate-950 shadow-md shadow-cyan-500/20 hover:brightness-110 disabled:opacity-50"
+                  className="flex items-center gap-2 rounded-xl bg-emerald-900 px-5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-800 disabled:opacity-50 dark:bg-emerald-700 dark:hover:bg-emerald-600"
                 >
                   {connecting ? <Spinner className="h-3.5 w-3.5 text-slate-950" /> : <ShieldCheck className="h-3.5 w-3.5" />}
                   <span>Connect Credentials</span>
@@ -2674,7 +2674,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
               className={cn(
                 'rounded-xl px-3 py-1.5 text-xs font-semibold transition',
                 bottomTab === 'positions'
-                  ? 'bg-cyan-500/20 text-accent border border-cyan-500/30'
+                  ? 'bg-emerald-900 text-white shadow-xs dark:bg-emerald-700'
                   : 'text-ink/55 hover:bg-ink/[0.04] hover:text-ink'
               )}
             >
@@ -2686,7 +2686,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
               className={cn(
                 'rounded-xl px-3 py-1.5 text-xs font-semibold transition',
                 bottomTab === 'open-orders'
-                  ? 'bg-cyan-500/20 text-accent border border-cyan-500/30'
+                  ? 'bg-emerald-900 text-white shadow-xs dark:bg-emerald-700'
                   : 'text-ink/55 hover:bg-ink/[0.04] hover:text-ink'
               )}
             >
@@ -2698,7 +2698,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
               className={cn(
                 'rounded-xl px-3 py-1.5 text-xs font-semibold transition',
                 bottomTab === 'history'
-                  ? 'bg-cyan-500/20 text-accent border border-cyan-500/30'
+                  ? 'bg-emerald-900 text-white shadow-xs dark:bg-emerald-700'
                   : 'text-ink/55 hover:bg-ink/[0.04] hover:text-ink'
               )}
             >
@@ -2710,7 +2710,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
               className={cn(
                 'rounded-xl px-3 py-1.5 text-xs font-semibold transition',
                 bottomTab === 'performance'
-                  ? 'bg-cyan-500/20 text-accent border border-cyan-500/30'
+                  ? 'bg-emerald-900 text-white shadow-xs dark:bg-emerald-700'
                   : 'text-ink/55 hover:bg-ink/[0.04] hover:text-ink'
               )}
             >
@@ -2722,7 +2722,7 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
               className={cn(
                 'rounded-xl px-3 py-1.5 text-xs font-semibold transition',
                 bottomTab === 'gap'
-                  ? 'bg-cyan-500/20 text-accent border border-cyan-500/30'
+                  ? 'bg-emerald-900 text-white shadow-xs dark:bg-emerald-700'
                   : 'text-ink/55 hover:bg-ink/[0.04] hover:text-ink'
               )}
             >

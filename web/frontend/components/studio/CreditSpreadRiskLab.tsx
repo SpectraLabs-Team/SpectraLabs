@@ -787,24 +787,24 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
                   </dl>
                 </div>
 
-                <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
-                  <div className="flex items-center justify-between">
+                <div className="rounded-2xl border border-ink/[0.08] bg-white p-5 shadow-xs dark:border-ink/15 dark:bg-zinc-900">
+                  <div className="flex items-center justify-between gap-2">
                     <h4 className="text-sm font-semibold text-ink">3. Credit Spread Risk (Bond MtM)</h4>
-                    <span className="text-[11px] font-mono text-emerald-400">Active View</span>
+                    <span className="whitespace-nowrap shrink-0 text-[11px] font-mono text-emerald-600 dark:text-emerald-400">Active View</span>
                   </div>
                   <dl className="mt-3 space-y-2 font-mono text-xs">
                     <div className="flex justify-between">
                       <dt className="text-ink/55">Bond Market Value</dt>
-                      <dd className="text-ink">{fmtUsd(unified.credit_spread_risk.total_market_value, true)}</dd>
+                      <dd className="text-ink">{fmtUsd(analysis.summary.total_market_value, true)}</dd>
                     </div>
                     <div className="flex justify-between">
                       <dt className="text-ink/55">Aggregate CS01</dt>
-                      <dd className="text-sky-700 dark:text-sky-300">{fmtUsd(unified.credit_spread_risk.total_cs01)}</dd>
+                      <dd className="text-sky-700 dark:text-sky-300">{fmtUsd(analysis.summary.total_cs01)}</dd>
                     </div>
                     <div className="flex justify-between">
                       <dt className="text-ink/55">Spread VaR / CVaR</dt>
                       <dd className="text-amber-700 dark:text-amber-300">
-                        {fmtUsd(unified.credit_spread_risk.spread_var, true)} / {fmtUsd(unified.credit_spread_risk.spread_cvar, true)}
+                        {fmtUsd(analysis.summary.spread_var, true)} / {fmtUsd(analysis.summary.spread_cvar, true)}
                       </dd>
                     </div>
                   </dl>

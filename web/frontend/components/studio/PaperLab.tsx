@@ -2667,9 +2667,37 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
       <div data-tour="paper-positions" className="rounded-2xl border border-ink/10 bg-panel p-4 text-ink">
         {/* Tab Headers */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/10 pb-3">
-          <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="tablist"
+            aria-label="Paper trading panels"
+            onKeyDown={(e) => {
+              const order = ['positions', 'open-orders', 'history', 'performance', 'gap'] as const;
+              const idx = order.indexOf(bottomTab as (typeof order)[number]);
+              if (idx === -1) return;
+              if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                setBottomTab(order[(idx + 1) % order.length]);
+                setBottomCompressed(false);
+              } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                setBottomTab(order[(idx - 1 + order.length) % order.length]);
+                setBottomCompressed(false);
+              } else if (e.key === 'Home') {
+                e.preventDefault();
+                setBottomTab(order[0]);
+                setBottomCompressed(false);
+              } else if (e.key === 'End') {
+                e.preventDefault();
+                setBottomTab(order[order.length - 1]);
+                setBottomCompressed(false);
+              }
+            }}
+            className="flex flex-wrap items-center gap-2"
+          >
             <button
               type="button"
+              role="tab"
+              aria-selected={bottomTab === 'positions'}
               onClick={() => { setBottomTab('positions'); setBottomCompressed(false); }}
               className={cn(
                 'rounded-xl px-3 py-1.5 text-xs font-semibold transition',
@@ -2682,6 +2710,8 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={bottomTab === 'open-orders'}
               onClick={() => { setBottomTab('open-orders'); setBottomCompressed(false); }}
               className={cn(
                 'rounded-xl px-3 py-1.5 text-xs font-semibold transition',
@@ -2694,6 +2724,8 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={bottomTab === 'history'}
               onClick={() => { setBottomTab('history'); setBottomCompressed(false); }}
               className={cn(
                 'rounded-xl px-3 py-1.5 text-xs font-semibold transition',
@@ -2706,6 +2738,8 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={bottomTab === 'performance'}
               onClick={() => { setBottomTab('performance'); setBottomCompressed(false); }}
               className={cn(
                 'rounded-xl px-3 py-1.5 text-xs font-semibold transition',
@@ -2718,6 +2752,8 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={bottomTab === 'gap'}
               onClick={() => { setBottomTab('gap'); setBottomCompressed(false); }}
               className={cn(
                 'rounded-xl px-3 py-1.5 text-xs font-semibold transition',

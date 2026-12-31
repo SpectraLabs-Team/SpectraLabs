@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { CheckCircle2, Cpu, Gauge, Lock, MemoryStick, Play, Server, Square, Zap } from 'lucide-react';
+import { CheckCircle2, Cpu, Download, Gauge, Lock, MemoryStick, Play, Server, Square, Zap } from 'lucide-react';
 import { BENCHMARK_PATH_BUDGET, getCpuTelemetry, runBenchmark } from '@/lib/api';
 import { cancelJob, createJob, waitForJob, type Job, type JobResult, type JobStatus } from '@/lib/jobs';
 import type { BenchmarkResult, CpuTelemetry } from '@/lib/types';
@@ -227,6 +227,23 @@ export function BenchmarkLab() {
                   <Square className="h-3.5 w-3.5" /> Cancel
                 </button>
               ) : null}
+              {done.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const blob = new Blob([JSON.stringify({ exported_at: new Date().toISOString(), host, results }, null, 2)], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'hardware-benchmark-results.json';
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-xs font-medium text-ink hover:border-emerald-900/40 dark:bg-canvas dark:hover:border-emerald-400/40"
+                >
+                  <Download className="h-3.5 w-3.5" /> Export JSON
+                </button>
+              )}
               <button type="button" onClick={sweep} disabled={!online || running} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50 dark:bg-emerald-700 dark:hover:bg-emerald-600">
                 {running ? <Spinner className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
                 {running ? `Running ${formatCompact(current!, 0)}…` : done.length ? 'Re-run sweep' : 'Run sweep'}
@@ -263,10 +280,20 @@ export function BenchmarkLab() {
           <div className="mt-4 h-[300px]">
             {series.length ? (
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={series} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+                <LineChart data={series} margin={{ top: 16, right: 12, bottom: 4, left: 0 }}>
                   <CartesianGrid stroke={cc.grid} vertical={false} />
                   <XAxis dataKey="label" tick={{ fill: '#64748B', fontSize: 11 }} tickLine={false} axisLine={{ stroke: cc.axis }} />
-                  <YAxis scale={scale} domain={scale === 'log' ? ['auto', 'auto'] : [0, 'auto']} allowDataOverflow tickFormatter={(v: number) => (v < 1 ? `${(v * 1000).toFixed(0)}µs` : `${v.toFixed(v < 10 ? 1 : 0)}ms`)} tick={{ fill: '#64748B', fontSize: 11 }} tickLine={false} axisLine={false} width={52} />
+                  <YAxis
+                    scale={scale}
+                    domain={scale === 'log' ? ['auto', 'auto'] : [0, (dataMax: number) => Math.max(1, dataMax * 1.15)]}
+                    allowDecimals={false}
+                    allowDataOverflow={false}
+                    tickFormatter={(v: number) => (v < 1 ? `${(v * 1000).toFixed(0)}µs` : `${v.toFixed(v < 10 ? 1 : 0)}ms`)}
+                    tick={{ fill: '#64748B', fontSize: 11 }}
+                    tickLine={false}
+                    axisLine={false}
+                    width={52}
+                  />
                   <Tooltip contentStyle={cc.tooltip} formatter={(v, name) => [formatDuration(Number(v)), name]} labelFormatter={(l) => `${l} paths`} />
                   <Legend iconType="circle" wrapperStyle={{ fontSize: 12, color: cc.tick }} />
                   <Line type="monotone" dataKey="CPU" name="CPU · 1 thread" stroke={COLORS.CPU} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 3 }} isAnimationActive={false} />

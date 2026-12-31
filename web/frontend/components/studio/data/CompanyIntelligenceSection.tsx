@@ -63,7 +63,7 @@ export function CompanyIntelligenceSection({
               className={cn(
                 'rounded-lg border px-2.5 py-1 font-mono text-[11px] transition',
                 companySymbol === sym
-                  ? 'border-accent bg-emerald-100 text-emerald-950 dark:bg-emerald-500/20 dark:text-emerald-300'
+                  ? 'border-emerald-700/50 bg-emerald-100 text-emerald-950 dark:border-emerald-400/50 dark:bg-emerald-500/20 dark:text-emerald-300'
                   : 'border-ink/10 text-ink/65 hover:text-ink',
               )}
             >

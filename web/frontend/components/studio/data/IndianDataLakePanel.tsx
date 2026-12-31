@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Database, HardDrive, Play, RefreshCw, Zap } from 'lucide-react';
-import { GlassCard } from '@/components/ui/primitives';
 import { useToast } from '@/components/ui/StudioToast';
 
 interface IndianLakeDataset {
@@ -100,7 +99,7 @@ export function IndianDataLakePanel({ canEdit }: { canEdit: boolean }) {
   };
 
   return (
-    <GlassCard className="mt-6 border border-ink/10 p-5">
+    <div className="mt-6 rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-panel">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 pb-4">
         <div>
           <div className="flex items-center gap-2">
@@ -203,6 +202,6 @@ export function IndianDataLakePanel({ canEdit }: { canEdit: boolean }) {
           );
         })}
       </div>
-    </GlassCard>
+    </div>
   );
 }

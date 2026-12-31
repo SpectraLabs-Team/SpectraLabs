@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { BarChart2, Check, CheckCircle2, Copy, Database, HardDrive } from 'lucide-react';
 import { Area, Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { GlassCard } from '@/components/ui/primitives';
 import { axisDate, compactCash, fullDate } from '../backtests/format';
 import type { IngestedDatasetPreview } from './ProvidersManager';
 
@@ -43,7 +42,7 @@ export function IngestedPreviewCard({
   const [copiedHash, setCopiedHash] = useState(false);
 
   return (
-    <GlassCard className="space-y-6 border border-emerald-500/20 !bg-white p-6 shadow-xs dark:!bg-zinc-900" data-testid="ingested-dataset-preview">
+    <div className="space-y-6 rounded-2xl border border-emerald-500/20 bg-white p-6 shadow-sm dark:border-emerald-500/25 dark:bg-panel" data-testid="ingested-dataset-preview">
       {/* Header Banner */}
       <div className="flex flex-col gap-4 border-b border-ink/5 pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3">
@@ -285,6 +284,6 @@ export function IngestedPreviewCard({
           </ResponsiveContainer>
         </div>
       </div>
-    </GlassCard>
+    </div>
   );
 }

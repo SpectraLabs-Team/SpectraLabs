@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
+import { InfoTip } from '@/components/ui/MetricInfo';
 import { cn } from '@/lib/utils';
 
 const FRED_ATTRIBUTION_FALLBACK =
@@ -129,6 +130,7 @@ export function LiveFredSpreadsStrip() {
               {slopeBps != null && (
                 <span className="inline-flex items-center gap-1.5">
                   <span className="text-ink/55">2s10s</span>
+                  <InfoTip metric="yield_curve_2s10s" />
                   <span
                     className={cn(
                       'font-mono font-semibold tabular-nums',

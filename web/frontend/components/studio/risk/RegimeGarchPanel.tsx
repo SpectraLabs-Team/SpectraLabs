@@ -4,6 +4,7 @@ import { Sparkles } from 'lucide-react';
 import type { GarchResult, RegimeResult } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { GlassCard } from '@/components/ui/primitives';
+import { InfoTip } from '@/components/ui/MetricInfo';
 import { HmmRegimeView, type RegimeModel } from './HmmRegimeView';
 import { GarchForecastView, type GarchModel } from './GarchForecastView';
 
@@ -65,7 +66,10 @@ export function RegimeGarchPanel({
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold text-ink">Regime-Aware Risk &amp; Dynamic Volatility</h2>
+          <h2 className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+            <span>Regime-Aware Risk &amp; Dynamic Volatility</span>
+            <InfoTip metric="macro_regime_hmm" />
+          </h2>
           <p className="mt-0.5 text-xs text-ink/50">
             Hidden Markov regime detection, regime-conditional VaR, and GARCH conditional volatility forecasting
           </p>

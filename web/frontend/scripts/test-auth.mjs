@@ -141,7 +141,7 @@ test('password rules', () => {
 
 test('migrations: tables exist, re-running is a no-op', async () => {
   const tables = (await sql.query(`SELECT table_name FROM information_schema.tables WHERE table_schema = $1 ORDER BY 1`, [schema])).rows.map((r) => r.table_name);
-  assert.deepEqual(tables, ['api_tokens', 'audit_events', 'audit_events_archive', 'audit_retention_policies', 'auth_identities', 'background_checks', 'credit_books', 'email_codes', 'known_devices', 'rate_limits', 'recovery_codes', 'schema_migrations', 'secrets', 'sessions', 'terms_acceptances', 'user_activity_daily', 'user_onboarding', 'user_profiles', 'user_totp', 'users', 'workspace_invites', 'workspace_keys', 'workspace_layouts', 'workspace_members', 'workspaces']);
+  assert.deepEqual(tables, ['api_tokens', 'audit_events', 'audit_events_archive', 'audit_retention_policies', 'auth_identities', 'background_checks', 'credit_books', 'email_codes', 'known_devices', 'rate_limits', 'recovery_codes', 'schema_migrations', 'secrets', 'sessions', 'terms_acceptances', 'user_achievements', 'user_activity_daily', 'user_learning_activities', 'user_learning_streaks', 'user_onboarding', 'user_profiles', 'user_totp', 'users', 'workspace_invites', 'workspace_keys', 'workspace_layouts', 'workspace_members', 'workspaces']);
   assert.deepEqual(await migrate(sql), [], 'nothing left to apply');
 });
 
@@ -2272,6 +2272,12 @@ const ROUTE_RULES = {
   'auth/google/pending DELETE': 'public', // clears short-lived HttpOnly 2FA pointer cookie
   'ai/ask POST': 'user',
   'ai/sensitivity POST': 'user',
+  'learn/progress GET': 'user',
+  'learn/progress PATCH': 'user',
+  'learn/activity POST': 'user',
+  'learn/badges/[badgeId] PATCH': 'user',
+  'badges/[token] GET': 'public',
+  'badges/[token]/image GET': 'public',
 };
 // Workspace routes that change something yet only need viewer: switching your own active
 // workspace, and leaving one. Everything else that changes workspace data needs editor or more.

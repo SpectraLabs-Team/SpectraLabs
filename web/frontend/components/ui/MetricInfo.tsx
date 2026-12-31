@@ -256,3 +256,24 @@ export function MetricLabel({ metric, children, className }: { metric: MetricId;
     </span>
   );
 }
+
+/**
+ * Compact educational topic tag that links directly to the Learning Center article
+ * and exposes an accessible tooltip description.
+ */
+export function TopicTag({ metric, className }: { metric: MetricId; className?: string }) {
+  const def = metricDefinitions[metric];
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-1.5 rounded-full border border-[#DDE5DF] bg-white px-2.5 py-0.5 text-[11px] font-medium text-emerald-900 shadow-xs transition hover:border-emerald-500/40 dark:border-ink/15 dark:bg-zinc-900 dark:text-emerald-300',
+        className,
+      )}
+    >
+      <Link href={def.learnPath} className="hover:underline" title={def.shortDescription}>
+        {def.name}
+      </Link>
+      <InfoTip metric={metric} />
+    </span>
+  );
+}

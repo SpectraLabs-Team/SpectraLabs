@@ -820,4 +820,77 @@ export const riskMetrics = [
     related: ['probabilistic-sharpe-ratio', 'value-at-risk'],
     platformLinks: [{ label: 'Open Strategy Studio', href: '/studio?tab=strategies' }],
   }),
+  metricLesson({
+    slug: 'effective-n',
+    title: 'Inverse HHI & Weight-Based Effective Bets',
+    level: 'Intermediate',
+    summary:
+      'Measures how many equal-weighted positions would produce the same weight concentration as your portfolio, computed as the reciprocal of the Herfindahl-Hirschman Index.',
+    keywords: ['inverse hhi concentration'],
+    what: [
+      'Effective N (`1 / Σ w_i²`) summarizes portfolio weight concentration into a single intuitive count of equal-sized bets.',
+      'An equal-weight portfolio of 10 stocks has Effective N = 10.0; if one stock is 70% of gross exposure, Effective N drops sharply toward 1–2.',
+    ],
+    why: [
+      'Counting total holdings can be misleading when 2 positions dominate 80% of capital.',
+      'Explicitly distinguishing weight-based Effective N from correlation-adjusted independent bets prevents false confidence when holdings are highly correlated (e.g., 5 semiconductor stocks).',
+    ],
+    formulas: [
+      { tex: String.raw`N_{\text{eff}} = \frac{1}{\sum_{i=1}^{K} w_i^2}, \quad w_i = \frac{|\text{MV}_i|}{\sum_j |\text{MV}_j|}` },
+    ],
+    where: [
+      '`w_i` is each position’s share of total gross market value.',
+      'Note: `N_eff` reflects **weight concentration only** — if all holdings move together (`ρ ≈ 0.9`), true independent bets are fewer than `N_eff`.',
+    ],
+    engine:
+      'Computed in `lib/portfolio.ts` (`portfolioStats`) and labeled explicitly with weight-concentration provenance in Ask MathVest and Portfolio Studio.',
+    example: {
+      intro: 'A 3-stock portfolio with weights 60%, 30%, and 10%.',
+      steps: ['HHI = 0.60² + 0.30² + 0.10² = 0.36 + 0.09 + 0.01 = 0.46.', 'Effective N = 1 / 0.46 = 2.17.'],
+      result: 'Although you hold 3 names, weight concentration is equivalent to **2.17** equal-sized positions.',
+    },
+    high: 'Effective N close to total holdings count means weights are balanced without single-name dominance.',
+    low: 'Effective N near 1–2 signals severe single-name concentration.',
+    misconceptions: [
+      'Weight-based Effective N does NOT measure statistical correlation — holding 10 correlated tech stocks still carries high factor concentration.',
+    ],
+    related: ['concentration-hhi', 'correlation'],
+    platformLinks: [{ label: 'Open Portfolio Studio', href: '/studio?tab=portfolio' }],
+  }),
+  metricLesson({
+    slug: 'yield-curve-2s10s',
+    title: 'US Treasury Yield Curve & 2s10s Slope',
+    level: 'Intermediate',
+    summary:
+      'The 2s10s slope measures the spread between 10-Year and 2-Year US Treasury yields in basis points, serving as a key macroeconomic indicator of monetary policy and recession risk.',
+    keywords: ['2s10s slope', 'dgs2 dgs10'],
+    what: [
+      'In normal expansions, long-term 10Y Treasury yields exceed short-term 2Y yields to compensate investors for duration and inflation risk (positive slope).',
+      'When central bank tightening pushes 2Y yields above 10Y yields, the curve inverts (negative 2s10s slope).',
+    ],
+    why: [
+      'Yield curve shifts directly affect fixed-income duration, credit spread valuation, equity discount rates, and macro regime classification.',
+    ],
+    formulas: [
+      { tex: String.raw`\text{Slope}_{2\text{s}10\text{s}}\;(\text{bps}) = (y_{10\text{Y}} - y_{2\text{Y}}) \times 100` },
+    ],
+    where: [
+      '`y_10Y` and `y_2Y` are FRED constant-maturity yields (`DGS10`, `DGS2`) reported in percentage points (`%`).',
+      'Multiplying percentage difference by 100 converts to basis points (`1% = 100 bps`).',
+    ],
+    engine:
+      'Retrieved server-side from the Federal Reserve Economic Data (FRED) API (`DGS2`, `DGS10`) with observation dates preserved and displayed in Credit Spread Risk and Ask MathVest.',
+    example: {
+      intro: 'DGS10 = 4.05% and DGS2 = 4.20%.',
+      steps: ['Difference = 4.05 − 4.20 = −0.15 percentage points.', 'In basis points: −0.15 × 100 = −15 bps.'],
+      result: 'A **−15 bps** 2s10s slope indicates an inverted Treasury curve.',
+    },
+    high: 'Positive (> +50 bps) reflects a steep upward-sloping curve typical of early-cycle recovery.',
+    low: 'Negative (< 0 bps) indicates an inverted curve associated with tight monetary policy.',
+    misconceptions: [
+      'Curve inversion does not specify exact recession timing; un-inversion (bull steepening) often occurs right as growth slows.',
+    ],
+    related: ['spread-oas-ratings', 'spread-cs01-duration'],
+    platformLinks: [{ label: 'Open Credit Spread Risk', href: '/studio?tab=credit-spread-risk' }],
+  }),
 ];

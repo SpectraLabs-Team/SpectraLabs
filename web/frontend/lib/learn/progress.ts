@@ -44,14 +44,32 @@ export const ACHIEVEMENT_BADGES: AchievementBadge[] = [
   },
   {
     id: 'five-lessons',
-    title: 'Quant Apprentice',
-    description: 'Completed 5 lessons across MathVest.',
+    title: 'Learning Explorer',
+    description: 'Completed 5 lessons across the MathVest curriculum.',
     tier: 'silver',
   },
   {
-    id: 'ten-lessons',
-    title: 'Research Scholar',
-    description: 'Completed 10 lessons across MathVest.',
+    id: 'fifteen-lessons',
+    title: 'Knowledge Builder',
+    description: 'Completed 15 lessons across quantitative research and risk.',
+    tier: 'gold',
+  },
+  {
+    id: 'thirty-lessons',
+    title: 'Quant Scholar',
+    description: 'Completed 30 lessons across MathVest institutional modules.',
+    tier: 'gold',
+  },
+  {
+    id: 'streak-7',
+    title: 'Consistent Learner',
+    description: 'Maintained a 7-day verified learning streak.',
+    tier: 'silver',
+  },
+  {
+    id: 'streak-30',
+    title: 'Dedicated Researcher',
+    description: 'Maintained a 30-day verified learning streak.',
     tier: 'gold',
   },
   {
@@ -88,6 +106,12 @@ export const ACHIEVEMENT_BADGES: AchievementBadge[] = [
     description: 'Passed the Systematic Strategies mastery quiz.',
     tier: 'gold',
     categoryId: 'strategies',
+  },
+  {
+    id: 'credit-risk-explorer',
+    title: 'Credit Risk Explorer',
+    description: 'Completed core Credit Risk, Basel IRB, and Credit Spread lessons.',
+    tier: 'gold',
   },
 ];
 

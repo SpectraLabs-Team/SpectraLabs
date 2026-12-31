@@ -54,6 +54,8 @@ const NOT_YET_PINNED: &[(&str, &str)] = &[
     ("decay_half_life", "Alpha Workbench decay fit computed in alpha_api.rs"),
     ("quantile_spread", "Alpha Workbench quantile sort spread computed in alpha_api.rs"),
     ("cva_charge", "Counterparty CVA approximation computed in spectra_risk::counterparty"),
+    ("effective_n", "Weight-based inverse HHI computed in web/frontend/lib/portfolio.ts portfolioStats"),
+    ("yield_curve_2s10s", "Derived in FRED macro route and marketIntelligence.ts from DGS10 and DGS2"),
 ];
 
 /// `metric id -> tooltip formula` for every registry entry that has a formula.

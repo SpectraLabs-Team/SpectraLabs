@@ -1513,6 +1513,11 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
                 <span className="h-2 w-2 rounded-full bg-accent animate-pulse" />
                 Spectra Paper Sandbox ($100k Demo)
               </Badge>
+            ) : tradingMode === 'india_fo' ? (
+              <Badge tone="accent" className="flex items-center gap-1.5 text-[11px] font-semibold">
+                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                India F&amp;O (BYOK)
+              </Badge>
             ) : (
               <Badge tone="profit" className="flex items-center gap-1.5 text-[11px] font-semibold">
                 <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
@@ -1718,7 +1723,9 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
           >
             {hidePnl ? '••••••' : `${totalUnrealizedPl >= 0 ? '+' : ''}${formatCurrency(totalUnrealizedPl)}`}
           </p>
-          <p className="mt-1 text-[11px] text-ink/55">Across {effectivePositions.length} active positions</p>
+          <p className="mt-1 text-[11px] text-ink/55">
+            Across {effectivePositions.length} active {effectivePositions.length === 1 ? 'position' : 'positions'}
+          </p>
         </GlassCard>
       </div>
 

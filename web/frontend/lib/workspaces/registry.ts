@@ -192,7 +192,7 @@ export const WORKSPACES: Record<StudioTab, WorkspaceGuide> = {
   data: {
     purpose: 'Ingest market data via CSV or live providers, preview ingested price charts and Parquet/CAS storage paths, and inspect commodities term structure & SEC fundamentals.',
     steps: [
-      'Upload a CSV file or configure a data provider in Providers Manager.',
+      'Upload a CSV file or configure a data provider in Market Feeds & Connectors.',
       'Inspect the ingested data preview chart, quality report, and institutional Parquet/CAS storage location.',
       'Explore Commodities dropdowns & term-structure curves or load SEC EDGAR company statements.',
     ],

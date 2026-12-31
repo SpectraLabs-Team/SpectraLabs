@@ -48,8 +48,13 @@ export function DataLab() {
     try {
       setItems(await listDatasetSummaries());
       setError('');
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not list datasets.');
+    } catch {
+      try {
+        setItems(await listDatasetSummaries());
+        setError('');
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Could not list datasets.');
+      }
     } finally {
       setLoading(false);
     }

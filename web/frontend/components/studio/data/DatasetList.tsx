@@ -82,7 +82,7 @@ export function DatasetList({
           )}
         </div>
       </div>
-      {error && (
+      {error && !items?.length && (
         <div className="p-3">
           <ErrorNote>{error}</ErrorNote>
         </div>
@@ -155,18 +155,18 @@ export function DatasetList({
                     className={cn('cursor-pointer border-t border-ink/[0.05] transition', d.id === selectedId ? 'bg-emerald-50/70 dark:bg-emerald-950/30' : 'hover:bg-ink/[0.03]')}
                   >
                     <td className="px-4 py-2.5">
-                      <div className="font-medium text-ink">{d.name}</div>
+                      <div className="max-w-[280px] truncate font-medium text-ink" title={d.name}>{d.name}</div>
                       {d.description && <div className="max-w-[260px] truncate text-[11px] text-ink/45">{d.description}</div>}
                     </td>
-                    <td className="num px-4 py-2.5 text-ink/70">{d.latest_version ? `v${d.latest_version}` : '—'}{d.version_count > 1 ? <span className="text-ink/40"> of {d.version_count}</span> : null}</td>
+                    <td className="num tabular-nums whitespace-nowrap px-4 py-2.5 text-ink/70">{d.latest_version ? `v${d.latest_version}` : '—'}{d.version_count > 1 ? <span className="text-ink/40"> of {d.version_count}</span> : null}</td>
                     <td className="px-4 py-2.5 text-ink/70">
                       <span className="block max-w-[180px] truncate" title={d.symbols.join(', ')}>
                         {d.symbols.length > 4 ? `${d.symbols.slice(0, 4).join(', ')} +${d.symbols.length - 4}` : d.symbols.join(', ') || '—'}
                       </span>
                     </td>
-                    <td className="num whitespace-nowrap px-4 py-2.5 text-ink/60">{range(d.first_ts, d.last_ts)}</td>
-                    <td className="num px-4 py-2.5 text-ink/70">{int(d.row_count)}</td>
-                    <td className="num px-4 py-2.5 text-ink/50">{bytes(d.byte_size)}</td>
+                    <td className="num tabular-nums whitespace-nowrap px-4 py-2.5 text-ink/60">{range(d.first_ts, d.last_ts)}</td>
+                    <td className="num tabular-nums px-4 py-2.5 text-ink/70">{int(d.row_count)}</td>
+                    <td className="num tabular-nums whitespace-nowrap px-4 py-2.5 text-ink/50">{bytes(d.byte_size)}</td>
                     <td className="whitespace-nowrap px-4 py-2.5 text-ink/50">{d.updated_at ? ago(d.updated_at) : '—'}</td>
                   </tr>
                 ))}

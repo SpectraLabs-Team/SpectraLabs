@@ -220,6 +220,7 @@ pub(crate) async fn get_subscription(
         return error_response(401, "Sign in to view subscription status.");
     };
 
+    let is_admin = is_platform_admin(&pool, user_id).await;
     let sub = match billing::get_or_create_default_subscription(&pool, user_id, Some(workspace_id)).await {
         Ok(s) => s,
         Err(e) => return error_response(500, format!("Failed to load subscription: {e}")),
@@ -227,13 +228,15 @@ pub(crate) async fn get_subscription(
 
     let is_trial = sub.razorpay_subscription_id.as_deref().is_some_and(|s| s.starts_with("trial_"));
     let trial_expired = is_trial && sub.current_period_end < Utc::now();
-    let tier = if trial_expired {
+    let tier = if is_admin {
+        PlanTier::Institutional
+    } else if trial_expired {
         PlanTier::Free
     } else {
         PlanTier::parse(&sub.plan_tier).unwrap_or(PlanTier::Free)
     };
     let used_trial = billing::has_used_free_trial(&pool, user_id).await.unwrap_or(false);
-    let trial_eligible = !used_trial && tier == PlanTier::Free;
+    let trial_eligible = !is_admin && !used_trial && tier == PlanTier::Free;
     let plans = billing::get_plans_catalog();
     let features = plans.iter().find(|p| p.tier == tier).map(|p| p.features.clone()).unwrap_or_default();
 
@@ -1023,9 +1026,20 @@ fn tier_weight(tier: PlanTier) -> u8 {
     }
 }
 
+async fn is_platform_admin(pool: &sqlx::PgPool, user_id: Uuid) -> bool {
+    sqlx::query_scalar::<_, String>("SELECT role FROM users WHERE id = $1")
+        .bind(user_id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
+        .is_some_and(|r| r == "admin")
+}
+
 /// Resolves the caller's active subscription tier from PostgreSQL and rejects with
-/// 403 Forbidden if below `required`. When running without DB or with non-UUID test
-/// identities, skips enforcement so stateless unit tests remain unaffected.
+/// 403 Forbidden if below `required`. Platform admins (`users.role = 'admin'`)
+/// automatically receive `PlanTier::Institutional`. When running without DB or with
+/// non-UUID test identities, skips enforcement so stateless unit tests remain unaffected.
 #[allow(clippy::result_large_err)]
 pub(crate) async fn require_plan_tier(
     st: &AppState,
@@ -1038,6 +1052,9 @@ pub(crate) async fn require_plan_tier(
     let Ok(user_id) = Uuid::parse_str(&id.user) else {
         return Ok(required);
     };
+    if is_platform_admin(pool, user_id).await {
+        return Ok(PlanTier::Institutional);
+    }
     let row: Option<(String, Option<String>, chrono::DateTime<Utc>)> = sqlx::query_as(
         r"
         SELECT plan_tier, razorpay_subscription_id, current_period_end
@@ -1094,6 +1111,9 @@ pub(crate) async fn enforce_daily_backtest_quota(st: &AppState, id: &Identity) -
     let Ok(user_id) = Uuid::parse_str(&id.user) else {
         return Ok(());
     };
+    if is_platform_admin(pool, user_id).await {
+        return Ok(());
+    }
     let row: Option<(String, Option<String>, chrono::DateTime<Utc>)> = sqlx::query_as(
         r"
         SELECT plan_tier, razorpay_subscription_id, current_period_end

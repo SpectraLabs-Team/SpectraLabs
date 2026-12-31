@@ -56,6 +56,7 @@ import { SavedCreditBooksControl } from './risk/SavedCreditBooksControl';
 import { CreditSpreadChartsSection } from './CreditSpreadChartsSection';
 import { CreditSpreadStressPanel } from './CreditSpreadStressPanel';
 import { CreditSpreadPositionsTable } from './CreditSpreadPositionsTable';
+import { CreditSpreadAddBondModal } from './CreditSpreadAddBondModal';
 import { validateCreditCsv } from '@/lib/creditCsvValidation';
 
 type SpreadSection = 'overview' | 'stress' | 'positions';
@@ -126,6 +127,7 @@ function SpreadChartTooltip({
 
 export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioTab) => void }) {
   const [section, setSection] = useState<SpreadSection>('overview');
+  const [showAddBondModal, setShowAddBondModal] = useState(false);
   const [executiveView, setExecutiveView] = useState(false);
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [activePreset, setActivePreset] = useState('');
@@ -712,21 +714,7 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               expandedId={expandedId}
               onToggleExpand={setExpandedId}
               analysis={analysis}
-              onAddBond={() =>
-                setPositions((prev) => [
-                  ...prev,
-                  {
-                    ...(prev[0] ?? {}),
-                    instrument_id: `BOND-${prev.length + 1}`,
-                    issuer: `New Corporate Issuer ${prev.length + 1}`,
-                    sector: 'Technology',
-                    rating: 'BBB',
-                    market_value: 2_500_000,
-                    current_oas_bps: 145,
-                    spread_duration: 4.5,
-                  },
-                ])
-              }
+              onAddBond={() => setShowAddBondModal(true)}
               onUpdateAnalysis={setAnalysis}
             />
           )}
@@ -835,6 +823,16 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
           )}
         </>
       )}
+      <CreditSpreadAddBondModal
+        open={showAddBondModal}
+        onClose={() => setShowAddBondModal(false)}
+        nextIndex={positions.length + 1}
+        onSubmit={(pos) => {
+          const nextPositions = [...positions, pos];
+          setPositions(nextPositions);
+          void runAnalysis(nextPositions, confidence, horizonDays);
+        }}
+      />
     </div>
   );
 }

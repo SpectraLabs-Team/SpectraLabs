@@ -50,21 +50,23 @@ export default async function LessonPage({ params }: Props) {
       <WithLearnNav current={cat.id} currentSlug={lesson.slug}>
         <article className="max-w-3xl" aria-labelledby="lesson-title">
           <Breadcrumbs items={[{ label: 'Learn', href: '/learn' }, { label: cat.title, href: `/learn/${cat.id}` }, { label: lesson.title }]} />
-          <header className="mt-4">
-            <h1 id="lesson-title" className="text-balance text-[28px] font-bold leading-tight tracking-tight text-ink sm:text-[34px]">
-              {lesson.title}
-            </h1>
-            <div className="mt-3 flex flex-wrap items-center gap-3">
-              <LevelBadge level={lesson.level} />
-              <ReadingTime minutes={readingMinutes(lesson)} />
-              <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-ink/40">{cat.title}</span>
-            </div>
-            <p className="mt-5 text-[16.5px] leading-7 text-ink/75">
-              <RichText text={lesson.summary} />
-            </p>
-          </header>
+          <div className="mt-4 rounded-2xl border border-[#DDE5DF] bg-white p-6 shadow-sm dark:border-ink/15 dark:bg-zinc-900 sm:p-8">
+            <header>
+              <h1 id="lesson-title" className="text-balance text-[28px] font-bold leading-tight tracking-tight text-ink sm:text-[34px]">
+                {lesson.title}
+              </h1>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <LevelBadge level={lesson.level} />
+                <ReadingTime minutes={readingMinutes(lesson)} />
+                <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-ink/40">{cat.title}</span>
+              </div>
+              <p className="mt-5 text-[16.5px] leading-7 text-ink/75">
+                <RichText text={lesson.summary} />
+              </p>
+            </header>
 
-          <LessonBody blocks={lesson.blocks} />
+            <LessonBody blocks={lesson.blocks} />
+          </div>
 
           <div className="mt-10">
             <StreakWidget compact />
@@ -79,9 +81,9 @@ export default async function LessonPage({ params }: Props) {
           />
 
           {lesson.platformLinks && lesson.platformLinks.length > 0 && (
-            <section aria-labelledby="try-it" className="mt-12 rounded-xl border border-accent/25 bg-accent/[0.04] p-5">
+            <section aria-labelledby="try-it" className="mt-10 rounded-2xl border border-[#DDE5DF] bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-zinc-900">
               <h2 id="try-it" className="text-sm font-semibold text-ink">
-                Try it in Spectra
+                Try it in MathVest Studio
               </h2>
               <div className="mt-3 flex flex-wrap gap-2">
                 {lesson.platformLinks.map((p) => (
@@ -108,21 +110,21 @@ export default async function LessonPage({ params }: Props) {
 
           <nav aria-label="Previous and next lesson" className="mt-12 grid gap-3 border-t border-ink/[0.07] pt-6 sm:grid-cols-2">
             {prev ? (
-              <Link href={lessonPath(prev)} rel="prev" className="group rounded-xl border border-ink/[0.08] p-4 transition hover:border-accent/35">
+              <Link href={lessonPath(prev)} rel="prev" className="group rounded-2xl border border-[#DDE5DF] bg-white p-4 shadow-xs transition hover:border-emerald-500/40 dark:border-ink/15 dark:bg-zinc-900">
                 <span className="flex items-center gap-1 text-[11.5px] text-ink/45">
                   <ArrowLeft className="h-3 w-3" aria-hidden /> Previous
                 </span>
-                <span className="mt-1 block text-[14px] font-medium text-ink group-hover:text-accent">{prev.title}</span>
+                <span className="mt-1 block text-[14px] font-medium text-ink group-hover:text-emerald-900 dark:group-hover:text-emerald-300">{prev.title}</span>
               </Link>
             ) : (
               <span />
             )}
             {next && (
-              <Link href={lessonPath(next)} rel="next" className="group rounded-xl border border-ink/[0.08] p-4 text-right transition hover:border-accent/35">
+              <Link href={lessonPath(next)} rel="next" className="group rounded-2xl border border-[#DDE5DF] bg-white p-4 text-right shadow-xs transition hover:border-emerald-500/40 dark:border-ink/15 dark:bg-zinc-900">
                 <span className="flex items-center justify-end gap-1 text-[11.5px] text-ink/45">
                   Next <ArrowRight className="h-3 w-3" aria-hidden />
                 </span>
-                <span className="mt-1 block text-[14px] font-medium text-ink group-hover:text-accent">{next.title}</span>
+                <span className="mt-1 block text-[14px] font-medium text-ink group-hover:text-emerald-900 dark:group-hover:text-emerald-300">{next.title}</span>
               </Link>
             )}
           </nav>

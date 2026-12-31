@@ -98,7 +98,7 @@ export function LessonCard({ lesson, showCategory = false }: { lesson: Lesson; s
 export function LearnNav({ current, currentSlug }: { current?: CategoryId; currentSlug?: string }) {
   return (
     <nav aria-label="Learning Center" className="space-y-1 text-[13px]">
-      <Link href="/learn" className={cn('mb-2 flex items-center gap-2 rounded-lg px-2.5 py-1.5 font-semibold transition', !current ? 'bg-accent/10 text-ink' : 'text-ink/70 hover:bg-ink/[0.04] hover:text-ink')}>
+      <Link href="/learn" className={cn('mb-2 flex items-center gap-2 rounded-lg px-2.5 py-1.5 font-semibold transition', !current ? 'bg-emerald-500/10 text-emerald-900 dark:text-emerald-300' : 'text-ink/75 hover:bg-emerald-500/[0.06] hover:text-ink')}>
         Learning Center
       </Link>
       {CATEGORIES.map((c) => {
@@ -108,13 +108,13 @@ export function LearnNav({ current, currentSlug }: { current?: CategoryId; curre
             <Link
               href={`/learn/${c.id}`}
               aria-current={open && !currentSlug ? 'page' : undefined}
-              className={cn('flex items-center gap-2 rounded-lg px-2.5 py-1.5 transition', open ? 'text-ink' : 'text-ink/60 hover:bg-ink/[0.04] hover:text-ink', open && !currentSlug && 'bg-accent/10')}
+              className={cn('flex items-center gap-2 rounded-lg px-2.5 py-1.5 transition', open ? 'text-ink' : 'text-ink/65 hover:bg-emerald-500/[0.06] hover:text-ink', open && !currentSlug && 'bg-emerald-500/10 text-emerald-900 dark:text-emerald-300')}
             >
-              <CategoryIcon category={c} className={cn('h-3.5 w-3.5 shrink-0', open ? 'text-accent' : 'text-ink/40')} />
+              <CategoryIcon category={c} className={cn('h-3.5 w-3.5 shrink-0', open ? 'text-emerald-700 dark:text-emerald-400' : 'text-ink/40')} />
               <span className="font-medium">{c.title}</span>
             </Link>
             {open && (
-              <ul className="my-1 ml-[18px] space-y-px border-l border-ink/[0.08] pl-2">
+              <ul className="my-1 ml-[18px] space-y-px border-l border-[#DDE5DF] pl-2 dark:border-ink/15">
                 {lessonsIn(c.id).map((l) => {
                   const active = l.slug === currentSlug;
                   return (
@@ -122,7 +122,7 @@ export function LearnNav({ current, currentSlug }: { current?: CategoryId; curre
                       <Link
                         href={lessonPath(l)}
                         aria-current={active ? 'page' : undefined}
-                        className={cn('block rounded-md px-2 py-1 text-[12.5px] leading-snug transition', active ? 'bg-accent/10 font-medium text-accent' : 'text-ink/55 hover:bg-ink/[0.04] hover:text-ink')}
+                        className={cn('block rounded-md px-2 py-1 text-[12.5px] leading-snug transition', active ? 'bg-emerald-500/12 font-semibold text-emerald-900 dark:text-emerald-300' : 'text-ink/60 hover:bg-emerald-500/[0.06] hover:text-ink')}
                       >
                         {l.title}
                       </Link>
@@ -165,7 +165,7 @@ export function WithLearnNav({ current, currentSlug, children }: { current?: Cat
       {/* Desktop sidebar */}
       {!collapsed ? (
         <aside className="hidden lg:block">
-          <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pb-6 pr-1">
+          <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto rounded-2xl border border-[#DDE5DF] bg-white p-3.5 shadow-sm dark:border-ink/15 dark:bg-zinc-900">
             <div className="mb-2 flex items-center justify-between border-b border-ink/[0.06] pb-2 px-1">
               <span className="font-mono text-[10.5px] uppercase tracking-wider text-ink/45">Navigation</span>
               <button
@@ -187,11 +187,11 @@ export function WithLearnNav({ current, currentSlug, children }: { current?: Cat
           <button
             type="button"
             onClick={toggle}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-ink/10 bg-panel/80 px-2.5 py-1.5 text-xs font-medium text-ink/70 shadow-sm transition hover:border-accent/40 hover:bg-accent/[0.05] hover:text-ink"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDE5DF] bg-white px-2.5 py-1.5 text-xs font-medium text-ink/75 shadow-sm transition hover:border-emerald-500/40 hover:text-ink dark:border-ink/15 dark:bg-zinc-900"
             title="Show sidebar"
             aria-label="Show sidebar"
           >
-            <PanelLeftOpen className="h-4 w-4 text-accent" />
+            <PanelLeftOpen className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
             <span>Show sidebar</span>
           </button>
         </div>
@@ -199,7 +199,7 @@ export function WithLearnNav({ current, currentSlug, children }: { current?: Cat
 
       {/* Main content column */}
       <div className="min-w-0">
-        <details className="mb-6 rounded-xl border border-ink/[0.08] bg-panel/60 lg:hidden">
+        <details className="mb-6 rounded-2xl border border-[#DDE5DF] bg-white shadow-sm dark:border-ink/15 dark:bg-zinc-900 lg:hidden">
           <summary className="cursor-pointer select-none px-4 py-3 text-sm font-medium text-ink">Browse lessons</summary>
           <div className="border-t border-ink/[0.06] px-2 py-3">
             <LearnNav current={current} currentSlug={currentSlug} />

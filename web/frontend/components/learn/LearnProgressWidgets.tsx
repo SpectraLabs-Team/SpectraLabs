@@ -280,7 +280,7 @@ function QuizBlock({
 
       <div className="mt-4 space-y-4">
         {questions.map((q, idx) => (
-          <div key={q.id} className="rounded-lg border border-ink/[0.08] bg-canvas/50 p-3.5">
+          <div key={q.id} className="rounded-xl border border-[#DDE5DF] bg-[#F8FAF8] p-3.5 dark:border-ink/10 dark:bg-zinc-950/50">
             <p className="text-[13px] font-medium text-ink">
               {idx + 1}. {q.prompt}
             </p>
@@ -301,7 +301,7 @@ function QuizBlock({
                           ? 'border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300'
                           : selected
                             ? 'border-emerald-600/50 bg-emerald-500/10 text-ink'
-                            : 'border-ink/10 text-ink/75 hover:border-ink/25',
+                            : 'border-[#DDE5DF] bg-white text-ink/80 hover:border-emerald-500/35 dark:border-ink/15 dark:bg-zinc-900',
                     )}
                   >
                     <span>{opt}</span>

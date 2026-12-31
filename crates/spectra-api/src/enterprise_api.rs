@@ -145,43 +145,45 @@ pub(crate) async fn list_approvals(
 ) -> Response {
     if let (Some(pool), Some(ws)) = (st.db.as_ref(), identity.workspace) {
         if let Ok(rows) = spectra_db::enterprise_approvals::list_for_workspace(pool, ws).await {
-            let records: Vec<ApprovalRequestRecord> = rows
-                .into_iter()
-                .map(|r| ApprovalRequestRecord {
-                    id: r.id,
-                    category: r.category,
-                    title: r.title,
-                    resource_id: r.resource_id,
-                    summary: r.summary,
-                    maker_email: r.maker_email,
-                    maker_role: match r.maker_role.as_str() {
-                        "portfolio_manager" => EnterpriseRole::PortfolioManager,
-                        "risk_officer" => EnterpriseRole::RiskOfficer,
-                        "compliance_auditor" => EnterpriseRole::ComplianceAuditor,
-                        _ => EnterpriseRole::QuantResearcher,
-                    },
-                    status: match r.status.as_str() {
-                        "pending_approval" => ApprovalStatus::PendingApproval,
-                        "approved" => ApprovalStatus::Approved,
-                        "rejected" => ApprovalStatus::Rejected,
-                        "executed" => ApprovalStatus::Executed,
-                        _ => ApprovalStatus::Draft,
-                    },
-                    created_at: r.created_at.to_rfc3339(),
-                    checker_email: r.checker_email,
-                    checker_role: r.checker_role.as_deref().map(|s| match s {
-                        "portfolio_manager" => EnterpriseRole::PortfolioManager,
-                        "risk_officer" => EnterpriseRole::RiskOfficer,
-                        "compliance_auditor" => EnterpriseRole::ComplianceAuditor,
-                        _ => EnterpriseRole::QuantResearcher,
-                    }),
-                    decision_note: r.decision_note,
-                    decided_at: r.decided_at.map(|d| d.to_rfc3339()),
-                    executed_at: r.executed_at.map(|d| d.to_rfc3339()),
-                    attestation_sha256: r.attestation_sha256,
-                })
-                .collect();
-            return ok_json(&json!({ "requests": records }));
+            if !rows.is_empty() {
+                let records: Vec<ApprovalRequestRecord> = rows
+                    .into_iter()
+                    .map(|r| ApprovalRequestRecord {
+                        id: r.id,
+                        category: r.category,
+                        title: r.title,
+                        resource_id: r.resource_id,
+                        summary: r.summary,
+                        maker_email: r.maker_email,
+                        maker_role: match r.maker_role.as_str() {
+                            "portfolio_manager" => EnterpriseRole::PortfolioManager,
+                            "risk_officer" => EnterpriseRole::RiskOfficer,
+                            "compliance_auditor" => EnterpriseRole::ComplianceAuditor,
+                            _ => EnterpriseRole::QuantResearcher,
+                        },
+                        status: match r.status.as_str() {
+                            "pending_approval" => ApprovalStatus::PendingApproval,
+                            "approved" => ApprovalStatus::Approved,
+                            "rejected" => ApprovalStatus::Rejected,
+                            "executed" => ApprovalStatus::Executed,
+                            _ => ApprovalStatus::Draft,
+                        },
+                        created_at: r.created_at.to_rfc3339(),
+                        checker_email: r.checker_email,
+                        checker_role: r.checker_role.as_deref().map(|s| match s {
+                            "portfolio_manager" => EnterpriseRole::PortfolioManager,
+                            "risk_officer" => EnterpriseRole::RiskOfficer,
+                            "compliance_auditor" => EnterpriseRole::ComplianceAuditor,
+                            _ => EnterpriseRole::QuantResearcher,
+                        }),
+                        decision_note: r.decision_note,
+                        decided_at: r.decided_at.map(|d| d.to_rfc3339()),
+                        executed_at: r.executed_at.map(|d| d.to_rfc3339()),
+                        attestation_sha256: r.attestation_sha256,
+                    })
+                    .collect();
+                return ok_json(&json!({ "requests": records }));
+            }
         }
     }
     let _ = st;

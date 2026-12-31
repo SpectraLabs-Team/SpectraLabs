@@ -29,7 +29,7 @@ import {
   type InstrumentItem,
   type InstrumentType,
 } from '@/lib/instruments';
-import { Badge, ErrorNote, GlassCard, Spinner } from '@/components/ui/primitives';
+import { Badge, ErrorNote, Spinner } from '@/components/ui/primitives';
 import { useToast } from '@/components/ui/StudioToast';
 
 function formatDate(ns?: number | null): string {
@@ -39,6 +39,13 @@ function formatDate(ns?: number | null): string {
   } catch {
     return '—';
   }
+}
+
+function trimDecimals(v?: string | number | null): string {
+  if (v === null || v === undefined || v === '') return '—';
+  const n = Number(v);
+  if (!Number.isFinite(n)) return String(v);
+  return String(Number(n.toFixed(6)));
 }
 
 export function InstrumentsManager() {
@@ -52,6 +59,8 @@ export function InstrumentsManager() {
   const [modalOpen, setModalOpen] = useState(false);
   const [seeding, setSeeding] = useState(false);
   const [deletingSymbol, setDeletingSymbol] = useState<string | null>(null);
+  const [confirmDeleteSymbol, setConfirmDeleteSymbol] = useState<string | null>(null);
+  const [symbolError, setSymbolError] = useState('');
   const [testingQuoteSymbol, setTestingQuoteSymbol] = useState<string | null>(null);
   const [checkingFeeds, setCheckingFeeds] = useState(false);
   const [feedError, setFeedError] = useState('');
@@ -202,9 +211,10 @@ export function InstrumentsManager() {
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!symbol.trim()) {
-      toastError('Missing Symbol', 'Please enter a contract symbol.');
+      setSymbolError('Please enter a contract symbol.');
       return;
     }
+    setSymbolError('');
     const multiplierN = Number(multiplier);
     const tickSizeN = Number(tickSize);
     if (!Number.isFinite(multiplierN) || multiplierN <= 0 || !Number.isFinite(tickSizeN) || tickSizeN <= 0) {
@@ -254,7 +264,7 @@ export function InstrumentsManager() {
   };
 
   const handleDelete = async (sym: string) => {
-    if (!confirm(`Are you sure you want to delete instrument "${sym}"?`)) return;
+    setConfirmDeleteSymbol(null);
     setDeletingSymbol(sym);
     try {
       await deleteInstrument(sym);
@@ -338,7 +348,7 @@ export function InstrumentsManager() {
   return (
     <div className="space-y-6">
       {/* Live Data Connectivity & Source Banner */}
-      <GlassCard className="p-4 border border-emerald-500/20 bg-emerald-500/[0.03]">
+      <div className="rounded-2xl border border-emerald-500/20 bg-white p-4 shadow-sm dark:border-emerald-500/25 dark:bg-panel">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <div className="relative flex h-3 w-3">
@@ -353,7 +363,7 @@ export function InstrumentsManager() {
                 <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-mono font-medium text-emerald-600 dark:text-emerald-400">
                   {feedReport ? `${feedReport.averageLatencyMs} ms RTT` : feedError ? 'No response' : 'Checking…'}
                 </span>
-                <span className="hidden sm:inline-flex rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-mono font-medium text-accent">
+                <span className="hidden sm:inline-flex rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-mono font-medium text-emerald-700 dark:text-emerald-400">
                   Verified Real Feeds · Zero Simulated Data
                 </span>
               </div>
@@ -376,7 +386,7 @@ export function InstrumentsManager() {
               className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-panel/80 px-2.5 py-1 text-xs font-sans text-ink hover:bg-panel transition disabled:opacity-50"
               title="Ping real market data gateways directly to verify latency and connectivity"
             >
-              <RefreshCw className={`h-3 w-3 ${checkingFeeds ? 'animate-spin text-accent' : ''}`} />
+              <RefreshCw className={`h-3 w-3 ${checkingFeeds ? 'animate-spin text-emerald-700 dark:text-emerald-400' : ''}`} />
               <span className="text-[11px] font-medium">{checkingFeeds ? 'Pinging...' : 'Verify Feeds'}</span>
             </button>
           </div>
@@ -387,7 +397,7 @@ export function InstrumentsManager() {
 
         {/* Live Gateways Detail Strip */}
         {feedReport && feedReport.feeds.length > 0 && (
-          <div className="mt-3 pt-3 border-t border-ink/5 grid grid-cols-2 gap-2 sm:grid-cols-4 text-[11px] font-mono">
+          <div className="mt-3 pt-3 border-t border-ink/5 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 text-[11px] font-mono">
             {feedReport.feeds.map((f, i) => (
               <div key={i} className="flex items-center justify-between rounded-md bg-panel/40 px-2 py-1 border border-ink/5">
                 <span className="truncate text-ink/70 mr-1">{f.name}</span>
@@ -398,58 +408,58 @@ export function InstrumentsManager() {
             ))}
           </div>
         )}
-      </GlassCard>
+      </div>
 
       {/* Overview Metric Cards */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-        <GlassCard className="p-4">
+        <div className="rounded-2xl border border-neutral-200/80 bg-white p-4 shadow-sm dark:border-ink/15 dark:bg-panel">
           <div className="flex items-center justify-between text-ink/50">
             <span className="text-xs font-medium uppercase tracking-wider">Total</span>
             <Layers className="h-4 w-4" />
           </div>
           <div className="mt-2 text-2xl font-bold text-ink">{counts.all}</div>
           <div className="mt-1 text-[11px] text-ink/40">Base: {baseCurrency}</div>
-        </GlassCard>
+        </div>
 
-        <GlassCard className="p-4">
+        <div className="rounded-2xl border border-neutral-200/80 bg-white p-4 shadow-sm dark:border-ink/15 dark:bg-panel">
           <div className="flex items-center justify-between text-ink/50">
             <span className="text-xs font-medium uppercase tracking-wider">Futures</span>
             <TrendingUp className="h-4 w-4 text-emerald-400" />
           </div>
           <div className="mt-2 text-2xl font-bold text-ink">{counts.future}</div>
           <div className="mt-1 text-[11px] text-ink/40">Rollable contracts</div>
-        </GlassCard>
+        </div>
 
-        <GlassCard className="p-4">
+        <div className="rounded-2xl border border-neutral-200/80 bg-white p-4 shadow-sm dark:border-ink/15 dark:bg-panel">
           <div className="flex items-center justify-between text-ink/50">
             <span className="text-xs font-medium uppercase tracking-wider">Options</span>
             <Coins className="h-4 w-4 text-purple-400" />
           </div>
           <div className="mt-2 text-2xl font-bold text-ink">{counts.option}</div>
           <div className="mt-1 text-[11px] text-ink/40">Calls & Puts (BSM)</div>
-        </GlassCard>
+        </div>
 
-        <GlassCard className="p-4">
+        <div className="rounded-2xl border border-neutral-200/80 bg-white p-4 shadow-sm dark:border-ink/15 dark:bg-panel">
           <div className="flex items-center justify-between text-ink/50">
             <span className="text-xs font-medium uppercase tracking-wider">Bonds</span>
             <FileSpreadsheet className="h-4 w-4 text-amber-400" />
           </div>
           <div className="mt-2 text-2xl font-bold text-ink">{counts.bond}</div>
           <div className="mt-1 text-[11px] text-ink/40">Fixed-income & yields</div>
-        </GlassCard>
+        </div>
 
-        <GlassCard className="p-4">
+        <div className="rounded-2xl border border-neutral-200/80 bg-white p-4 shadow-sm dark:border-ink/15 dark:bg-panel">
           <div className="flex items-center justify-between text-ink/50">
             <span className="text-xs font-medium uppercase tracking-wider">Swaps</span>
             <Sparkles className="h-4 w-4 text-sky-400" />
           </div>
           <div className="mt-2 text-2xl font-bold text-ink">{counts.swap}</div>
           <div className="mt-1 text-[11px] text-ink/40">Interest rate swaps</div>
-        </GlassCard>
+        </div>
       </div>
 
       {/* Multi-Asset Guide Banner */}
-      <div className="rounded-xl border border-accent/20 bg-accent/[0.04] px-4 py-3 text-xs text-ink/75">
+      <div className="rounded-xl border border-emerald-700/20 dark:border-emerald-400/25 bg-emerald-500/[0.04] px-4 py-3 text-xs text-ink/75">
         <p className="font-semibold text-ink">What is Contract Specifications?</p>
         <p className="mt-1 leading-relaxed text-ink/65">
           Register contract multipliers, tick sizes, and pricing terms for <strong>Futures</strong> (rollable with contract multiplier),{' '}
@@ -460,12 +470,12 @@ export function InstrumentsManager() {
       </div>
 
       {/* Control Bar */}
-      <GlassCard className="p-4">
+      <div className="rounded-2xl border border-neutral-200/80 bg-white p-4 shadow-sm dark:border-ink/15 dark:bg-panel">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-2">
             {[
               { id: 'all', label: `All (${counts.all})` },
-              { id: 'commodities', label: 'Commodities Analysis ⚡' },
+              { id: 'commodities', label: 'Commodities' },
               { id: 'future', label: `Futures (${counts.future})` },
               { id: 'option', label: `Options (${counts.option})` },
               { id: 'bond', label: `Bonds (${counts.bond})` },
@@ -476,9 +486,9 @@ export function InstrumentsManager() {
                 key={tab.id}
                 type="button"
                 onClick={() => setFilterType(tab.id)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11.5px] font-medium transition ${
                   filterType === tab.id
-                    ? 'bg-accent text-white shadow-sm'
+                    ? 'bg-emerald-900 dark:bg-emerald-700 text-white shadow-sm'
                     : 'bg-panel/40 text-ink/70 hover:bg-panel/70 hover:text-ink'
                 }`}
               >
@@ -492,10 +502,10 @@ export function InstrumentsManager() {
               <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-ink/40" />
               <input
                 type="text"
-                placeholder="Search symbol / underlying..."
+                placeholder="Search symbol…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full rounded-lg border border-ink/10 bg-panel/30 py-1.5 pl-8 pr-3 text-xs text-ink placeholder:text-ink/30 focus:border-accent focus:outline-none"
+                className="w-full rounded-lg border border-ink/10 bg-panel/30 py-1.5 pl-8 pr-3 text-xs text-ink placeholder:text-ink/30 focus:border-emerald-700 dark:focus:border-emerald-400 focus:outline-none"
               />
             </div>
 
@@ -513,7 +523,7 @@ export function InstrumentsManager() {
             <button
               type="button"
               onClick={() => setModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white shadow transition hover:opacity-95"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-900 dark:bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white shadow transition hover:opacity-95"
             >
               <Plus className="h-3.5 w-3.5" />
               Add Contract
@@ -530,7 +540,7 @@ export function InstrumentsManager() {
             </button>
           </div>
         </div>
-      </GlassCard>
+      </div>
 
       {/* Main Table or Commodities Analysis */}
       {error && <ErrorNote>{error}</ErrorNote>}
@@ -538,10 +548,10 @@ export function InstrumentsManager() {
       {filterType === 'commodities' ? (
         <CommodityAnalysesSection instruments={instruments} onTrack={handleTrackCommodity} onProbe={handleTestQuote} />
       ) : (
-        <GlassCard className="overflow-hidden">
+        <div className="overflow-hidden rounded-2xl border border-neutral-200/80 bg-white shadow-sm dark:border-ink/15 dark:bg-panel">
         {loading && instruments.length === 0 ? (
           <div className="flex h-48 items-center justify-center">
-            <Spinner className="h-6 w-6 text-accent" />
+            <Spinner className="h-6 w-6 text-emerald-700 dark:text-emerald-400" />
           </div>
         ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 p-12 text-center">
@@ -597,8 +607,8 @@ export function InstrumentsManager() {
                       </span>
                     </td>
                     <td className="px-3 py-2.5 text-ink/70">{item.currency}</td>
-                    <td className="px-3 py-2.5 text-right font-mono text-ink/80">{item.multiplier}</td>
-                    <td className="px-3 py-2.5 text-right font-mono text-ink/60">{item.tick_size}</td>
+                    <td className="px-3 py-2.5 text-right font-mono tabular-nums text-ink/80">{trimDecimals(item.multiplier)}</td>
+                    <td className="px-3 py-2.5 text-right font-mono tabular-nums text-ink/60">{trimDecimals(item.tick_size)}</td>
                     <td className="px-3 py-2.5 text-ink/70">
                       {item.type === 'option' && (
                         <span>
@@ -626,9 +636,9 @@ export function InstrumentsManager() {
                     <td className="py-2.5 pl-3 pr-5 text-right">
                       <div className="flex items-center justify-end gap-1.5">
                         <a
-                          href={`/studio?tab=paper&symbol=${encodeURIComponent((item.underlying || item.symbol).toUpperCase())}`}
-                          className="rounded p-1 text-ink/50 transition hover:bg-accent/10 hover:text-accent"
-                          title={`Open ${item.underlying || item.symbol} chart in Paper Trading`}
+                          href={`/studio?tab=paper&symbol=${encodeURIComponent(item.symbol.toUpperCase())}`}
+                          className="rounded p-1 text-ink/50 transition hover:bg-emerald-500/10 hover:text-emerald-700 dark:hover:text-emerald-400"
+                          title={`Open ${item.symbol} chart in Paper Trading`}
                         >
                           <TrendingUp className="h-3.5 w-3.5" />
                         </a>
@@ -642,12 +652,12 @@ export function InstrumentsManager() {
                           {testingQuoteSymbol === item.symbol ? (
                             <Spinner className="h-3.5 w-3.5" />
                           ) : (
-                            <Activity className="h-3.5 w-3.5 text-accent" />
+                            <Activity className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
                           )}
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleDelete(item.symbol)}
+                          onClick={() => setConfirmDeleteSymbol(item.symbol)}
                           disabled={deletingSymbol === item.symbol}
                           className="rounded p-1 text-ink/40 transition hover:bg-loss/10 hover:text-loss"
                           title="Delete contract"
@@ -666,7 +676,7 @@ export function InstrumentsManager() {
             </table>
           </div>
         )}
-      </GlassCard>
+      </div>
       )}
 
       {/* Live Quote Probe Modal */}
@@ -679,7 +689,7 @@ export function InstrumentsManager() {
           }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
         >
-          <GlassCard className="w-full max-w-md overflow-hidden border border-ink/20 shadow-2xl p-6 space-y-4">
+          <div className="w-full max-w-md space-y-4 overflow-hidden rounded-2xl border border-neutral-200/80 bg-white p-6 shadow-2xl dark:border-ink/15 dark:bg-panel">
             <div className="flex items-center justify-between border-b border-ink/10 pb-3">
               <div className="flex items-center gap-2">
                 <span className="font-mono text-base font-bold text-ink">{quoteResult.symbol}</span>
@@ -722,7 +732,7 @@ export function InstrumentsManager() {
             <div className="text-[11px] text-ink/40 font-mono text-right border-t border-ink/5 pt-2">
               Feed Timestamp: {new Date(quoteResult.timestamp).toLocaleString()}
             </div>
-          </GlassCard>
+          </div>
         </div>
       )}
 
@@ -736,7 +746,7 @@ export function InstrumentsManager() {
           }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
         >
-          <GlassCard className="max-h-[90vh] w-full max-w-lg overflow-y-auto border border-ink/20 shadow-2xl">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-neutral-200/80 bg-white shadow-2xl dark:border-ink/15 dark:bg-panel">
             <div className="flex items-center justify-between border-b border-ink/10 px-6 py-4">
               <div>
                 <h3 className="text-base font-semibold text-ink">Add Multi-Asset Contract</h3>
@@ -752,12 +762,12 @@ export function InstrumentsManager() {
               </button>
             </div>
 
-            <form onSubmit={handleCreate} className="space-y-4 p-6">
+            <form noValidate onSubmit={handleCreate} className="space-y-4 p-6">
               {/* Commodity Preset Dropdown */}
               <div>
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-medium text-ink/70">Commodity Preset (Optional)</label>
-                  <span className="text-[11px] text-accent">Auto-fills specs</span>
+                  <span className="text-[11px] text-emerald-700 dark:text-emerald-400">Auto-fills specs</span>
                 </div>
                 <select
                   defaultValue=""
@@ -773,7 +783,7 @@ export function InstrumentsManager() {
                       setExpiry('2026-12-28');
                     }
                   }}
-                  className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-emerald-700 dark:focus:border-emerald-400 focus:outline-none"
                 >
                   <option value="">Select a commodity (Gold, Crude Oil, Natural Gas, Silver, etc.)...</option>
                   <optgroup label="Precious Metals">
@@ -817,7 +827,7 @@ export function InstrumentsManager() {
                       type="button"
                       onClick={() => handleTypeChange(t)}
                       className={`rounded-lg py-1.5 text-xs font-medium capitalize transition ${
-                        formType === t ? 'bg-accent text-white' : 'bg-panel/40 text-ink/70 hover:bg-panel'
+                        formType === t ? 'bg-emerald-900 dark:bg-emerald-700 text-white' : 'bg-panel/40 text-ink/70 hover:bg-panel'
                       }`}
                     >
                       {t}
@@ -843,9 +853,10 @@ export function InstrumentsManager() {
                         : 'e.g. USD-IRS-5Y'
                     }
                     value={symbol}
-                    onChange={(e) => setSymbol(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+                    onChange={(e) => { setSymbol(e.target.value); if (symbolError) setSymbolError(''); }}
+                    className={`mt-1 w-full rounded-lg border bg-white px-3 py-1.5 text-xs text-ink focus:outline-none dark:bg-canvas ${symbolError ? 'border-red-500 focus:border-red-500' : 'border-ink/15 focus:border-emerald-700 dark:focus:border-emerald-400'}`}
                   />
+                  {symbolError && <p role="alert" className="mt-1 text-[11px] text-red-600 dark:text-red-400">{symbolError}</p>}
                 </div>
                 <div>
                   <label className="text-xs font-medium text-ink/70">Currency</label>
@@ -854,7 +865,7 @@ export function InstrumentsManager() {
                     required
                     value={currency}
                     onChange={(e) => setCurrency(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-emerald-700 dark:focus:border-emerald-400 focus:outline-none"
                   />
                 </div>
               </div>
@@ -869,7 +880,7 @@ export function InstrumentsManager() {
                     required
                     value={multiplier}
                     onChange={(e) => setMultiplier(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-emerald-700 dark:focus:border-emerald-400 focus:outline-none"
                   />
                 </div>
                 <div>
@@ -880,7 +891,7 @@ export function InstrumentsManager() {
                     required
                     value={tickSize}
                     onChange={(e) => setTickSize(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-emerald-700 dark:focus:border-emerald-400 focus:outline-none"
                   />
                 </div>
               </div>
@@ -895,7 +906,7 @@ export function InstrumentsManager() {
                       placeholder="e.g. SPX or CL"
                       value={underlying}
                       onChange={(e) => setUnderlying(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+                      className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-emerald-700 dark:focus:border-emerald-400 focus:outline-none"
                     />
                   </div>
                   <div>
@@ -904,7 +915,7 @@ export function InstrumentsManager() {
                       type="date"
                       value={expiry}
                       onChange={(e) => setExpiry(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+                      className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-emerald-700 dark:focus:border-emerald-400 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -921,7 +932,7 @@ export function InstrumentsManager() {
                         placeholder="e.g. AAPL or SPY"
                         value={underlying}
                         onChange={(e) => setUnderlying(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+                        className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-emerald-700 dark:focus:border-emerald-400 focus:outline-none"
                       />
                     </div>
                     <div>
@@ -957,7 +968,7 @@ export function InstrumentsManager() {
                         placeholder="e.g. 550.00"
                         value={strike}
                         onChange={(e) => setStrike(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+                        className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-emerald-700 dark:focus:border-emerald-400 focus:outline-none"
                       />
                     </div>
                     <div>
@@ -966,7 +977,7 @@ export function InstrumentsManager() {
                         type="date"
                         value={expiry}
                         onChange={(e) => setExpiry(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+                        className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-emerald-700 dark:focus:border-emerald-400 focus:outline-none"
                       />
                     </div>
                   </div>
@@ -985,7 +996,7 @@ export function InstrumentsManager() {
                         placeholder="e.g. 4.25"
                         value={couponRate}
                         onChange={(e) => setCouponRate(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+                        className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-emerald-700 dark:focus:border-emerald-400 focus:outline-none"
                       />
                     </div>
                     <div>
@@ -993,7 +1004,7 @@ export function InstrumentsManager() {
                       <select
                         value={couponFrequency}
                         onChange={(e) => setCouponFrequency(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+                        className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-emerald-700 dark:focus:border-emerald-400 focus:outline-none"
                       >
                         <option value="1">1 (Annual)</option>
                         <option value="2">2 (Semi-annual)</option>
@@ -1009,7 +1020,7 @@ export function InstrumentsManager() {
                         type="date"
                         value={maturity}
                         onChange={(e) => setMaturity(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+                        className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-emerald-700 dark:focus:border-emerald-400 focus:outline-none"
                       />
                     </div>
                     <div>
@@ -1017,7 +1028,7 @@ export function InstrumentsManager() {
                       <select
                         value={dayCount}
                         onChange={(e) => setDayCount(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+                        className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-emerald-700 dark:focus:border-emerald-400 focus:outline-none"
                       >
                         <option value="act_act_icma">Actual/Actual (ICMA)</option>
                         <option value="30_360">30/360 US</option>
@@ -1041,7 +1052,7 @@ export function InstrumentsManager() {
                         placeholder="e.g. 3.85"
                         value={couponRate}
                         onChange={(e) => setCouponRate(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+                        className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-emerald-700 dark:focus:border-emerald-400 focus:outline-none"
                       />
                     </div>
                     <div>
@@ -1049,7 +1060,7 @@ export function InstrumentsManager() {
                       <select
                         value={couponFrequency}
                         onChange={(e) => setCouponFrequency(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+                        className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-emerald-700 dark:focus:border-emerald-400 focus:outline-none"
                       >
                         <option value="1">1 (Annual)</option>
                         <option value="2">2 (Semi-annual)</option>
@@ -1064,7 +1075,7 @@ export function InstrumentsManager() {
                         type="date"
                         value={maturity}
                         onChange={(e) => setMaturity(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+                        className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-emerald-700 dark:focus:border-emerald-400 focus:outline-none"
                       />
                     </div>
                     <div>
@@ -1074,7 +1085,7 @@ export function InstrumentsManager() {
                         placeholder="e.g. USD-SOFR"
                         value={underlying}
                         onChange={(e) => setUnderlying(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+                        className="mt-1 w-full rounded-lg border border-ink/15 bg-panel/40 px-3 py-1.5 text-xs text-ink focus:border-emerald-700 dark:focus:border-emerald-400 focus:outline-none"
                       />
                     </div>
                   </div>
@@ -1093,14 +1104,48 @@ export function InstrumentsManager() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-medium text-white shadow hover:opacity-95 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-900 dark:bg-emerald-700 px-4 py-2 text-xs font-medium text-white shadow hover:opacity-95 disabled:opacity-50"
                 >
                   {submitting ? <Spinner className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
                   Save Contract
                 </button>
               </div>
             </form>
-          </GlassCard>
+          </div>
+        </div>
+      )}
+      {/* Delete Confirmation Modal */}
+      {confirmDeleteSymbol && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setConfirmDeleteSymbol(null);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+        >
+          <div className="w-full max-w-sm space-y-4 rounded-2xl border border-neutral-200/80 bg-white p-6 shadow-2xl dark:border-ink/15 dark:bg-panel">
+            <h3 className="text-base font-semibold text-ink">Delete Contract</h3>
+            <p className="text-xs leading-5 text-ink/65">
+              Are you sure you want to remove <span className="font-mono font-semibold text-ink">{confirmDeleteSymbol}</span> from your registered workspace instruments?
+            </p>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteSymbol(null)}
+                className="rounded-lg border border-ink/15 bg-white px-3.5 py-1.5 text-xs font-medium text-ink hover:bg-zinc-50 dark:bg-canvas dark:hover:bg-zinc-800"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDelete(confirmDeleteSymbol)}
+                className="rounded-lg bg-red-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-red-700"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
@@ -1141,7 +1186,7 @@ function CommodityAnalysesSection({
     <div className="space-y-4">
       {/* Overview Analytics Bar */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <GlassCard className="p-4">
+        <div className="rounded-2xl border border-neutral-200/80 bg-white p-4 shadow-sm dark:border-ink/15 dark:bg-panel">
           <div className="flex items-center justify-between text-ink/50 text-xs uppercase tracking-wider">
             <span>Tracked Commodities</span>
             <Flame className="h-4 w-4 text-amber-500" />
@@ -1150,9 +1195,9 @@ function CommodityAnalysesSection({
             {COMMODITY_CATALOG.filter((c) => trackedSymbols.has(c.symbol)).length} / {COMMODITY_CATALOG.length}
           </div>
           <div className="mt-1 text-[11px] text-ink/40">Active in Workspace</div>
-        </GlassCard>
+        </div>
 
-        <GlassCard className="p-4">
+        <div className="rounded-2xl border border-neutral-200/80 bg-white p-4 shadow-sm dark:border-ink/15 dark:bg-panel">
           <div className="flex items-center justify-between text-ink/50 text-xs uppercase tracking-wider">
             <span>Market Regimes</span>
             <TrendingUp className="h-4 w-4 text-emerald-500" />
@@ -1161,9 +1206,9 @@ function CommodityAnalysesSection({
             {COMMODITY_CATALOG.filter((c) => c.termStructure === 'Backwardation').length} Backwardation
           </div>
           <div className="mt-1 text-[11px] text-ink/40">Positive roll yields</div>
-        </GlassCard>
+        </div>
 
-        <GlassCard className="p-4">
+        <div className="rounded-2xl border border-neutral-200/80 bg-white p-4 shadow-sm dark:border-ink/15 dark:bg-panel">
           <div className="flex items-center justify-between text-ink/50 text-xs uppercase tracking-wider">
             <span>Contango Markets</span>
             <Activity className="h-4 w-4 text-cyan-400" />
@@ -1172,9 +1217,9 @@ function CommodityAnalysesSection({
             {COMMODITY_CATALOG.filter((c) => c.termStructure === 'Contango').length} Contango
           </div>
           <div className="mt-1 text-[11px] text-ink/40">Carry cost / storage</div>
-        </GlassCard>
+        </div>
 
-        <GlassCard className="p-4">
+        <div className="rounded-2xl border border-neutral-200/80 bg-white p-4 shadow-sm dark:border-ink/15 dark:bg-panel">
           <div className="flex items-center justify-between text-ink/50 text-xs uppercase tracking-wider">
             <span>Mean Volatility</span>
             <BarChart3 className="h-4 w-4 text-purple-400" />
@@ -1186,7 +1231,7 @@ function CommodityAnalysesSection({
             ).toFixed(1)}%
           </div>
           <div className="mt-1 text-[11px] text-ink/40">Annualized realized σ</div>
-        </GlassCard>
+        </div>
       </div>
 
       {/* Category selector */}
@@ -1204,8 +1249,8 @@ function CommodityAnalysesSection({
             onClick={() =>
               setCat(t.id as 'all' | 'precious_metals' | 'energy' | 'industrial_metals' | 'agriculture')
             }
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-              cat === t.id ? 'bg-accent text-white shadow-sm' : 'bg-panel/40 text-ink/70 hover:bg-panel'
+            className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11.5px] font-medium transition ${
+              cat === t.id ? 'bg-emerald-900 dark:bg-emerald-700 text-white shadow-sm' : 'bg-panel/40 text-ink/70 hover:bg-panel'
             }`}
           >
             {t.label}
@@ -1218,7 +1263,7 @@ function CommodityAnalysesSection({
         {filtered.map((c) => {
           const isTracked = trackedSymbols.has(c.symbol.toUpperCase());
           return (
-            <GlassCard key={c.symbol} className="p-4 space-y-3 border border-ink/10 hover:border-accent/30 transition">
+            <div key={c.symbol} className="space-y-3 rounded-2xl border border-neutral-200/80 bg-white p-4 shadow-sm transition hover:border-emerald-700/40 dark:border-ink/15 dark:bg-panel dark:hover:border-emerald-400/40">
               <div className="flex items-start justify-between">
                 <div>
                   <div className="flex items-center gap-2">
@@ -1230,7 +1275,7 @@ function CommodityAnalysesSection({
                   <h4 className="text-xs font-medium text-ink/70 mt-0.5">{c.name}</h4>
                 </div>
                 <div className="text-right font-mono">
-                  <div className="text-sm font-bold text-ink">${c.spotPrice.toLocaleString()}</div>
+                  <div className="text-sm font-bold tabular-nums text-ink"><span className="mr-1 text-[9.5px] font-normal uppercase text-ink/45">Ref</span>${c.spotPrice.toLocaleString()}</div>
                   <div className={`text-[11px] font-semibold ${c.change24h >= 0 ? 'text-profit' : 'text-loss'}`}>
                     {c.change24h >= 0 ? '+' : ''}{c.change24h} ({c.changePct >= 0 ? '+' : ''}{c.changePct}%)
                   </div>
@@ -1245,7 +1290,7 @@ function CommodityAnalysesSection({
                     <span className={`font-semibold ${c.termStructure === 'Backwardation' ? 'text-profit' : 'text-amber-500'}`}>
                       {c.termStructure}
                     </span>
-                    <span className="text-[10px] text-ink/50">({c.rollYieldBps > 0 ? '+' : ''}{c.rollYieldBps} bps)</span>
+                    <span className="whitespace-nowrap text-[10px] text-ink/50">({c.rollYieldBps > 0 ? '+' : ''}{c.rollYieldBps} bps)</span>
                   </div>
                 </div>
 
@@ -1270,7 +1315,7 @@ function CommodityAnalysesSection({
                     className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium border border-ink/15 text-ink/70 hover:bg-panel"
                     title="Probe live market quote"
                   >
-                    <Activity className="h-3 w-3 text-accent" /> Quote
+                    <Activity className="h-3 w-3 text-emerald-700 dark:text-emerald-400" /> Quote
                   </button>
                   <button
                     type="button"
@@ -1279,7 +1324,7 @@ function CommodityAnalysesSection({
                     className={`inline-flex items-center gap-1 rounded px-2.5 py-1 text-[11px] font-medium transition ${
                       isTracked
                         ? 'border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                        : 'bg-accent text-white hover:bg-accent/90'
+                        : 'bg-emerald-900 dark:bg-emerald-700 text-white hover:bg-emerald-800 dark:hover:bg-emerald-600'
                     }`}
                   >
                     {trackingSymbol === c.symbol ? (
@@ -1296,7 +1341,7 @@ function CommodityAnalysesSection({
                   </button>
                 </div>
               </div>
-            </GlassCard>
+            </div>
           );
         })}
       </div>

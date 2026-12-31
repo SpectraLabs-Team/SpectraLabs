@@ -775,7 +775,7 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
               <>
               <div className="sticky top-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/[0.08] border-l-4 border-l-emerald-900 bg-white px-4 py-3 text-xs text-ink/85 shadow-xs dark:border-l-emerald-500 dark:bg-zinc-900 dark:text-zinc-200">
                 <span className="flex flex-wrap items-center gap-1.5">
-                  <span className="inline-flex items-center rounded border border-emerald-900/20 bg-emerald-50 px-1.5 py-0.5 font-mono text-[9.5px] font-semibold uppercase tracking-wider text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-950/40 dark:text-emerald-300">
+                  <span className="inline-flex shrink-0 items-center rounded bg-emerald-900 px-2 py-0.5 font-mono text-[9.5px] font-semibold uppercase tracking-wider text-white dark:bg-emerald-700">
                     Bottom Line
                   </span>
                   <span>
@@ -811,7 +811,32 @@ export function CreditRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: StudioT
           })()}
 
           {/* Consolidated 3-View Sub-module Tabs */}
-          <div role="tablist" aria-label="Credit risk sections" className="flex flex-wrap items-center gap-1.5 rounded-xl border border-ink/[0.08] bg-white px-3 py-2 shadow-xs dark:bg-zinc-900">
+          <div
+            role="tablist"
+            aria-label="Credit risk sections"
+            onKeyDown={(e) => {
+              const order: CreditSection[] = ['overview', 'stress', 'facilities'];
+              const idx = order.indexOf(section);
+              if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                setExecutiveView(false);
+                setSection(order[(idx + 1) % order.length]);
+              } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                setExecutiveView(false);
+                setSection(order[(idx - 1 + order.length) % order.length]);
+              } else if (e.key === 'Home') {
+                e.preventDefault();
+                setExecutiveView(false);
+                setSection(order[0]);
+              } else if (e.key === 'End') {
+                e.preventDefault();
+                setExecutiveView(false);
+                setSection(order[order.length - 1]);
+              }
+            }}
+            className="flex flex-wrap items-center gap-1.5 rounded-xl border border-ink/[0.08] bg-white px-3 py-2 shadow-xs dark:bg-zinc-900"
+          >
             {(
               [
                 { id: 'overview', label: 'Portfolio Overview' },

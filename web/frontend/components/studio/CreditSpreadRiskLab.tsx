@@ -671,6 +671,42 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
             </button>
           </div>
 
+          {/* Executive View: compact 1-screen summary */}
+          {executiveView && (
+            <div className="rounded-2xl border border-ink/[0.08] bg-white p-5 shadow-xs dark:border-ink/15 dark:bg-zinc-900">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/10 pb-3">
+                <div>
+                  <span className="rounded-md bg-emerald-900 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-white dark:bg-emerald-700">
+                    Executive Summary
+                  </span>
+                  <h3 className="mt-1 text-sm font-semibold text-ink">
+                    Top CS01 Spread Exposures ({(analysis.summary.confidence * 100).toFixed(0)}%, {analysis.summary.horizon_days}D VaR)
+                  </h3>
+                </div>
+                <span className="font-mono text-xs text-ink/60">
+                  {analysis.summary.instrument_count} bonds · Avg OAS {fmtBps(analysis.summary.weighted_avg_oas_bps)}
+                </span>
+              </div>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {analysis.positions.slice(0, 4).map((pos) => (
+                  <div
+                    key={pos.instrument_id}
+                    className="flex items-center justify-between rounded-xl border border-ink/[0.08] bg-zinc-50/70 px-3.5 py-2.5 text-xs dark:border-ink/15 dark:bg-zinc-800/40"
+                  >
+                    <div>
+                      <div className="font-medium text-ink">{pos.issuer}</div>
+                      <div className="text-[11px] text-ink/55">{pos.rating} · {pos.sector}</div>
+                    </div>
+                    <div className="text-right font-mono tabular-nums">
+                      <div className="font-semibold text-sky-700 dark:text-sky-300">{fmtUsd(pos.cs01)}/bp</div>
+                      <div className="text-[10px] text-ink/55">OAS {fmtBps(pos.current_oas_bps)}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Section 1: Rating & Sector Spread Comparisons */}
           {section === 'overview' && (
             <CreditSpreadChartsSection
@@ -714,8 +750,14 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
               expandedId={expandedId}
               onToggleExpand={setExpandedId}
               analysis={analysis}
+              positions={positions}
               onAddBond={() => setShowAddBondModal(true)}
-              onUpdateAnalysis={setAnalysis}
+              onUpdatePositions={(nextPositions) => {
+                setPositions(nextPositions);
+                if (nextPositions.length > 0) {
+                  void runAnalysis(nextPositions, confidence, horizonDays);
+                }
+              }}
             />
           )}
 

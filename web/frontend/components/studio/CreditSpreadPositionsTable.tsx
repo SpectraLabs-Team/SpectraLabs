@@ -182,7 +182,7 @@ export function CreditSpreadPositionsTable({
                               }}
                               className="rounded-md border border-ink/15 bg-white px-2 py-0.5 text-[11px] text-ink dark:bg-zinc-900"
                             >
-                              {['AAA', 'AA', 'A', 'BBB', 'BB', 'B'].map((r) => (
+                              {['AAA', 'AA+', 'AA', 'AA-', 'A+', 'A', 'A-', 'BBB+', 'BBB', 'BBB-', 'BB+', 'BB', 'BB-', 'B+', 'B', 'B-', 'CCC'].map((r) => (
                                 <option key={r} value={r}>
                                   {r}
                                 </option>

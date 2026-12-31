@@ -328,6 +328,17 @@ export function computeAlpacaStartTime(timeframe = '1Day', limit = 100): string 
   return new Date(now - ms).toISOString();
 }
 
+let alpacaDataUnavailableUntil = 0;
+
+export function resetAlpacaDataCircuitBreaker(): void {
+  alpacaDataUnavailableUntil = 0;
+}
+
+function isAlpacaDataAuthOrMissingError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err ?? '');
+  return /\b(401|403|404)\b/.test(msg) || /not found|not connected|unconfigured|missing/i.test(msg);
+}
+
 export function isNonAlpacaMarketSymbol(symbol: string): boolean {
   const s = symbol.toUpperCase().trim();
   return s.endsWith('.NS') || s.endsWith('.BO') || s.startsWith('^') || s.includes('=');
@@ -335,7 +346,7 @@ export function isNonAlpacaMarketSymbol(symbol: string): boolean {
 
 export async function getRealtimeQuote(symbol: string): Promise<RealtimeQuote | null> {
   const sym = symbol.toUpperCase().trim();
-  if (!isCryptoPair(sym) && !isNonAlpacaMarketSymbol(sym)) {
+  if (!isCryptoPair(sym) && !isNonAlpacaMarketSymbol(sym) && Date.now() >= alpacaDataUnavailableUntil) {
     try {
       const snap = await engineRequest<{
         latestTrade?: { p?: number };
@@ -359,7 +370,10 @@ export async function getRealtimeQuote(symbol: string): Promise<RealtimeQuote | 
           timestamp: Date.now(),
         };
       }
-    } catch {
+    } catch (err) {
+      if (isAlpacaDataAuthOrMissingError(err)) {
+        alpacaDataUnavailableUntil = Date.now() + 5 * 60 * 1000;
+      }
       // Fall back to public market quote feed when Alpaca keys are not connected
     }
   }
@@ -399,7 +413,7 @@ export async function getAlpacaBars(
     : '';
   const effectiveLimit = hasYears ? Math.max(limit, 1000) : limit;
 
-  if (!isCrypto && !isNonAlpacaMarketSymbol(sym)) {
+  if (!isCrypto && !isNonAlpacaMarketSymbol(sym) && Date.now() >= alpacaDataUnavailableUntil) {
     try {
       const alpacaRes = await engineRequest<{ bars?: CandleBar[] }>(
         `data/v2/stocks/${encodeURIComponent(sym)}/bars?timeframe=${encodeURIComponent(timeframe)}&limit=${effectiveLimit}&start=${encodeURIComponent(start)}${endParam}&feed=iex`
@@ -411,7 +425,10 @@ export async function getAlpacaBars(
           source: 'Alpaca Market Data (IEX Live)',
         };
       }
-    } catch {
+    } catch (err) {
+      if (isAlpacaDataAuthOrMissingError(err)) {
+        alpacaDataUnavailableUntil = Date.now() + 5 * 60 * 1000;
+      }
       // Fall back to /api/paper/market/bars when Alpaca keys are not connected
     }
   }

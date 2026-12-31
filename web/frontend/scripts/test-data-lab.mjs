@@ -13,5 +13,9 @@ assert.ok(detailSrc.includes('num whitespace-nowrap text-ink/50'), 'DatasetDetai
 assert.ok(listSrc.includes('uploading = false'), 'DatasetList must accept uploading prop');
 assert.ok(listSrc.includes("uploading ? 'Upload open' : 'Upload CSV'"), 'DatasetList must reflect open upload wizard state');
 assert.ok(dataLabSrc.includes('uploading={uploading}'), 'DataLab must pass uploading state to DatasetList');
+assert.equal(dataLabSrc.includes('bg-panel'), false, 'DataLab must not use legacy bg-panel');
+assert.ok(detailSrc.includes('accent-emerald-700 dark:accent-emerald-500'), 'DatasetDetail Derive checkboxes must use emerald accent');
+const lakeSrc = fs.readFileSync(path.join(root, 'components/studio/data/IndianDataLakePanel.tsx'), 'utf8');
+assert.equal(lakeSrc.includes('bg-cyan-500/20'), false, 'IndianDataLakePanel must not use low-contrast bg-cyan-500/20 button');
 
 console.log('test-data-lab: all assertions passed');

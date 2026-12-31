@@ -49,7 +49,7 @@ export function DatasetList({
   }, [items, query]);
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-neutral-200/80 bg-white shadow-sm dark:border-ink/15 dark:bg-panel">
+    <section className="overflow-hidden rounded-2xl border border-neutral-200/80 bg-white shadow-sm dark:border-ink/15 dark:bg-zinc-900">
       <div className="flex items-center justify-between border-b border-ink/[0.06] px-4 py-3">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
           <Database className="h-4 w-4 text-emerald-900 dark:text-emerald-400" /> Datasets
@@ -61,7 +61,7 @@ export function DatasetList({
           {canEdit && missingSamplesCount > 0 && onLoadSamples && (
             <button
               type="button"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-xs font-medium text-ink transition hover:border-emerald-900/40 dark:bg-canvas dark:hover:border-emerald-400/40"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-xs font-medium text-ink transition hover:border-emerald-900/40 dark:bg-zinc-900 dark:hover:border-emerald-400/40"
               onClick={onLoadSamples}
               disabled={loadingSamples}
               title="Load built-in synthetic datasets (Uptrend, Crash & recovery, Sideways range)"
@@ -108,7 +108,7 @@ export function DatasetList({
                   {loadingSamples ? 'Loading 3 sample datasets…' : 'Load 3 sample datasets'}
                 </button>
               )}
-              <button type="button" className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-white px-3 py-1.5 text-xs font-medium text-ink transition hover:border-emerald-900/40 dark:bg-canvas dark:hover:border-emerald-400/40" onClick={onUpload}>
+              <button type="button" className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-white px-3 py-1.5 text-xs font-medium text-ink transition hover:border-emerald-900/40 dark:bg-zinc-900 dark:hover:border-emerald-400/40" onClick={onUpload}>
                 <Upload className="h-3.5 w-3.5" /> Upload CSV
               </button>
             </div>
@@ -129,7 +129,7 @@ export function DatasetList({
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Filter by name or symbol…"
                     aria-label="Filter datasets"
-                    className="w-full rounded-lg border border-ink/10 bg-canvas/40 py-1.5 pl-8 pr-3 text-xs text-ink placeholder:text-ink/40 focus:border-emerald-700 focus:outline-none dark:focus:border-emerald-400"
+                    className="w-full rounded-lg border border-ink/10 bg-zinc-50 py-1.5 pl-8 pr-3 text-xs text-ink placeholder:text-ink/40 focus:border-emerald-700 focus:outline-none dark:focus:border-emerald-400"
                   />
                 </div>
               </div>

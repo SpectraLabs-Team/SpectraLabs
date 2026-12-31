@@ -27,7 +27,7 @@ import { QualityReport } from './QualityReport';
 
 function Section({ title, icon: Icon, children, aside }: { title: string; icon: typeof History; children: React.ReactNode; aside?: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-panel">
+    <section className="rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-zinc-900">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-[13px] font-semibold text-ink">
           <Icon className="h-4 w-4 text-emerald-900 dark:text-emerald-400" /> {title}
@@ -227,7 +227,7 @@ export function DatasetDetail({ datasetId, canEdit, onBacktest, onChanged, onDel
   if (error && !detail) return <ErrorNote>{error}</ErrorNote>;
   if (!detail) {
     return (
-      <div className="flex min-h-[200px] items-center justify-center rounded-2xl border border-neutral-200/80 bg-white shadow-sm dark:border-ink/15 dark:bg-panel">
+      <div className="flex min-h-[200px] items-center justify-center rounded-2xl border border-neutral-200/80 bg-white shadow-sm dark:border-ink/15 dark:bg-zinc-900">
         <Spinner />
       </div>
     );
@@ -236,7 +236,7 @@ export function DatasetDetail({ datasetId, canEdit, onBacktest, onChanged, onDel
   const settings = version?.source?.settings;
   return (
     <div className="space-y-5">
-      <section className="rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-panel">
+      <section className="rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-sm dark:border-ink/15 dark:bg-zinc-900">
         {editing ? (
           <div className="space-y-2">
             <input className="input py-1.5 text-[15px] font-semibold" value={name} onChange={(e) => setName(e.target.value)} aria-label="Dataset name" maxLength={200} />
@@ -277,7 +277,7 @@ export function DatasetDetail({ datasetId, canEdit, onBacktest, onChanged, onDel
             </div>
             <div className="flex items-center gap-2">
               {versionId && canEdit && (
-                <button type="button" className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-white px-3 py-1.5 text-xs font-medium text-ink transition hover:border-emerald-900/40 dark:bg-canvas dark:hover:border-emerald-400/40" onClick={openDeriveModal}>
+                <button type="button" className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-white px-3 py-1.5 text-xs font-medium text-ink transition hover:border-emerald-900/40 dark:bg-zinc-900 dark:hover:border-emerald-400/40" onClick={openDeriveModal}>
                   <GitFork className="h-3.5 w-3.5" /> Derive adjusted
                 </button>
               )}
@@ -334,7 +334,7 @@ export function DatasetDetail({ datasetId, canEdit, onBacktest, onChanged, onDel
       </section>
 
       {!version ? (
-        <div className="flex min-h-[200px] items-center justify-center rounded-2xl border border-neutral-200/80 bg-white shadow-sm dark:border-ink/15 dark:bg-panel">
+        <div className="flex min-h-[200px] items-center justify-center rounded-2xl border border-neutral-200/80 bg-white shadow-sm dark:border-ink/15 dark:bg-zinc-900">
           <Spinner />
         </div>
       ) : (
@@ -439,7 +439,7 @@ export function DatasetDetail({ datasetId, canEdit, onBacktest, onChanged, onDel
           aria-label="Derive Adjusted Dataset"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
         >
-          <div className="w-full max-w-lg space-y-4 rounded-2xl border border-neutral-200/80 bg-white p-6 shadow-2xl dark:border-ink/15 dark:bg-panel">
+          <div className="w-full max-w-lg space-y-4 rounded-2xl border border-neutral-200/80 bg-white p-6 shadow-2xl dark:border-ink/15 dark:bg-zinc-900">
             <div className="flex items-center justify-between">
               <h3 className="flex items-center gap-2 text-base font-semibold text-ink">
                 <GitFork className="h-4 w-4 text-emerald-900 dark:text-emerald-400" /> Derive Adjusted Dataset
@@ -589,6 +589,7 @@ export function DatasetDetail({ datasetId, canEdit, onBacktest, onChanged, onDel
                       type="checkbox"
                       checked={adjustSplits}
                       onChange={(e) => setAdjustSplits(e.target.checked)}
+                      className="h-3.5 w-3.5 rounded border-ink/25 accent-emerald-700 dark:accent-emerald-500"
                     />
                     Adjust Splits
                   </label>
@@ -597,6 +598,7 @@ export function DatasetDetail({ datasetId, canEdit, onBacktest, onChanged, onDel
                       type="checkbox"
                       checked={adjustDividends}
                       onChange={(e) => setAdjustDividends(e.target.checked)}
+                      className="h-3.5 w-3.5 rounded border-ink/25 accent-emerald-700 dark:accent-emerald-500"
                     />
                     Adjust Dividends
                   </label>

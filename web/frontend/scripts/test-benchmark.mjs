@@ -13,5 +13,8 @@ assert.equal(src.includes('bg-accent'), false, 'BenchmarkLab must not use legacy
 assert.ok(src.includes('bg-white') && src.includes('dark:bg-panel'), 'BenchmarkLab must use crisp white/dark-panel cards');
 assert.ok(src.includes('bg-emerald-900'), 'BenchmarkLab must use emerald primary CTA');
 assert.ok(src.includes('Hardware Benchmarks'), 'BenchmarkLab missing Workspace Header Card title');
+assert.ok(src.includes('abortRef'), 'BenchmarkLab must use abortRef for real sweep cancellation');
+assert.ok(src.includes('hardware-benchmark-results.json'), 'BenchmarkLab missing JSON export');
+assert.ok(src.includes('allowDecimals={false}'), 'BenchmarkLab YAxis should prevent duplicate single-point ticks');
 
 console.log('test-benchmark: all assertions passed');

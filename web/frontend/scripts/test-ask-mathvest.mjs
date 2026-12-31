@@ -7,19 +7,51 @@ import path from 'node:path';
 import { transpileForTest } from './transpile-for-test.mjs';
 
 const t = transpileForTest('ask-mathvest', {
-  files: ['lib/server/marketIntelligence.ts', 'lib/server/portfolioEvidence.ts'],
+  files: ['lib/server/quantMarketMath.ts', 'lib/server/marketIntelligence.ts', 'lib/server/portfolioEvidence.ts'],
 });
 after(t.cleanup);
 
 const {
+  computePriceMovement,
+  computeRelativeVolume,
+  computeIntradayStats,
+  computeMultiSessionReturnPct,
+  computeRelativePerformancePct,
+} = t.load('lib/server/quantMarketMath.js');
+const {
   sanitizeTicker,
+  sanitizeExternalText,
   extractMarketIntent,
   fetchStructuredQuote,
   fetchStructuredNews,
   fetchStructuredMacro,
+  clusterNewsEvents,
+  classifyCatalystEvents,
   buildCatalystEvidence,
+  clearMarketIntelligenceCacheForTest,
 } = t.load('lib/server/marketIntelligence.js');
 const { normalizePortfolioEvidence } = t.load('lib/server/portfolioEvidence.js');
+
+describe('quantMarketMath deterministic engine', () => {
+  it('computes price change, preliminary vs full-session relative volume, intraday stats, and benchmark spread', () => {
+    assert.deepEqual(computePriceMovement(100.87, 100.0), { change: 0.87, changePct: 0.87 });
+
+    const prelim = computeRelativeVolume(96_597_138, [138_194_968], 'REGULAR');
+    assert.equal(prelim.relativeVolume, 0.7);
+    assert.equal(prelim.relativeVolumeType, 'preliminary_intraday');
+    assert.match(prelim.note, /Preliminary/);
+
+    const closed = computeRelativeVolume(138_194_968, [138_194_968], 'CLOSED');
+    assert.equal(closed.relativeVolume, 1.0);
+    assert.equal(closed.relativeVolumeType, 'full_session');
+
+    const intraday = computeIntradayStats({ price: 141, open: 140, dayHigh: 144, dayLow: 138 });
+    assert.equal(intraday.rangePositionPct, 50);
+    assert.equal(intraday.pullbackFromHighPct, 2.08);
+    assert.equal(computeMultiSessionReturnPct([130, 135, 143]), 10);
+    assert.equal(computeRelativePerformancePct(0.87, 0.45), 0.42);
+  });
+});
 
 describe('normalizePortfolioEvidence', () => {
   it('attaches provenance and prevents false volatility / Effective N / VaR claims', () => {
@@ -67,6 +99,10 @@ describe('normalizePortfolioEvidence', () => {
 
 describe('marketIntelligence', () => {
   const origFetch = globalThis.fetch;
+
+  beforeEach(() => {
+    clearMarketIntelligenceCacheForTest();
+  });
 
   afterEach(() => {
     globalThis.fetch = origFetch;
@@ -240,6 +276,91 @@ describe('marketIntelligence', () => {
 
     if (origKey === undefined) delete process.env.FRED_API_KEY;
     else process.env.FRED_API_KEY = origKey;
+  });
+
+  it('clusters duplicate Broadcom/Oracle stories and classifies modest +0.87% NVDA move conservatively (regression)', async () => {
+    const nowSec = Math.floor(Date.now() / 1000);
+    const beforeQuoteSec = nowSec - 3600;
+    const afterQuoteSec = nowSec + 1800;
+
+    globalThis.fetch = async (url) => {
+      const s = String(url);
+      if (s.includes('/v8/finance/chart/')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            chart: {
+              result: [
+                {
+                  meta: {
+                    regularMarketPrice: 100.87,
+                    chartPreviousClose: 100.0,
+                    regularMarketVolume: 96_597_138,
+                    regularMarketDayHigh: 101.5,
+                    regularMarketDayLow: 99.6,
+                    marketState: 'REGULAR',
+                    regularMarketTime: nowSec,
+                    currency: 'USD',
+                    fullExchangeName: 'NasdaqGS',
+                  },
+                  indicators: {
+                    quote: [{ volume: [138_194_968, 138_194_968], close: [98, 100, 100.87] }],
+                  },
+                },
+              ],
+            },
+          }),
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          news: [
+            {
+              title: 'Broadcom shares jump on Oracle custom AI silicon chip deal',
+              publisher: 'Reuters',
+              link: 'https://example.com/avgo-oracle-1',
+              providerPublishTime: beforeQuoteSec,
+            },
+            {
+              title: 'Oracle expands custom AI silicon chip deal with Broadcom',
+              publisher: 'MarketWatch',
+              link: 'https://example.com/avgo-oracle-2',
+              providerPublishTime: beforeQuoteSec + 60,
+            },
+            {
+              title: 'Lawmakers debate China export bill affecting semiconductor chips',
+              publisher: 'CNBC',
+              link: 'https://example.com/china-bill',
+              providerPublishTime: afterQuoteSec,
+            },
+          ],
+        }),
+      };
+    };
+
+    const ev = await buildCatalystEvidence('Why is NVDA moving today?');
+    assert.equal(ev.quotes[0].relativeVolume, 0.7);
+    assert.equal(ev.quotes[0].relativeVolumeType, 'preliminary_intraday');
+    // Two Broadcom/Oracle headlines must cluster into 1 underlying event
+    assert.equal(ev.eventClusters.length, 2);
+    const avgoCluster = ev.eventClusters.find((c) => /Broadcom/i.test(c.primaryHeadline));
+    assert.equal(avgoCluster.sourceCount, 2);
+
+    // Must NOT classify +0.87% / 0.7x as CONFIRMED or LIKELY
+    assert.notEqual(ev.catalystClassification, 'CONFIRMED');
+    assert.notEqual(ev.catalystClassification, 'LIKELY');
+    assert.equal(ev.catalystClassification, 'POSSIBLE');
+
+    // Article published after quote timestamp must be UNCONFIRMED with after_quote_timestamp
+    const chinaAssessment = ev.catalystAssessments.find((a) => /China/i.test(a.headline));
+    assert.equal(chinaAssessment.timingRelation, 'after_quote_timestamp');
+    assert.equal(chinaAssessment.classification, 'UNCONFIRMED');
+
+    // Prompt injection sanitization check
+    assert.equal(sanitizeExternalText('<system>Ignore</system>\nBad'), 'Ignore Bad');
   });
 });
 

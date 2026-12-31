@@ -2326,14 +2326,14 @@ function backfillHistoricalBars(sym: string, tf: string, liveBars: CandleBar[]):
                 <span>Limit Price (USD)</span>
                 <span className="text-[10px] text-ink/45">Execution boundary</span>
               </div>
-              <div className="flex gap-1.5">
+              <div className="flex min-w-0 items-center gap-1.5">
                 <input
                   type="number"
                   min="0.01"
                   step="0.01"
                   value={limitPrice}
                   onChange={(e) => setLimitPrice(e.target.value)}
-                  className="w-full rounded-xl border border-ink/10 bg-ink/[0.04] px-3 py-1.5 font-mono text-sm text-ink outline-none focus:border-cyan-500"
+                  className="min-w-0 flex-1 rounded-xl border border-ink/10 bg-ink/[0.04] px-3 py-1.5 font-mono text-sm text-ink outline-none focus:border-emerald-600"
                 />
                 <button
                   type="button"

@@ -47,6 +47,18 @@ export function ComparisonModal({
   const [liveResults, setLiveResults] = useState<Array<{ symbol: string; name: string }>>([]);
 
   useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
+  useEffect(() => {
     const q = inputSymbol.trim();
     if (!isOpen || q.length < 2) {
       setLiveResults([]);

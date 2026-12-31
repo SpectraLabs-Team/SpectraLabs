@@ -405,6 +405,52 @@ export function exportRowsToCsv(
   URL.revokeObjectURL(url);
 }
 
+export interface RiskTooltipPayloadEntry {
+  name?: string | number;
+  value?: string | number;
+  color?: string;
+}
+
+export function RiskChartTooltip({
+  active,
+  payload,
+  label,
+  isCurrency = false,
+  suffix = '',
+}: {
+  active?: boolean;
+  payload?: RiskTooltipPayloadEntry[];
+  label?: string | number;
+  isCurrency?: boolean;
+  suffix?: string;
+}) {
+  if (!active || !payload || payload.length === 0) return null;
+  return (
+    <div className="rounded-xl border border-ink/[0.08] bg-white px-3 py-2 text-xs text-ink shadow-md dark:border-ink/15 dark:bg-zinc-900 dark:text-zinc-100">
+      <div className="mb-1 font-semibold text-emerald-900 dark:text-emerald-300">{String(label ?? '')}</div>
+      <div className="space-y-0.5 font-mono">
+        {payload.map((entry, idx) => {
+          const n = Number(entry.value ?? 0);
+          const formatted = isCurrency
+            ? `${n < 0 ? '-' : ''}$${Math.abs(n).toFixed(2)}${suffix}`
+            : typeof entry.value === 'number'
+              ? `${entry.value.toFixed(2)}${suffix}`
+              : `${String(entry.value ?? '')}${suffix}`;
+          return (
+            <div key={`${String(entry.name)}-${idx}`} className="flex items-center justify-between gap-4">
+              <span className="inline-flex items-center gap-1.5 text-ink/75 dark:text-zinc-300">
+                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: entry.color ?? '#059669' }} />
+                {String(entry.name ?? '')}
+              </span>
+              <span className="font-semibold tabular-nums text-ink dark:text-zinc-100">{formatted}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function QuickTipBanner({ tip }: { tip: string }) {
   const [dismissed, setDismissed] = useState(false);
   if (dismissed) return null;

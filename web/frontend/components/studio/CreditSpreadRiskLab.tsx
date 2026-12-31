@@ -54,6 +54,8 @@ import {
 import { LiveFredSpreadsStrip } from './risk/LiveFredSpreadsStrip';
 import { SavedCreditBooksControl } from './risk/SavedCreditBooksControl';
 import { CreditSpreadChartsSection } from './CreditSpreadChartsSection';
+import { CreditSpreadStressPanel } from './CreditSpreadStressPanel';
+import { CreditSpreadPositionsTable } from './CreditSpreadPositionsTable';
 import { validateCreditCsv } from '@/lib/creditCsvValidation';
 
 type SpreadSection = 'overview' | 'stress' | 'positions';
@@ -654,382 +656,53 @@ export function CreditSpreadRiskLab({ onNavigateTab }: { onNavigateTab?: (tab: S
 
           {/* Section 3: Shock Ladder & Stress Tests */}
           {section === 'stress' && (
-            <div className="space-y-5">
-              <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h3 className="text-sm font-semibold text-ink">Custom Rating-Tiered Spread Shock</h3>
-                    <p className="text-[11px] text-ink/55">Apply asymmetric IG vs HY spread widening/tightening in basis points.</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleCustomStress}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-sky-700"
-                  >
-                    <Flame className="h-3.5 w-3.5" />
-                    Run Custom Spread Shock
-                  </button>
-                </div>
-                <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                  <label className="text-xs text-ink/70">
-                    IG Spread Shock (bps)
-                    <input
-                      type="number"
-                      step="10"
-                      value={igShock}
-                      onChange={(e) => setIgShock(Number(e.target.value))}
-                      className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink"
-                    />
-                  </label>
-                  <label className="text-xs text-ink/70">
-                    HY Spread Shock (bps)
-                    <input
-                      type="number"
-                      step="10"
-                      value={hyShock}
-                      onChange={(e) => setHyShock(Number(e.target.value))}
-                      className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink"
-                    />
-                  </label>
-                  <label className="text-xs text-ink/70">
-                    Target Sector
-                    <select
-                      value={shockSector}
-                      onChange={(e) => setShockSector(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 text-xs text-ink"
-                    >
-                      <option value="ALL">Entire Bond Book</option>
-                      {sectors.map((s) => (
-                        <option key={s} value={s}>
-                          {s}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-              </div>
-
-              <div className="grid gap-5 lg:grid-cols-2">
-                <div className="rounded-2xl border border-ink/[0.08] bg-ink/[0.02] p-5">
-                <div className="mb-3 rounded-xl border border-ink/10 bg-surface/60 p-3">
-                  <label className="block text-[11px] text-ink/75">
-                    <span className="flex justify-between font-medium">
-                      <span>Live What-If Parallel Spread Shock</span>
-                      <span className="font-mono text-ink">
-                        {whatIfSpreadBps >= 0 ? `+${whatIfSpreadBps}` : whatIfSpreadBps} bps
-                      </span>
-                    </span>
-                    <input
-                      type="range"
-                      min={-100}
-                      max={300}
-                      step={10}
-                      value={whatIfSpreadBps}
-                      onChange={(e) => setWhatIfSpreadBps(Number(e.target.value))}
-                      className="mt-1 w-full accent-sky-600"
-                    />
-                  </label>
-                  {whatIfSpreadBps !== 0 && (
-                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-ink/10 pt-2 text-xs">
-                      <span className="text-ink/70">Est. MtM Impact:</span>
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono font-semibold text-amber-800 dark:text-amber-300">
-                          {fmtUsd(-analysis.summary.total_cs01 * whatIfSpreadBps, true)}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setWhatIfSpreadBps(0)}
-                          className="rounded border border-ink/15 bg-surface px-2 py-0.5 text-[11px] text-ink/70 hover:bg-ink/5 hover:text-ink"
-                        >
-                          Reset Sliders
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-                  <div className="flex items-center gap-1.5">
-                    <h3 className="text-sm font-semibold text-ink">Parallel Spread Shock Ladder ($M MtM Impact)</h3>
-                    <InfoTip metric="spread_cs01_duration" />
-                  </div>
-                  <p className="text-[11px] text-ink/55">Linear CS01 vs Convexity-Adjusted Valuation Change (Green = Gain, Red = Loss)</p>
-                  <div className="mt-4 h-72 w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={shockChartData}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.28)" />
-                        <XAxis dataKey="label" stroke="#94a3b8" fontSize={10} />
-                        <YAxis stroke="#94a3b8" fontSize={11} unit="M" />
-                        <Tooltip content={<SpreadChartTooltip />} />
-                        <Legend
-                          wrapperStyle={{ fontSize: 11 }}
-                          formatter={(value) => <span className="text-ink/75">{value}</span>}
-                        />
-                        <Bar dataKey="linearM" name="Linear CS01 Impact ($M)" fill="#64748b" radius={[4, 4, 0, 0]} />
-                        <Bar dataKey="convexityM" name="Convexity-Adjusted MtM ($M · Green = Gain, Red = Loss)" fill="#10b981" radius={[4, 4, 0, 0]}>
-                          {shockChartData.map((d) => (
-                            <Cell key={d.label} fill={d.convexityM >= 0 ? '#10b981' : '#f43f5e'} />
-                          ))}
-                        </Bar>
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-
-                <div className="space-y-2.5">
-                  {analysis.stress_scenarios.map((s) => (
-                    <div key={s.scenario.id} className="rounded-xl border border-ink/[0.08] bg-ink/[0.02] p-4">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <h4 className="text-xs font-semibold text-ink">{s.scenario.name}</h4>
-                          <p className="mt-0.5 text-[11px] text-ink/55">{s.scenario.description}</p>
-                        </div>
-                        <span
-                          className={cn(
-                            'rounded border px-2 py-0.5 font-mono text-[10px]',
-                            s.mtm_impact >= 0
-                              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                              : 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300',
-                          )}
-                        >
-                          {fmtPct(s.pct_of_market_value, 2)} MV
-                        </span>
-                      </div>
-                      <div className="mt-3 grid grid-cols-3 gap-2 font-mono text-[11px]">
-                        <div>
-                          <span className="block text-[10px] text-ink/45">MtM P&L Impact</span>
-                          <span className={cn('font-semibold', s.mtm_impact >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300')}>
-                            {fmtUsd(s.mtm_impact, true)}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="block text-[10px] text-ink/45">Stressed Avg OAS</span>
-                          <span className="font-semibold text-ink">{fmtBps(s.stressed_portfolio_oas_bps)}</span>
-                        </div>
-                        <div>
-                          <span className="block text-[10px] text-ink/45">Impacted Bonds</span>
-                          <span className="font-semibold text-ink">{s.impacted_instruments}</span>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
+            <CreditSpreadStressPanel
+              analysis={analysis}
+              sectors={sectors}
+              igShock={igShock}
+              onIgShockChange={setIgShock}
+              hyShock={hyShock}
+              onHyShockChange={setHyShock}
+              shockSector={shockSector}
+              onShockSectorChange={setShockSector}
+              whatIfSpreadBps={whatIfSpreadBps}
+              onWhatIfSpreadBpsChange={setWhatIfSpreadBps}
+              shockChartData={shockChartData}
+              onRunCustomStress={handleCustomStress}
+            />
           )}
 
           {/* Section 4: Instrument Drill-Down */}
           {section === 'positions' && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Filter issuer, bond ID, or sector..."
-                  className="w-full max-w-md rounded-lg border border-ink/15 bg-canvas px-3 py-1.5 text-xs text-ink focus:border-sky-500 focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() =>
-                    setPositions((prev) => [
-                      ...prev,
-                      {
-                        ...(prev[0] ?? {}),
-                        instrument_id: `BOND-${prev.length + 1}`,
-                        issuer: `New Corporate Issuer ${prev.length + 1}`,
-                        sector: 'Technology',
-                        rating: 'BBB',
-                        market_value: 2_500_000,
-                        current_oas_bps: 145,
-                        spread_duration: 4.5,
-                      },
-                    ])
-                  }
-                  className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-1.5 text-xs font-medium text-sky-700 transition hover:bg-sky-500/20 dark:text-sky-300"
-                >
-                  + Add Bond
-                </button>
-              </div>
-              <div className="overflow-x-auto rounded-2xl border border-ink/[0.08] bg-ink/[0.02]">
-                <table className="w-full border-collapse text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-ink/10 text-[11px] uppercase tracking-wider text-ink/50">
-                      <th className="px-4 py-3">Issuer / Instrument</th>
-                      <th className="px-3 py-3">Rating</th>
-                      <th className="px-3 py-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSortKey('market_value');
-                            setSortDesc((d) => (sortKey === 'market_value' ? !d : true));
-                          }}
-                          className="inline-flex items-center gap-1 hover:text-ink"
-                        >
-                          Market Value <ArrowDownUp className="h-3 w-3" />
-                        </button>
-                      </th>
-                      <th className="px-3 py-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSortKey('current_oas_bps');
-                            setSortDesc((d) => (sortKey === 'current_oas_bps' ? !d : true));
-                          }}
-                          className="inline-flex items-center gap-1 hover:text-ink"
-                        >
-                          OAS <ArrowDownUp className="h-3 w-3" />
-                        </button>
-                      </th>
-                      <th className="px-3 py-3 text-right">Spread Dur</th>
-                      <th className="px-3 py-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSortKey('cs01');
-                            setSortDesc((d) => (sortKey === 'cs01' ? !d : true));
-                          }}
-                          className="inline-flex items-center gap-1 hover:text-ink"
-                        >
-                          CS01 <ArrowDownUp className="h-3 w-3" />
-                        </button>
-                      </th>
-                      <th className="px-4 py-3 text-right">Spread VaR</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredPositions.map((p) => {
-                      const open = expandedId === p.instrument_id;
-                      return (
-                        <Fragment key={p.instrument_id}>
-                          <tr
-                            onClick={() => setExpandedId(open ? null : p.instrument_id)}
-                            className="cursor-pointer border-b border-ink/[0.05] even:bg-ink/[0.015] hover:bg-ink/[0.03]"
-                          >
-                            <td className="px-4 py-3">
-                              <div className="flex items-center gap-2">
-                                {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-                                <div>
-                                  <div className="font-medium text-ink">{p.issuer}</div>
-                                  <div className="text-[10px] text-ink/50">
-                                    {p.instrument_id} · {p.sector}
-                                  </div>
-                                </div>
-                              </div>
-                            </td>
-                            <td className="px-3 py-3 font-mono">
-                              <span
-                                className={cn(
-                                  'inline-flex rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold',
-                                  ['AAA', 'AA', 'A'].includes(p.rating)
-                                    ? 'border-emerald-300 bg-emerald-100 text-emerald-900 dark:border-emerald-700/60 dark:bg-emerald-950/60 dark:text-emerald-200'
-                                    : p.rating === 'BBB'
-                                      ? 'border-sky-300 bg-sky-100 text-sky-900 dark:border-sky-700/60 dark:bg-sky-950/60 dark:text-sky-200'
-                                      : 'border-amber-300 bg-amber-100 text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/60 dark:text-amber-200',
-                                )}
-                              >
-                                {p.rating}
-                              </span>
-                            </td>
-                            <td className="px-3 py-3 text-right font-mono">{fmtUsd(p.market_value, true)}</td>
-                            <td className="px-3 py-3 text-right font-mono">{fmtBps(p.current_oas_bps)}</td>
-                            <td className="px-3 py-3 text-right font-mono">{p.spread_duration.toFixed(2)}y</td>
-                            <td className="px-3 py-3 text-right font-mono text-sky-700 dark:text-sky-300">{fmtUsd(p.cs01)}</td>
-                            <td className="px-4 py-3 text-right font-mono text-amber-700 dark:text-amber-300">{fmtUsd(p.spread_var, true)}</td>
-                          </tr>
-                          {open && (
-                            <tr className="border-b border-ink/[0.06] bg-ink/[0.025]">
-                              <td colSpan={7} className="px-6 py-3">
-                                <div className="grid gap-3 text-[11px] sm:grid-cols-4">
-                                  <div>
-                                    <span className="text-ink/50">Duration Source:</span>{' '}
-                                    <span className="font-mono text-ink">{p.spread_duration_source}</span>
-                                  </div>
-                                  <div>
-                                    <span className="text-ink/50">VaR Method:</span>{' '}
-                                    <span className="font-mono text-ink">{p.var_method}</span>
-                                  </div>
-                                  <div>
-                                    <span className="text-ink/50">Spread CVaR:</span>{' '}
-                                    <span className="font-mono text-ink">{fmtUsd(p.spread_cvar, true)}</span>
-                                  </div>
-                                  <div className="flex flex-wrap items-center justify-end gap-2">
-                                    <label className="inline-flex items-center gap-1 text-[11px] text-ink/60">
-                                      OAS(bps)
-                                      <input
-                                        type="number"
-                                        step="5"
-                                        min="0"
-                                        defaultValue={p.current_oas_bps.toFixed(0)}
-                                        onBlur={(e) => {
-                                          const val = Number(e.target.value);
-                                          if (!Number.isFinite(val) || val < 0 || !analysis) return;
-                                          setAnalysis({
-                                            ...analysis,
-                                            positions: analysis.positions.map((item) =>
-                                              item.instrument_id === p.instrument_id
-                                                ? { ...item, current_oas_bps: val }
-                                                : item,
-                                            ),
-                                          });
-                                        }}
-                                        className="w-16 rounded-md border border-ink/15 bg-surface px-1.5 py-0.5 font-mono text-[11px] text-ink"
-                                      />
-                                    </label>
-                                    <select
-                                      aria-label={`Edit rating for ${p.issuer}`}
-                                      value={p.rating}
-                                      onChange={(e) => {
-                                        if (!analysis) return;
-                                        const nextRating = e.target.value;
-                                        setAnalysis({
-                                          ...analysis,
-                                          positions: analysis.positions.map((item) =>
-                                            item.instrument_id === p.instrument_id
-                                              ? { ...item, rating: nextRating }
-                                              : item,
-                                          ),
-                                        });
-                                      }}
-                                      className="rounded-md border border-ink/15 bg-surface px-2 py-0.5 text-[11px] text-ink"
-                                    >
-                                      {['AAA', 'AA', 'A', 'BBB', 'BB', 'B'].map((r) => (
-                                        <option key={r} value={r}>
-                                          {r}
-                                        </option>
-                                      ))}
-                                    </select>
-                                    <button
-                                      type="button"
-                                      disabled={!analysis || analysis.positions.length <= 1}
-                                      onClick={() => {
-                                        if (!analysis || analysis.positions.length <= 1) return;
-                                        setAnalysis({
-                                          ...analysis,
-                                          positions: analysis.positions.filter(
-                                            (item) => item.instrument_id !== p.instrument_id,
-                                          ),
-                                        });
-                                      }}
-                                      className="inline-flex items-center gap-1 rounded-md border border-rose-300 bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-800 transition hover:bg-rose-100 disabled:opacity-40"
-                                    >
-                                      Remove
-                                    </button>
-                                  </div>
-                                  <div>
-                                    <span className="text-ink/50">Historical Pctile:</span>{' '}
-                                    <span className="font-mono text-ink">
-                                      {p.historical_percentile !== null ? fmtPct(p.historical_percentile, 1) : 'Unavailable'}
-                                    </span>
-                                  </div>
-                                </div>
-                              </td>
-                            </tr>
-                          )}
-                        </Fragment>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <CreditSpreadPositionsTable
+              search={search}
+              onSearchChange={setSearch}
+              sortKey={sortKey}
+              onSortChange={(key) => {
+                setSortKey(key);
+                setSortDesc((d) => (sortKey === key ? !d : true));
+              }}
+              filteredPositions={filteredPositions}
+              expandedId={expandedId}
+              onToggleExpand={setExpandedId}
+              analysis={analysis}
+              onAddBond={() =>
+                setPositions((prev) => [
+                  ...prev,
+                  {
+                    ...(prev[0] ?? {}),
+                    instrument_id: `BOND-${prev.length + 1}`,
+                    issuer: `New Corporate Issuer ${prev.length + 1}`,
+                    sector: 'Technology',
+                    rating: 'BBB',
+                    market_value: 2_500_000,
+                    current_oas_bps: 145,
+                    spread_duration: 4.5,
+                  },
+                ])
+              }
+              onUpdateAnalysis={setAnalysis}
+            />
           )}
 
           {/* Section 5: Unified Portfolio Risk Overview (No Double Counting) */}

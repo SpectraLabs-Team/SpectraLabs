@@ -9,7 +9,7 @@ import { BENCHMARK_PATH_BUDGET, getCpuTelemetry, runBenchmark } from '@/lib/api'
 import { cancelJob, createJob, waitForJob, type Job, type JobResult, type JobStatus } from '@/lib/jobs';
 import type { BenchmarkResult, CpuTelemetry } from '@/lib/types';
 import { cn, formatBytes, formatCompact, formatDuration } from '@/lib/utils';
-import { Badge, ErrorNote, GlassCard, Segmented, Spinner } from '@/components/ui/primitives';
+import { Badge, ErrorNote, Segmented, Spinner } from '@/components/ui/primitives';
 import { chartColors, useTheme } from '@/lib/theme';
 import { usePortfolio } from './PortfolioContext';
 import { InfoTip } from '@/components/ui/MetricInfo';
@@ -62,7 +62,7 @@ function ThroughputGauge({ label, value, max, color, detail }: { label: string; 
 
 export function BenchmarkLab() {
   const cc = chartColors(useTheme().theme);
-  const COLORS = { CPU: cc.violet, Parallel: cc.electric };
+  const COLORS = { CPU: '#6D28D9', Parallel: '#047857' };
   const { csv, engine, positions } = usePortfolio();
   const online = engine.status === 'online';
   const [host, setHost] = useState<CpuTelemetry | null>(null);
@@ -171,8 +171,24 @@ export function BenchmarkLab() {
 
   return (
     <div className="space-y-5">
+      <div className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-400">
+              <Cpu className="h-3.5 w-3.5" />
+              Compute &amp; Execution Performance
+            </div>
+            <h2 className="mt-1 text-xl font-semibold text-ink">Hardware Benchmarks</h2>
+            <p className="mt-1 max-w-3xl text-xs leading-5 text-ink/65">
+              Compare single-threaded CPU vs parallel all-core Monte Carlo VaR latency across 10K–1M paths on this host.
+            </p>
+          </div>
+          <Badge tone={online ? 'profit' : 'neutral'}>{online ? 'Engine Online' : 'Engine Offline'}</Badge>
+        </div>
+      </div>
+
       <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
-        <GlassCard as="section" data-tour="benchmark-chart" className="p-5">
+        <section data-tour="benchmark-chart" className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <h2 className="text-sm font-semibold text-ink">Latency vs path count</h2>
@@ -185,7 +201,7 @@ export function BenchmarkLab() {
                   <Square className="h-3.5 w-3.5" /> Cancel
                 </button>
               ) : null}
-              <button type="button" onClick={sweep} disabled={!online || running} className="btn-primary px-3 py-1.5 text-xs">
+              <button type="button" onClick={sweep} disabled={!online || running} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-emerald-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50 dark:bg-emerald-700 dark:hover:bg-emerald-600">
                 {running ? <Spinner className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
                 {running ? `Running ${formatCompact(current!, 0)}…` : done.length ? 'Re-run sweep' : 'Run sweep'}
               </button>
@@ -204,7 +220,7 @@ export function BenchmarkLab() {
                 <span>{Math.round(activeJob.progress * 100)}%</span>
               </div>
               <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-ink/5">
-                <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${Math.max(0, Math.min(100, activeJob.progress * 100))}%` }} />
+                <div className="h-full rounded-full bg-emerald-700 transition-[width]" style={{ width: `${Math.max(0, Math.min(100, activeJob.progress * 100))}%` }} />
               </div>
             </div>
           )}
@@ -212,7 +228,7 @@ export function BenchmarkLab() {
           <div className="mt-4 flex gap-1.5">
             {SIZES.map((n) => (
               <div key={n} className="flex-1">
-                <div className={cn('h-1 rounded-full transition-colors', results[n] ? 'bg-accent' : current === n ? 'animate-pulse bg-accent/50' : 'bg-ink/[0.07]')} />
+                <div className={cn('h-1 rounded-full transition-colors', results[n] ? 'bg-emerald-700' : current === n ? 'animate-pulse bg-emerald-700/50' : 'bg-ink/[0.07]')} />
                 <p className="num mt-1 text-center text-[10px] text-ink/40">{formatCompact(n, 0)}</p>
               </div>
             ))}
@@ -228,7 +244,7 @@ export function BenchmarkLab() {
                   <Tooltip contentStyle={cc.tooltip} formatter={(v, name) => [formatDuration(Number(v)), name]} labelFormatter={(l) => `${l} paths`} />
                   <Legend iconType="circle" wrapperStyle={{ fontSize: 12, color: cc.tick }} />
                   <Line type="monotone" dataKey="CPU" name="CPU · 1 thread" stroke={COLORS.CPU} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 3 }} isAnimationActive={false} />
-                  <Line type="monotone" dataKey="Parallel" name="Parallel · all cores" stroke={COLORS.Parallel} strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} style={{ filter: 'drop-shadow(0 0 4px #00F2FE88)' }} />
+                  <Line type="monotone" dataKey="Parallel" name="Parallel · all cores" stroke={COLORS.Parallel} strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
                 </LineChart>
               </ResponsiveContainer>
             ) : (
@@ -246,11 +262,11 @@ export function BenchmarkLab() {
             )}
           </div>
           {error && <ErrorNote>{error}</ErrorNote>}
-        </GlassCard>
+        </section>
 
-        <GlassCard as="section" className="p-5">
+        <section className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5">
           <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
-            <Server className="h-4 w-4 text-accent" /> Host
+            <Server className="h-4 w-4 text-emerald-700 dark:text-emerald-400" /> Host
           </h2>
           {host ? (
             <dl className="mt-4 space-y-3 text-sm">
@@ -274,14 +290,14 @@ export function BenchmarkLab() {
               <span className="text-ink/75">Parallel</span> splits paths into fixed seeded chunks, so its results are identical on any thread count. On small runs, thread start-up can make it slower than CPU, which is why <span className="font-mono">auto</span> picks CPU there.
             </p>
           </div>
-        </GlassCard>
+        </section>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
-        <GlassCard as="section" className="p-5">
+        <section className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5">
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
-              <Gauge className="h-4 w-4 text-accent" /> Throughput
+              <Gauge className="h-4 w-4 text-emerald-700 dark:text-emerald-400" /> Throughput
             </h2>
             {last && <span className="num text-[11px] text-ink/50">at {last.label} paths</span>}
           </div>
@@ -316,11 +332,11 @@ export function BenchmarkLab() {
               </table>
             </div>
           )}
-        </GlassCard>
+        </section>
 
-        <GlassCard as="section" className="p-5">
+        <section className="rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm p-5">
           <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
-            <MemoryStick className="h-4 w-4 text-accent" /> Memory footprint
+            <MemoryStick className="h-4 w-4 text-emerald-700 dark:text-emerald-400" /> Memory footprint
           </h2>
           <p className="mt-1 text-[11.5px] leading-5 text-ink/50">
             Estimated peak loss buffers: {BYTES_PER_PATH} B/path (kernel output, collected losses and the sorted copy for the quantile, 8 bytes each). Derived from the engine code, not measured.
@@ -348,11 +364,11 @@ export function BenchmarkLab() {
                 : ''}
             </p>
           )}
-        </GlassCard>
+        </section>
       </div>
 
       {largest && (
-        <GlassCard as="section" data-tour="benchmark-detail" className="overflow-hidden">
+        <section data-tour="benchmark-detail" className="overflow-hidden rounded-2xl border border-neutral-200/80 bg-white dark:border-ink/15 dark:bg-panel shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/[0.06] px-5 py-4">
             <div>
               <h2 className="text-sm font-semibold text-ink">Backend detail · {largest.simulations.toLocaleString()} paths</h2>
@@ -411,11 +427,11 @@ export function BenchmarkLab() {
             <span>
               <strong>CUDA GPU Acceleration</strong> is reserved for the <strong>Institutional Quant</strong> paid tier. Standard runs execute on multi-core Parallel CPU.
             </span>
-            <Link href="/settings/billing" className="font-semibold text-accent hover:underline">
+            <Link href="/settings/billing" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
               Upgrade for CUDA GPU →
             </Link>
           </div>
-        </GlassCard>
+        </section>
       )}
     </div>
   );

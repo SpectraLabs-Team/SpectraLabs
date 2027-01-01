@@ -891,6 +891,20 @@ pub(crate) async fn create_order(
     if !req.qty.is_finite() || req.qty <= 0.0 {
         return error_response(422, "Quantity must be finite and positive.");
     }
+    // A limit/stop price must be positive. This is validated up front because a
+    // limit order now fills at the real market price (D-005), so a non-positive
+    // limit would otherwise slip past the order-price check and rest as a live
+    // order instead of being refused.
+    if let Some(lp) = req.limit_price {
+        if !lp.is_finite() || lp <= 0.0 {
+            return error_response(422, "limit_price must be a finite, positive number.");
+        }
+    }
+    if let Some(sp) = req.stop_price {
+        if !sp.is_finite() || sp <= 0.0 {
+            return error_response(422, "stop_price must be a finite, positive number.");
+        }
+    }
 
     let side_str = req.side.to_lowercase();
     let side = match side_str.as_str() {

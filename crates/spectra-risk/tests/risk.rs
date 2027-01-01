@@ -141,6 +141,25 @@ fn volatility_column_is_read_and_used() {
 }
 
 #[test]
+fn headerless_first_row_is_kept() {
+    // A first row whose quantity/price are numeric is data, not a header, and
+    // must not be silently dropped (D-028 / V06).
+    let p = Portfolio::from_csv_str("AAA,100,100\nBBB,1,100").unwrap();
+    assert_eq!(p.assets().len(), 2);
+    assert_eq!(p.total_value(), 10_100.0);
+    // A genuine header (non-numeric quantity/price) is still skipped.
+    let h = Portfolio::from_csv_str("symbol,quantity,price\nAAA,100,100").unwrap();
+    assert_eq!(h.assets().len(), 1);
+}
+
+#[test]
+fn duplicate_symbol_is_refused() {
+    // The same symbol twice is ambiguous and understates concentration, so it
+    // is refused rather than recorded as two positions (D-028 / V07).
+    assert!(Portfolio::from_csv_str("symbol,quantity,price\nAAA,1,100\nAAA,1,100").is_err());
+}
+
+#[test]
 fn hhi_comes_from_the_weights() {
     let mut p = Portfolio::new();
     p.add_asset("A", 1.0, 50.0).add_asset("B", -1.0, 50.0);

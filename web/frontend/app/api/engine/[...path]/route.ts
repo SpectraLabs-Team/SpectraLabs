@@ -148,7 +148,12 @@ async function proxy(req: Request, path: string[], method: EngineMethod) {
       const value = upstream.headers.get(name);
       if (value) responseHeaders[name] = value;
     }
-    const bodyBuf = Buffer.from(await upstream.arrayBuffer());
+    // 204/205/304 must have a null body: constructing a Response with any
+    // body (even an empty buffer) at these statuses throws, which otherwise
+    // turns a successful no-content reply (e.g. clear history, deletes) into a
+    // spurious 502.
+    const nullBody = upstream.status === 204 || upstream.status === 205 || upstream.status === 304;
+    const bodyBuf = nullBody ? null : Buffer.from(await upstream.arrayBuffer());
     return new NextResponse(bodyBuf, { status: upstream.status, headers: responseHeaders });
   } catch (e) {
     const timedOut = e instanceof Error && e.name === 'AbortError';

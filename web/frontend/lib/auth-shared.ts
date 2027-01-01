@@ -7,7 +7,7 @@ export const MIN_PASSWORD = 8;
 export const MAX_PASSWORD = 256;
 export const MIN_NAME = 2;
 export const MAX_NAME = 80;
-export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+export const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
 
 export type PasswordRules = {
   length: boolean;

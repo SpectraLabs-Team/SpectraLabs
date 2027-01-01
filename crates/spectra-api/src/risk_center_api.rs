@@ -796,6 +796,9 @@ pub(crate) async fn put_limits(
     if req.max_drawdown_pct <= 0.0 || req.max_drawdown_pct > 1.0 {
         return error_response(422, "Max drawdown limit must be between 0 and 1.");
     }
+    if !(req.max_var_pct > 0.0 && req.max_var_pct <= 1.0) {
+        return error_response(422, "Max VaR limit must be between 0 and 1.");
+    }
 
     match risk_center::upsert_limits(
         &pool,

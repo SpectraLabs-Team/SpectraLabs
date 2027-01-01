@@ -1439,6 +1439,30 @@ pub async fn list_active_alert_rules(pool: &PgPool) -> Result<Vec<AlertRule>, Er
     Ok(rows)
 }
 
+/// Active rules for a single workspace. Used by the user-triggered scan so that one
+/// workspace can never evaluate or fire another workspace's alert rules (D-003).
+pub async fn list_active_alert_rules_for_workspace(
+    pool: &PgPool,
+    workspace_id: Uuid,
+) -> Result<Vec<AlertRule>, Error> {
+    let rows = sqlx::query_as::<_, AlertRule>(
+        r"
+        SELECT id, user_id, workspace_id, name, condition_type, symbol, formula,
+               screen_id, target_price, baseline_price, pct_threshold, frequency,
+               min_interval_seconds, active, last_triggered_at, trigger_count,
+               created_at, updated_at
+        FROM alert_rules
+        WHERE active = true AND workspace_id = $1
+        ORDER BY id
+        ",
+    )
+    .bind(workspace_id)
+    .fetch_all(pool)
+    .await?;
+
+    Ok(rows)
+}
+
 /// Records that an alert rule was triggered, incrementing trigger_count and updating active state.
 pub async fn record_rule_trigger(
     pool: &PgPool,

@@ -879,12 +879,34 @@ pub(crate) async fn clear_backtests(
         Ok(c) => c,
         Err(r) => return r,
     };
+    let mut tx = match pool.begin().await {
+        Ok(t) => t,
+        Err(e) => return error_response(500, format!("Failed to clear backtests: {e}")),
+    };
+    // The runs.job_id foreign key is ON DELETE SET NULL, but the
+    // runs_lifecycle_guard trigger rejects that UPDATE on a finished run
+    // ("finished runs are immutable"), which makes a plain jobs delete fail.
+    // The trigger fires only on INSERT/UPDATE, so deleting the runs first is
+    // the supported way to clear a finished backtest's history.
+    if let Err(e) = sqlx::query(
+        "DELETE FROM runs WHERE job_id IN (SELECT id FROM jobs WHERE workspace_id = $1 AND kind = $2)",
+    )
+    .bind(ws)
+    .bind(spectra_backtest::JOB_KIND)
+    .execute(&mut *tx)
+    .await
+    {
+        return error_response(500, format!("Failed to clear backtests: {e}"));
+    }
     if let Err(e) = sqlx::query("DELETE FROM jobs WHERE workspace_id = $1 AND kind = $2")
         .bind(ws)
         .bind(spectra_backtest::JOB_KIND)
-        .execute(&pool)
+        .execute(&mut *tx)
         .await
     {
+        return error_response(500, format!("Failed to clear backtests: {e}"));
+    }
+    if let Err(e) = tx.commit().await {
         return error_response(500, format!("Failed to clear backtests: {e}"));
     }
     axum::http::StatusCode::NO_CONTENT.into_response()

@@ -648,30 +648,42 @@ impl PreTradeChecker {
         }
 
         // 2. Drawdown & Daily Loss limits (Task 2: stored equity history)
-        if current_dd > limits.max_drawdown_pct {
-            breaches.push(RiskBreach {
-                code: "drawdown_exceeded".into(),
-                limit: limits.max_drawdown_pct,
-                projected: current_dd,
-                message: format!(
-                    "Current drawdown {:.2}% exceeds limit {:.2}%.",
-                    current_dd * 100.0,
-                    limits.max_drawdown_pct * 100.0
-                ),
-            });
-        }
+        // An order that strictly reduces the existing position (without flipping
+        // it) cuts risk, so it must be allowed even while in a drawdown or
+        // daily-loss breach — the same exemption the kill switch already grants.
+        // Otherwise a trader in breach cannot de-risk, which is the opposite of
+        // what the limit is for.
+        let is_reducing = match order.side {
+            OrderSide::Buy => current_pos_qty < 0.0,
+            OrderSide::Sell => current_pos_qty > 0.0,
+        } && order.qty <= current_pos_qty.abs() + 1e-8;
 
-        let current_loss = portfolio.daily_loss();
-        if current_loss > limits.max_daily_loss {
-            breaches.push(RiskBreach {
-                code: "daily_loss_exceeded".into(),
-                limit: limits.max_daily_loss,
-                projected: current_loss,
-                message: format!(
-                    "Daily loss ${:.2} exceeds limit ${:.2}.",
-                    current_loss, limits.max_daily_loss
-                ),
-            });
+        if !is_reducing {
+            if current_dd > limits.max_drawdown_pct {
+                breaches.push(RiskBreach {
+                    code: "drawdown_exceeded".into(),
+                    limit: limits.max_drawdown_pct,
+                    projected: current_dd,
+                    message: format!(
+                        "Current drawdown {:.2}% exceeds limit {:.2}%.",
+                        current_dd * 100.0,
+                        limits.max_drawdown_pct * 100.0
+                    ),
+                });
+            }
+
+            if portfolio.daily_loss() > limits.max_daily_loss {
+                breaches.push(RiskBreach {
+                    code: "daily_loss_exceeded".into(),
+                    limit: limits.max_daily_loss,
+                    projected: portfolio.daily_loss(),
+                    message: format!(
+                        "Daily loss ${:.2} exceeds limit ${:.2}.",
+                        portfolio.daily_loss(),
+                        limits.max_daily_loss
+                    ),
+                });
+            }
         }
 
         if !breaches.is_empty() {

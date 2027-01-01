@@ -16,6 +16,11 @@ pub struct Garch11 {
     pub beta: f64,
     /// Unconditional daily sample variance: $\sigma_L^2$.
     pub unconditional_variance: f64,
+    /// Filtered conditional variance for the last observation, $h_T$ (today's variance).
+    /// Used as the current state for a one-step-ahead forecast when no explicit variance
+    /// is supplied, so the forecast reflects current volatility rather than the long-run
+    /// average (D-013).
+    pub conditional_variance: f64,
     /// Mean return: $\mu$.
     pub mu: f64,
     /// Log-likelihood of the fit.
@@ -117,11 +122,21 @@ impl Garch11 {
         let persistence = best_alpha + best_beta;
         let log_likelihood = -best_nll - 0.5 * t as f64 * (2.0 * std::f64::consts::PI).ln();
 
+        // D-013: filter through the first T-1 residuals to obtain h_T, the conditional
+        // variance for the last observation. A one-step-ahead forecast then uses this
+        // current state rather than the long-run (unconditional) variance.
+        let mut h = sample_var;
+        for eps in &residuals[..residuals.len().saturating_sub(1)] {
+            h = omega + best_alpha * eps * eps + best_beta * h;
+        }
+        let conditional_variance = h;
+
         Ok(Self {
             omega,
             alpha: best_alpha,
             beta: best_beta,
             unconditional_variance: sample_var,
+            conditional_variance,
             mu,
             log_likelihood,
             persistence,
@@ -149,7 +164,8 @@ impl Garch11 {
 
     /// One-step-ahead variance.
     fn next_variance(&self, last_return: f64, last_variance: Option<f64>) -> f64 {
-        let last_h = last_variance.unwrap_or(self.unconditional_variance);
+        // D-013: default to the current filtered variance h_T, not the long-run average.
+        let last_h = last_variance.unwrap_or(self.conditional_variance);
         let eps = last_return - self.mu;
         self.omega + self.alpha * eps * eps + self.beta * last_h
     }

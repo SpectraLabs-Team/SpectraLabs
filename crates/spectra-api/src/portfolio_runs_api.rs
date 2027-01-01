@@ -208,6 +208,9 @@ pub struct PortfolioRunView {
     pub created_by: Option<Uuid>,
     pub created_at: DateTime<Utc>,
     pub finished_at: Option<DateTime<Utc>>,
+    /// Advisory warnings about the run (e.g. an in-sample / look-ahead optimisation).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub warnings: Vec<String>,
 }
 
 /// One run in a list: its inputs, state and headline numbers.
@@ -257,6 +260,20 @@ fn parsed_result(row: &PortfolioRunRow) -> Result<Option<PortfolioRunResult>, Re
 #[allow(clippy::result_large_err)] // the error is the finished response
 fn run_view(row: PortfolioRunRow) -> Result<PortfolioRunView, Response> {
     let result = parsed_result(&row)?;
+    // D-024: weights from a data-fitted optimiser are derived from this dataset's closes,
+    // so a backtest over the same period is in-sample and may overstate performance.
+    let mut warnings = Vec::new();
+    let method = row
+        .request
+        .get("portfolio")
+        .and_then(|p| p.get("method"))
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or("");
+    if matches!(method, "mean_variance" | "risk_parity" | "inverse_volatility") {
+        warnings.push(
+            "Look-ahead / in-sample: the portfolio weights were optimised from this dataset's closes, so a backtest over the same dates can overstate performance. Evaluate the weights out-of-sample before relying on these results.".to_string(),
+        );
+    }
     Ok(PortfolioRunView {
         id: row.id,
         portfolio_id: row.portfolio_id,
@@ -267,6 +284,7 @@ fn run_view(row: PortfolioRunRow) -> Result<PortfolioRunView, Response> {
         created_by: row.created_by,
         created_at: row.created_at,
         finished_at: row.finished_at,
+        warnings,
     })
 }
 

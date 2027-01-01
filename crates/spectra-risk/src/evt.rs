@@ -114,6 +114,15 @@ impl EvtTailModel {
         }
         let ratio = (self.total_observations as f64 / self.exceedances_count as f64) * (1.0 - p);
 
+        // D-044: the GPD describes only the tail above the fitting threshold. A requested
+        // quantile at or below that threshold (ratio >= 1) is outside the model's valid
+        // range; return an error instead of extrapolating below the threshold.
+        if ratio > 1.0 {
+            return Err(Error::InvalidArgument(format!(
+                "confidence level p={p} is below the EVT threshold quantile; the GPD only models the tail above the threshold"
+            )));
+        }
+
         let val = if self.xi.abs() < 1e-6 {
             self.threshold - self.beta * ratio.max(1e-18).ln()
         } else {

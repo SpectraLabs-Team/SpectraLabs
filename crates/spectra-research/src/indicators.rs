@@ -183,8 +183,15 @@ pub fn rsi(values: &[f64], period: usize) -> Vec<Option<f64>> {
     let mut avg_gain = gain_sum / period as f64;
     let mut avg_loss = loss_sum / period as f64;
 
-    let rs = if avg_loss == 0.0 { f64::INFINITY } else { avg_gain / avg_loss };
-    out[period] = Some(if avg_loss == 0.0 { 100.0 } else { 100.0 - (100.0 / (1.0 + rs)) });
+    // D-043: a flat series (no gains and no losses) has no momentum, so RSI is the neutral
+    // 50, not the overbought 100 that avg_loss == 0 alone would give.
+    out[period] = Some(if avg_gain == 0.0 && avg_loss == 0.0 {
+        50.0
+    } else if avg_loss == 0.0 {
+        100.0
+    } else {
+        100.0 - (100.0 / (1.0 + avg_gain / avg_loss))
+    });
 
     let p = period as f64;
     for i in (period + 1)..values.len() {
@@ -193,7 +200,9 @@ pub fn rsi(values: &[f64], period: usize) -> Vec<Option<f64>> {
         avg_gain = ((p - 1.0) * avg_gain + gain) / p;
         avg_loss = ((p - 1.0) * avg_loss + loss) / p;
 
-        if avg_loss == 0.0 {
+        if avg_gain == 0.0 && avg_loss == 0.0 {
+            out[i] = Some(50.0); // D-043: flat series -> neutral RSI
+        } else if avg_loss == 0.0 {
             out[i] = Some(100.0);
         } else {
             let rs = avg_gain / avg_loss;

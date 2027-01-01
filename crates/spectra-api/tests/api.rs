@@ -115,7 +115,7 @@ async fn risk_returns_the_report_shape_the_dashboard_reads() {
 #[tokio::test]
 async fn risk_validation_matches_the_python_backend() {
     let cases = [
-        (body("var", 500), 422, "between 1,000 and 100,000,000"),
+        (body("var", 500), 422, "between 1,000 and 10,000,000"),
         (body("var", 20_000).with("confidence", Json::number(0.4).unwrap()), 422, "between 0.5 and 1.0"),
         (body("v@r", 20_000), 422, "Metric name is invalid"),
         (body("var", 20_000).with("portfolio_csv", Json::string("  ")), 422, "Portfolio CSV is required"),

@@ -6148,7 +6148,7 @@ export interface components {
             seed?: number | null;
             /**
              * Format: int64
-             * @description 1,000..100,000,000, default 1,000,000.
+             * @description 1,000..10,000,000, default 1,000,000.
              */
             simulations?: number | null;
             /**

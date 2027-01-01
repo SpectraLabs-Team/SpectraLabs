@@ -30,7 +30,7 @@ pub struct RiskRequest {
     pub metric: Option<String>,
     /// 0.5..1, default 0.99.
     pub confidence: Option<f64>,
-    /// 1,000..100,000,000, default 1,000,000.
+    /// 1,000..10,000,000, default 1,000,000.
     pub simulations: Option<u64>,
     /// RNG seed.
     pub seed: Option<u64>,

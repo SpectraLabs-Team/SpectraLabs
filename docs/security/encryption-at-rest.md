@@ -5,6 +5,12 @@
 
 This document provides formal technical evidence and specifications demonstrating multi-tiered encryption at rest across all persistent storage layers of the SpectraLabs platform, satisfying SOC 2 Type II (CC6.1, CC6.7) and ISO 27001 (A.8.24) compliance controls.
 
+> **Implementation status (2027-01-01).** This section separates what the *application* enforces in code from what the *deployment* must provide, so the document does not overstate controls.
+> - **Enforced and verified in code — Layer 3 below:** AES-256-GCM envelope encryption of secrets, TOTP and broker keys keyed by the `SECRETS_MASTER_KEY` keyring (`crates/spectra-api/src/providers/vault.rs`), Argon2id password hashing, and HMAC/SHA-256 session/token hashing. Exercised by `web/frontend/scripts/test-encryption-evidence.mjs`.
+> - **Deployment responsibility — Layers 1 and 2:** RDS/EBS/S3 KMS, dm-crypt/LUKS, and self-encrypting drives. The application neither configures nor verifies these; they are in force only where the production environment provides them.
+> - **Key custody:** Cloud KMS/HSM is **not** wired into the key-wrap path today. `SECRETS_MASTER_KEY` is the implemented mechanism; `AWS_KMS_KEY_ID` / `VAULT_ADDR` are only presence-checked to surface a readiness signal.
+> - **Not implemented:** database row-level security (tracked as defect D-037). Authorization is enforced in the application layer, not by the database.
+
 ---
 
 ## 1. Multi-Tiered Encryption Architecture
@@ -84,7 +90,7 @@ Even in the catastrophic scenario of raw database compromise or leaked database 
 
 | Database Table | Encrypted Column | Cipher & Algorithm | Key Hierarchy & AAD Binding | Plaintext Retention |
 | :--- | :--- | :--- | :--- | :--- |
-| `workspace_keys` | `wrapped_key` (`bytea`) | AES-256-GCM | Wrapped by `SECRETS_MASTER_KEY` / Cloud KMS CMK | **Zero** (Data key is generated randomly in RAM, encrypted before SQL INSERT) |
+| `workspace_keys` | `wrapped_key` (`bytea`) | AES-256-GCM | Wrapped by the `SECRETS_MASTER_KEY` keyring (Cloud KMS CMK is a deployment option, not wired in code) | **Zero** (Data key is generated randomly in RAM, encrypted before SQL INSERT) |
 | `secrets` | `ciphertext` (`bytea`) | AES-256-GCM | Encrypted by workspace data key; AAD bound to `(workspace_id, kind)` | **Zero** (`hint` stores only trailing 4 characters for UI identification) |
 | `user_totp` | `secret_ciphertext` (`bytea`) | AES-256-GCM | Encrypted by master key; AAD bound to `user_id` | **Zero** |
 | `users` | `password_hash` (`text`) | Argon2id | Cryptographic one-way memory-hard hash | **Zero** (Salted, constant-time verification) |

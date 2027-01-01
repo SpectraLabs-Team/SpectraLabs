@@ -866,6 +866,14 @@ pub(crate) async fn create_alert_rule(
     if name.is_empty() || name.len() > 120 {
         return error_response(400, "Alert rule name must be between 1 and 120 characters.");
     }
+    // Postgres text cannot hold a NUL byte; reject it up front rather than
+    // failing at the driver with a 500.
+    if name.contains('\0')
+        || req.symbol.as_deref().is_some_and(|s| s.contains('\0'))
+        || req.formula.as_deref().is_some_and(|f| f.contains('\0'))
+    {
+        return error_response(422, "Input must not contain NUL characters.");
+    }
 
     let condition = req.condition_type.trim().to_lowercase();
     match condition.as_str() {
@@ -1004,6 +1012,11 @@ pub(crate) async fn update_alert_rule(
         Ok(r) => r,
         Err(e) => return error_response(422, format!("Invalid update request: {e}")),
     };
+    // Postgres text cannot hold a NUL byte; reject it as bad input rather than
+    // letting the driver raise an "invalid byte sequence" 500.
+    if req.name.as_deref().is_some_and(|n| n.contains('\0')) {
+        return error_response(422, "Name must not contain NUL characters.");
+    }
 
     match alerts::update_alert_rule(&pool, rule_id, user_id, req.active, req.name.as_deref()).await {
         Ok(Some(rule)) => to_json(200, &rule),

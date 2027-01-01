@@ -19,8 +19,14 @@ fn test_app() -> Router {
 }
 
 async fn call(app: &Router, method: &str, path: &str, body: &str) -> (u16, Value) {
+    call_as(app, method, path, body, &Uuid::nil().to_string()).await
+}
+
+// Same as `call`, but lets a test act as a specific authenticated user (shared nil
+// workspace), so maker-checker separation of duties can be exercised across two users.
+async fn call_as(app: &Router, method: &str, path: &str, body: &str, user: &str) -> (u16, Value) {
     let ts = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs().to_string();
-    let user = Uuid::nil().to_string();
+    let user = user.to_string();
     let ws = Uuid::nil().to_string();
     let req_id = spectra_db::new_id().to_string();
     let sig = sign(SECRET.as_bytes(), &canonical(method, path, &ts, &user, &ws, &req_id, body.as_bytes()));
@@ -143,7 +149,11 @@ async fn enterprise_status_and_stateful_maker_checker_dual_control() {
         "maker_role": "compliance_auditor",
         "submit_immediately": true
     });
-    let (st, created) = call(&app, "POST", "/api/v1/enterprise/approvals", &create_req.to_string()).await;
+    // Two distinct authenticated users for maker vs checker (same workspace).
+    let maker = Uuid::from_u128(0xA11CE).to_string();
+    let checker = Uuid::from_u128(0xB0B).to_string();
+    let (st, created) =
+        call_as(&app, "POST", "/api/v1/enterprise/approvals", &create_req.to_string(), &maker).await;
     assert_eq!(st, 200);
     let req_id = created["request"]["id"].as_str().unwrap().to_string();
     assert_eq!(created["request"]["status"], "pending_approval");
@@ -152,34 +162,37 @@ async fn enterprise_status_and_stateful_maker_checker_dual_control() {
     let (st, _) = call(&app, "POST", &format!("/api/v1/enterprise/approvals/{req_id}/execute"), "").await;
     assert_eq!(st, 422);
 
-    // 4. Same user cannot approve (separation of duties)
+    // 4. D-019: the authenticated maker cannot approve their own request even by typing a
+    // DIFFERENT checker_email — separation of duties is bound to the session user, not the email.
     let self_approve = json!({
-        "checker_email": "alice@mathvest.dev",
+        "checker_email": "mallory@mathvest.dev",
         "checker_role": "portfolio_manager",
         "decision": "approve",
-        "note": "self-approval attempt"
+        "note": "self-approval attempt with a spoofed checker email"
     });
-    let (st, _) = call(
+    let (st, _) = call_as(
         &app,
         "POST",
         &format!("/api/v1/enterprise/approvals/{req_id}/decision"),
         &self_approve.to_string(),
+        &maker,
     )
     .await;
     assert_eq!(st, 403);
 
-    // 5. Independent reviewer approves, then executes
+    // 5. An independent authenticated user approves, then executes
     let peer_approve = json!({
         "checker_email": "bob@mathvest.dev",
         "checker_role": "portfolio_manager",
         "decision": "approve",
         "note": "Verified against wire advice."
     });
-    let (st, approved) = call(
+    let (st, approved) = call_as(
         &app,
         "POST",
         &format!("/api/v1/enterprise/approvals/{req_id}/decision"),
         &peer_approve.to_string(),
+        &checker,
     )
     .await;
     assert_eq!(st, 200);
@@ -200,16 +213,19 @@ async fn enterprise_status_and_stateful_maker_checker_dual_control() {
         "maker_role": "quant_researcher",
         "submit_immediately": false
     });
-    let (st, draft) = call(&app, "POST", "/api/v1/enterprise/approvals", &draft_req.to_string()).await;
+    let (st, draft) =
+        call_as(&app, "POST", "/api/v1/enterprise/approvals", &draft_req.to_string(), &maker).await;
     assert_eq!(st, 200);
     let draft_id = draft["request"]["id"].as_str().unwrap().to_string();
     assert_eq!(draft["request"]["status"], "draft");
 
-    let (st, _) = call(
+    // A different authenticated user still cannot decide a Draft (wrong state -> 422).
+    let (st, _) = call_as(
         &app,
         "POST",
         &format!("/api/v1/enterprise/approvals/{draft_id}/decision"),
         &peer_approve.to_string(),
+        &checker,
     )
     .await;
     assert_eq!(st, 422);

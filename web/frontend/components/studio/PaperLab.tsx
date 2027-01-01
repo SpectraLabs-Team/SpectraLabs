@@ -1485,10 +1485,15 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
   return (
     <div className="space-y-6">
       {/* Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-ink/10 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-ink/[0.08] bg-white p-5 shadow-xs dark:border-ink/15 dark:bg-zinc-900">
         <div>
+          <div className="mb-1.5 flex flex-wrap items-center gap-2">
+            <span className="rounded-md bg-emerald-900 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-white dark:bg-emerald-700">
+              Paper Trading · Execution
+            </span>
+          </div>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-ink">Paper Trading & Execution</h1>
+            <h1 className="text-xl font-semibold tracking-tight text-ink">Paper Trading & Execution</h1>
             {isSandbox ? (
               <Badge tone="accent" className="flex items-center gap-1.5 text-[11px] font-semibold">
                 <span className="h-2 w-2 rounded-full bg-accent animate-pulse" />
@@ -1644,7 +1649,7 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
 
       {/* Top Portfolio Metric Cards */}
       <div data-tour="paper-account" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <GlassCard className="p-4 border border-ink/10 bg-panel">
+        <GlassCard className="rounded-2xl border border-ink/[0.08] bg-white p-4 shadow-xs dark:border-ink/15 dark:bg-zinc-900">
           <div className="flex items-center justify-between text-ink/55">
             <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider">
               Total Equity <InfoTip metric="total_equity" className="text-ink/45" />
@@ -1659,7 +1664,7 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
           </p>
         </GlassCard>
 
-        <GlassCard className="p-4 border border-ink/10 bg-panel">
+        <GlassCard className="rounded-2xl border border-ink/[0.08] bg-white p-4 shadow-xs dark:border-ink/15 dark:bg-zinc-900">
           <div className="flex items-center justify-between text-ink/55">
             <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider">
               Cash Balance <InfoTip metric="cash_balance" className="text-ink/45" />
@@ -1672,7 +1677,7 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
           <p className="mt-1 text-[11px] text-ink/55">Available settled funds</p>
         </GlassCard>
 
-        <GlassCard className="p-4 border border-ink/10 bg-panel">
+        <GlassCard className="rounded-2xl border border-ink/[0.08] bg-white p-4 shadow-xs dark:border-ink/15 dark:bg-zinc-900">
           <div className="flex items-center justify-between text-ink/55">
             <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider">
               Buying Power <InfoTip metric="buying_power" className="text-ink/45" />
@@ -1685,7 +1690,7 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
           <p className="mt-1 text-[11px] text-ink/55">Margin & Daytrading power</p>
         </GlassCard>
 
-        <GlassCard className="p-4 border border-ink/10 bg-panel">
+        <GlassCard className="rounded-2xl border border-ink/[0.08] bg-white p-4 shadow-xs dark:border-ink/15 dark:bg-zinc-900">
           <div className="flex items-center justify-between text-ink/55">
             <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider">
               Unrealized P&L <InfoTip metric="unrealized_pnl" className="text-ink/45" />
@@ -1806,7 +1811,7 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
               <span className="font-mono text-accent">{selectedSymbol}</span>
             </button>
           ) : (
-          <div data-tour="paper-search" className="flex h-full w-full flex-col rounded-2xl border border-ink/10 bg-panel p-3 text-ink">
+          <div data-tour="paper-search" className="flex h-full w-full flex-col rounded-2xl border border-ink/[0.08] bg-white p-3 text-ink shadow-xs dark:border-ink/15 dark:bg-zinc-900">
           <div className="mb-2 flex items-center justify-between font-mono text-[11px] uppercase tracking-wider text-ink/55">
             <span>Symbol Search</span>
             <div className="flex items-center gap-1">
@@ -2083,7 +2088,7 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
             </span>
           </button>
         ) : (
-        <div data-tour="paper-ticket" className="flex flex-col lg:col-span-2 xl:col-span-1 rounded-2xl border border-ink/10 bg-panel p-4 text-ink">
+        <div data-tour="paper-ticket" className="flex flex-col lg:col-span-2 xl:col-span-1 rounded-2xl border border-ink/[0.08] bg-white p-4 text-ink shadow-xs dark:border-ink/15 dark:bg-zinc-900">
           <div className="mb-3 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="font-mono text-[11px] uppercase tracking-wider text-ink/55">Order Ticket</span>
@@ -2559,7 +2564,7 @@ export function PaperLab({ onNavigateTab }: PaperLabProps = {}) {
       </div>
 
       {/* BOTTOM PANEL: Positions, Open Orders, Order History, Performance */}
-      <div data-tour="paper-positions" className="rounded-2xl border border-ink/10 bg-panel p-4 text-ink">
+      <div data-tour="paper-positions" className="rounded-2xl border border-ink/[0.08] bg-white p-4 text-ink shadow-xs dark:border-ink/15 dark:bg-zinc-900">
         {/* Tab Headers */}
         <PaperBottomTabBar
           bottomTab={bottomTab}

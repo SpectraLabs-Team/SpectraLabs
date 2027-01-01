@@ -272,7 +272,7 @@ export function IndicatorPickerModal({
             <div>
               <h2 className="text-base font-bold text-ink">Technical Indicators</h2>
               <p className="text-[12px] text-ink/60">
-                Choose from 25 mathematical indicators & price overlays
+                Choose from {allIndicators.length} mathematical indicators &amp; price overlays
               </p>
             </div>
           </div>

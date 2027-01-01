@@ -592,7 +592,7 @@ export function TradingChart({
     const chartWidth = width - priceScaleWidth;
 
     // Clear background with TradingView Pro Obsidian (#131722)
-    const tvCanvasBg = isDark ? "#131722" : "#131722"; // TradingView signature dark canvas
+    const tvCanvasBg = isDark ? "#131722" : "#ffffff";
     ctx.fillStyle = tvCanvasBg;
     ctx.fillRect(0, 0, width, height);
 
@@ -2590,10 +2590,10 @@ export function TradingChart({
   return (
     <div
       ref={containerRef}
-      className={`relative flex flex-col rounded-2xl border border-[#2a2e39] bg-[#131722] text-[#d1d4dc] shadow-2xl overflow-hidden ${className}`}
+      className={`relative flex flex-col rounded-2xl border border-ink/[0.08] bg-white text-ink shadow-xs dark:border-[#2a2e39] dark:bg-[#131722] dark:text-[#d1d4dc] dark:shadow-2xl overflow-hidden ${className}`}
     >
       {/* Top Bar: Symbol info, stats, timeframe bar, actions */}
-      <div className="flex items-center justify-between gap-2 border-b border-[#2a2e39] bg-[#131722] px-3 py-1.5 text-xs overflow-x-auto scrollbar-hide">
+      <div className="flex items-center justify-between gap-2 border-b border-ink/[0.08] bg-white px-3 py-1.5 text-xs overflow-x-auto scrollbar-hide dark:border-[#2a2e39] dark:bg-[#131722]">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
             <span className="font-mono text-sm font-bold tracking-tight text-[#d1d4dc]">{symbol}</span>
@@ -2757,7 +2757,7 @@ export function TradingChart({
 
       {/* Active Overlays Readout in Legend — compact icon control strip (values rendered on canvas) */}
       {(effectiveOverlays.length > 0 || effectiveSubpanes.length > 0 || effectiveComps.length > 0) && (
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-[#2a2e39]/60 px-3 py-1 font-mono text-[10px] bg-[#131722]">
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-ink/[0.08] px-3 py-1 font-mono text-[10px] bg-white dark:border-[#2a2e39]/60 dark:bg-[#131722]">
           {/* Overlays */}
           {effectiveOverlays.map((ov, oIdx) => {
             const isVisible = ov.visible !== false;
@@ -2886,7 +2886,7 @@ export function TradingChart({
           {/* Keep the plot at its calculated height. A growing flex item can
               stretch the canvas after reload and leave dead space below dates. */}
           <div
-            className="relative flex w-full flex-none gap-0 bg-[#131722]"
+            className="relative flex w-full flex-none gap-0 bg-white dark:bg-[#131722]"
             style={{
               height: customChartHeight ? `${customChartHeight}px` : dynamicH,
               minHeight: customChartHeight ? `${customChartHeight}px` : dynamicMinH,

@@ -846,7 +846,7 @@ pub(crate) async fn create_alert_rule(
     Extension(id): Extension<Identity>,
     body: Result<Bytes, BytesRejection>,
 ) -> Response {
-    let (pool, _) = match context(&st, &id) {
+    let (pool, ws) = match context(&st, &id) {
         Ok(c) => c,
         Err(r) => return r,
     };
@@ -879,7 +879,8 @@ pub(crate) async fn create_alert_rule(
 
     let new_rule = alerts::NewAlertRule {
         user_id,
-        workspace_id: req.workspace_id,
+        // D-020: bind the rule to the caller's workspace; ignore any client-supplied id.
+        workspace_id: Some(ws),
         name: name.to_string(),
         condition_type: condition,
         symbol: req.symbol.map(|s| s.trim().to_uppercase()),
@@ -1098,7 +1099,7 @@ pub(crate) async fn trigger_scanner_now(
     State(st): State<AppState>,
     Extension(id): Extension<Identity>,
 ) -> Response {
-    let (pool, _) = match context(&st, &id) {
+    let (pool, ws) = match context(&st, &id) {
         Ok(c) => c,
         Err(r) => return r,
     };
@@ -1106,8 +1107,8 @@ pub(crate) async fn trigger_scanner_now(
         return error_response(401, "Sign in to trigger scanner.");
     };
 
-    // Load active rules and prepare market bar map
-    let active_rules = match alerts::list_active_alert_rules(&pool).await {
+    // Load only this workspace's active rules (D-003: never scan other workspaces).
+    let active_rules = match alerts::list_active_alert_rules_for_workspace(&pool, ws).await {
         Ok(r) => r,
         Err(e) => return error_response(500, format!("Failed to load active rules: {e}")),
     };
@@ -1121,7 +1122,9 @@ pub(crate) async fn trigger_scanner_now(
     }
 
     let now = chrono::Utc::now();
-    match crate::scanner_daemon::evaluate_eod_alerts(&pool, &st.sandbox, &market_bars, now).await {
+    match crate::scanner_daemon::evaluate_eod_alerts_for_workspace(&pool, &st.sandbox, &market_bars, now, ws)
+        .await
+    {
         Ok(triggered) => to_json(
             200,
             &json!({

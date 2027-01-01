@@ -9,6 +9,7 @@ use spectra_core::Bar;
 
 pub mod alpaca;
 pub mod binance;
+pub mod endpoint_policy;
 pub mod fake;
 pub mod runner;
 pub mod vault;

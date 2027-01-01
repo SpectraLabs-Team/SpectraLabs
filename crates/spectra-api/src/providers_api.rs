@@ -242,12 +242,26 @@ pub(crate) async fn upsert_provider_config(
     if !matches!(req.provider.as_str(), "fake" | "alpaca" | "binance" | "yahoo") {
         errors.push(("provider".into(), "provider must be 'fake', 'alpaca', 'binance', or 'yahoo'".into()));
     }
-    if !errors.is_empty() {
-        return invalid_fields(&errors);
-    }
 
     let user_id = Uuid::parse_str(&id.user).ok();
     let settings = req.settings.unwrap_or(serde_json::json!({}));
+
+    // Security (D-001): a workspace-controlled base_url receives brokerage credentials,
+    // so a custom endpoint for a network provider must be https and within that
+    // provider's own domain allowlist. The default endpoint (no base_url set) is trusted.
+    if matches!(req.provider.as_str(), "alpaca" | "binance" | "yahoo") {
+        if let Some(base_url) =
+            settings.get("base_url").and_then(serde_json::Value::as_str).filter(|s| !s.trim().is_empty())
+        {
+            if let Err(msg) = crate::providers::endpoint_policy::validate_base_url(&req.provider, base_url) {
+                errors.push(("settings.base_url".into(), msg));
+            }
+        }
+    }
+
+    if !errors.is_empty() {
+        return invalid_fields(&errors);
+    }
 
     match spectra_db::providers::upsert_provider_config(
         &pool,

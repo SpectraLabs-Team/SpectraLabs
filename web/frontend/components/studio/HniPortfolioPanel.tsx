@@ -19,10 +19,10 @@ export function HniPortfolioPanel({ portfolioValueUsd }: { portfolioValueUsd: nu
 
   useEffect(() => {
     let cancelled = false;
-    fetch('https://api.frankfurter.app/latest?from=USD&to=INR')
+    fetch('/api/market/fx?from=USD&to=INR')
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { rates?: { INR?: number } } | null) => {
-        const live = data?.rates?.INR;
+      .then((data: { rate?: number | null } | null) => {
+        const live = data?.rate;
         if (!cancelled && typeof live === 'number' && Number.isFinite(live) && live > 0) {
           const rounded = Number(live.toFixed(2));
           setFxRate(rounded);

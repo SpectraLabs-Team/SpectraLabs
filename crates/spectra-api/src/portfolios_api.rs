@@ -182,6 +182,14 @@ fn parse_as_of(text: Option<&str>, today: Date) -> Result<Date, String> {
 fn build_weights(req: &CreatePortfolioBody, method: &str, today: Date) -> Result<Weights, String> {
     let holdings = &req.holdings;
     let symbols: Vec<String> = holdings.iter().map(|h| h.symbol.trim().to_string()).collect();
+    // Guard against absurd symbols (e.g. a 5,000-character string) before any
+    // price lookup or storage.
+    const MAX_SYMBOL_CHARS: usize = 32;
+    for symbol in &symbols {
+        if symbol.chars().count() > MAX_SYMBOL_CHARS {
+            return Err(format!("symbol is too long (max {MAX_SYMBOL_CHARS} characters)"));
+        }
+    }
     let refused = |e: PortfolioError| e.to_string();
     match method {
         METHOD_FIXED => {

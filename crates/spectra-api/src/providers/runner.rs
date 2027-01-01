@@ -250,11 +250,22 @@ pub async fn run_refresh(
                 }
             };
 
-            let base_url = provider_cfg
+            let custom_base = provider_cfg
                 .settings
                 .get("base_url")
                 .and_then(JsonValue::as_str)
-                .unwrap_or(super::alpaca::ALPACA_DATA_URL);
+                .map(str::trim)
+                .filter(|s| !s.is_empty());
+            // Security (D-001): never forward credentials to an unvalidated endpoint.
+            if let Some(url) = custom_base {
+                if let Err(msg) = super::endpoint_policy::validate_endpoint("alpaca", url).await {
+                    return RefreshOutcome::Failed {
+                        message: format!("Provider endpoint rejected: {msg}"),
+                        retryable: false,
+                    };
+                }
+            }
+            let base_url = custom_base.unwrap_or(super::alpaca::ALPACA_DATA_URL);
             let feed = provider_cfg.settings.get("feed").and_then(JsonValue::as_str).unwrap_or("iex");
 
             Connector::Alpaca(AlpacaConnector::new(base_url, key_id, secret_key, feed))
@@ -268,17 +279,41 @@ pub async fn run_refresh(
             )
             .await;
 
-            let base_url = provider_cfg.settings.get("base_url").and_then(JsonValue::as_str).unwrap_or("");
+            let custom_base = provider_cfg
+                .settings
+                .get("base_url")
+                .and_then(JsonValue::as_str)
+                .map(str::trim)
+                .filter(|s| !s.is_empty());
+            if let Some(url) = custom_base {
+                if let Err(msg) = super::endpoint_policy::validate_endpoint("binance", url).await {
+                    return RefreshOutcome::Failed {
+                        message: format!("Provider endpoint rejected: {msg}"),
+                        retryable: false,
+                    };
+                }
+            }
+            let base_url = custom_base.unwrap_or("");
             let market = provider_cfg.settings.get("market").and_then(JsonValue::as_str).unwrap_or("spot");
 
             Connector::Binance(BinanceConnector::new(base_url, api_key, api_secret, market))
         }
         "yahoo" => {
-            let base_url = provider_cfg
+            let custom_base = provider_cfg
                 .settings
                 .get("base_url")
                 .and_then(JsonValue::as_str)
-                .unwrap_or(super::yahoo::YAHOO_FINANCE_URL);
+                .map(str::trim)
+                .filter(|s| !s.is_empty());
+            if let Some(url) = custom_base {
+                if let Err(msg) = super::endpoint_policy::validate_endpoint("yahoo", url).await {
+                    return RefreshOutcome::Failed {
+                        message: format!("Provider endpoint rejected: {msg}"),
+                        retryable: false,
+                    };
+                }
+            }
+            let base_url = custom_base.unwrap_or(super::yahoo::YAHOO_FINANCE_URL);
             let user_agent =
                 provider_cfg.settings.get("user_agent").and_then(JsonValue::as_str).unwrap_or("");
 

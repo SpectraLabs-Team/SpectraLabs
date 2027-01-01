@@ -2179,6 +2179,7 @@ const ROUTE_RULES = {
   'auth/google/start GET': 'public',
   'market/ticker GET': 'public',
   'market/landing-quotes GET': 'public',
+  'market/fx GET': 'public',
   'macro/credit-spreads GET': 'public',
   'macro/history/[seriesId] GET': 'public', // allowlisted FRED series history with rate limiting
   'admin/background-checks GET': 'admin',

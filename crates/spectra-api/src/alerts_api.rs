@@ -877,6 +877,46 @@ pub(crate) async fn create_alert_rule(
         return error_response(400, "Formula expression is required for formula alerts.");
     }
 
+    // A rule must be able to fire: each condition type needs the fields its
+    // evaluator reads, and those fields must be usable. Without this a rule is
+    // stored but can never trigger.
+    let symbol = req.symbol.as_deref().map_or("", str::trim);
+    match condition.as_str() {
+        "price_above" | "price_below" => {
+            if symbol.is_empty() {
+                return error_response(400, "A symbol is required for price alerts.");
+            }
+            match req.target_price {
+                Some(p) if p.is_finite() && p > 0.0 => {}
+                _ => return error_response(400, "A positive target_price is required for price alerts."),
+            }
+        }
+        "percent_move" => {
+            if symbol.is_empty() {
+                return error_response(400, "A symbol is required for percent-move alerts.");
+            }
+            match req.pct_threshold {
+                Some(t) if t.is_finite() && t != 0.0 => {}
+                _ => {
+                    return error_response(
+                        400,
+                        "A non-zero pct_threshold is required for percent-move alerts.",
+                    )
+                }
+            }
+        }
+        "formula" => {
+            let expr = req.formula.as_deref().unwrap_or("");
+            if spectra_research::parse_formula(expr).is_err() {
+                return error_response(400, "The formula could not be parsed.");
+            }
+        }
+        "screen" if req.screen_id.is_none() => {
+            return error_response(400, "A screen_id is required for screen alerts.");
+        }
+        _ => {}
+    }
+
     let new_rule = alerts::NewAlertRule {
         user_id,
         workspace_id: req.workspace_id,

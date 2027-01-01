@@ -38,6 +38,7 @@ impl YahooConnector {
     pub fn new(base_url: impl Into<String>, user_agent: impl Into<String>) -> Self {
         let client = reqwest::Client::builder()
             .timeout(std::time::Duration::from_secs(30))
+            .redirect(reqwest::redirect::Policy::none())
             .no_proxy()
             .build()
             .unwrap_or_default();

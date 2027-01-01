@@ -26,7 +26,7 @@ use crate::jobs_api::{context, db_error, to_json};
 use crate::{engine, error_response, error_with_code, invalid_fields, AppState, Identity};
 
 /// Longest strategy name, in characters.
-const MAX_NAME: usize = 200;
+const MAX_NAME: usize = 120;
 /// Longest description, in characters.
 const MAX_DESCRIPTION: usize = 2000;
 const NOT_FOUND: &str = "No such strategy.";

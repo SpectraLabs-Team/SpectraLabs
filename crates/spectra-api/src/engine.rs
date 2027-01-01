@@ -195,6 +195,29 @@ fn risk_args(j: &Json) -> Result<(String, Portfolio, RiskConfig), (u16, String)>
 /// Returns an HTTP-style error when request fields are invalid, the portfolio
 /// cannot be parsed, or the risk engine cannot calculate the requested metric.
 pub fn risk(j: &Json) -> Reply {
+    // A misspelt field (e.g. "confidnce") must not be dropped silently and run
+    // at its default: reject any key the risk request does not understand.
+    const KNOWN: &[&str] = &[
+        "portfolio_csv",
+        "csv",
+        "metric",
+        "confidence",
+        "simulations",
+        "seed",
+        "backend",
+        "horizon_days",
+        "dependence",
+        "copula",
+        "degrees_of_freedom",
+        "theta",
+    ];
+    if let Ok(entries) = j.entries() {
+        for (key, _) in entries {
+            if !KNOWN.contains(&key.as_str()) {
+                return Err(unprocessable(format!("Unknown field: {key}")));
+            }
+        }
+    }
     let (metric, p, cfg) = risk_args(j)?;
     let report = RiskEngine::new().calculate_named(&metric, &p, &cfg).map_err(|e| engine_error(&e))?;
     Ok(report.to_json_value())

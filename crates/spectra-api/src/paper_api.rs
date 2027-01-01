@@ -832,7 +832,6 @@ pub(crate) async fn get_order(
     }
 }
 
-/// Place a paper order. Evaluates pre-trade risk checks (M8) before acceptance.
 /// Per-account serialization of order application (D-006). Concurrent orders on the same
 /// paper account must not interleave their read-modify-write of position and cash, or the
 /// last writer wins and the position/cash are corrupted. An in-process async mutex keyed by
@@ -848,6 +847,7 @@ fn order_lock(ws: Uuid, strat: Uuid) -> std::sync::Arc<tokio::sync::Mutex<()>> {
     guard.entry((ws, strat)).or_insert_with(|| std::sync::Arc::new(tokio::sync::Mutex::new(()))).clone()
 }
 
+/// Place a paper order. Evaluates pre-trade risk checks (M8) before acceptance.
 #[utoipa::path(post, path = "/api/v1/paper/orders", tag = "paper", request_body = CreatePaperOrderRequest,
     responses(
         (status = 201, description = "Order accepted and/or filled", body = PaperOrderView),

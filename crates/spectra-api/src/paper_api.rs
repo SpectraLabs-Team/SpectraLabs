@@ -833,6 +833,21 @@ pub(crate) async fn get_order(
 }
 
 /// Place a paper order. Evaluates pre-trade risk checks (M8) before acceptance.
+/// Per-account serialization of order application (D-006). Concurrent orders on the same
+/// paper account must not interleave their read-modify-write of position and cash, or the
+/// last writer wins and the position/cash are corrupted. An in-process async mutex keyed by
+/// (workspace, strategy) serializes them. (Single-process; a production multi-instance
+/// deployment would use a DB transaction with `SELECT ... FOR UPDATE` / advisory lock.)
+type OrderLockMap =
+    std::sync::Mutex<std::collections::HashMap<(Uuid, Uuid), std::sync::Arc<tokio::sync::Mutex<()>>>>;
+static ORDER_LOCKS: std::sync::OnceLock<OrderLockMap> = std::sync::OnceLock::new();
+
+fn order_lock(ws: Uuid, strat: Uuid) -> std::sync::Arc<tokio::sync::Mutex<()>> {
+    let map = ORDER_LOCKS.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()));
+    let mut guard = map.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    guard.entry((ws, strat)).or_insert_with(|| std::sync::Arc::new(tokio::sync::Mutex::new(()))).clone()
+}
+
 #[utoipa::path(post, path = "/api/v1/paper/orders", tag = "paper", request_body = CreatePaperOrderRequest,
     responses(
         (status = 201, description = "Order accepted and/or filled", body = PaperOrderView),
@@ -892,6 +907,10 @@ pub(crate) async fn create_order(
 
     let tif = req.tif.unwrap_or_else(|| "gtc".to_string()).to_lowercase();
     let strat_id = req.strategy_id;
+
+    // D-006: serialize all order application for this account so concurrent orders cannot
+    // corrupt the position/cash via interleaved read-modify-write. Held until this returns.
+    let _order_guard = order_lock(ws, strat_id).lock_owned().await;
 
     ensure_paper_strategy(&pool, ws, strat_id, user_id).await;
 
@@ -990,14 +1009,34 @@ pub(crate) async fn create_order(
             Err(e) => return error_response(422, e),
         }
     } else {
-        let Some(p) = req.fill_price.or(req.limit_price).or(current_sym_price) else {
-            return error_response(422, "Order price could not be determined.");
+        // D-005: a limit/stop order fills at the real market price, never at a
+        // client-supplied fill_price or the limit price itself. Use the dataset's current
+        // price when available; fall back to the limit/last price only when no market
+        // data exists (e.g. an instrument with no dataset), and never to req.fill_price.
+        let real =
+            crate::dataset_prices::latest_prices(&pool, ws, data_dir, req.dataset_version_id, &[&symbol])
+                .await
+                .ok()
+                .and_then(|prices| prices.get(&symbol).copied());
+        let Some(p) = real.or(req.limit_price).or(current_sym_price) else {
+            return error_response(422, format!("no price available for {symbol}"));
         };
         p
     };
     if eval_price <= 0.0 || !eval_price.is_finite() {
         return error_response(422, format!("Non-positive or non-finite order price: {eval_price}"));
     }
+
+    // D-005: a limit/stop order only fills when the market price satisfies its limit;
+    // otherwise it rests rather than filling at a fabricated price.
+    let marketable = match order_type_str.as_str() {
+        "market" => true,
+        _ => match (req.limit_price, side) {
+            (Some(limit), OrderSide::Buy) => eval_price <= limit,
+            (Some(limit), OrderSide::Sell) => eval_price >= limit,
+            (None, _) => true,
+        },
+    };
 
     let mut syms_to_lookup = vec![symbol.as_str()];
     for p in &account.positions {
@@ -1208,7 +1247,7 @@ pub(crate) async fn create_order(
         Err(e) => return db_error(&e),
     };
 
-    let should_fill = req.fill_now.unwrap_or(order_type_str == "market");
+    let should_fill = req.fill_now.unwrap_or(order_type_str == "market") && marketable;
     if !should_fill {
         return json_response(201, json!(PaperOrderView::from(order)).to_string());
     }

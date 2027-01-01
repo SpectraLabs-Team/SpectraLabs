@@ -115,6 +115,10 @@ pub struct ApprovalRequestRecord {
     pub title: String,
     pub resource_id: String,
     pub summary: String,
+    /// Authenticated user id of the maker (session-bound). Not serialized to clients;
+    /// used to enforce separation of duties regardless of the client-supplied email (D-019).
+    #[serde(skip)]
+    pub maker_user: String,
     pub maker_email: String,
     pub maker_role: EnterpriseRole,
     pub status: ApprovalStatus,
@@ -154,6 +158,10 @@ pub(crate) async fn list_approvals(
                         title: r.title,
                         resource_id: r.resource_id,
                         summary: r.summary,
+                        // Not persisted in the DB row; in-session records carry the
+                        // authenticated maker id. Empty here -> decision falls back to the
+                        // email-based separation-of-duties check for DB-reloaded records.
+                        maker_user: String::new(),
                         maker_email: r.maker_email,
                         maker_role: match r.maker_role.as_str() {
                             "portfolio_manager" => EnterpriseRole::PortfolioManager,
@@ -240,6 +248,7 @@ pub(crate) async fn create_approval(
             title: req.title.trim().to_string(),
             resource_id: req.resource_id.trim().to_string(),
             summary: req.summary.trim().to_string(),
+            maker_user: identity.user.clone(),
             maker_email: req.maker_email.trim().to_lowercase(),
             maker_role: req.maker_role,
             status,
@@ -287,7 +296,16 @@ pub(crate) async fn create_approval(
             decided_at: None,
             executed_at: None,
         };
-        let _ = spectra_db::enterprise_approvals::insert(pool, &row).await;
+        // D-021: surface persistence failures instead of silently discarding them, and
+        // keep the in-memory store consistent with the database if the insert fails.
+        if let Err(e) = spectra_db::enterprise_approvals::insert(pool, &row).await {
+            if let Ok(mut all) = approval_store().write() {
+                if let Some(g) = all.get_mut(&workspace_key(&identity)) {
+                    g.retain(|r| r.id != rec.id);
+                }
+            }
+            return error_response(500, format!("Failed to persist approval request: {e}"));
+        }
     }
     ok_json(&json!({ "request": rec }))
 }
@@ -380,6 +398,15 @@ pub(crate) async fn decide_approval(
         let Some(rec) = guard.iter_mut().find(|r| r.id == id) else {
             return error_response(404, format!("Approval request {id} not found."));
         };
+        // D-019: separation of duties is enforced against the *authenticated* maker, not
+        // the client-supplied email, so the same signed-in user cannot approve their own
+        // request by typing a different checker_email.
+        if !rec.maker_user.is_empty() && rec.maker_user == identity.user {
+            return error_response(
+                403,
+                "Separation of duties violation: the authenticated requester cannot approve or reject their own request.",
+            );
+        }
         if rec.maker_email.eq_ignore_ascii_case(&checker) {
             return error_response(
                 403,

@@ -124,14 +124,25 @@ impl Portfolio {
     pub fn from_csv_str(text: &str) -> Result<Self> {
         let mut p = Self::new();
         let mut first = true;
+        let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
         for raw in text.split('\n') {
             let line = raw.strip_suffix('\r').unwrap_or(raw);
             if line.is_empty() {
                 continue;
             }
             if first {
-                first = false; // header row
-                continue;
+                first = false;
+                // Skip the first row only when it is a header. A header has
+                // non-numeric quantity/price columns; a first row whose
+                // quantity and price parse as numbers is real data and must
+                // not be silently dropped.
+                let looks_like_data = {
+                    let f: Vec<&str> = line.split(',').collect();
+                    f.len() >= 3 && parse_number(f[1]).is_some() && parse_number(f[2]).is_some()
+                };
+                if !looks_like_data {
+                    continue;
+                }
             }
             let fields: Vec<&str> = line.split(',').collect();
             if fields.len() < 3 {
@@ -147,7 +158,14 @@ impl Portfolio {
                     _ => return Err(data_err(format!("Invalid volatility in row: {line}"))),
                 },
             };
-            p.add_asset_with_volatility(fields[0].trim(), quantity, price, volatility);
+            let symbol = fields[0].trim();
+            // A symbol listed twice is ambiguous (which lot's price/quantity
+            // wins?) and silently understates concentration, so refuse it
+            // rather than recording two positions for one instrument.
+            if !seen.insert(symbol.to_ascii_uppercase()) {
+                return Err(data_err(format!("Duplicate symbol in portfolio CSV: {symbol}")));
+            }
+            p.add_asset_with_volatility(symbol, quantity, price, volatility);
         }
         Ok(p)
     }

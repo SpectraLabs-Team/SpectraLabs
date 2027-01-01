@@ -846,7 +846,7 @@ pub(crate) async fn create_alert_rule(
     Extension(id): Extension<Identity>,
     body: Result<Bytes, BytesRejection>,
 ) -> Response {
-    let (pool, _) = match context(&st, &id) {
+    let (pool, ws) = match context(&st, &id) {
         Ok(c) => c,
         Err(r) => return r,
     };
@@ -877,9 +877,50 @@ pub(crate) async fn create_alert_rule(
         return error_response(400, "Formula expression is required for formula alerts.");
     }
 
+    // A rule must be able to fire: each condition type needs the fields its
+    // evaluator reads, and those fields must be usable. Without this a rule is
+    // stored but can never trigger.
+    let symbol = req.symbol.as_deref().map_or("", str::trim);
+    match condition.as_str() {
+        "price_above" | "price_below" => {
+            if symbol.is_empty() {
+                return error_response(400, "A symbol is required for price alerts.");
+            }
+            match req.target_price {
+                Some(p) if p.is_finite() && p > 0.0 => {}
+                _ => return error_response(400, "A positive target_price is required for price alerts."),
+            }
+        }
+        "percent_move" => {
+            if symbol.is_empty() {
+                return error_response(400, "A symbol is required for percent-move alerts.");
+            }
+            match req.pct_threshold {
+                Some(t) if t.is_finite() && t != 0.0 => {}
+                _ => {
+                    return error_response(
+                        400,
+                        "A non-zero pct_threshold is required for percent-move alerts.",
+                    )
+                }
+            }
+        }
+        "formula" => {
+            let expr = req.formula.as_deref().unwrap_or("");
+            if spectra_research::parse_formula(expr).is_err() {
+                return error_response(400, "The formula could not be parsed.");
+            }
+        }
+        "screen" if req.screen_id.is_none() => {
+            return error_response(400, "A screen_id is required for screen alerts.");
+        }
+        _ => {}
+    }
+
     let new_rule = alerts::NewAlertRule {
         user_id,
-        workspace_id: req.workspace_id,
+        // D-020: bind the rule to the caller's workspace; ignore any client-supplied id.
+        workspace_id: Some(ws),
         name: name.to_string(),
         condition_type: condition,
         symbol: req.symbol.map(|s| s.trim().to_uppercase()),
@@ -1098,7 +1139,7 @@ pub(crate) async fn trigger_scanner_now(
     State(st): State<AppState>,
     Extension(id): Extension<Identity>,
 ) -> Response {
-    let (pool, _) = match context(&st, &id) {
+    let (pool, ws) = match context(&st, &id) {
         Ok(c) => c,
         Err(r) => return r,
     };
@@ -1106,8 +1147,8 @@ pub(crate) async fn trigger_scanner_now(
         return error_response(401, "Sign in to trigger scanner.");
     };
 
-    // Load active rules and prepare market bar map
-    let active_rules = match alerts::list_active_alert_rules(&pool).await {
+    // Load only this workspace's active rules (D-003: never scan other workspaces).
+    let active_rules = match alerts::list_active_alert_rules_for_workspace(&pool, ws).await {
         Ok(r) => r,
         Err(e) => return error_response(500, format!("Failed to load active rules: {e}")),
     };
@@ -1120,7 +1161,9 @@ pub(crate) async fn trigger_scanner_now(
         std::collections::HashMap::new();
 
     let now = chrono::Utc::now();
-    match crate::scanner_daemon::evaluate_eod_alerts(&pool, &st.sandbox, &market_bars, now).await {
+    match crate::scanner_daemon::evaluate_eod_alerts_for_workspace(&pool, &st.sandbox, &market_bars, now, ws)
+        .await
+    {
         Ok(triggered) => to_json(
             200,
             &json!({

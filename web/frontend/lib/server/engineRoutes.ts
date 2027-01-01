@@ -69,6 +69,7 @@ export const ENGINE_ROUTES: Record<string, EngineRoute> = {
   'api/v1/experiments': { method: ['GET', 'POST'], minRole: 'viewer', methodRoles: { POST: 'editor' }, timeoutMs: 15_000 },
   'api/v1/experiments/{id}': { method: 'GET', minRole: 'viewer', timeoutMs: 10_000 },
   'api/v1/experiments/{id}/lineage': { method: 'GET', minRole: 'viewer', timeoutMs: 10_000 },
+  'api/v1/experiments/{id}/notes': { method: ['GET', 'POST'], minRole: 'viewer', methodRoles: { POST: 'editor' }, timeoutMs: 10_000 },
   'api/v1/experiments/{id}/runs': { method: 'POST', minRole: 'editor', timeoutMs: 60_000, maxBodyBytes: 11 * MB },
   'api/v1/runs': { method: ['GET', 'POST'], minRole: 'viewer', methodRoles: { POST: 'editor' }, timeoutMs: 60_000, maxBodyBytes: 11 * MB },
   'api/v1/runs/{id}': { method: 'GET', minRole: 'viewer', timeoutMs: 10_000 },
@@ -191,6 +192,12 @@ export const ENGINE_ROUTES: Record<string, EngineRoute> = {
   'api/v1/risk/balance': { method: ['GET', 'PUT'], minRole: 'viewer', methodRoles: { PUT: 'editor' }, timeoutMs: 15_000 },
   'api/v1/risk/exposure-history': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
   'api/v1/risk/alerts': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
+  'api/v1/risk/alerts/dispatch': { method: 'POST', minRole: 'editor', timeoutMs: 20_000 },
+  'api/v1/charts/compare': { method: 'GET', minRole: 'viewer', timeoutMs: 15_000 },
+  'api/v1/charts/{symbol}/drawings': { method: ['GET', 'POST'], minRole: 'viewer', methodRoles: { POST: 'editor' }, timeoutMs: 15_000 },
+  'api/v1/drawings/{id}': { method: ['PUT', 'DELETE'], minRole: 'editor', timeoutMs: 15_000 },
+  'api/v1/chart-templates': { method: ['GET', 'POST'], minRole: 'viewer', methodRoles: { POST: 'editor' }, timeoutMs: 15_000 },
+  'api/v1/chart-templates/{id}': { method: ['GET', 'DELETE'], minRole: 'viewer', methodRoles: { DELETE: 'editor' }, timeoutMs: 15_000 },
   'api/v1/risk/replay/{id}': { method: 'POST', minRole: 'editor', timeoutMs: 20_000 },
   'api/v1/risk/regimes': { method: 'POST', minRole: 'editor', timeoutMs: 30_000 },
   'api/v1/risk/garch': { method: 'POST', minRole: 'editor', timeoutMs: 30_000 },
@@ -324,6 +331,7 @@ const ID = '(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[a-z
 const REGISTRY_PATTERNS: [RegExp, string][] = [
   [new RegExp(`^api/v1/experiments/${ID}$`, 'i'), 'api/v1/experiments/{id}'],
   [new RegExp(`^api/v1/experiments/${ID}/lineage$`, 'i'), 'api/v1/experiments/{id}/lineage'],
+  [new RegExp(`^api/v1/experiments/${ID}/notes$`, 'i'), 'api/v1/experiments/{id}/notes'],
   [new RegExp(`^api/v1/experiments/${ID}/runs$`, 'i'), 'api/v1/experiments/{id}/runs'],
   [new RegExp(`^api/v1/runs/${ID}$`, 'i'), 'api/v1/runs/{id}'],
   [new RegExp(`^api/v1/runs/${ID}/notes$`, 'i'), 'api/v1/runs/{id}/notes'],
@@ -365,6 +373,9 @@ export function routePolicyKey(path: string): string {
   if (/^api\/v1\/screens$/i.test(path)) return 'api/v1/screens';
   if (/^api\/v1\/billing\/invoices\/[0-9a-f-]{36}$/i.test(path)) return 'api/v1/billing/invoices/{id}';
   if (/^api\/v1\/risk\/replay\/[0-9a-f-]{36}$/i.test(path)) return 'api/v1/risk/replay/{id}';
+  if (/^api\/v1\/charts\/[^/]+\/drawings$/i.test(path)) return 'api/v1/charts/{symbol}/drawings';
+  if (/^api\/v1\/drawings\/[0-9a-f-]{36}$/i.test(path)) return 'api/v1/drawings/{id}';
+  if (/^api\/v1\/chart-templates\/[0-9a-f-]{36}$/i.test(path)) return 'api/v1/chart-templates/{id}';
   if (/^api\/v1\/paper\/orders\/[0-9a-f-]{36}$/i.test(path)) return 'api/v1/paper/orders/{id}';
   if (/^api\/v1\/paper\/gap\/reports\/[0-9a-f-]{36}$/i.test(path)) return 'api/v1/paper/gap/reports/{id}';
   if (/^api\/v1\/paper\/gap\/reports\/[0-9a-f-]{36}\/export$/i.test(path)) return 'api/v1/paper/gap/reports/{id}/export';

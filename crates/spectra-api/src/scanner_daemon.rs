@@ -163,6 +163,30 @@ pub async fn evaluate_eod_alerts(
     as_of: DateTime<Utc>,
 ) -> Result<Vec<Uuid>, spectra_db::Error> {
     let rules = alerts::list_active_alert_rules(pool).await?;
+    run_alert_rules(pool, sandbox, market_bars, as_of, rules).await
+}
+
+/// Evaluate only a single workspace's active rules (user-triggered scan-now). This
+/// prevents one workspace from evaluating or firing another workspace's alerts (D-003).
+pub async fn evaluate_eod_alerts_for_workspace(
+    pool: &PgPool,
+    sandbox: &WasmSandbox,
+    market_bars: &HashMap<String, Vec<Bar>>,
+    as_of: DateTime<Utc>,
+    workspace_id: Uuid,
+) -> Result<Vec<Uuid>, spectra_db::Error> {
+    let rules = alerts::list_active_alert_rules_for_workspace(pool, workspace_id).await?;
+    run_alert_rules(pool, sandbox, market_bars, as_of, rules).await
+}
+
+/// Shared evaluation loop over an already-selected set of rules.
+async fn run_alert_rules(
+    pool: &PgPool,
+    sandbox: &WasmSandbox,
+    market_bars: &HashMap<String, Vec<Bar>>,
+    as_of: DateTime<Utc>,
+    rules: Vec<alerts::AlertRule>,
+) -> Result<Vec<Uuid>, spectra_db::Error> {
     let mut triggered_ids = Vec::new();
 
     for rule in rules {

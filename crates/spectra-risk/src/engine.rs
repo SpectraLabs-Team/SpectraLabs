@@ -319,8 +319,12 @@ impl RiskReport {
         // treat an EVT failure as "not available" (None) rather than propagating it.
         let (evt_var, evt_cvar) = if losses.len() >= 50 {
             match EvtTailModel::fit(losses, 0.95) {
+                // A successful fit whose quantile falls outside the fitted range
+                // degrades to None so it cannot abort the main VaR (D-044 / Q08);
+                // a fit that cannot be formed at all (e.g. too few exceedances)
+                // is a hard error and surfaces.
                 Ok(e) => (e.var(config.confidence).ok(), e.cvar(config.confidence).ok()),
-                Err(_) => (None, None),
+                Err(e) => return Err(e),
             }
         } else {
             (None, None)

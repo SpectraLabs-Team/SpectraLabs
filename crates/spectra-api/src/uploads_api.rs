@@ -126,6 +126,12 @@ pub(crate) async fn upload(State(st): State<AppState>, req: Request) -> Response
         Ok(c) => c,
         Err(r) => return r,
     };
+    // B06: uploading custom data files is a paid (Plus+) feature. Enforce it server-side,
+    // not only in the browser.
+    if let Err(r) = crate::billing_api::require_plan_tier(&st, &id, spectra_db::billing::PlanTier::Plus).await
+    {
+        return r;
+    }
     let Some(store) = st.cfg.artifacts.clone() else {
         return error_response(
             503,

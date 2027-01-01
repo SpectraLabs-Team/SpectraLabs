@@ -228,12 +228,14 @@ pub(crate) async fn get_subscription(
 
     let is_trial = sub.razorpay_subscription_id.as_deref().is_some_and(|s| s.starts_with("trial_"));
     let trial_expired = is_trial && sub.current_period_end < Utc::now();
+    // Report the *effective* entitlement: an unpaid (created), canceled, past-due or
+    // expired subscription resolves to Free (D-004, D-017), matching what the gating
+    // checks enforce. Trials use status `authenticated` + a future period, so they resolve
+    // to their tier until they expire.
     let tier = if is_admin {
         PlanTier::Institutional
-    } else if trial_expired {
-        PlanTier::Free
     } else {
-        PlanTier::parse(&sub.plan_tier).unwrap_or(PlanTier::Free)
+        resolve_entitled_tier(&sub.plan_tier, &sub.status, sub.current_period_end)
     };
     let used_trial = billing::has_used_free_trial(&pool, user_id).await.unwrap_or(false);
     let trial_eligible = !is_admin && !used_trial && tier == PlanTier::Free;
@@ -1040,6 +1042,27 @@ async fn is_platform_admin(pool: &sqlx::PgPool, user_id: Uuid) -> bool {
 /// 403 Forbidden if below `required`. Platform admins (`users.role = 'admin'`)
 /// automatically receive `PlanTier::Institutional`. When running without DB or with
 /// non-UUID test identities, skips enforcement so stateless unit tests remain unaffected.
+/// Resolve the entitled plan tier from a subscription's tier, status and period end.
+///
+/// Entitlement requires a *paid/active* subscription within its paid period. A `created`
+/// (unpaid checkout), `past_due`, `paused` or `canceled` subscription, or one whose
+/// current period has ended, confers no entitlement (D-004, D-017). Trials are created
+/// with status `authenticated` and a future period end, so they remain covered until they
+/// expire.
+fn resolve_entitled_tier(
+    plan_tier_str: &str,
+    status_str: &str,
+    period_end: chrono::DateTime<Utc>,
+) -> PlanTier {
+    if period_end < Utc::now() {
+        return PlanTier::Free;
+    }
+    match status_str {
+        "active" | "authenticated" => PlanTier::parse(plan_tier_str).unwrap_or(PlanTier::Free),
+        _ => PlanTier::Free,
+    }
+}
+
 #[allow(clippy::result_large_err)]
 pub(crate) async fn require_plan_tier(
     st: &AppState,
@@ -1055,9 +1078,9 @@ pub(crate) async fn require_plan_tier(
     if is_platform_admin(pool, user_id).await {
         return Ok(PlanTier::Institutional);
     }
-    let row: Option<(String, Option<String>, chrono::DateTime<Utc>)> = sqlx::query_as(
+    let row: Option<(String, String, chrono::DateTime<Utc>)> = sqlx::query_as(
         r"
-        SELECT plan_tier, razorpay_subscription_id, current_period_end
+        SELECT plan_tier, status, current_period_end
         FROM subscriptions
         WHERE user_id = $1
         ORDER BY created_at DESC
@@ -1071,14 +1094,8 @@ pub(crate) async fn require_plan_tier(
     .flatten();
 
     let current = match row {
-        Some((plan_tier_str, sub_ref, period_end)) => {
-            let is_expired_trial =
-                sub_ref.as_deref().is_some_and(|s| s.starts_with("trial_")) && period_end < Utc::now();
-            if is_expired_trial {
-                PlanTier::Free
-            } else {
-                PlanTier::parse(&plan_tier_str).unwrap_or(PlanTier::Free)
-            }
+        Some((plan_tier_str, status_str, period_end)) => {
+            resolve_entitled_tier(&plan_tier_str, &status_str, period_end)
         }
         None => PlanTier::Free,
     };
@@ -1114,9 +1131,9 @@ pub(crate) async fn enforce_daily_backtest_quota(st: &AppState, id: &Identity) -
     if is_platform_admin(pool, user_id).await {
         return Ok(());
     }
-    let row: Option<(String, Option<String>, chrono::DateTime<Utc>)> = sqlx::query_as(
+    let row: Option<(String, String, chrono::DateTime<Utc>)> = sqlx::query_as(
         r"
-        SELECT plan_tier, razorpay_subscription_id, current_period_end
+        SELECT plan_tier, status, current_period_end
         FROM subscriptions
         WHERE user_id = $1
         ORDER BY created_at DESC
@@ -1130,14 +1147,8 @@ pub(crate) async fn enforce_daily_backtest_quota(st: &AppState, id: &Identity) -
     .flatten();
 
     let current = match row {
-        Some((plan_tier_str, sub_ref, period_end)) => {
-            let is_expired_trial =
-                sub_ref.as_deref().is_some_and(|s| s.starts_with("trial_")) && period_end < Utc::now();
-            if is_expired_trial {
-                PlanTier::Free
-            } else {
-                PlanTier::parse(&plan_tier_str).unwrap_or(PlanTier::Free)
-            }
+        Some((plan_tier_str, status_str, period_end)) => {
+            resolve_entitled_tier(&plan_tier_str, &status_str, period_end)
         }
         None => PlanTier::Free,
     };
@@ -1149,12 +1160,17 @@ pub(crate) async fn enforce_daily_backtest_quota(st: &AppState, id: &Identity) -
     let Some(ws) = id.workspace else {
         return Ok(());
     };
+    // D-017: count backtests actually queued today from the job queue (written
+    // synchronously at submit time). The previous query read a non-existent
+    // `backtest_runs` table and `.unwrap_or(0)` swallowed the error, so the limit never
+    // fired. `jobs` is the source of truth and covers every submit path.
     let count: i64 = sqlx::query_scalar(
         r"
         SELECT COUNT(*)
-        FROM backtest_runs
+        FROM jobs
         WHERE workspace_id = $1
-          AND created_at >= date_trunc('day', now() AT TIME ZONE 'UTC')
+          AND kind = 'backtest'
+          AND run_after >= date_trunc('day', now() AT TIME ZONE 'UTC')
         ",
     )
     .bind(ws)

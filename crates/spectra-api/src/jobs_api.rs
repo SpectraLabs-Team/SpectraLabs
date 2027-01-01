@@ -189,6 +189,11 @@ pub(crate) async fn submit(
     priority: i32,
 ) -> Result<Job, Response> {
     let (pool, ws) = context(st, id)?;
+    // D-017: the daily backtest quota must be enforced on every path that queues a
+    // backtest — POST /api/v1/jobs as well as POST /api/v1/backtests — not just the latter.
+    if kind == spectra_backtest::JOB_KIND {
+        crate::billing_api::enforce_daily_backtest_quota(st, id).await?;
+    }
     if !(-10..=10).contains(&priority) {
         return Err(error_response(422, "priority must be between -10 and 10."));
     }

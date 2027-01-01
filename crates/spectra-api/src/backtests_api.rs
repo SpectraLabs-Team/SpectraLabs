@@ -298,9 +298,8 @@ pub(crate) async fn create_backtest(
     Extension(id): Extension<Identity>,
     body: Result<Bytes, BytesRejection>,
 ) -> Response {
-    if let Err(r) = crate::billing_api::enforce_daily_backtest_quota(&st, &id).await {
-        return r;
-    }
+    // The daily backtest quota is enforced in the shared submit() path (jobs_api), which
+    // covers both this route and POST /api/v1/jobs (D-017).
     let Ok(bytes) = body else { return error_response(400, "Could not read the request body.") };
     let req: CreateBacktest = match serde_json::from_slice(&bytes) {
         Ok(r) => r,

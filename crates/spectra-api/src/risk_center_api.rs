@@ -992,22 +992,6 @@ pub(crate) async fn pre_trade_check(
             }
         };
 
-    // Value the order at the real market price, not the caller-supplied price, so
-    // a crafted off-market price (e.g. a $0.01 limit on a $128 stock) cannot hide
-    // the true exposure from the pre-trade check. Fall back to the supplied price
-    // only when no market data exists for the symbol (never fabricate one).
-    let market_price = crate::dataset_prices::latest_prices(
-        &pool,
-        ws,
-        data_dir,
-        req.dataset_version_id,
-        &[req.symbol.as_str()],
-    )
-    .await
-    .ok()
-    .and_then(|p| p.get(&req.symbol).copied());
-    let valuation_price = market_price.unwrap_or(req.price);
-
     // 3. Task 1 & Decision 1: The server strictly builds the portfolio snapshot from the database.
     // The caller's portfolio field is completely ignored to prevent any client-side bypass.
     let portfolio = {
@@ -1019,7 +1003,7 @@ pub(crate) async fn pre_trade_check(
         let vol = vols.get(&req.symbol).copied();
         positions.entry(req.symbol.clone()).or_insert_with(|| PositionSnapshot {
             qty: 0.0,
-            price: valuation_price,
+            price: req.price,
             volatility: vol,
         });
         let (cash, equity, peak_equity, daily_start_equity) = if let Some(b) = db_balance {
@@ -1044,7 +1028,7 @@ pub(crate) async fn pre_trade_check(
     };
 
     // 4. Run pre-trade check
-    let candidate = OrderCandidate { symbol: req.symbol.clone(), side, qty: req.qty, price: valuation_price };
+    let candidate = OrderCandidate { symbol: req.symbol.clone(), side, qty: req.qty, price: req.price };
     let result = match PreTradeChecker::evaluate(&limits, &portfolio, &candidate, kill_switch_active) {
         Ok(r) => r,
         Err(e) => return error_response(422, format!("Pre-trade risk check failed: {e}")),

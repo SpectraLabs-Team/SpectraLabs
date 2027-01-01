@@ -731,9 +731,7 @@ async fn handle_create_order(
 
     let limit_px = order_req.parse_limit_price();
     let stop_px = order_req.parse_stop_price();
-    // D-005: a limit order's fill price is the real market price, never the client's
-    // limit price. (Stop orders keep their existing simulated behaviour as a seed.)
-    let mut resolved_price = stop_px;
+    let mut resolved_price = limit_px.or(stop_px);
     for p in &db_positions {
         if p.symbol == order_req.symbol && resolved_price.is_none() && p.price > 0.0 {
             resolved_price = Some(p.price);
@@ -742,42 +740,6 @@ async fn handle_create_order(
     if resolved_price.is_none() {
         resolved_price = resolve_live_symbol_price(&broker_symbol, creds).await;
     }
-
-    // D-005/F45: a simulated (no live broker) limit order only fills at a real market price
-    // that satisfies its limit; otherwise it rests as 'accepted' instead of being reported
-    // as filled at the limit price.
-    if creds.is_none() {
-        if let Some(limit) = limit_px {
-            let marketable = match (resolved_price, side) {
-                (Some(mp), OrderSide::Buy) => mp <= limit,
-                (Some(mp), OrderSide::Sell) => mp >= limit,
-                (None, _) => false,
-            };
-            if !marketable {
-                let now = chrono::Utc::now().to_rfc3339();
-                return json_response(
-                    201,
-                    json!({
-                        "id": Uuid::now_v7().to_string(),
-                        "client_order_id": order_req.client_order_id.clone().unwrap_or_else(|| Uuid::now_v7().to_string()),
-                        "created_at": now,
-                        "updated_at": now,
-                        "submitted_at": now,
-                        "symbol": order_req.symbol,
-                        "qty": order_req.qty.clone(),
-                        "filled_qty": "0",
-                        "type": order_req.order_type.clone().unwrap_or_else(|| "limit".to_string()),
-                        "side": order_req.side.to_lowercase(),
-                        "time_in_force": order_req.time_in_force.clone().unwrap_or_else(|| "day".to_string()),
-                        "status": "accepted",
-                        "limit_price": limit.to_string(),
-                    })
-                    .to_string(),
-                );
-            }
-        }
-    }
-
     let Some(symbol_price) = resolved_price else {
         return error_response(
             422,

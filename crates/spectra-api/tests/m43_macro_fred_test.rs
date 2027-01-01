@@ -77,18 +77,19 @@ fn test_macro_factor_sensitivity_matrix_and_regimes() {
     assert!(matrix.regime_classification.contains("Tightening Yields + Softening Crude"));
     assert_eq!(matrix.fii_capital_bias, "Neutral-to-Bullish FII");
 
-    // Reliance: positive crude beta
+    // Reliance: positive crude beta (known symbol -> real sensitivities)
     let reliance = matrix.sensitivities.iter().find(|s| s.symbol == "RELIANCE").unwrap();
-    assert!(reliance.beta_crude > 0.0);
+    assert!(reliance.beta_crude.unwrap() > 0.0);
 
     // TCS: negative yield beta (valuation compression from higher discount rate)
     let tcs = matrix.sensitivities.iter().find(|s| s.symbol == "TCS").unwrap();
-    assert!(tcs.beta_yield < 0.0);
-    assert!(tcs.beta_dxy > 0.0); // IT exporter benefits from stronger USD
+    assert!(tcs.beta_yield.unwrap() < 0.0);
+    assert!(tcs.beta_dxy.unwrap() > 0.0); // IT exporter benefits from stronger USD
 
-    // Test custom symbol
+    // D-007/F22: an unknown symbol has no fabricated sensitivities (null betas).
     let custom = build_sensitivity_matrix(Some(vec!["CUSTOMCO".into()]));
     assert_eq!(custom.sensitivities.len(), 1);
     assert_eq!(custom.sensitivities[0].symbol, "CUSTOMCO");
-    assert_eq!(custom.sensitivities[0].sector, "Diversified Equity");
+    assert_eq!(custom.sensitivities[0].sector, "Unknown");
+    assert!(custom.sensitivities[0].beta_crude.is_none());
 }

@@ -50,6 +50,8 @@ pub(crate) async fn list_indian_lake_catalog(State(st): State<AppState>) -> Resp
                 "cached_rows": rows,
                 "file_bytes": file_bytes,
                 "kite_rate_limit_bypass": true,
+                // F25: this cache holds generated synthetic bars, not real NSE/BSE history.
+                "data_kind": "synthetic",
             })
         })
         .collect();
@@ -62,6 +64,7 @@ pub(crate) async fn list_indian_lake_catalog(State(st): State<AppState>) -> Resp
             "count": entries.len(),
             "target_throughput_bars_per_sec": 10_000_000,
             "zero_network_backtesting": true,
+            "disclaimer": "These datasets are generated synthetic bars for offline backtesting, not real NSE/BSE market data.",
         })
         .to_string(),
     )
@@ -101,6 +104,8 @@ pub(crate) async fn sync_indian_lake_dataset(
                 "throughput_bars_per_sec": t.throughput_bars_per_sec,
                 "zero_network_calls": t.zero_network_calls,
                 "file_bytes": t.file_bytes,
+                "data_kind": "synthetic",
+                "disclaimer": "Generated synthetic bars for offline backtesting, not real NSE/BSE market data.",
             })
             .to_string(),
         ),

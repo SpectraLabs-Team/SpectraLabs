@@ -212,7 +212,7 @@ pub(crate) async fn handle_analyze_gap(
     .unwrap_or(None);
 
     // 1. Gather paper fills: either from input or from database orders
-    let mut paper_fills = if let Some(supplied) = req.paper_fills {
+    let paper_fills = if let Some(supplied) = req.paper_fills {
         supplied
             .into_iter()
             .map(|f| PaperFillRecord {
@@ -248,29 +248,14 @@ pub(crate) async fn handle_analyze_gap(
             .collect()
     };
 
+    // F24: an execution-gap report compares real paper fills against the backtest. With
+    // no paper fills there is nothing to analyse — return an error instead of inventing
+    // SPY trades and persisting them as a report.
     if paper_fills.is_empty() {
-        // Fallback baseline fills representing actual execution with typical market drift
-        let now_ns = chrono::Utc::now().timestamp_nanos_opt().unwrap_or(0);
-        paper_fills.push(PaperFillRecord {
-            symbol: "SPY".to_string(),
-            side: GapTradeSide::Buy,
-            qty: 100.0,
-            price: 550.0,
-            timestamp_ns: now_ns.saturating_sub(60_000_000_000),
-            fee: 1.0,
-            slippage_bps: 2.5,
-            order_id: Some(spectra_db::new_id().to_string()),
-        });
-        paper_fills.push(PaperFillRecord {
-            symbol: "SPY".to_string(),
-            side: GapTradeSide::Sell,
-            qty: 100.0,
-            price: 552.5,
-            timestamp_ns: now_ns,
-            fee: 1.0,
-            slippage_bps: 2.2,
-            order_id: Some(spectra_db::new_id().to_string()),
-        });
+        return error_response(
+            422,
+            "No paper fills for this strategy, so there is no execution gap to analyse. Run the strategy in paper trading first.",
+        );
     }
 
     // 2. Gather backtest fills: either from input or synthetic reference

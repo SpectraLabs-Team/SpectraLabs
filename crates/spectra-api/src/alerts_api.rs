@@ -1112,13 +1112,12 @@ pub(crate) async fn trigger_scanner_now(
         Err(e) => return error_response(500, format!("Failed to load active rules: {e}")),
     };
 
-    let mut market_bars = std::collections::HashMap::new();
-    for r in &active_rules {
-        if let Some(sym) = &r.symbol {
-            let sym_upper = sym.to_uppercase();
-            market_bars.entry(sym_upper.clone()).or_insert_with(|| generate_default_dry_run_bars(&sym_upper));
-        }
-    }
+    // D-002/F27: never evaluate alerts against fabricated prices. There is no real
+    // market-data feed wired into the scanner yet, so there are no prices to evaluate
+    // against and no alert fires (previously every rule was scored against an invented
+    // ~2,500 price). Wiring a real price source is the follow-up that lets alerts fire.
+    let market_bars: std::collections::HashMap<String, Vec<spectra_core::Bar>> =
+        std::collections::HashMap::new();
 
     let now = chrono::Utc::now();
     match crate::scanner_daemon::evaluate_eod_alerts(&pool, &st.sandbox, &market_bars, now).await {

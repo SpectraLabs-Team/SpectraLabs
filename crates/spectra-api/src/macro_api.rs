@@ -39,6 +39,9 @@ pub struct MacroSeriesItem {
 pub struct MacroSeriesResponse {
     pub as_of: String,
     pub series: Vec<MacroSeriesItem>,
+    /// F21: these values are illustrative sample data, not a live feed from the named
+    /// publishers, until a real FRED/EIA/BLS ingestion is wired in.
+    pub disclaimer: String,
 }
 
 /// Factor sensitivity metrics for a single equity symbol or asset.
@@ -46,10 +49,12 @@ pub struct MacroSeriesResponse {
 pub struct SymbolMacroSensitivity {
     pub symbol: String,
     pub sector: String,
-    pub beta_crude: f64,
-    pub beta_yield: f64,
-    pub beta_dxy: f64,
-    pub net_regime_impact: f64,
+    // F22: null for symbols we have no real sensitivities for, rather than betas derived
+    // from a hash of the ticker letters.
+    pub beta_crude: Option<f64>,
+    pub beta_yield: Option<f64>,
+    pub beta_dxy: Option<f64>,
+    pub net_regime_impact: Option<f64>,
     pub regime_sensitivity: String,
 }
 
@@ -267,7 +272,11 @@ pub fn build_macro_series_snapshot() -> MacroSeriesResponse {
         },
     ];
 
-    MacroSeriesResponse { as_of: Utc::now().to_rfc3339(), series }
+    MacroSeriesResponse {
+        as_of: Utc::now().to_rfc3339(),
+        series,
+        disclaimer: "Illustrative sample values, not a live feed from the named publishers (FRED/EIA/BLS). Connect a real data source before relying on these figures.".into(),
+    }
 }
 
 /// Computes macro factor sensitivity betas and regime classification.
@@ -292,16 +301,21 @@ pub fn build_sensitivity_matrix(requested_symbols: Option<Vec<String>>) -> Macro
     for sym in symbols {
         let sym_upper = sym.to_uppercase();
         let matched = default_universe.iter().find(|(s, _, _, _, _)| *s == sym_upper);
-        let (sector, beta_crude, beta_yield, beta_dxy) = if let Some((_, sec, c, y, d)) = matched {
-            (*sec, *c, *y, *d)
-        } else {
-            // Standard multi-factor regression proxy for unlisted symbols
-            let hash = sym_upper.bytes().fold(0u32, |acc, b| acc.wrapping_add(b as u32));
-            let c_mod = ((hash % 100) as f64 - 50.0) / 100.0;
-            let y_mod = -0.35 + ((hash % 40) as f64 - 20.0) / 100.0;
-            let d_mod = ((hash % 80) as f64 - 40.0) / 100.0;
-            ("Diversified Equity", c_mod, y_mod, d_mod)
+        // F22: only symbols with real, known sensitivities get betas. An unknown ticker
+        // has no sensitivities (null) — never betas fabricated from its letters.
+        let Some((_, sector, c, y, d)) = matched else {
+            sensitivities.push(SymbolMacroSensitivity {
+                symbol: sym_upper,
+                sector: "Unknown".into(),
+                beta_crude: None,
+                beta_yield: None,
+                beta_dxy: None,
+                net_regime_impact: None,
+                regime_sensitivity: "unknown".into(),
+            });
+            continue;
         };
+        let (beta_crude, beta_yield, beta_dxy): (f64, f64, f64) = (*c, *y, *d);
 
         // Net regime impact: weighted sum under prevailing macro regime (Crude -0.8%, US 10Y -3 bps, DXY -0.15%)
         let net_impact = (beta_crude * -0.008) + (beta_yield * -0.0003) + (beta_dxy * -0.0015);
@@ -315,11 +329,11 @@ pub fn build_sensitivity_matrix(requested_symbols: Option<Vec<String>>) -> Macro
 
         sensitivities.push(SymbolMacroSensitivity {
             symbol: sym_upper,
-            sector: sector.into(),
-            beta_crude: (beta_crude * 100.0).round() / 100.0,
-            beta_yield: (beta_yield * 100.0).round() / 100.0,
-            beta_dxy: (beta_dxy * 100.0).round() / 100.0,
-            net_regime_impact: (net_impact * 10000.0).round() / 100.0, // in basis points
+            sector: (*sector).into(),
+            beta_crude: Some((beta_crude * 100.0).round() / 100.0),
+            beta_yield: Some((beta_yield * 100.0).round() / 100.0),
+            beta_dxy: Some((beta_dxy * 100.0).round() / 100.0),
+            net_regime_impact: Some((net_impact * 10000.0).round() / 100.0), // in basis points
             regime_sensitivity,
         });
     }

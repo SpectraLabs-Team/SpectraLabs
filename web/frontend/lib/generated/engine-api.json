@@ -15424,6 +15424,13 @@
           "status": {
             "type": "string",
             "description": "`running`, `succeeded` or `failed`."
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Advisory warnings about the run (e.g. an in-sample / look-ahead optimisation)."
           }
         }
       },

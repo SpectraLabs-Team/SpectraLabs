@@ -294,6 +294,9 @@ fn uint(v: u64) -> Json {
 }
 
 impl RiskReport {
+    // Returns Result for API symmetry with its callers and future fallible metrics, even
+    // though every branch currently succeeds (EVT failures degrade to None — see D-044).
+    #[allow(clippy::unnecessary_wraps)]
     fn new(
         metric: &str,
         value: f64,
@@ -310,9 +313,17 @@ impl RiskReport {
         position_contributions: Vec<PositionRiskContribution>,
         config: &RiskConfig,
     ) -> Result<Self> {
+        // EVT is a supplementary tail metric fitted above a 0.95 threshold. It is only
+        // defined for confidence levels at or above that threshold (D-044); below it the
+        // model returns an error, which must not abort the main VaR/CVaR calculation, so
+        // treat an EVT failure as "not available" (None) rather than propagating it.
         let (evt_var, evt_cvar) = if losses.len() >= 50 {
-            let e = EvtTailModel::fit(losses, 0.95)?;
-            (Some(e.var(config.confidence)?), Some(e.cvar(config.confidence)?))
+            // A fit that cannot be formed at all (e.g. too few exceedances) is a
+            // hard error and surfaces. A successful fit whose quantile falls
+            // outside the fitted range degrades to None so it cannot abort the
+            // main VaR (D-044 / Q08).
+            let model = EvtTailModel::fit(losses, 0.95)?;
+            (model.var(config.confidence).ok(), model.cvar(config.confidence).ok())
         } else {
             (None, None)
         };

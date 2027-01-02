@@ -5386,6 +5386,8 @@ export interface components {
             result?: null | components["schemas"]["PortfolioRunResult"];
             /** @description `running`, `succeeded` or `failed`. */
             status: string;
+            /** @description Advisory warnings about the run (e.g. an in-sample / look-ahead optimisation). */
+            warnings?: string[];
         };
         PortfolioSnapshotDto: {
             /** Format: double */

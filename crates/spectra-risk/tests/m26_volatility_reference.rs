@@ -23,6 +23,7 @@ fn garch() -> Garch11 {
         alpha: 0.1,
         beta: 0.85,
         unconditional_variance: 2e-4,
+        conditional_variance: 2e-4,
         mu: 0.0,
         log_likelihood: 0.0,
         persistence: 0.95,

@@ -19,6 +19,10 @@ export const runtime = 'nodejs';
 const ENGINE_URL = (process.env.ENGINE_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '');
 
 async function proxy(req: Request, path: string[], method: EngineMethod) {
+  // Guarantee a JSON error body (with content-type) even if something before the
+  // upstream fetch throws — e.g. a session/token lookup or rate-limit check when
+  // the database is down — instead of Next's default bodyless 500.
+  try {
   const key = path.join('/');
   const pathAndQuery = `/${key}${new URL(req.url).search}`;
   const policyKey = routePolicyKey(key);
@@ -163,6 +167,9 @@ async function proxy(req: Request, path: string[], method: EngineMethod) {
     );
   } finally {
     clearTimeout(timer);
+  }
+  } catch {
+    return NextResponse.json({ detail: 'The service is temporarily unavailable.' }, { status: 503 });
   }
 }
 

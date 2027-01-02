@@ -73,17 +73,39 @@ export async function hitAll(limits: readonly (readonly [key: string, max: numbe
  * Best-effort client IP. x-forwarded-for is only trustworthy behind a proxy you control
  * (Vercel, nginx) that overwrites it; per-account limits don't depend on it.
  */
+// Number of trusted reverse proxies between this app and the public internet.
+// `x-forwarded-for` / `x-real-ip` are client-supplied and only trustworthy for the
+// hops a real proxy appended, so we only honour them when a deployment declares how
+// many proxies sit in front (e.g. RATE_LIMIT_TRUSTED_PROXIES=1 behind a single edge
+// proxy). With the secure default of 0, forwarded headers are ignored entirely so a
+// client cannot reset a per-IP limit by rotating the header; direct traffic then
+// shares one bucket rather than being trusted.
+function trustedProxyHops(): number {
+  const n = Number.parseInt(process.env.RATE_LIMIT_TRUSTED_PROXIES ?? '0', 10);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
 export function clientIp(req: Request): string {
-  // Prefer proxy-set x-real-ip; otherwise take the rightmost x-forwarded-for hop
-  // appended by the trusted reverse proxy so clients cannot spoof the leftmost IP.
+  const hops = trustedProxyHops();
+  if (hops === 0) {
+    // No declared trusted proxy: do not trust any client-supplied forwarding
+    // header. Returning a constant means direct clients cannot dodge a per-IP
+    // limit by spoofing X-Forwarded-For / X-Real-IP.
+    return '0.0.0.0';
+  }
+  // A single trusted proxy overwrites/ appends the real client IP as the rightmost
+  // X-Forwarded-For entry (or sets X-Real-IP). With N trusted proxies, the client
+  // IP is the Nth entry counted from the right.
   const realIp = req.headers.get('x-real-ip')?.trim();
   if (realIp) return realIp;
   const xff = req.headers.get('x-forwarded-for');
   if (xff) {
     const parts = xff.split(',').map((s) => s.trim()).filter(Boolean);
-    if (parts.length > 0) return parts[parts.length - 1];
+    const idx = parts.length - hops;
+    if (idx >= 0 && idx < parts.length) return parts[idx];
+    if (parts.length > 0) return parts[0];
   }
-  return 'unknown';
+  return '0.0.0.0';
 }
 
 export function tooMany(retryAfter: number, what = 'attempts') {

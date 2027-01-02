@@ -1,18 +1,26 @@
 [advisories]
-# RUSTSEC-2023-0071: rsa 0.9.10; existing ignore in .github/workflows/security.yml, included here for consistency with the workflow
-# RUSTSEC-2024-0436: paste 1.0.15; existing ignore in .github/workflows/security.yml (unmaintained dependency of parquet)
-# RUSTSEC-2026-0435: thrift 0.17.0
-# Pulled in transitively by parquet 54.3.1 (thrift = "^0.17").
-# Upstream patched version is >=0.23.0, which is a semver-breaking upgrade
-# not supported by parquet 54.3.1. Requires upgrading parquet across major versions.
-# Date: 2026-11-02
-# remove by 2026-12-02
+# Advisories accepted after review. Kept in step with the --ignore list in
+# .github/workflows/security.yml. Reviewed 2027-01-01 against Cargo.lock
+# (parquet 60.1.0); the former paste (RUSTSEC-2024-0436) and thrift
+# (RUSTSEC-2026-0435) entries were dropped because those crates are no longer in
+# the dependency tree after the parquet 54 -> 60 upgrade.
+#
+# RUSTSEC-2023-0071: rsa 0.9.10 — pulled in only by SQLx's optional MySQL lockfile
+#   entry; this workspace enables PostgreSQL only, so rsa is not compiled
+#   (`cargo tree -i rsa`). No fixed rsa release yet; re-evaluate when SQLx drops
+#   the optional dependency or rsa ships a fix.
+# RUSTSEC-2026-0459: libsqlite3-sys — bundled SQLite CVE-2026-119375 (Date: 2026-10-30).
+# RUSTSEC-2026-0486: rustix xattr functions (Date: 2026-10-27).
+# RUSTSEC-2026-0542: humantime unmaintained (Date: 2026-09-14).
+# RUSTSEC-2026-0543: chrono unmaintained (Date: 2026-09-14).
+# RUSTSEC-2026-0595: parquet — bloom filters written as plaintext when writing
+#   encrypted Parquet (Date: 2026-11-23). This workspace does not write encrypted
+#   Parquet, so it is not exploitable here; remove when parquet ships a fix.
 ignore = [
     "RUSTSEC-2023-0071",
-    "RUSTSEC-2024-0436",
-    "RUSTSEC-2026-0435",
     "RUSTSEC-2026-0459",
     "RUSTSEC-2026-0486",
     "RUSTSEC-2026-0542",
     "RUSTSEC-2026-0543",
+    "RUSTSEC-2026-0595",
 ]

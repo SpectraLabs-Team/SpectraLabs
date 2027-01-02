@@ -244,7 +244,15 @@ pub(crate) async fn handle_indian_kill_switch(
 ) -> Response {
     let payload: IndianKillSwitchRequest =
         parse_body(body).unwrap_or(IndianKillSwitchRequest { broker: None });
-    let broker_str = payload.broker.as_deref().unwrap_or("all");
+    // D-018: halting trading is a deliberate, destructive action. An empty body must not
+    // switch on the workspace-wide kill switch; the caller must name the broker explicitly
+    // (use "all" to halt everything).
+    let Some(broker_str) = payload.broker.as_deref().map(str::trim).filter(|s| !s.is_empty()) else {
+        return error_response(
+            422,
+            "A broker must be specified to activate the kill switch (use \"all\" to halt every broker). An empty request will not halt trading.",
+        );
+    };
 
     let mut persisted = false;
     if let Ok((pool, ws)) = context(&st, &identity) {

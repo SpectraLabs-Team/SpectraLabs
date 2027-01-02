@@ -69,6 +69,11 @@ pub fn compute_metrics_from_equity(eq: &[f64], periods_per_year: f64, risk_free_
     if eq.len() < 2 || periods_per_year <= 0.0 {
         return m;
     }
+    // D-042: a non-finite (NaN/inf) equity value means the series is not valid. Report it
+    // as invalid instead of silently skipping the value and returning valid metrics.
+    if eq.iter().any(|v| !v.is_finite()) {
+        return m;
+    }
     m.valid = true;
 
     let returns = returns_from_equity(eq);

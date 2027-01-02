@@ -923,7 +923,12 @@ pub async fn build_gap_warning_digest_between(
 ) -> Result<GapWarningDigest, sqlx::Error> {
     let rows: Vec<spectra_db::gap::GapReportRecord> = sqlx::query_as(
         r"
-        SELECT * FROM backtest_paper_gap_reports
+        SELECT id, workspace_id, strategy_id, backtest_run_id, paper_account_id,
+               period_start, period_end, total_pnl_gap::float8 AS total_pnl_gap,
+               cost_gap, slippage_gap, timing_delay_gap, missed_fills_gap, tracking_error_pct,
+               mean_slippage_drift_bps, mean_timing_latency_ms, fill_ratio, alert_status,
+               report_json, created_at
+          FROM backtest_paper_gap_reports
         WHERE workspace_id = $1 AND created_at >= $2 AND created_at < $3
         ORDER BY created_at DESC
         ",

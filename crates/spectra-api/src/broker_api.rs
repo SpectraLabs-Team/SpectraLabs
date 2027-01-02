@@ -1172,7 +1172,11 @@ pub(crate) async fn handle_sync_orders(
 
     // Simulated paper mode sync: count stored paper orders and verify status
     let open_orders = sqlx::query_as::<_, spectra_db::paper::PaperOrderRow>(
-        "SELECT * FROM paper_orders WHERE workspace_id = $1 ORDER BY created_at DESC LIMIT 50",
+        "SELECT id, workspace_id, strategy_id, symbol, side, order_type, \
+                qty::float8 AS qty, limit_price::float8 AS limit_price, stop_price::float8 AS stop_price, \
+                tif, status, filled_qty::float8 AS filled_qty, filled_avg_price::float8 AS filled_avg_price, \
+                reject_reason, created_by, created_at, updated_at \
+           FROM paper_orders WHERE workspace_id = $1 ORDER BY created_at DESC LIMIT 50",
     )
     .bind(ws)
     .fetch_all(pool)

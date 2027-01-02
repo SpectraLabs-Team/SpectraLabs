@@ -65,7 +65,7 @@ pub async fn insert_gap_report(pool: &PgPool, rep: &NewGapReport) -> Result<GapR
         ) VALUES (
             $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17
         )
-        RETURNING *
+        RETURNING id, workspace_id, strategy_id, backtest_run_id, paper_account_id, period_start, period_end, total_pnl_gap::float8 AS total_pnl_gap, cost_gap, slippage_gap, timing_delay_gap, missed_fills_gap, tracking_error_pct, mean_slippage_drift_bps, mean_timing_latency_ms, fill_ratio, alert_status, report_json, created_at
         ",
     )
     .bind(rep.workspace_id)
@@ -101,7 +101,7 @@ pub async fn list_gap_reports(
     if let Some(strat) = strategy_id {
         sqlx::query_as::<_, GapReportRecord>(
             r"
-            SELECT * FROM backtest_paper_gap_reports
+            SELECT id, workspace_id, strategy_id, backtest_run_id, paper_account_id, period_start, period_end, total_pnl_gap::float8 AS total_pnl_gap, cost_gap, slippage_gap, timing_delay_gap, missed_fills_gap, tracking_error_pct, mean_slippage_drift_bps, mean_timing_latency_ms, fill_ratio, alert_status, report_json, created_at FROM backtest_paper_gap_reports
             WHERE workspace_id = $1 AND (strategy_id = $2 OR backtest_run_id = $2)
             ORDER BY created_at DESC
             LIMIT 50
@@ -114,7 +114,7 @@ pub async fn list_gap_reports(
     } else {
         sqlx::query_as::<_, GapReportRecord>(
             r"
-            SELECT * FROM backtest_paper_gap_reports
+            SELECT id, workspace_id, strategy_id, backtest_run_id, paper_account_id, period_start, period_end, total_pnl_gap::float8 AS total_pnl_gap, cost_gap, slippage_gap, timing_delay_gap, missed_fills_gap, tracking_error_pct, mean_slippage_drift_bps, mean_timing_latency_ms, fill_ratio, alert_status, report_json, created_at FROM backtest_paper_gap_reports
             WHERE workspace_id = $1
             ORDER BY created_at DESC
             LIMIT 50
@@ -137,7 +137,7 @@ pub async fn get_gap_report(
 ) -> Result<Option<GapReportRecord>, sqlx::Error> {
     sqlx::query_as::<_, GapReportRecord>(
         r"
-        SELECT * FROM backtest_paper_gap_reports
+        SELECT id, workspace_id, strategy_id, backtest_run_id, paper_account_id, period_start, period_end, total_pnl_gap::float8 AS total_pnl_gap, cost_gap, slippage_gap, timing_delay_gap, missed_fills_gap, tracking_error_pct, mean_slippage_drift_bps, mean_timing_latency_ms, fill_ratio, alert_status, report_json, created_at FROM backtest_paper_gap_reports
         WHERE workspace_id = $1 AND id = $2
         ",
     )

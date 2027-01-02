@@ -1299,7 +1299,7 @@ pub async fn create_alert_rule(pool: &PgPool, rule: &NewAlertRule) -> Result<Ale
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, true)
         RETURNING
             id, user_id, workspace_id, name, condition_type, symbol, formula,
-            screen_id, target_price, baseline_price, pct_threshold, frequency,
+            screen_id, target_price::float8 AS target_price, baseline_price::float8 AS baseline_price, pct_threshold, frequency,
             min_interval_seconds, active, last_triggered_at, trigger_count,
             created_at, updated_at
         ",
@@ -1328,7 +1328,7 @@ pub async fn get_alert_rule(pool: &PgPool, id: Uuid, user_id: Uuid) -> Result<Op
     let row = sqlx::query_as::<_, AlertRule>(
         r"
         SELECT id, user_id, workspace_id, name, condition_type, symbol, formula,
-               screen_id, target_price, baseline_price, pct_threshold, frequency,
+               screen_id, target_price::float8 AS target_price, baseline_price::float8 AS baseline_price, pct_threshold, frequency,
                min_interval_seconds, active, last_triggered_at, trigger_count,
                created_at, updated_at
         FROM alert_rules
@@ -1353,7 +1353,7 @@ pub async fn list_alert_rules(
     let rows = sqlx::query_as::<_, AlertRule>(
         r"
         SELECT id, user_id, workspace_id, name, condition_type, symbol, formula,
-               screen_id, target_price, baseline_price, pct_threshold, frequency,
+               screen_id, target_price::float8 AS target_price, baseline_price::float8 AS baseline_price, pct_threshold, frequency,
                min_interval_seconds, active, last_triggered_at, trigger_count,
                created_at, updated_at
         FROM alert_rules
@@ -1389,7 +1389,7 @@ pub async fn update_alert_rule(
         WHERE id = $1 AND user_id = $2
         RETURNING
             id, user_id, workspace_id, name, condition_type, symbol, formula,
-            screen_id, target_price, baseline_price, pct_threshold, frequency,
+            screen_id, target_price::float8 AS target_price, baseline_price::float8 AS baseline_price, pct_threshold, frequency,
             min_interval_seconds, active, last_triggered_at, trigger_count,
             created_at, updated_at
         ",
@@ -1425,7 +1425,7 @@ pub async fn list_active_alert_rules(pool: &PgPool) -> Result<Vec<AlertRule>, Er
     let rows = sqlx::query_as::<_, AlertRule>(
         r"
         SELECT id, user_id, workspace_id, name, condition_type, symbol, formula,
-               screen_id, target_price, baseline_price, pct_threshold, frequency,
+               screen_id, target_price::float8 AS target_price, baseline_price::float8 AS baseline_price, pct_threshold, frequency,
                min_interval_seconds, active, last_triggered_at, trigger_count,
                created_at, updated_at
         FROM alert_rules
@@ -1448,7 +1448,7 @@ pub async fn list_active_alert_rules_for_workspace(
     let rows = sqlx::query_as::<_, AlertRule>(
         r"
         SELECT id, user_id, workspace_id, name, condition_type, symbol, formula,
-               screen_id, target_price, baseline_price, pct_threshold, frequency,
+               screen_id, target_price::float8 AS target_price, baseline_price::float8 AS baseline_price, pct_threshold, frequency,
                min_interval_seconds, active, last_triggered_at, trigger_count,
                created_at, updated_at
         FROM alert_rules

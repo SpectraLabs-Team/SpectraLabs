@@ -1824,7 +1824,31 @@ async fn run_sweep_job(ctx: Arc<Ctx>, job: Job, permit: tokio::sync::OwnedSemaph
 
             // Compute statistical overfitting metrics
             let returns_matrix: Vec<Vec<f64>> = sweep_res.trials.iter().map(|t| t.returns.clone()).collect();
-            let sharpes: Vec<f64> = sweep_res.trials.iter().map(|t| t.metrics.sharpe).collect();
+            // Deflated Sharpe compares the best trial's PER-PERIOD Sharpe against the
+            // expected maximum per-period Sharpe over all trials, so the cross-trial
+            // dispersion (sr_var below) must also be in per-period units. Using the
+            // annualized `t.metrics.sharpe` here inflates the variance by the annualization
+            // factor (~252x), overstating the expected-max benchmark and understating DSR
+            // (D-025, same per-period/annualized unit bug as the PSR/MinTRL inputs).
+            let sharpes: Vec<f64> = match sweep_res
+                .trials
+                .iter()
+                .map(|t| spectra_research::sharpe_per_period(&t.returns))
+                .collect::<Result<Vec<f64>, _>>()
+            {
+                Ok(v) => v,
+                Err(e) => {
+                    fail_job(
+                        &ctx,
+                        &job,
+                        started,
+                        &format!("Failed to compute per-period Sharpe across sweep trials: {e}"),
+                        false,
+                    )
+                    .await;
+                    return;
+                }
+            };
             let best_trial = sweep_res.best_trial();
 
             let (dsr, psr, min_trl, pbo, best_params_json, best_metrics_json) = if let Some(best) = best_trial
@@ -1837,6 +1861,23 @@ async fn run_sweep_job(ctx: Arc<Ctx>, job: Job, permit: tokio::sync::OwnedSemaph
                             &job,
                             started,
                             &format!("Failed to compute moments for best trial: {e}"),
+                            false,
+                        )
+                        .await;
+                        return;
+                    }
+                };
+                // PSR / MinTRL (Bailey & Lopez de Prado) are defined on the
+                // per-period Sharpe, not the annualized one; using the annualized
+                // Sharpe (best.metrics.sharpe) overstates both (D-025).
+                let best_sharpe_pp = match spectra_research::sharpe_per_period(&best.returns) {
+                    Ok(s) => s,
+                    Err(e) => {
+                        fail_job(
+                            &ctx,
+                            &job,
+                            started,
+                            &format!("Failed to compute per-period Sharpe for best trial: {e}"),
                             false,
                         )
                         .await;
@@ -1863,7 +1904,7 @@ async fn run_sweep_job(ctx: Arc<Ctx>, job: Job, permit: tokio::sync::OwnedSemaph
                     0.0
                 };
                 let psr = match spectra_research::probabilistic_sharpe(
-                    best.metrics.sharpe,
+                    best_sharpe_pp,
                     0.0,
                     m.n,
                     m.skew,
@@ -1898,7 +1939,7 @@ async fn run_sweep_job(ctx: Arc<Ctx>, job: Job, permit: tokio::sync::OwnedSemaph
                         }
                     };
                 let min_trl = match spectra_research::min_track_record_length(
-                    best.metrics.sharpe,
+                    best_sharpe_pp,
                     0.0,
                     m.skew,
                     m.raw_kurtosis,

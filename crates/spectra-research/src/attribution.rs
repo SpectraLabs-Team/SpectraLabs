@@ -9,10 +9,13 @@
 //! - Waterfall: a two-stage bridge (M11 Task 3, 6 Nov 2026). Gross P&L of closed trades, less
 //!   their fees, gives Trading Net P&L, which equals `total_net_pnl`. Adding what positions still
 //!   open have realized so far (net of their fees), less borrow fees and financing interest, plus
-//!   interest income, gives Net Account P&L, which equals `total_account_pnl`. Both identities are
-//!   exact: every amount is summed in fixed point and converted once.
+//!   interest income, then the mark-to-market of positions still open (unrealized P&L), gives
+//!   Net Account P&L, which equals `total_account_pnl`. Both identities are exact: every amount
+//!   is summed in fixed point and converted once.
 //!
-//! Unrealized P&L (mark-to-market of open positions) is not in either total.
+//! `total_net_pnl` is realized closed-trade P&L only; `total_account_pnl` adds the end-of-run
+//! mark-to-market so it reconciles with the account's equity change (final equity less net
+//! deposits).
 
 use std::collections::BTreeMap;
 
@@ -100,8 +103,12 @@ pub struct PnlAttribution {
     /// Realized P&L so far on positions still open, net of their fees.
     pub open_position_pnl: f64,
     /// Net account P&L: `total_net_pnl` + `open_position_pnl` - borrow fees - financing
-    /// interest + interest income. Excludes unrealized P&L.
+    /// interest + interest income + `unrealized_pnl`. Reconciles with the account's equity
+    /// change (final equity less net deposits).
     pub total_account_pnl: f64,
+    /// Mark-to-market P&L of positions still open at the end of the run (marked notional
+    /// less cost), using the ledger's latest marks. Zero for positions never marked.
+    pub unrealized_pnl: f64,
     pub total_trades: usize,
     pub overall_win_rate: f64,
     pub costs: CostDecomposition,
@@ -179,6 +186,7 @@ impl PnlAttribution {
             .with("total_net_pnl", num(self.total_net_pnl))
             .with("open_position_pnl", num(self.open_position_pnl))
             .with("total_account_pnl", num(self.total_account_pnl))
+            .with("unrealized_pnl", num(self.unrealized_pnl))
             .with("total_trades", Json::integer(self.total_trades as i64))
             .with("overall_win_rate", num(self.overall_win_rate))
             .with("direction", direction_obj)
@@ -218,6 +226,7 @@ fn waterfall(
     borrow: Money,
     financing: Money,
     income: Money,
+    unrealized: Money,
 ) -> Result<(Vec<WaterfallStep>, Money, Money)> {
     let mut steps = vec![level("Gross Trading P&L", gross)];
     let mut running = gross;
@@ -228,6 +237,10 @@ fn waterfall(
     push_change(&mut steps, &mut running, "Borrow Fees", borrow.checked_neg()?)?;
     push_change(&mut steps, &mut running, "Financing Interest", financing.checked_neg()?)?;
     push_change(&mut steps, &mut running, "Interest Income", income)?;
+    // End-of-run mark-to-market of positions still open, so Net Account P&L matches the
+    // account's equity change rather than realized flows alone (D-014). Zero for unmarked
+    // positions, so the step is omitted for realized-only ledgers.
+    push_change(&mut steps, &mut running, "Unrealized P&L (Open Positions)", unrealized)?;
     let account = running;
     steps.push(level("Net Account P&L", account));
     Ok((steps, trading_net, account))
@@ -423,8 +436,18 @@ pub fn compute_pnl_attribution(
 
     // 4. Waterfall bridge.
     let open_pnl = extraction.open_gross.checked_sub(extraction.open_fees)?;
-    let (waterfall, trading_net, account) =
-        waterfall(gross_m, closed_fees_m, open_pnl, borrow_fees, financing_paid, interest_income)?;
+    // Mark-to-market of positions still open, from the ledger's latest marks (zero for any
+    // position never marked), so Net Account P&L reconciles with the equity change (D-014).
+    let unrealized = ledger.unrealized_pnl()?;
+    let (waterfall, trading_net, account) = waterfall(
+        gross_m,
+        closed_fees_m,
+        open_pnl,
+        borrow_fees,
+        financing_paid,
+        interest_income,
+        unrealized,
+    )?;
 
     Ok(PnlAttribution {
         total_gross_pnl: gross_m.to_f64(),
@@ -432,6 +455,7 @@ pub fn compute_pnl_attribution(
         total_net_pnl: trading_net.to_f64(),
         open_position_pnl: open_pnl.to_f64(),
         total_account_pnl: account.to_f64(),
+        unrealized_pnl: unrealized.to_f64(),
         total_trades,
         overall_win_rate,
         costs,
@@ -442,7 +466,7 @@ pub fn compute_pnl_attribution(
 }
 
 /// Waterfall steps in display order, with whether each is a subtotal (a level drawn from zero).
-const WATERFALL_ORDER: [(&str, bool); 8] = [
+const WATERFALL_ORDER: [(&str, bool); 9] = [
     ("Gross Trading P&L", true),
     ("Fees on Closed Trades", false),
     ("Trading Net P&L", true),
@@ -450,6 +474,7 @@ const WATERFALL_ORDER: [(&str, bool); 8] = [
     ("Borrow Fees", false),
     ("Financing Interest", false),
     ("Interest Income", false),
+    ("Unrealized P&L (Open Positions)", false),
     ("Net Account P&L", true),
 ];
 
@@ -564,6 +589,7 @@ pub fn combine_attributions(parts: &[PnlAttribution]) -> PnlAttribution {
         total_net_pnl: sum(|p| p.total_net_pnl),
         open_position_pnl: sum(|p| p.open_position_pnl),
         total_account_pnl: sum(|p| p.total_account_pnl),
+        unrealized_pnl: sum(|p| p.unrealized_pnl),
         total_trades,
         overall_win_rate,
         costs,
@@ -705,6 +731,37 @@ mod tests {
     }
 
     #[test]
+    fn open_position_marked_to_market_reconciles_account_pnl_with_equity() {
+        // Buy 10 @ 100 (fee 1), then the mark rises to 130: the position has not been
+        // closed, so realized/trading P&L is ~0, but the account is up ~300 on paper.
+        let mut l = make_open_ledger();
+        l.mark(0, Price::from_f64(130.0).unwrap()).unwrap();
+
+        let symbols = vec!["AAPL".to_string()];
+        let a = compute_pnl_attribution(&l, Some(&symbols), Some(5.0)).unwrap();
+
+        // Net Account P&L must equal what the account actually made: equity less deposits.
+        let made = (l.equity().unwrap().checked_sub(l.net_deposits()).unwrap()).to_f64();
+        assert!(approx(a.total_account_pnl, made), "account {} vs equity change {made}", a.total_account_pnl);
+
+        // The gain is the unrealized mark-to-market (10 * (130 - 100) = 300), and the
+        // realized closed-trade P&L is still zero.
+        assert!(approx(a.unrealized_pnl, 300.0), "unrealized {}", a.unrealized_pnl);
+        assert!(approx(a.total_net_pnl, 0.0), "closed-trade net {}", a.total_net_pnl);
+
+        // The waterfall now carries the mark-to-market step and ends at the account total.
+        let step = a
+            .waterfall
+            .iter()
+            .find(|s| s.name == "Unrealized P&L (Open Positions)")
+            .expect("unrealized step present when marked");
+        assert!(approx(step.amount, 300.0));
+        let last = a.waterfall.last().unwrap();
+        assert_eq!(last.name, "Net Account P&L");
+        assert!(approx(last.running_total, a.total_account_pnl));
+    }
+
+    #[test]
     fn combine_sums_totals_and_keeps_identities() {
         let syms = vec!["AAPL".to_string(), "MSFT".to_string()];
         let a = attr_of(&make_test_ledger(), &syms);
@@ -725,8 +782,10 @@ mod tests {
         assert!(approx(c.total_net_pnl, c.total_gross_pnl + closed_fees));
         let account =
             c.total_net_pnl + c.open_position_pnl - c.costs.borrow_fees - c.costs.financing_interest
-                + c.costs.interest_income;
+                + c.costs.interest_income
+                + c.unrealized_pnl;
         assert!(approx(c.total_account_pnl, account));
+        assert!(approx(c.unrealized_pnl, a.unrealized_pnl + b.unrealized_pnl));
 
         // Waterfall: subtotal flags and running totals hold.
         let names: Vec<&str> = c.waterfall.iter().map(|s| s.name.as_str()).collect();

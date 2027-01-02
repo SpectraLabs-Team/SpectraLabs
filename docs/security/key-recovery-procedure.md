@@ -4,11 +4,11 @@
 This document defines the emergency offline recovery procedure for SpectraLabs' cryptographic key infrastructure.
 
 SpectraLabs employs envelope encryption:
-- **Master Encryption Key (MEK)**: Resides inside Cloud KMS (AWS KMS / GCP Cloud KMS / HSM).
+- **Master Encryption Key (MEK)**: as implemented, the AES-256 keyring supplied in the `SECRETS_MASTER_KEY` environment variable and parsed by `crates/spectra-api/src/providers/vault.rs`. Cloud KMS / HSM custody (AWS KMS, GCP Cloud KMS) is a supported production-hardening option but is **not** wired into the key-unwrap path today, so the procedure below is written against the `SECRETS_MASTER_KEY` keyring (and a Cloud KMS root only where a deployment has added one).
 - **Workspace Data Keys (WDK)**: Stored encrypted in the PostgreSQL `workspace_keys` table.
 - **Secrets / Broker Credentials**: Stored encrypted in the PostgreSQL `secrets` table, encrypted using the respective WDK.
 
-If primary Cloud KMS access is severed (e.g., regional cloud outage, account lock, or credential compromise), the master key cannot be reached. Without a recovery path, all workspace data keys and underlying broker secrets would be permanently unrecoverable.
+If the `SECRETS_MASTER_KEY` keyring (or a configured Cloud KMS root, where deployed) is lost or unreachable — e.g. a lost secret, regional cloud outage, account lock, or credential compromise — the master key cannot be reached. Without a recovery path, all workspace data keys and underlying broker secrets would be permanently unrecoverable.
 
 ---
 

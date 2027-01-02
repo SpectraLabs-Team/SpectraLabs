@@ -98,8 +98,12 @@ fn str_field(j: &Json, key: &str, default: &str) -> Result<String, (u16, String)
 
 fn simulations(j: &Json, default: i64) -> Result<u64, (u16, String)> {
     let n = int_field(j, "simulations", default, "Simulation count must be an integer.")?;
-    if !(1_000..=100_000_000).contains(&n) {
-        return Err(unprocessable("Simulations must be between 1,000 and 100,000,000."));
+    // Cap per-request paths to bound memory: the simulation retains ~8 bytes
+    // per path, so 100M paths held ~835MB and, under the 32-way compute
+    // semaphore, could reach ~26GB across concurrent requests. 10M (~80MB) is
+    // the same ceiling the benchmark path already enforces.
+    if !(1_000..=10_000_000).contains(&n) {
+        return Err(unprocessable("Simulations must be between 1,000 and 10,000,000."));
     }
     Ok(n as u64)
 }

@@ -889,6 +889,14 @@ pub(crate) async fn create_order(
         "market" | "limit" | "stop" | "stop_limit" => {}
         _ => return error_response(422, "order_type must be market, limit, stop, or stop_limit."),
     }
+    // A limit (or stop-limit) order requires a positive, finite limit price: it is the
+    // threshold the market must reach. The market-price fill path below no longer lets a
+    // bad limit price slip through on the eval-price guard, so validate it up front.
+    if matches!(order_type_str.as_str(), "limit" | "stop_limit")
+        && !req.limit_price.is_some_and(|p| p > 0.0 && p.is_finite())
+    {
+        return error_response(422, "A limit order requires a positive limit_price.");
+    }
 
     let tif = req.tif.unwrap_or_else(|| "gtc".to_string()).to_lowercase();
     let strat_id = req.strategy_id;
@@ -976,6 +984,23 @@ pub(crate) async fn create_order(
     let default_dir = std::path::PathBuf::from("data");
     let data_dir = st.cfg.data_dir.as_deref().unwrap_or(&default_dir);
 
+    // For a limit order, look up the prevailing market price (same source a market order
+    // uses). A limit order executes AT THE MARKET, and only when it is marketable, so the
+    // market must be known independently of the client's limit price (D-016). This also
+    // keeps fills off any client-supplied limit/fill price (D-005/F42).
+    let limit_market_px: Option<f64> = if order_type_str == "limit" {
+        match crate::dataset_prices::latest_prices(&pool, ws, data_dir, req.dataset_version_id, &[&symbol])
+            .await
+        {
+            Ok(prices) => prices.get(&symbol).copied(),
+            Err(_) => None,
+        }
+        .or(current_sym_price)
+        .filter(|p| *p > 0.0 && p.is_finite())
+    } else {
+        None
+    };
+
     let eval_price = if order_type_str == "market" {
         match crate::dataset_prices::latest_prices(&pool, ws, data_dir, req.dataset_version_id, &[&symbol])
             .await
@@ -989,12 +1014,32 @@ pub(crate) async fn create_order(
             }
             Err(e) => return error_response(422, e),
         }
+    } else if order_type_str == "limit" {
+        // Price the risk snapshot (and any fill) at the market when it is known; fall back
+        // to the limit price only so a resting order can still be risk-checked. A limit
+        // order never fills at `fill_price`.
+        let Some(p) = limit_market_px.or(req.limit_price).or(current_sym_price) else {
+            return error_response(422, "Order price could not be determined.");
+        };
+        p
     } else {
+        // stop / stop_limit: unchanged.
         let Some(p) = req.fill_price.or(req.limit_price).or(current_sym_price) else {
             return error_response(422, "Order price could not be determined.");
         };
         p
     };
+
+    // A limit order is marketable when the market has already reached its limit: a buy
+    // whose limit is at or above the market, or a sell whose limit is at or below it.
+    let limit_marketable = order_type_str == "limit"
+        && match (limit_market_px, req.limit_price) {
+            (Some(mkt), Some(lim)) => match side {
+                OrderSide::Buy => mkt <= lim,
+                OrderSide::Sell => mkt >= lim,
+            },
+            _ => false,
+        };
     if eval_price <= 0.0 || !eval_price.is_finite() {
         return error_response(422, format!("Non-positive or non-finite order price: {eval_price}"));
     }
@@ -1208,7 +1253,14 @@ pub(crate) async fn create_order(
         Err(e) => return db_error(&e),
     };
 
-    let should_fill = req.fill_now.unwrap_or(order_type_str == "market");
+    // Market orders fill immediately; a limit order fills only when it is marketable right
+    // now (filled at the market below, never at the limit); stop/stop_limit keep their
+    // explicit fill_now behavior. A non-marketable limit rests as "accepted" (D-016).
+    let should_fill = match order_type_str.as_str() {
+        "market" => req.fill_now.unwrap_or(true),
+        "limit" => limit_marketable,
+        _ => req.fill_now.unwrap_or(false),
+    };
     if !should_fill {
         return json_response(201, json!(PaperOrderView::from(order)).to_string());
     }

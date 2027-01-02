@@ -157,7 +157,27 @@ impl Fixture {
         (status, Json::parse(std::str::from_utf8(&bytes).unwrap()).unwrap_or(Json::Null))
     }
 
+    /// Custom CSV upload is a paid (Plus+) feature, so the fixture's user needs an
+    /// entitling subscription before it can upload.
+    async fn grant_plan(&self) {
+        sqlx::query("INSERT INTO users (id, email) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING")
+            .bind(self.user)
+            .bind(format!("ingest-{}@test.local", self.user.simple()))
+            .execute(&self.pool)
+            .await
+            .unwrap();
+        sqlx::query(
+            "INSERT INTO subscriptions (user_id, plan_tier, status) SELECT $1, 'pro', 'active' \
+             WHERE NOT EXISTS (SELECT 1 FROM subscriptions WHERE user_id = $1)",
+        )
+        .bind(self.user)
+        .execute(&self.pool)
+        .await
+        .unwrap();
+    }
+
     async fn upload(&self, csv: &str) -> String {
+        self.grant_plan().await;
         let (status, j) =
             self.call(self.upload_request(csv.as_bytes(), &sha256_hex(csv.as_bytes()), "prices.csv")).await;
         assert_eq!(status, 201, "{}", j.dump());
@@ -303,6 +323,7 @@ async fn a_rejected_file_fails_its_job_with_every_bad_row_reported() {
 async fn uploads_are_checked_and_scoped_to_their_workspace() {
     let Some(pool) = pool().await else { return };
     let f = Fixture::new(pool.clone(), 1 << 30);
+    f.grant_plan().await;
     let bytes = CSV.as_bytes();
 
     // The body must match the signed hash; the signature must match the request.
@@ -369,6 +390,7 @@ async fn uploads_are_checked_and_scoped_to_their_workspace() {
 async fn uploads_count_against_the_storage_quota() {
     let Some(pool) = pool().await else { return };
     let f = Fixture::new(pool, 100);
+    f.grant_plan().await;
     let (status, j) = f.call(f.upload_request(CSV.as_bytes(), &sha256_hex(CSV.as_bytes()), "big.csv")).await;
     assert_eq!(status, 413, "{}", j.dump());
     assert_eq!(j.at("code").unwrap().as_str().unwrap(), "quota_exceeded");
@@ -400,6 +422,7 @@ async fn upload_all_at_once(f: &Fixture, files: &[Vec<u8>]) -> Vec<(u16, String)
 async fn concurrent_uploads_cannot_overrun_the_storage_quota() {
     let Some(pool) = pool().await else { return };
     let f = Fixture::new(pool, 350);
+    f.grant_plan().await;
     let files: Vec<Vec<u8>> = (0..10).map(|i| format!("{i:0>100}").into_bytes()).collect();
     let results = upload_all_at_once(&f, &files).await;
     let created = results.iter().filter(|(s, _)| *s == 201).count();
@@ -422,6 +445,7 @@ async fn concurrent_uploads_cannot_overrun_the_storage_quota() {
 async fn concurrent_uploads_cannot_overrun_the_daily_limit() {
     let Some(pool) = pool().await else { return };
     let f = Fixture::configured(pool, |cfg| cfg.uploads_per_day = 4);
+    f.grant_plan().await;
     let files: Vec<Vec<u8>> = (0..10).map(|i| format!("file {i}").into_bytes()).collect();
     let results = upload_all_at_once(&f, &files).await;
     assert_eq!(results.iter().filter(|(s, _)| *s == 201).count(), 4, "{results:?}");
@@ -865,6 +889,7 @@ async fn parquet_ingest_and_export_roundtrip() {
 async fn parquet_ingest_rejects_floats_and_excessive_decimals() {
     let Some(pool) = pool().await else { return };
     let f = Fixture::new(pool, 1 << 30);
+    f.grant_plan().await;
 
     // Create a Parquet with a Float64 column
     let schema = std::sync::Arc::new(arrow_schema::Schema::new(vec![

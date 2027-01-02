@@ -7,7 +7,7 @@ use spectra_core::{EntryType, Json, Money};
 /// Net P&L" subtotal is `total_net_pnl`, the last step is `total_account_pnl`, each change moves
 /// the running total by its amount, instruments sum to `total_net_pnl`, and `total_account_pnl`
 /// is the journal's realized P&L (fills and expiries, dividends, coupons, interest, less fees and
-/// borrow fees).
+/// borrow fees) plus the end-of-run mark-to-market of positions still open (D-014).
 pub fn assert_attribution_reconciles(out: &BacktestOutput, summary: &Json) {
     let a = summary.at("attribution").expect("summary has an attribution");
     let f = |j: &Json, k: &str| j.at(k).unwrap().as_double().unwrap();
@@ -45,5 +45,9 @@ pub fn assert_attribution_reconciles(out: &BacktestOutput, summary: &Json) {
         };
         journal = journal.checked_add(add).unwrap();
     }
-    assert_eq!(account, journal.to_f64(), "total_account_pnl vs the journal");
+    // Net Account P&L now also carries the mark-to-market of positions still open at the end
+    // of the run, so it reconciles with the equity change rather than realized flows alone.
+    let unrealized = out.result.ledger.unrealized_pnl().unwrap();
+    let expected = journal.checked_add(unrealized).unwrap();
+    assert_eq!(account, expected.to_f64(), "total_account_pnl vs journal + unrealized");
 }

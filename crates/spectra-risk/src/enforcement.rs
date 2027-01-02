@@ -278,7 +278,10 @@ impl PortfolioSnapshot {
                         .copied()
                     {
                         Some(rho) if rho.is_finite() => rho.clamp(-0.99, 0.99),
-                        _ => 0.0,
+                        // No correlation data for this pair: assume the conservative worst
+                        // case (near-perfect positive correlation) rather than independence,
+                        // which would understate the book's VaR (D-026).
+                        _ => 0.99,
                     };
                     corr_matrix[i][j] = clamped;
                     corr_matrix[j][i] = clamped;
@@ -477,7 +480,18 @@ impl PreTradeChecker {
         let current_dd = portfolio.drawdown_pct()?;
         let current_loss = portfolio.daily_loss();
         let current_pos_qty = portfolio.positions.get(&order.symbol).map_or(0.0, |p| p.qty);
-        let current_pos_val = (current_pos_qty * order.price).abs();
+        // Judge exposure at the instrument's market price, taken from the existing position,
+        // not the order's own limit/stop price. Otherwise a far-away price (e.g. a $0.01
+        // limit on a $100 stock) makes 50,000 shares look like $500 of exposure and hides
+        // the true size from the limits (D-026). New symbols, with no market reference in
+        // the snapshot, fall back to the order price.
+        let mark_price = portfolio
+            .positions
+            .get(&order.symbol)
+            .map(|p| p.price)
+            .filter(|p| *p > 0.0 && p.is_finite())
+            .unwrap_or(order.price);
+        let current_pos_val = (current_pos_qty * mark_price).abs();
         let current_concentration = current_pos_val / portfolio.equity;
         let mut breaches = Vec::new();
 
@@ -597,7 +611,7 @@ impl PreTradeChecker {
                 OrderSide::Sell => -order.qty,
             };
             let projected_pos_qty = current_pos_qty + signed_delta;
-            let projected_pos_val = (projected_pos_qty * order.price).abs();
+            let projected_pos_val = (projected_pos_qty * mark_price).abs();
             let mut projected_gross = 0.0;
             let mut projected_positions = portfolio.positions.clone();
 
@@ -612,7 +626,7 @@ impl PreTradeChecker {
             if projected_pos_qty.abs() > 1e-8 {
                 projected_positions.insert(
                     order.symbol.clone(),
-                    PositionSnapshot { qty: projected_pos_qty, price: order.price, volatility: existing_vol },
+                    PositionSnapshot { qty: projected_pos_qty, price: mark_price, volatility: existing_vol },
                 );
             } else {
                 projected_positions.remove(&order.symbol);
@@ -699,7 +713,7 @@ impl PreTradeChecker {
             OrderSide::Sell => -order.qty,
         };
         let projected_pos_qty = current_pos_qty + signed_delta;
-        let projected_pos_val = (projected_pos_qty * order.price).abs();
+        let projected_pos_val = (projected_pos_qty * mark_price).abs();
 
         // 4. Calculate projected portfolio exposure
         let mut projected_gross = 0.0;
@@ -711,7 +725,7 @@ impl PreTradeChecker {
             if sym == &order.symbol {
                 found = true;
                 projected_gross += projected_pos_val;
-                projected_net += projected_pos_qty * order.price;
+                projected_net += projected_pos_qty * mark_price;
             } else {
                 projected_gross += p.value().abs();
                 projected_net += p.value();
@@ -719,14 +733,14 @@ impl PreTradeChecker {
         }
         if !found {
             projected_gross += projected_pos_val;
-            projected_net += projected_pos_qty * order.price;
+            projected_net += projected_pos_qty * mark_price;
         }
 
         let existing_vol = portfolio.positions.get(&order.symbol).and_then(|p| p.volatility);
         if projected_pos_qty.abs() > 1e-8 {
             projected_positions.insert(
                 order.symbol.clone(),
-                PositionSnapshot { qty: projected_pos_qty, price: order.price, volatility: existing_vol },
+                PositionSnapshot { qty: projected_pos_qty, price: mark_price, volatility: existing_vol },
             );
         } else {
             projected_positions.remove(&order.symbol);
@@ -866,11 +880,11 @@ impl PreTradeChecker {
         // 5. Size reduction policy
         if limits.size_reduction_enabled {
             let max_qty_for_pos =
-                ((limits.max_position_size - (current_pos_qty * order.price).abs()) / order.price).max(0.0);
+                ((limits.max_position_size - (current_pos_qty * mark_price).abs()) / mark_price).max(0.0);
             let other_gross = projected_gross - projected_pos_val;
-            let max_qty_for_gross = ((limits.max_gross_exposure - other_gross) / order.price).max(0.0);
+            let max_qty_for_gross = ((limits.max_gross_exposure - other_gross) / mark_price).max(0.0);
             let max_qty_for_lev =
-                (((limits.max_leverage * portfolio.equity) - other_gross) / order.price).max(0.0);
+                (((limits.max_leverage * portfolio.equity) - other_gross) / mark_price).max(0.0);
             // Without volatility there is no VaR-based quantity cap, so the order is never
             // reduced; it falls through to rejection.
             let max_qty_for_var = match existing_vol {
@@ -883,7 +897,7 @@ impl PreTradeChecker {
                     }
                     let var_factor = (vol * 2.3263) / (252.0_f64).sqrt();
                     let max_gross_for_var = (limits.max_var_pct * portfolio.equity) / var_factor;
-                    Some(((max_gross_for_var - other_gross) / order.price).max(0.0))
+                    Some(((max_gross_for_var - other_gross) / mark_price).max(0.0))
                 }
                 None => None,
             };
@@ -1048,15 +1062,23 @@ mod tests {
             .positions
             .insert("TEST".into(), PositionSnapshot { qty: 0.0, price: 100.0, volatility: Some(0.20) });
 
-        // Property: any order that does not exceed position, concentration, gross, net, or leverage limits is Approved
+        // Exposure is judged at the instrument's MARKET price (100 here), not the order's
+        // own price, so the limit arithmetic is sized at the mark and the order price must
+        // not change the verdict (D-026 / Q34). A safe quantity is approved and an
+        // over-limit quantity is rejected whatever limit/stop price the order carries.
+        let mark = 100.0;
+        let max_qty_pos = limits.max_position_size / mark;
+        let max_qty_conc = (portfolio.equity * limits.max_concentration_pct) / mark;
+        let max_safe_qty = max_qty_pos.min(max_qty_conc);
+        let safe_qty = max_safe_qty * 0.8;
         for price in [10.0, 50.0, 100.0, 250.0] {
-            let max_qty_pos = limits.max_position_size / price;
-            let max_qty_conc = (portfolio.equity * limits.max_concentration_pct) / price;
-            let max_safe_qty = max_qty_pos.min(max_qty_conc);
-            let safe_qty = max_safe_qty * 0.8;
             let order = OrderCandidate { symbol: "TEST".into(), side: OrderSide::Buy, qty: safe_qty, price };
             let res = PreTradeChecker::evaluate(&limits, &portfolio, &order, false).unwrap();
-            assert_eq!(res.verdict, PreTradeVerdict::Approved, "Safe order must be approved");
+            assert_eq!(
+                res.verdict,
+                PreTradeVerdict::Approved,
+                "Safe order must be approved regardless of order price {price}"
+            );
             assert_eq!(res.approved_qty, safe_qty);
 
             // Property: any order strictly greater than max_position_size with reduction disabled is Rejected
@@ -1064,7 +1086,11 @@ mod tests {
             let over_order =
                 OrderCandidate { symbol: "TEST".into(), side: OrderSide::Buy, qty: over_qty, price };
             let over_res = PreTradeChecker::evaluate(&limits, &portfolio, &over_order, false).unwrap();
-            assert_eq!(over_res.verdict, PreTradeVerdict::Rejected, "Over-limit order must be rejected");
+            assert_eq!(
+                over_res.verdict,
+                PreTradeVerdict::Rejected,
+                "Over-limit order must be rejected regardless of order price {price}"
+            );
         }
     }
 

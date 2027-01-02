@@ -156,9 +156,19 @@ pub fn aggregate_volatility(portfolio: &Portfolio) -> f64 {
     if a.is_empty() {
         return 0.0;
     }
-    let sum =
-        a.iter().fold(0.0, |s, x| s + if x.volatility > 0.0 { x.volatility } else { DEFAULT_VOLATILITY });
-    sum / a.len() as f64
+    let vol_of = |v: f64| if v > 0.0 { v } else { DEFAULT_VOLATILITY };
+    let gross: f64 = a.iter().map(|x| x.value().abs()).sum();
+    if gross > 0.0 {
+        // Gross-exposure value-weighted average volatility: a larger or more volatile
+        // position contributes proportionally more, and a long/short book's risk does not
+        // vanish (its gross exposure still carries risk). This is the perfectly-correlated
+        // upper bound used when no correlation structure is supplied; the copula path
+        // (DependenceModel) models correlation and diversification explicitly.
+        a.iter().map(|x| x.value().abs() * vol_of(x.volatility)).sum::<f64>() / gross
+    } else {
+        // No exposure to weight by: fall back to a simple average of the volatilities.
+        a.iter().map(|x| vol_of(x.volatility)).sum::<f64>() / a.len() as f64
+    }
 }
 
 /// Runs the simulation for `portfolio` under `config`.
@@ -172,7 +182,10 @@ pub fn simulate(portfolio: &Portfolio, config: &RiskConfig) -> Result<Simulation
     config.validate()?;
     let backend = resolve_backend(select_backend(config.backend, config.simulations));
     let batches = plan_batches(config.simulations, if config.adaptive { ADAPTIVE_BATCH } else { 0 });
-    let initial_value = portfolio.total_value();
+    // Risk scales with gross exposure, not net value: a $1m-long / $1m-short book nets to
+    // zero but is far from riskless, so a single-factor simulation must run on the gross
+    // exposure (D-026).
+    let initial_value = portfolio.gross_value();
     let volatility = aggregate_volatility(portfolio);
     let task_for = |index: u64, paths: u64| SimulationTask {
         num_paths: paths,

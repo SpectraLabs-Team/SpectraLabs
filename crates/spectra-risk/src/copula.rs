@@ -233,7 +233,21 @@ pub fn simulate_correlated(
 
     for _path_idx in 0..n_paths {
         if n_assets == 1 {
-            let z = normal.sample(&mut rng);
+            let mut z = normal.sample(&mut rng);
+            // The Student-t model must fatten the tails of a single-asset book too, not
+            // silently collapse to the normal answer (D-026). Scale the normal draw by an
+            // independent chi-squared(nu) factor to get a unit-variance t_nu marginal, the
+            // same transform the multi-asset t-copula applies to each component.
+            if let DependenceModel::TCopula { degrees_of_freedom } = model {
+                let nu = degrees_of_freedom;
+                let mut sum_sq = 0.0;
+                for _ in 0..nu {
+                    let u = normal.sample(&mut rng);
+                    sum_sq += u * u;
+                }
+                let norm = if nu > 2 { ((nu - 2) as f64 / nu as f64).sqrt() } else { 1.0 };
+                z *= norm * (nu as f64 / sum_sq.max(1e-12)).sqrt();
+            }
             let terminal = initial_values[0] * (drift_terms[0] + diffusions[0] * z).exp();
             let loss = initial_values[0] - terminal;
             if loss.is_nan() {

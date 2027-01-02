@@ -14004,11 +14004,16 @@
         "description": "Snapshot response containing all major macroeconomic series.",
         "required": [
           "as_of",
-          "series"
+          "series",
+          "disclaimer"
         ],
         "properties": {
           "as_of": {
             "type": "string"
+          },
+          "disclaimer": {
+            "type": "string",
+            "description": "F21: these values are illustrative sample data, not a live feed from the named\npublishers, until a real FRED/EIA/BLS ingestion is wired in."
           },
           "series": {
             "type": "array",
@@ -15602,11 +15607,16 @@
           "global_macro",
           "gap_prediction",
           "market_hours",
-          "as_of"
+          "as_of",
+          "disclaimer"
         ],
         "properties": {
           "as_of": {
             "type": "string"
+          },
+          "disclaimer": {
+            "type": "string",
+            "description": "F23: the GIFT Nifty level/status and gap probability are illustrative sample\nvalues, not a live overnight feed, until a real source is connected."
           },
           "gap_prediction": {
             "$ref": "#/components/schemas/GapPrediction"
@@ -19245,27 +19255,35 @@
         "required": [
           "symbol",
           "sector",
-          "beta_crude",
-          "beta_yield",
-          "beta_dxy",
-          "net_regime_impact",
           "regime_sensitivity"
         ],
         "properties": {
           "beta_crude": {
-            "type": "number",
+            "type": [
+              "number",
+              "null"
+            ],
             "format": "double"
           },
           "beta_dxy": {
-            "type": "number",
+            "type": [
+              "number",
+              "null"
+            ],
             "format": "double"
           },
           "beta_yield": {
-            "type": "number",
+            "type": [
+              "number",
+              "null"
+            ],
             "format": "double"
           },
           "net_regime_impact": {
-            "type": "number",
+            "type": [
+              "number",
+              "null"
+            ],
             "format": "double"
           },
           "regime_sensitivity": {

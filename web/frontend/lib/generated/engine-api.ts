@@ -4804,6 +4804,9 @@ export interface components {
         /** @description Snapshot response containing all major macroeconomic series. */
         MacroSeriesResponse: {
             as_of: string;
+            /** @description F21: these values are illustrative sample data, not a live feed from the named
+             *     publishers, until a real FRED/EIA/BLS ingestion is wired in. */
+            disclaimer: string;
             series: components["schemas"]["MacroSeriesItem"][];
         };
         /** @description Sync response reporting observations ingested from FRED API. */
@@ -5444,6 +5447,9 @@ export interface components {
         /** @description Comprehensive pre-market intelligence response. */
         PreMarketCuesView: {
             as_of: string;
+            /** @description F23: the GIFT Nifty level/status and gap probability are illustrative sample
+             *     values, not a live overnight feed, until a real source is connected. */
+            disclaimer: string;
             gap_prediction: components["schemas"]["GapPrediction"];
             gift_nifty: components["schemas"]["GiftNiftyCue"];
             global_macro: components["schemas"]["GlobalMacroCue"];
@@ -6805,13 +6811,13 @@ export interface components {
         /** @description Factor sensitivity metrics for a single equity symbol or asset. */
         SymbolMacroSensitivity: {
             /** Format: double */
-            beta_crude: number;
+            beta_crude?: number | null;
             /** Format: double */
-            beta_dxy: number;
+            beta_dxy?: number | null;
             /** Format: double */
-            beta_yield: number;
+            beta_yield?: number | null;
             /** Format: double */
-            net_regime_impact: number;
+            net_regime_impact?: number | null;
             regime_sensitivity: string;
             sector: string;
             symbol: string;

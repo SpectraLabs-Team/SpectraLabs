@@ -100,6 +100,9 @@ pub struct PreMarketCuesView {
     pub gap_prediction: GapPrediction,
     pub market_hours: MarketSessionHours,
     pub as_of: String,
+    /// F23: the GIFT Nifty level/status and gap probability are illustrative sample
+    /// values, not a live overnight feed, until a real source is connected.
+    pub disclaimer: String,
 }
 
 /// Computes market timing metrics in Indian Standard Time (UTC+5:30).
@@ -245,6 +248,7 @@ pub fn build_premarket_cues(now_utc: DateTime<Utc>) -> PreMarketCuesView {
         gap_prediction,
         market_hours,
         as_of: now_utc.to_rfc3339(),
+        disclaimer: "Illustrative sample pre-market cues, not a live GIFT Nifty or global feed. Connect a real data source before trading on these.".into(),
     }
 }
 

@@ -15,7 +15,6 @@ use axum::Extension;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value as JsonValue};
-use spectra_core::fixed::{Price, Qty};
 use spectra_core::Bar;
 use spectra_data::fundamentals::{FundamentalRecord, PointInTimeFundamentalsStore};
 use spectra_db::screens::{self as db_screens, ScreenRow, ScreenRunRow, ScreenVersionRow};
@@ -558,31 +557,6 @@ pub(crate) async fn get_version(
     }
 }
 
-/// Helper to synthesize standard universe bars for a symbol when real bars aren't in datastore.
-fn make_mock_bars(symbol: &str) -> Vec<Bar> {
-    let base_price = match symbol {
-        "AAPL" => 175.0,
-        "MSFT" => 420.0,
-        "NVDA" => 120.0,
-        "TSLA" => 250.0,
-        _ => 100.0,
-    };
-    (1..=30)
-        .map(|i| {
-            let p = base_price + (i as f64) * 0.5;
-            Bar::new(
-                i * 86_400 * 1_000_000_000,
-                0,
-                Price::from_f64(p).unwrap(),
-                Price::from_f64(p + 2.0).unwrap(),
-                Price::from_f64(p - 1.0).unwrap(),
-                Price::from_f64(p).unwrap(),
-                Qty::from_f64(10_000.0).unwrap(),
-            )
-        })
-        .collect()
-}
-
 /// Executes a screen run, enforcing M32 compute quota and spend cap (Tasks 3 & 4).
 pub(crate) async fn run_screen(
     State(st): State<AppState>,
@@ -704,8 +678,31 @@ pub(crate) async fn run_screen(
         ]);
     }
 
-    let universe_bars: Vec<(String, Vec<Bar>)> =
-        symbols.iter().map(|s| (s.clone(), make_mock_bars(s))).collect();
+    // F20/D-007: evaluate against the workspace's real ingested bars. A symbol with no
+    // real data in any of the workspace's datasets is excluded, never given an invented
+    // price. (Fundamentals are still sample data pending a real SEC/EDGAR feed.)
+    let mut real_bars: std::collections::HashMap<String, Vec<Bar>> = std::collections::HashMap::new();
+    if let Some(pool) = pool_opt.as_ref() {
+        if let Ok(versions) = spectra_db::datasets::list_versions(pool, ws, 200).await {
+            for v in versions {
+                if let Ok(ds) = crate::datasets_api::load_for_chart(&st, &v.checksum, None).await {
+                    for sym in &ds.symbols.symbols {
+                        if let Some(id) = ds.symbols.id(sym) {
+                            let b: Vec<Bar> =
+                                ds.bars.iter().filter(|x| x.instrument == id).copied().collect();
+                            if !b.is_empty() {
+                                real_bars.insert(sym.to_uppercase(), b);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    let universe_bars: Vec<(String, Vec<Bar>)> = symbols
+        .iter()
+        .filter_map(|s| real_bars.get(&s.to_uppercase()).map(|b| (s.clone(), b.clone())))
+        .collect();
 
     let universe_data: Vec<SymbolScreenData<'_>> = universe_bars
         .iter()
@@ -717,7 +714,7 @@ pub(crate) async fn run_screen(
         .collect();
 
     let as_of_ts = req.as_of_ts_ns.unwrap_or_else(|| Utc::now().timestamp_nanos_opt().unwrap_or(0));
-    let dataset_ver = "ds-v1-prod";
+    let dataset_ver = "workspace-datasets";
 
     // 4. Run Screener Engine (Task 3)
     let result = execute_screen_engine(&definition, &universe_data, &fund_store, as_of_ts, dataset_ver);

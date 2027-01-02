@@ -135,7 +135,10 @@ fn volatility_column_is_read_and_used() {
         Portfolio::from_csv_str("symbol,quantity,price,volatility\r\nA,10,100,0.40\r\nB,5,50,\r\n").unwrap();
     assert_eq!(p.assets()[0].volatility, 0.40);
     assert_eq!(p.assets()[1].volatility, 0.0);
-    assert!((aggregate_volatility(&p) - 0.30).abs() < 1e-15);
+    // Gross-exposure value-weighted: A is $1,000 at 0.40, B is $250 at the 0.20 default,
+    // so (1000*0.40 + 250*0.20) / 1250 = 0.36 (D-026). A larger position pulls the
+    // aggregate toward its own volatility instead of counting equally.
+    assert!((aggregate_volatility(&p) - 0.36).abs() < 1e-15);
     assert!(Portfolio::from_csv_str("s,q,p,v\nA,1,1,-0.2\n").is_err());
     assert!(Portfolio::from_csv_str("s,q,p\nA,1,12abc\n").is_err(), "partial numbers are rejected");
 }

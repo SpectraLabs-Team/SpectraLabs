@@ -86,6 +86,13 @@ impl Portfolio {
         self.assets.iter().fold(0.0, |acc, a| acc + a.quantity * a.price)
     }
 
+    /// Gross exposure: the sum of the absolute position values. Unlike
+    /// [`total_value`](Self::total_value), a long and an offsetting short do not cancel, so
+    /// a market-neutral book still reports the exposure that actually carries risk.
+    pub fn gross_value(&self) -> f64 {
+        self.assets.iter().map(|a| a.value().abs()).sum()
+    }
+
     /// Each position's share of gross exposure (`|value| / sum |value|`).
     /// Empty if the portfolio has no exposure.
     pub fn gross_weights(&self) -> Vec<f64> {

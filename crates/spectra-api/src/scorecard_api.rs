@@ -22,6 +22,11 @@ pub struct PublicScorecardRequest {
     pub csv_text: Option<String>,
     #[serde(default)]
     pub returns: Option<Vec<f64>>,
+    /// Account capital that produced a currency P&L trade log. Required only when the
+    /// CSV carries absolute profit-and-loss (not percentage/return) columns, so those
+    /// figures can be scaled into returns instead of assuming a fixed account size.
+    #[serde(default)]
+    pub account_capital: Option<f64>,
     #[serde(default = "default_trials")]
     pub n_trials: usize,
 }
@@ -44,7 +49,7 @@ pub(crate) async fn analyze_public_scorecard(body: Result<Bytes, BytesRejection>
     };
 
     let returns = if let Some(csv) = req.csv_text.as_deref() {
-        match parse_trade_log_csv(csv) {
+        match parse_trade_log_csv(csv, req.account_capital) {
             Ok(r) => r,
             Err(e) => return error_response(422, e.to_string()),
         }

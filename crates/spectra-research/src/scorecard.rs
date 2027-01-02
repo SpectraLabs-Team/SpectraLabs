@@ -7,7 +7,7 @@
 
 use spectra_core::{Error, Result};
 
-use crate::stats::{deflated_sharpe, min_track_record_length, moments, sharpe_per_period};
+use crate::stats::{deflated_sharpe, min_track_record_length, moments, normal_cdf, sharpe_per_period};
 
 /// Graded overfitting scorecard for a submitted trade log or return series.
 #[derive(Debug, Clone, PartialEq)]
@@ -40,9 +40,18 @@ fn clean_numeric_cell(raw: &str) -> Option<f64> {
 
 /// Parses CSV trade logs (PineScript, AmiBroker, Kite/Dhan, or raw return series) into fractional returns.
 ///
+/// Percentage and fractional-return columns are self-scaling and need no capital. A
+/// currency profit-and-loss column (e.g. "Profit INR", "pnl") has no inherent scale: it
+/// can only be turned into returns by dividing by the account capital that generated it.
+/// `account_capital` supplies that figure; when a currency column is detected and no
+/// positive capital is given, parsing fails rather than silently assuming a fixed account
+/// size (which would make the same trade log report different returns at different
+/// account sizes).
+///
 /// # Errors
-/// Returns [`Error::InvalidArgument`] if fewer than 10 valid numeric return/PnL rows are found.
-pub fn parse_trade_log_csv(csv_text: &str) -> Result<Vec<f64>> {
+/// Returns [`Error::InvalidArgument`] if fewer than 10 valid numeric return/PnL rows are
+/// found, or if a currency P&L column is present without a positive `account_capital`.
+pub fn parse_trade_log_csv(csv_text: &str, account_capital: Option<f64>) -> Result<Vec<f64>> {
     let lines: Vec<&str> = csv_text.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
     if lines.is_empty() {
         return Err(Error::InvalidArgument("CSV trade log is empty.".into()));
@@ -80,19 +89,34 @@ pub fn parse_trade_log_csv(csv_text: &str) -> Result<Vec<f64>> {
             if let Some(v) = clean_numeric_cell(cell) {
                 if is_pct_col {
                     values.push(v / 100.0);
-                } else if is_pnl_currency {
-                    values.push(v / 100_000.0);
                 } else {
-                    // Heuristic: if values look like percentages (e.g. > 1.0 or < -1.0 frequently), scale by 100
+                    // Currency P&L and the headerless case are pushed raw; scaling is
+                    // resolved below, once we know whether capital was supplied.
                     values.push(v);
                 }
             }
         }
     }
 
-    if !is_pct_col && !is_pnl_currency && values.iter().any(|v| v.abs() > 1.0) {
-        for v in &mut values {
-            *v /= 100_000.0;
+    // A column of absolute currency P&L (or a headerless column whose magnitudes look
+    // like currency, not fractions) can only become returns when divided by the account
+    // capital. Require it explicitly instead of assuming a fixed account size.
+    let looks_like_currency = is_pnl_currency || (!is_pct_col && values.iter().any(|v| v.abs() > 1.0));
+    if looks_like_currency {
+        match account_capital {
+            Some(cap) if cap.is_finite() && cap > 0.0 => {
+                for v in &mut values {
+                    *v /= cap;
+                }
+            }
+            _ => {
+                return Err(Error::InvalidArgument(
+                    "This trade log holds absolute currency P&L, which cannot be converted \
+                     to returns without the account capital that produced it. Provide \
+                     account_capital, or upload a percentage/return column (e.g. return_pct)."
+                        .into(),
+                ));
+            }
         }
     }
 
@@ -131,8 +155,23 @@ pub fn evaluate_overfitting_scorecard(
     let dsr = deflated_sharpe(returns, trials, sr_variance)?;
 
     let min_trl = min_track_record_length(sr, 0.0, m.skew, m.raw_kurtosis, 0.95)?;
-    let length_penalty = if returns.len() < 30 { 0.15 } else { 0.0 };
-    let pbo_estimate = ((1.0 - dsr) + length_penalty).clamp(0.01, 0.99);
+
+    // Probability of Backtest Overfitting estimate for a SINGLE track record.
+    //
+    // A true CSCV PBO (Bailey & Lopez de Prado, 2014) requires the full matrix of
+    // trial returns — every configuration tried during the sweep — so it cannot be
+    // computed from one equity curve. We therefore report the principled single-series
+    // analogue: the family-wise false-positive probability, i.e. the chance that the
+    // BEST of `trials` independent null strategies (true Sharpe = 0) would reach the
+    // observed per-period Sharpe by luck. This is deliberately NOT `1 - DSR` (which
+    // would double-count the multiple-testing deflation already inside the DSR) and
+    // moves in the right direction: low for a strong edge tested few times, high for a
+    // weak edge mined across many trials. `sr_variance` above is the cross-trial
+    // Sharpe dispersion, so smaller samples (larger dispersion) raise the estimate.
+    let sr_sd = sr_variance.sqrt().max(1e-9);
+    let single_below = normal_cdf(sr / sr_sd).clamp(0.0, 1.0);
+    let n_trials_i = i32::try_from(trials).unwrap_or(i32::MAX);
+    let pbo_estimate = (1.0 - single_below.powi(n_trials_i)).clamp(0.01, 0.99);
 
     let wins = returns.iter().filter(|&&r| r > 0.0).count();
     let win_rate_pct = (wins as f64 / returns.len() as f64) * 100.0;
@@ -239,9 +278,31 @@ mod tests {
     }
 
     #[test]
-    fn csv_parser_handles_pinescript_and_inr_formats() {
+    fn csv_parser_scales_currency_pnl_by_explicit_capital() {
         let csv = "Trade #,Type,Profit INR\n1,Long,1500\n2,Long,-500\n3,Long,2200\n4,Long,800\n5,Long,-300\n6,Long,1200\n7,Long,900\n8,Long,-400\n9,Long,1600\n10,Long,1100\n";
-        let rets = parse_trade_log_csv(csv).unwrap();
+        // With the capital stated, 1,500 profit on a 100,000 account is a 1.5% return.
+        let rets = parse_trade_log_csv(csv, Some(100_000.0)).unwrap();
+        assert_eq!(rets.len(), 10);
+        assert!((rets[0] - 0.015).abs() < 1e-6);
+        // The same log at 10x the account size must report proportionally smaller returns,
+        // not the identical curve: returns scale with the real capital.
+        let bigger = parse_trade_log_csv(csv, Some(1_000_000.0)).unwrap();
+        assert!((bigger[0] - 0.0015).abs() < 1e-6);
+    }
+
+    #[test]
+    fn csv_parser_refuses_currency_pnl_without_capital() {
+        let csv = "Trade #,Type,Profit INR\n1,Long,1500\n2,Long,-500\n3,Long,2200\n4,Long,800\n5,Long,-300\n6,Long,1200\n7,Long,900\n8,Long,-400\n9,Long,1600\n10,Long,1100\n";
+        // No capital given: refuse rather than assume a fixed 100,000 account.
+        assert!(parse_trade_log_csv(csv, None).is_err());
+    }
+
+    #[test]
+    fn csv_parser_reads_percentage_column_without_capital() {
+        // A percentage column is self-scaling and needs no capital.
+        let csv =
+            "Trade,return_pct\n1,1.5\n2,-0.5\n3,2.2\n4,0.8\n5,-0.3\n6,1.2\n7,0.9\n8,-0.4\n9,1.6\n10,1.1\n";
+        let rets = parse_trade_log_csv(csv, None).unwrap();
         assert_eq!(rets.len(), 10);
         assert!((rets[0] - 0.015).abs() < 1e-6);
     }
